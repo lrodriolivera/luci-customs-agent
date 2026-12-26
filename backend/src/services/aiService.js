@@ -13,6 +13,7 @@ const { GUIA_LUCI } = require('./ayuda/guiaLuci');
 const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 const { bloqueCriteriosOficiales } = require('./clasificacion/criteriosOficiales');
+const { limpiarAvisos, limpiarRazonamiento } = require('./clasificacion/avisosClasificacion');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
 
@@ -63,6 +64,12 @@ const INSTRUCCIONES_NIVELES = 'RAZONA POR NIVELES antes de dar un codigo:\n' +
   'descripcion las acredita: si no constan, propon la linea residual («los demas») y pide el dato en "additionalInfoNeeded".\n' +
   'Si la descripcion contiene varios articulos que no forman un surtido (RGI 3 b), dilo en "warnings" indicando que ' +
   'cada articulo va en su propia partida, y no des a ningun codigo unico una confianza superior a 40.';
+
+// La agente solo ve las sugerencias y los avisos: la lista de candidatos es
+// interna, y cada codigo ya se contrasta despues con el catalogo.
+const REGLAS_AVISOS = 'La persona que lee la respuesta NO ve la lista de codigos del catalogo: no la menciones en "reasoning", ' +
+  '"warnings" ni "additionalInfoNeeded", ni comentes los codigos de ella que descartas, ni pidas comprobar si un codigo existe (LUCI ya lo comprueba). ' +
+  'No afirmes de memoria que un certificado o control es obligatorio: LUCI los determina aparte con las medidas oficiales.';
 
 // Regla comun de los prompts de analitica: el modelo solo puede citar cifras que
 // vengan en los datos que se le pasan.
@@ -1084,10 +1091,10 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
         'Todos son declarables. "Ruta" es su camino en la nomenclatura, de capitulo a subdivision:\n' +
         candidatos.map(c => `- ${c.code}: ${c.description}${c.ruta ? `\n  Ruta: ${c.ruta}` : ''}`).join('\n') +
         '\n\nSi alguno de estos codigos corresponde al producto, usa exactamente ese codigo de 10 digitos. ' +
-        'No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la ' +
-        'subdivision TARIC, dilo en "warnings".';
+        'No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja, propon la subpartida que ' +
+        'corresponda y baja la confianza.';
     }
-    prompt += `\n\n${INSTRUCCIONES_NIVELES}`;
+    prompt += `\n\n${INSTRUCCIONES_NIVELES}\n${REGLAS_AVISOS}`;
 
     const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.classification, prompt);
 
@@ -1101,12 +1108,14 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       const concretadas = this._recortarAlternativas(
         await this._concretarTerminaciones(verificadas, description, additionalInfo)
       );
-      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos));
+      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos))
+        .map(s => ({ ...s, reasoning: limpiarRazonamiento(s.reasoning) }));
+      const contexto = { codigo: suggestions[0]?.code, exportacion };
       const textos = (lista) => (Array.isArray(lista) ? lista.filter(t => typeof t === 'string' && t.trim()) : []);
       const resultado = {
         suggestions,
-        warnings: textos(parsed.warnings),
-        additionalInfoNeeded: textos(parsed.additionalInfoNeeded)
+        warnings: limpiarAvisos(textos(parsed.warnings), contexto),
+        additionalInfoNeeded: limpiarAvisos(textos(parsed.additionalInfoNeeded), contexto)
       };
 
       // Solo se guarda lo aprovechable. Cachear una respuesta vacia o el
@@ -4118,7 +4127,7 @@ Responde en JSON:
    * `taricCode` de suggestTaricClassification): marca `verified`, adjunta las
    * alternativas declarables y pone delante las que se pueden declarar.
    */
-  async _anclarItemsAlCatalogo(items) {
+  async _anclarItemsAlCatalogo(items, exportacion = false) {
     if (!Array.isArray(items)) return items;
     return Promise.all(items.map(async (item) => {
       if (!Array.isArray(item?.suggestions)) return item;
@@ -4126,7 +4135,14 @@ Responde en JSON:
         item.suggestions.map(s => ({ ...s, code: s.taricCode }))
       );
       const suggestions = this._ordenarDeclarablesPrimero(this._recortarAlternativas(verificadas))
-        .map(({ code, ...resto }) => ({ ...resto, taricCode: code }));
+        .map(({ code, ...resto }) => ({
+          ...resto,
+          taricCode: code,
+          ...(resto.reasoning ? { reasoning: limpiarRazonamiento(resto.reasoning) } : {}),
+          ...(Array.isArray(resto.warnings)
+            ? { warnings: limpiarAvisos(resto.warnings.filter(w => typeof w === 'string'), { codigo: code, exportacion }) }
+            : {})
+        }));
       return { ...item, suggestions };
     }));
   }
@@ -4179,7 +4195,8 @@ Para cada mercancía:
 IMPORTANTE:
 - Los códigos TARIC tienen 10 dígitos y deben ser declarables (último nivel de la nomenclatura)
 - Si alguno de los códigos del catálogo de una mercancía le corresponde, usa exactamente ese código
-- No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la subdivisión TARIC, dilo en "warnings"
+- No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la subdivisión TARIC, baja la confianza
+- ${REGLAS_AVISOS}
 - Explica el razonamiento de clasificación
 - Indica si hay ambigüedad o se necesita más información
 - Señala si hay medidas especiales (antidumping, cuotas, etc.)
@@ -4227,7 +4244,7 @@ Responde en JSON:
       const parsed = JSON.parse(jsonContent);
       return {
         ...parsed,
-        items: await this._anclarItemsAlCatalogo(parsed.items),
+        items: await this._anclarItemsAlCatalogo(parsed.items, expedition.operationType === 'export'),
         model: labelFor(OPUS_MODEL),
         tokensUsed: result.tokensUsed,
         analyzedAt: new Date().toISOString()
