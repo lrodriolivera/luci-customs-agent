@@ -1265,7 +1265,10 @@ function GuaranteeCalculator({ onClose }) {
         oeaStatus: params.oeaStatus
       })
 
-      if (response.data.success) {
+      if (response.data.data?.analysisFailed) {
+        setAiResult(null)
+        toast.error('Error en calculo inteligente')
+      } else if (response.data.success) {
         setAiResult(response.data.data)
         toast.success('Calculo inteligente completado')
       }

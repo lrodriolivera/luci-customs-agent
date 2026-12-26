@@ -719,6 +719,20 @@ describe('<GuaranteeManager />', () => {
     })
   })
 
+  test('calculadora inteligente: si la IA no completa el cálculo da error y no un importe', async () => {
+    guaranteesAPI.aiSmartCalculate.mockResolvedValue({
+      data: { success: true, data: { analysisFailed: true, calculation: null } }
+    })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.click(await screen.findByText('Calculo Inteligente'))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Error en calculo inteligente'))
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.queryByText('Resultado Inteligente')).not.toBeInTheDocument()
+  })
+
   test('calculadora: muestra error si el cálculo falla', async () => {
     guaranteesAPI.calculate.mockRejectedValue(new Error('API error'))
 

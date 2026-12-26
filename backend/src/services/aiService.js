@@ -2358,18 +2358,26 @@ Responde en JSON:
    * Calcular importe inteligente de garantía
    */
   async calculateSmartGuaranteeAmount(operation) {
+    // La calculadora manda los derechos y el IVA ya calculados; un 0 en el
+    // valor significa que no se ha informado.
+    const euros = (valor) => (Number(valor) > 0 ? `${valor} EUR` : 'sin informar');
     const prompt = `Calcula el importe óptimo de garantía para esta operación aduanera.
 
 OPERACIÓN:
-- Tipo: ${operation.operationType}
+- Tipo: ${operation.operationType || 'N/A'}
 - Régimen solicitado: ${operation.regime}
+- Subtipo: ${operation.subType || 'N/A'}
+- Duración: ${operation.duration ? `${operation.duration} meses` : 'N/A'}
 - Procedimiento adicional: ${operation.additionalProcedure || 'N/A'}
 
 VALORES:
-- Valor en factura: ${operation.invoiceValue || 0} EUR
-- Valor CIF/Aduanero: ${operation.customsValue || 0} EUR
-- Flete: ${operation.freightCost || 0} EUR
-- Seguro: ${operation.insuranceCost || 0} EUR
+- Derechos de importación: ${euros(operation.dutyAmount)}
+- IVA: ${euros(operation.vatAmount)}
+- Valor en factura: ${euros(operation.invoiceValue)}
+- Valor CIF/Aduanero: ${euros(operation.customsValue)}
+- Flete: ${euros(operation.freightCost)}
+- Seguro: ${euros(operation.insuranceCost)}
+Si constan los derechos y el IVA, son la base: no los recalcules ni inventes un valor en aduana.
 
 MERCANCÍAS:
 ${operation.goods?.map((g, i) => `
@@ -2383,7 +2391,7 @@ ${i + 1}. ${g.description}
 `).join('') || 'Sin detalles'}
 
 OPERADOR:
-- OEA: ${operation.operator?.oeaStatus || 'Sin certificación'}
+- OEA: ${operation.oeaStatus || operation.operator?.oeaStatus || 'Sin certificación'}
 - Tipo OEA: ${operation.operator?.oeaType || 'N/A'}
 
 RÉGIMEN Y CÁLCULO:
@@ -2481,15 +2489,34 @@ Responde en JSON:
       let jsonContent = result.content;
       jsonContent = this._extraerJsonString(jsonContent);
 
+      const respuesta = JSON.parse(jsonContent);
+      const calculo = respuesta.calculation;
+      if (typeof calculo?.finalAmount !== 'number') throw new Error('la respuesta no trae el importe');
+      const reduccion = calculo.oeaReduction;
+
       return {
-        ...JSON.parse(jsonContent),
+        ...respuesta,
+        // Nombres que lee la calculadora de la pantalla.
+        calculation: {
+          ...calculo,
+          baseAmount: calculo.baseGuaranteeAmount,
+          adjustedAmount: calculo.finalAmount,
+          reductions: reduccion?.applicable
+            ? [`Reducción OEA: ${reduccion.reductionPercent} % (${reduccion.reductionAmount} EUR)`]
+            : []
+        },
+        specialConsiderations: (respuesta.specialConsiderations || []).map(c => ({ ...c, factor: c.consideration })),
+        alternatives: (respuesta.alternatives || []).map(a => ({ ...a, benefit: a.conditions })),
         model: labelFor(SONNET_MODEL),
         tokensUsed: result.tokensUsed,
         calculatedAt: new Date().toISOString()
       };
     } catch (e) {
+      // Un fallo no es una garantia de 0 EUR.
+      logger.warn(`calculateSmartGuaranteeAmount: respuesta no valida (${e.message})`);
       return {
-        calculation: { finalAmount: 0, recommendedAmount: 0 },
+        analysisFailed: true,
+        calculation: null,
         breakdown: [],
         specialConsiderations: [],
         summary: 'Error en cálculo de garantía',
