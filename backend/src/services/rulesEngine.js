@@ -247,7 +247,7 @@ class RulesEngine {
             analysis.recommendations.push({
               type: 'cost_saving',
               message: `Preferencia arancelaria disponible: ahorro de ${analysis.preferences.savings.toFixed(2)} EUR`,
-              action: 'Solicitar certificado ' + analysis.preferences.certificate,
+              action: analysis.preferences.certificate ? 'Solicitar certificado ' + analysis.preferences.certificate : null,
               agreement: analysis.preferences.recommended?.name
             });
           }
@@ -300,7 +300,7 @@ class RulesEngine {
           const porPrefijo = bestQuota.codeMatch === 'prefijo';
           const mensajeQuota = porPrefijo
             ? `Hay un contingente arancelario (${bestQuota.orderNumber}) en subdivisiones de ` +
-              `${good.taricCode}. Comprobar en la consulta oficial si cubre el codigo TARIC ` +
+              `${good.taricCode}. Comprobar en la consulta oficial si cubre el código TARIC ` +
               'exacto de la mercancia, y el saldo y el tipo aplicable antes de declararlo.'
             : `Existe contingente arancelario ${bestQuota.orderNumber} para ${good.taricCode}. ` +
               'Comprobar el saldo y el tipo aplicable en la consulta oficial antes de declararlo.';
@@ -309,8 +309,8 @@ class RulesEngine {
             type: 'quota_available',
             message: mensajeQuota,
             action: porPrefijo
-              ? `Comprobar el ambito del contingente ${bestQuota.orderNumber} antes de consignarlo`
-              : `Consignar el numero de orden ${bestQuota.orderNumber} si procede`,
+              ? `Comprobar el ámbito del contingente ${bestQuota.orderNumber} antes de consignarlo`
+              : `Consignar el número de orden ${bestQuota.orderNumber} si procede`,
             quota: bestQuota.orderNumber,
             codeMatch: bestQuota.codeMatch || null,
             // El ahorro no se afirma sin los dos tipos: decirlo es mas util que

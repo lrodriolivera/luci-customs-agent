@@ -362,14 +362,14 @@ export default function RulesEngineAnalyzer() {
               )}
 
               {/* Recomendaciones */}
-              {analysis.summary.recommendations && analysis.summary.recommendations.length > 0 && (
+              {analysis.recommendations?.length > 0 && (
                 <div className="bg-white rounded-lg shadow-md p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <DocumentTextIcon className="h-6 w-6 mr-2 text-blue-600" />
                     Recomendaciones
                   </h3>
                   <div className="space-y-3">
-                    {analysis.summary.recommendations.map((rec, idx) => (
+                    {analysis.recommendations.map((rec, idx) => (
                       <div key={idx} className="p-3 bg-blue-50 rounded-md">
                         <p className="text-sm text-blue-900">{rec.message}</p>
                         {rec.action && (

@@ -683,14 +683,14 @@ describe('RulesEngineAnalyzer', () => {
           summary: {
             eligible: true,
             alerts: [],
-            warnings: [],
-            recommendations: [
-              {
-                message: 'Considere usar el régimen simplificado',
-                action: 'Consulte con su agente aduanal'
-              }
-            ]
+            warnings: []
           },
+          recommendations: [
+            {
+              message: 'Considere usar el régimen simplificado',
+              action: 'Consulte con su agente aduanal'
+            }
+          ],
           taxes: { total: 0 }
         }
       }
@@ -719,13 +719,13 @@ describe('RulesEngineAnalyzer', () => {
           summary: {
             eligible: true,
             alerts: [],
-            warnings: [],
-            recommendations: [
-              {
-                message: 'Verificar documentación'
-              }
-            ]
+            warnings: []
           },
+          recommendations: [
+            {
+              message: 'Verificar documentación'
+            }
+          ],
           taxes: { total: 0 }
         }
       }
