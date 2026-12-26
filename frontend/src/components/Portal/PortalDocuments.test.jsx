@@ -40,6 +40,7 @@ vi.mock('../../services/api', () => ({
 
 import PortalDocuments from './PortalDocuments'
 import { portalAPI } from '../../services/api'
+import toast from 'react-hot-toast'
 
 describe('PortalDocuments', () => {
   beforeEach(() => {
@@ -153,6 +154,28 @@ describe('PortalDocuments', () => {
     const [, formDataEnviado] = portalAPI.uploadDocument.mock.calls[0]
     expect(formDataEnviado.get('file')).toBe(file)
     expect(formDataEnviado.get('document')).toBeNull()
+  })
+
+  it('tras subir pide el expediente de nuevo para que el checklist se actualice (c5708f)', async () => {
+    const refrescar = vi.fn().mockResolvedValue()
+    outletContext = { expedition: { operationType: 'import' }, token: 'tok-abc', refrescar }
+    portalAPI.uploadDocument.mockResolvedValue({ data: { success: true } })
+    render(<PortalDocuments />)
+    fireEvent.click(screen.getByRole('button', { name: 'portal.docCommercialInvoice' }))
+    await act(async () => { await capturedOnDrop([new File(['x'], 'factura.pdf')]) })
+    expect(refrescar).toHaveBeenCalledTimes(1)
+  })
+
+  it('avisa del archivo de más de 10 MB y conserva el tipo elegido (5dbfee)', async () => {
+    outletContext = { expedition: { operationType: 'import' }, token: 'tok-abc' }
+    render(<PortalDocuments />)
+    fireEvent.click(screen.getByRole('button', { name: 'portal.docCommercialInvoice' }))
+    await act(async () => {
+      await capturedOnDrop([], [{ file: new File(['x'], 'grande.pdf'), errors: [{ code: 'file-too-large' }] }])
+    })
+    expect(toast.error).toHaveBeenCalledWith('grande.pdf: portal.fileTooLarge')
+    expect(portalAPI.uploadDocument).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'portal.docCommercialInvoice' }).className).toContain('border-luci')
   })
 
   // UAT 16/Nov/2026: con pago previo al levante (A) y el H1 presentado, el

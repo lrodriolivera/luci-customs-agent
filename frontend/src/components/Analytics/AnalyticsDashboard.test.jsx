@@ -64,6 +64,7 @@ const mockDashboardData = {
   },
   financial: {
     totalDutiesCalculated: 458000,
+    customsValue: 2310000,
     totalDutiesPaid: 430000,
     potentialSavings: 28000,
     guaranteesUtilization: 72
@@ -83,7 +84,8 @@ const mockDashboardData = {
   },
   trends: {
     operations: { direction: 'up', percentage: 12 },
-    financial: { direction: 'up', percentage: 8 },
+    financial: { direction: 'up', percentage: 9 },
+    customsValue: { direction: 'up', percentage: 8 },
     compliance: { direction: 'up', percentage: 3 },
     performance: { direction: 'down' }
   },
@@ -1286,8 +1288,9 @@ describe('<AnalyticsDashboard />', () => {
     })
 
     // Intl.NumberFormat formatea con espacio no-breaking entre número y símbolo
-    // es-ES usa punto como separador de miles y espacio antes del euro: "458.000 €"
-    const currencyPattern = /458\.000\s?€/
+    // es-ES usa punto como separador de miles y espacio antes del euro.
+    // «Valor Aduanero» es el valor de la mercancía, no los derechos (HUMO-03)
+    const currencyPattern = /2\.310\.000\s?€/
     const elements = screen.getAllByText(currencyPattern)
     expect(elements.length).toBeGreaterThan(0)
   })
@@ -1475,6 +1478,15 @@ describe('<AnalyticsDashboard />', () => {
     expect(await screen.findByText('Score general de KPIs')).toBeInTheDocument()
     expect(screen.queryByText('analyticsPage.kpiErrorCarga')).toBeNull()
     expect(analyticsAPI.kpis.getDashboard).toHaveBeenCalledTimes(2)
+  })
+
+  test('los KPI y su análisis se piden del periodo elegido (HUMO-03)', async () => {
+    const user = userEvent.setup()
+    render(<AnalyticsDashboard />)
+    await irAKPIs(user)
+    await user.selectOptions(screen.getAllByRole('combobox')[0], 'this_year')
+    await waitFor(() => expect(analyticsAPI.kpis.getDashboard).toHaveBeenLastCalledWith('this_year'))
+    await waitFor(() => expect(analyticsAPI.kpis.getAnalysis).toHaveBeenLastCalledWith('this_year'))
   })
 
   test('una respuesta sin éxito también se trata como error con reintento', async () => {
@@ -1707,8 +1719,8 @@ describe('<AnalyticsDashboard />', () => {
   test.each([
     ['Declaraciones', 'operations', null],
     ['Declaraciones', 'operations', undefined],
-    ['Valor Aduanero', 'financial', null],
-    ['Valor Aduanero', 'financial', undefined]
+    ['Valor Aduanero', 'customsValue', null],
+    ['Valor Aduanero', 'customsValue', undefined]
   ])('Visión General: %s con tendencia %s.percentage=%s muestra "Sin datos" en vez de "%" ni "vs periodo anterior"', async (etiqueta, clave, valor) => {
     await abrirTiempoReal(mockRealTimeData, {
       ...mockDashboardData,
@@ -1783,7 +1795,7 @@ describe('<AnalyticsDashboard />', () => {
     const user = userEvent.setup()
     await abrirTiempoReal(mockRealTimeData, {
       ...mockDashboardData,
-      financial: { ...mockDashboardData.financial, totalDutiesCalculated: null, totalDutiesPaid: undefined, potentialSavings: null }
+      financial: { ...mockDashboardData.financial, customsValue: null, totalDutiesCalculated: null, totalDutiesPaid: undefined, potentialSavings: null }
     })
     expect(within(screen.getByText('Valor Aduanero').closest('.card')).getByText(SIN_DATOS)).toBeInTheDocument()
 

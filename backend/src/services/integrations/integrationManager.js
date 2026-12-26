@@ -17,17 +17,32 @@ const vuaService = require('./vuaService');
 const tracesService = require('./tracesService');
 const nctsService = require('./nctsService');
 
-// Intentar importar AEAT service (puede estar en otra ubicación)
-let aeatService;
-try {
-  aeatService = require('../aeat/aeatService');
-} catch (e) {
-  try {
-    aeatService = require('../aeatService');
-  } catch (e2) {
-    logger.warn('AEAT Service no disponible');
+/**
+ * AEAT: la carga del panel enseña la ultima prueba real, sin lanzar otra; el
+ * boton «Test» si prueba la conexion.
+ */
+const aeatService = {
+  estadoConocido() {
+    const { estado, lastCheck, environment } = require('../aeat/estadoConexion').estadoConexionAeat();
+    const status = { connected: 'active', disconnected: 'error', unchecked: 'unchecked' }[estado];
+    return {
+      status,
+      environment,
+      simulationMode: false,
+      message: lastCheck ? `Última prueba: ${lastCheck}` : 'Conexión sin comprobar: pulse «Test»',
+      timestamp: lastCheck
+    };
+  },
+  async testConnectivity() {
+    const r = await require('../aeat/aeatRealService').testConnectivity();
+    return {
+      success: r.success,
+      environment: r.connectivity?.environment,
+      message: r.luciAnalysis?.message || r.error,
+      timestamp: r.connectivity?.lastCheck
+    };
   }
-}
+};
 
 // Configuración de integraciones
 const INTEGRATION_CONFIG = {
@@ -71,8 +86,12 @@ const INTEGRATION_STATUS = {
   INACTIVE: 'inactive',
   ERROR: 'error',
   MAINTENANCE: 'maintenance',
-  SIMULATION: 'simulation'
+  SIMULATION: 'simulation',
+  UNCHECKED: 'unchecked'
 };
+
+/** El servicio en simulacion responde success sin salir a ningun sitio. */
+const enSimulacion = (service, testResult) => Boolean(testResult.simulationMode ?? service.simulationMode);
 
 class IntegrationManager {
   constructor() {
@@ -140,16 +159,22 @@ class IntegrationManager {
         continue;
       }
 
+      if (config.service.estadoConocido) {
+        results[code] = config.service.estadoConocido();
+        this.statusCache.set(code, results[code].status);
+        continue;
+      }
+
       try {
         const testResult = await config.service.testConnectivity();
         const status = testResult.success
-          ? (testResult.simulationMode ? INTEGRATION_STATUS.SIMULATION : INTEGRATION_STATUS.ACTIVE)
+          ? (enSimulacion(config.service, testResult) ? INTEGRATION_STATUS.SIMULATION : INTEGRATION_STATUS.ACTIVE)
           : INTEGRATION_STATUS.ERROR;
 
         results[code] = {
           status,
           environment: testResult.environment,
-          simulationMode: testResult.simulationMode,
+          simulationMode: enSimulacion(config.service, testResult),
           message: testResult.message,
           timestamp: new Date().toISOString()
         };
@@ -175,6 +200,7 @@ class IntegrationManager {
         active: Object.values(results).filter(r => r.status === INTEGRATION_STATUS.ACTIVE).length,
         simulation: Object.values(results).filter(r => r.status === INTEGRATION_STATUS.SIMULATION).length,
         error: Object.values(results).filter(r => r.status === INTEGRATION_STATUS.ERROR).length,
+        unchecked: Object.values(results).filter(r => r.status === INTEGRATION_STATUS.UNCHECKED).length,
         inactive: Object.values(results).filter(r => r.status === INTEGRATION_STATUS.INACTIVE).length
       }
     };
@@ -196,7 +222,7 @@ class IntegrationManager {
     try {
       const testResult = await config.service.testConnectivity();
       const status = testResult.success
-        ? (testResult.simulationMode ? INTEGRATION_STATUS.SIMULATION : INTEGRATION_STATUS.ACTIVE)
+        ? (enSimulacion(config.service, testResult) ? INTEGRATION_STATUS.SIMULATION : INTEGRATION_STATUS.ACTIVE)
         : INTEGRATION_STATUS.ERROR;
 
       this.statusCache.set(code, status);
@@ -204,7 +230,8 @@ class IntegrationManager {
       return {
         code,
         status,
-        ...testResult
+        ...testResult,
+        simulationMode: enSimulacion(config.service, testResult)
       };
     } catch (error) {
       this.statusCache.set(code, INTEGRATION_STATUS.ERROR);
@@ -415,21 +442,12 @@ class IntegrationManager {
    * Obtener estadísticas de uso de integraciones
    */
   getUsageStats() {
-    // En producción, esto leería de una base de datos
+    // LUCI no cuenta las llamadas a cada integracion: se dice, no se inventa.
     return {
       period: 'last_30_days',
-      integrations: {
-        AEAT: { calls: 1250, success: 1230, errors: 20, avgResponseTime: 1.2 },
-        VUA: { calls: 890, success: 875, errors: 15, avgResponseTime: 2.1 },
-        TRACES: { calls: 340, success: 335, errors: 5, avgResponseTime: 3.5 },
-        NCTS: { calls: 560, success: 550, errors: 10, avgResponseTime: 1.8 }
-      },
-      totals: {
-        calls: 3040,
-        success: 2990,
-        errors: 50,
-        successRate: 98.36
-      }
+      integrations: null,
+      totals: null,
+      message: 'LUCI todavía no mide el uso de las integraciones'
     };
   }
 
@@ -587,7 +605,8 @@ class IntegrationManager {
    */
   async _executeIntegrationOperation(integration, operationData) {
     const service = this.getService(integration.code);
-    if (!service) {
+    // El adaptador de la AEAT solo da el estado: no presenta declaraciones.
+    if (!service || (integration.operation === 'submitDeclaration' && !service.submitH1)) {
       return {
         code: integration.code,
         operation: integration.operation,

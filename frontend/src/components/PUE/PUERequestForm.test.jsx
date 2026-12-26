@@ -711,6 +711,23 @@ describe('<PUERequestForm />', () => {
     expect(screen.getByText('Correo electronico de contacto es obligatorio')).toBeInTheDocument()
   }, 30000)
 
+  test('un centro sin puntos de inspección no bloquea el envío (HUMO-11)', async () => {
+    pueAPI.getInspectionPoints.mockResolvedValue({ data: { success: true, data: [] } })
+    render(<PUERequestForm open={true} onClose={vi.fn()} onSuccess={vi.fn()} />)
+    await waitFor(() => expect(pueAPI.getCatalogs).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('radio', { name: /ROHS\/RAEE \(Electricos\)/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Siguiente/i }))
+
+    fireEvent.mouseDown(await screen.findByLabelText(/CodCice/i))
+    fireEvent.click(await screen.findByText('C01 - Centro Barcelona'))
+    expect(await screen.findByText(/LUCI no tiene puntos de inspección de este centro/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }))
+    expect(screen.queryByText(/Punto de inspeccion \(CodPi\) es obligatorio/)).toBeNull()
+  }, 30000)
+
   test('botón Guardar Borrador llama a create sin submit', async () => {
     pueAPI.create.mockResolvedValue({ data: { success: true, data: { _id: 'pue-123' } } })
 

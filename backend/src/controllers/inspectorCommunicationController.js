@@ -495,7 +495,8 @@ const inspectorCommunicationController = {
    */
   async getDashboard(req, res) {
     try {
-      const userId = req.query.userId || req.user?.id;
+      // Contadores de toda la empresa, como las listas de debajo; ?userId los acota.
+      const userId = req.query.userId || null;
       const dashboard = await inspectorCommunicationService.getDashboard(userId, filtroTenant(req.user));
 
       res.json({

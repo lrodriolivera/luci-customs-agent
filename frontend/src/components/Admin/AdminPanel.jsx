@@ -276,13 +276,15 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm text-gray-500">{t('admin.aeatStatus')}</p>
               <p className="text-xl font-bold text-gray-900">
-                {dashboardStats?.system?.aeatStatus === 'connected' ? t('admin.connected') : t('admin.disconnected')}
+                {dashboardStats?.system?.aeatStatus === 'connected'
+                  ? t('admin.connected')
+                  : dashboardStats?.system?.aeatStatus === 'unchecked' ? t('admin.aeatUnchecked') : t('admin.disconnected')}
               </p>
             </div>
             {dashboardStats?.system?.aeatStatus === 'connected' ? (
               <CheckCircleIcon className="w-12 h-12 text-green-500" />
             ) : (
-              <XCircleIcon className="w-12 h-12 text-red-500" />
+              <XCircleIcon className={`w-12 h-12 ${dashboardStats?.system?.aeatStatus === 'unchecked' ? 'text-gray-300' : 'text-red-500'}`} />
             )}
           </div>
         </div>

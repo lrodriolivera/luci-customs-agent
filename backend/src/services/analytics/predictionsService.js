@@ -7,6 +7,7 @@
  */
 
 const logger = require('../../config/logger');
+const { repartirEnPorcentajes } = require('../../utils/porcentajes');
 const aiService = require('../aiService');
 const realMetrics = require('./realMetricsService');
 
@@ -67,18 +68,13 @@ async function predictChannel(declarationData, options = {}) {
     const riskScore = _calculateRiskScore(declarationData);
 
     // Channel probabilities based on risk score
-    const probabilities = {
+    const probabilities = repartirEnPorcentajes({
       green: Math.max(0, Math.min(100, 85 - riskScore * 0.8)),
       orange: Math.min(30, riskScore * 0.4),
       red: Math.min(20, riskScore * 0.3),
       yellow: Math.min(15, riskScore * 0.2)
-    };
-
-    // Normalize probabilities
-    const total = probabilities.green + probabilities.orange + probabilities.red + probabilities.yellow;
-    Object.keys(probabilities).forEach(k => {
-      probabilities[k] = Math.round(probabilities[k] / total * 100);
     });
+
 
     // Predicted channel (highest probability)
     const predictedChannel = Object.entries(probabilities)

@@ -758,7 +758,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
     }
   }
 
-  // Calcular dias restantes
+  // Calcular días restantes
   const getDaysRemaining = (deadline) => {
     if (!deadline) return null
     const now = new Date()
@@ -872,6 +872,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                   value={newRequirement.receivedAt}
                   onChange={(e) => setNewRequirement({ ...newRequirement, receivedAt: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
                 />
               </div>
               <div>
@@ -881,6 +882,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                 <input
                   id="req-limite"
                   type="date"
+                  min={newRequirement.receivedAt || undefined}
                   value={newRequirement.deadline}
                   onChange={(e) => setNewRequirement({ ...newRequirement, deadline: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -969,10 +971,10 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                             }`}>
                               <CalendarIcon className="h-3.5 w-3.5" />
                               {daysRemaining < 0
-                                ? `Vencido hace ${Math.abs(daysRemaining)} dias`
+                                ? `Vencido hace ${Math.abs(daysRemaining)} días`
                                 : daysRemaining === 0
                                 ? 'Vence hoy'
-                                : `${daysRemaining} dias restantes`}
+                                : `${daysRemaining} días restantes`}
                             </span>
                           )}
                           {req.deadline && <span>{t('requirements.expiry')}: {fechaCorta(req.deadline)}</span>}

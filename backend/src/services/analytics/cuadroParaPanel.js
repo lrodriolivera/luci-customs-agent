@@ -46,6 +46,7 @@ function adaptarCuadro(cuadro, cuadroAnterior, { activeExpeditions = null } = {}
     },
     financial: {
       totalDutiesCalculated: derechos?.total ?? null,
+      customsValue: derechos?.valorEnAduana ?? null,
       totalDutiesPaid: recaudacion?.disponible ? recaudacion.total : null,
       potentialSavings: null,
       guaranteesUtilization: null
@@ -65,6 +66,7 @@ function adaptarCuadro(cuadro, cuadroAnterior, { activeExpeditions = null } = {}
     trends: {
       operations: _tendencia(total, cuadroAnterior?.declaraciones?.total),
       financial: _tendencia(derechos?.total, cuadroAnterior?.derechos?.total),
+      customsValue: _tendencia(derechos?.valorEnAduana, cuadroAnterior?.derechos?.valorEnAduana),
       compliance: null
     },
     simulated: false,
@@ -80,7 +82,7 @@ function periodoAnterior(desde, hasta) {
 
 const CUADRO_VACIO = Object.freeze({
   declaraciones: { total: 0, porTipo: { H7: 0, NCTS: 0, H1: 0, AES: 0 }, porEstado: {} },
-  derechos: { total: 0 },
+  derechos: { total: 0, valorEnAduana: 0 },
   tiempos: { muestra: 0, mediaHoras: null },
   cumplimiento: { inspecciones: 0 },
   recaudacion: { disponible: false }

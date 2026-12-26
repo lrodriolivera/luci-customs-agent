@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import toast from 'react-hot-toast'
 import { expeditionsAPI } from '../../services/api'
+import { ESTADOS_EXPEDIENTE, estadoExpediente } from '../../constants/estadosExpediente'
+import Paginacion from '../common/Paginacion'
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -9,70 +12,61 @@ import {
   ArrowPathIcon
 } from '@heroicons/react/24/outline'
 
+const POR_PAGINA = 20
+
 export default function ExpeditionList() {
   const { t } = useTranslation()
   const [expeditions, setExpeditions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
   const [filters, setFilters] = useState({
     search: '',
     status: '',
     operationType: ''
   })
 
-  const fetchExpeditions = async () => {
+  const fetchExpeditions = async (pagina = page) => {
     setLoading(true)
     try {
       // Only send non-empty filter values
-      const params = {}
+      const params = { page: pagina, limit: POR_PAGINA }
       if (filters.search) params.search = filters.search
       if (filters.status) params.status = filters.status
       if (filters.operationType) params.operationType = filters.operationType
 
       const response = await expeditionsAPI.list(params)
       // Handle backend response format: { success, data: { expeditions } }
-      const expeditionsData = response.data?.data?.expeditions || response.data?.expeditions || []
-      setExpeditions(expeditionsData)
+      const data = response.data?.data || response.data || {}
+      setExpeditions(data.expeditions || [])
+      setTotal(data.pagination?.total ?? (data.expeditions || []).length)
+      setPage(pagina)
     } catch (error) {
       console.error('Error fetching expeditions:', error)
+      toast.error(t('expeditions.loadError'))
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    fetchExpeditions()
+    fetchExpeditions(1)
   }, [])
 
   const handleSearch = (e) => {
     e.preventDefault()
-    fetchExpeditions()
+    fetchExpeditions(1)
   }
 
   const getStatusBadge = (status) => {
-    const statusMap = {
-      'draft': { label: t('expeditions.statusDraft'), class: 'bg-gray-100 text-gray-800' },
-      'pending_documents': { label: t('expeditions.statusPendingDocs'), class: 'bg-yellow-100 text-yellow-800' },
-      'documents_received': { label: t('expeditions.statusDocsReceived'), class: 'bg-blue-100 text-blue-800' },
-      'validating_documents': { label: t('expeditions.statusValidating'), class: 'bg-purple-100 text-purple-800' },
-      'documents_validated': { label: t('expeditions.statusDocsValidated'), class: 'bg-indigo-100 text-indigo-800' },
-      'ready_for_declaration': { label: t('expeditions.statusDeclarationReady'), class: 'bg-cyan-100 text-cyan-800' },
-      'declaration_submitted': { label: t('expeditions.statusSubmitted'), class: 'bg-orange-100 text-orange-800' },
-      'declaration_draft': { label: t('expeditions.statusDeclarationDraft'), class: 'bg-slate-100 text-slate-800' },
-      'levante': { label: t('expeditions.statusLevante'), class: 'bg-green-100 text-green-800' },
-      'green_channel': { label: t('expeditions.statusGreenChannel'), class: 'bg-green-100 text-green-800' },
-      'orange_channel': { label: t('expeditions.statusOrangeChannel'), class: 'bg-orange-100 text-orange-800' },
-      'red_channel': { label: t('expeditions.statusRedChannel'), class: 'bg-red-100 text-red-800' },
-      'completed': { label: t('expeditions.statusCompleted'), class: 'bg-green-100 text-green-800' },
-      'cancelled': { label: t('expeditions.statusCancelled'), class: 'bg-gray-100 text-gray-800' }
-    }
-    const config = statusMap[status] || { label: status, class: 'bg-gray-100 text-gray-800' }
-    return <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.class}`}>{config.label}</span>
+    const { label, badge } = estadoExpediente(status, t)
+    return <span className={`px-2 py-1 rounded-full text-xs font-medium ${badge}`}>{label}</span>
   }
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('expeditions.title')}</h1>
           <p className="text-gray-500 mt-1">{t('expeditions.subtitle')}</p>
@@ -105,12 +99,9 @@ export default function ExpeditionList() {
             className="input w-auto"
           >
             <option value="">{t('expeditions.allStatuses')}</option>
-            <option value="draft">{t('expeditions.statusDraft')}</option>
-            <option value="pending_documents">{t('expeditions.statusPendingDocs')}</option>
-            <option value="documents_received">{t('expeditions.statusDocsReceived')}</option>
-            <option value="validating_documents">{t('expeditions.statusValidating')}</option>
-            <option value="ready_for_declaration">{t('expeditions.statusDeclarationReady')}</option>
-            <option value="completed">{t('expeditions.statusCompleted')}</option>
+            {Object.entries(ESTADOS_EXPEDIENTE).map(([estado, { clave }]) => (
+              <option key={estado} value={estado}>{t(`expeditions.${clave}`)}</option>
+            ))}
           </select>
 
           <select
@@ -130,7 +121,7 @@ export default function ExpeditionList() {
 
           <button
             type="button"
-            onClick={fetchExpeditions}
+            onClick={() => fetchExpeditions()}
             className="btn-secondary"
             title={t('expeditions.refresh')}
           >
@@ -157,7 +148,7 @@ export default function ExpeditionList() {
                   <th>{t('expeditions.tableId')}</th>
                   <th>{t('expeditions.tableClient')}</th>
                   <th>{t('expeditions.tableType')}</th>
-                  <th>Pais</th>
+                  <th>País</th>
                   <th>{t('expeditions.tableOriginDest')}</th>
                   <th>{t('expeditions.tableStatus')}</th>
                   <th>{t('expeditions.tableDocs')}</th>
@@ -219,6 +210,7 @@ export default function ExpeditionList() {
             </table>
           </div>
         )}
+        {!loading && <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={fetchExpeditions} />}
       </div>
     </div>
   )

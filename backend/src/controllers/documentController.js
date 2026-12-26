@@ -303,9 +303,13 @@ const deleteDocument = async (req, res) => {
       item => item.documentId?.toString() === docId
     );
     if (checklistItem) {
-      checklistItem.received = false;
-      checklistItem.validated = false;
-      checklistItem.documentId = null;
+      // Si queda otro documento del mismo tipo, sigue recibido: el checklist
+      // solo guarda el ultimo subido y al borrarlo olvidaba los anteriores.
+      const otro = [...expedition.documents].reverse()
+        .find(d => d.type === checklistItem.documentType && d._id.toString() !== docId);
+      checklistItem.received = Boolean(otro);
+      checklistItem.validated = otro?.status === 'validated';
+      checklistItem.documentId = otro?._id || null;
     }
 
     // Timeline

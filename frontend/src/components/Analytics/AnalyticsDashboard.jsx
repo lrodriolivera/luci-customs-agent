@@ -717,6 +717,8 @@ export default function AnalyticsDashboard() {
 
   useEffect(() => {
     loadDashboardData()
+    // El analisis anterior era de otro periodo: se vuelve a pedir
+    setLuciKPI({ estado: 'idle', data: null })
     loadKPIData()
     loadRealTimeData()
 
@@ -741,10 +743,11 @@ export default function AnalyticsDashboard() {
   }
 
   const loadKPIData = async () => {
+    setKpiData(null)
     setKpiLoading(true)
     setKpiError(false)
     try {
-      const response = await analyticsAPI.kpis.getDashboard()
+      const response = await analyticsAPI.kpis.getDashboard(period)
       if (response.data.success) {
         setKpiData(response.data.data)
       } else {
@@ -761,7 +764,7 @@ export default function AnalyticsDashboard() {
   const loadKPIAnalysis = async () => {
     setLuciKPI({ estado: 'loading', data: null })
     try {
-      const response = await analyticsAPI.kpis.getAnalysis()
+      const response = await analyticsAPI.kpis.getAnalysis(period)
       if (response.data.success) {
         setLuciKPI({ estado: 'ok', data: response.data.data?.luciAnalysis ?? null })
       } else {
@@ -1021,22 +1024,22 @@ export default function AnalyticsDashboard() {
                 <div>
                   <p className="text-sm text-gray-500">Valor Aduanero</p>
                   <p className="text-2xl font-bold text-gray-900">
-                    {formatCurrency(dashboardData.financial?.totalDutiesCalculated)}
+                    {formatCurrency(dashboardData.financial?.customsValue)}
                   </p>
                 </div>
                 <div className="p-3 bg-green-100 rounded-lg">
                   <CurrencyEuroIcon className="w-6 h-6 text-green-600" />
                 </div>
               </div>
-              {sinDato(dashboardData.trends?.financial?.percentage) ? (
+              {sinDato(dashboardData.trends?.customsValue?.percentage) ? (
                 <div className="mt-4">{sinDatosEl('text-sm text-gray-400')}</div>
               ) : (
                 <div className="mt-4 flex items-center gap-2">
-                  {getTrendIcon(dashboardData.trends?.financial?.direction)}
+                  {getTrendIcon(dashboardData.trends?.customsValue?.direction)}
                   <span className={`text-sm ${
-                    dashboardData.trends?.financial?.direction === 'up' ? 'text-green-600' : 'text-red-600'
+                    dashboardData.trends?.customsValue?.direction === 'up' ? 'text-green-600' : 'text-red-600'
                   }`}>
-                    {dashboardData.trends.financial.percentage}%
+                    {dashboardData.trends.customsValue.percentage}%
                   </span>
                   <span className="text-sm text-gray-500">vs periodo anterior</span>
                 </div>
@@ -1202,6 +1205,7 @@ export default function AnalyticsDashboard() {
               <div>
                 <h3 className="text-lg font-semibold text-gray-900">Salud del Sistema</h3>
                 <p className="text-sm text-gray-500">Score general de KPIs</p>
+                <p className="text-xs text-gray-400">{t(TIME_PERIODS.find(p => p.value === period).labelKey)}</p>
                 {kpiData.healthScore != null && kpiData.kpisCalculados != null && (
                   <p className="text-xs text-gray-400 mt-1">
                     {t('analyticsPage.kpiHealthBase', {

@@ -88,6 +88,51 @@ async function crearSolicitud({ user, pueType = 'ROHS', status = 'draft', extra 
 }
 
 describe('create', () => {
+  // Lo que manda el formulario con casi todo sin elegir y una partida en PCS.
+  const formulario = {
+    pueType: 'ROHS', pueSubtype: '', flowType: 'ROHS_RAEE', merchandiseUnit: '', merchandiseQuantity: '', claveZeta: '',
+    codCice: { code: '01', name: 'SOIVRE Alava' }, codPi: null,
+    certificates: { com: '', rohs: 'NORMAL', raee: '' }, riiNumbers: { raee: '', pya: '' }, attachedDocuments: [],
+    operator: { name: 'Nueva SL', eori: '', nif: '', address: { city: '', country: 'ES' } },
+    goods: [{ sequenceNumber: 1, description: 'TV', taricCode: '85287200', unitOfMeasure: 'PCS', countryOfOrigin: '' }]
+  };
+
+  test('guarda el borrador con campos sin elegir y convierte la unidad (HUMO-11)', async () => {
+    const user = await usuario();
+    const res = crearRes();
+    await ctrl.create({ body: formulario, user }, res);
+    expect(res.body.error).toBeUndefined();
+    expect(res.statusCode).toBe(201);
+
+    const guardada = await PUERequest.findById(res.body.data._id);
+    expect(guardada.status).toBe('draft');
+    expect(guardada.goods[0].unitOfMeasure).toBe('PCE');
+    expect(guardada.certificates.toObject()).toEqual({ rohs: 'NORMAL' });
+    // Álava no tiene puntos de inspección en el catálogo: no se puede exigir uno.
+    expect(guardada.validateForSubmission().errors.map(e => e.code)).not.toContain('PUE_CODPI_REQUIRED');
+
+    const res2 = crearRes();
+    await ctrl.update({ params: { id: guardada._id }, body: { ...formulario, pueSubtype: 'ROHS_AEE' }, user }, res2);
+    expect(res2.body).toMatchObject({ success: true, data: { pueSubtype: 'ROHS_AEE' } });
+  });
+
+  test('una unidad sin equivalencia no se inventa: se guarda y se pide al enviar', async () => {
+    const user = await usuario();
+    const res = crearRes();
+    await ctrl.create({ body: { ...formulario, goods: [{ ...formulario.goods[0], unitOfMeasure: 'BOBINA' }] }, user }, res);
+    expect(res.statusCode).toBe(201);
+    const guardada = await PUERequest.findById(res.body.data._id);
+    expect(guardada.goods[0].unitOfMeasure).toBeNull();
+    expect(guardada.validateForSubmission().errors.map(e => e.code)).toContain('PUE_UNIT_REQUIRED');
+  });
+
+  test('un dato no valido responde 400 y en castellano', async () => {
+    const res = crearRes();
+    await ctrl.create({ body: { ...formulario, claveZeta: '12' }, user: await usuario() }, res);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe('No se ha guardado. Revise estos datos: claveZeta');
+  });
+
   test('crea la solicitud tomando el tenant del usuario (no del body) y devuelve 201', async () => {
     const user = await usuario();
     const res = crearRes();

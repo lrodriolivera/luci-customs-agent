@@ -6,7 +6,7 @@
 const { Expedition, Requirement } = require('../models');
 const logger = require('../config/logger');
 const channelService = require('../services/channelService');
-const { ensureSameTenant } = require('../utils/tenantGuard');
+const { ensureSameTenant, filtroTenantOPlataforma } = require('../utils/tenantGuard');
 
 /**
  * Obtener estado del canal de un expediente
@@ -134,23 +134,21 @@ const getChannelConfigs = async (req, res) => {
 const getChannelStats = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
-    const tenantId = req.user?.tenantId;
-
     const dateFilter = {};
     if (startDate) dateFilter.$gte = new Date(startDate);
     if (endDate) dateFilter.$lte = new Date(endDate);
 
-    const matchStage = {
-      'declaration.channel': { $exists: true, $ne: null }
-    };
-    if (tenantId) matchStage.tenantId = tenantId;
-
-    if (Object.keys(dateFilter).length > 0) {
-      matchStage['declaration.channelAssignedAt'] = dateFilter;
-    }
+    const empresa = filtroTenantOPlataforma(req.user);
+    // La misma fecha que enseña la lista (getChannelExpeditions): la
+    // presentacion del H1 no guarda channelAssignedAt y las tarjetas de un
+    // periodo no contaban esos expedientes.
+    const enPeriodo = (fecha) => (Object.keys(dateFilter).length > 0
+      ? [{ $addFields: { _fechaCanal: fecha } }, { $match: { _fechaCanal: dateFilter } }]
+      : []);
 
     const stats = await Expedition.aggregate([
-      { $match: matchStage },
+      { $match: { ...empresa, 'declaration.channel': { $exists: true, $ne: null }, deletedAt: null } },
+      ...enPeriodo({ $ifNull: ['$declaration.channelAssignedAt', '$declaration.submittedAt', '$createdAt'] }),
       {
         $group: {
           _id: '$declaration.channel',
@@ -190,11 +188,11 @@ const getChannelStats = async (req, res) => {
     // Also count H7 declarations with channel
     try {
       const H7Declaration = require('../models/H7Declaration');
-      const h7Match = { channel: { $exists: true, $ne: null } };
-      if (tenantId) h7Match.tenantId = tenantId;
+      const h7Match = { ...empresa, channel: { $exists: true, $ne: null } };
 
       const h7Stats = await H7Declaration.aggregate([
         { $match: h7Match },
+        ...enPeriodo({ $ifNull: ['$submittedAt', '$createdAt'] }),
         { $group: { _id: '$channel', count: { $sum: 1 } } }
       ]);
 
@@ -346,11 +344,10 @@ const getLevante = async (req, res) => {
  */
 const getChannelExpeditions = async (req, res) => {
   try {
-    const tenantId = req.user?.tenantId;
+    const empresa = filtroTenantOPlataforma(req.user);
 
     // 1. Expeditions with channel
-    const expQuery = { 'declaration.channel': { $exists: true, $ne: null } };
-    if (tenantId) expQuery.tenantId = tenantId;
+    const expQuery = { ...empresa, 'declaration.channel': { $exists: true, $ne: null } };
 
     const expeditions = await Expedition.find(expQuery)
       .select('expeditionId status client.companyName declaration.channel declaration.mrn declaration.channelAssignedAt declaration.submittedAt createdAt')
@@ -372,8 +369,7 @@ const getChannelExpeditions = async (req, res) => {
     // 2. H7 declarations with channel
     try {
       const H7Declaration = require('../models/H7Declaration');
-      const h7Query = { channel: { $exists: true, $ne: null } };
-      if (tenantId) h7Query.tenantId = tenantId;
+      const h7Query = { ...empresa, channel: { $exists: true, $ne: null } };
 
       const h7Decls = await H7Declaration.find(h7Query)
         .select('reference trackingNumber status channel mrn recipient.name aeatResponse.channel submittedAt createdAt')

@@ -45,6 +45,11 @@ const mockStatusMonitor = {
 const mockExpedition = { findById: jest.fn() };
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 
+// La union con lo presentado se prueba con Mongo en monitorPresentadas.db.test.js
+jest.mock('../../src/services/aeat/declaracionesPresentadas', () => ({
+  declaracionesPresentadas: async () => [],
+  unirConPresentadas: async (seguimiento) => seguimiento
+}));
 jest.mock('../../src/services/aeat', () => ({
   certificateService: mockCertService,
   xadesSignatureService: mockXadesService,
@@ -479,9 +484,10 @@ describe('aeatRealController.verifySignature', () => {
 describe('aeatRealController.getTrackedDeclarations', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockStatusMonitor.listTrackedDeclarations.mockResolvedValue([
-      { mrn: '26ES123', status: 'submitted' }
-    ]);
+    // La forma real de listTrackedDeclarations: { total, declarations, ... }
+    mockStatusMonitor.listTrackedDeclarations.mockResolvedValue({
+      total: 1, declarations: [{ mrn: '26ES123', type: 'H1', currentStatus: 'RELEASED' }]
+    });
   });
 
   test('camino feliz: lista declaraciones monitoreadas', async () => {
@@ -489,8 +495,9 @@ describe('aeatRealController.getTrackedDeclarations', () => {
       .get('/r');
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toHaveLength(1);
-    expect(res.body.data[0].mrn).toBe('26ES123');
+    expect(res.body.data.declarations).toEqual([
+      expect.objectContaining({ mrn: '26ES123' })
+    ]);
   });
 
   test('500 si el monitor lanza', async () => {

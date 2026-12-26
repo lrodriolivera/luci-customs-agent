@@ -15,6 +15,7 @@ vi.mock('react-hot-toast', () => ({
 vi.mock('../../services/api', () => ({
   guaranteesAPI: {
     list: vi.fn(),
+    get: vi.fn(),
     getStats: vi.fn(),
     getAlerts: vi.fn(),
     activate: vi.fn(),
@@ -1055,5 +1056,20 @@ describe('<GuaranteeManager />', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalles' })[0])
 
     await waitFor(() => expect(screen.getByText('Sin movimientos')).toBeInTheDocument())
+  })
+
+  test('el enlace del panel abre la garantía avisada (HUMO-02)', async () => {
+    window.history.pushState({}, '', '/guarantees?id=g9')
+    guaranteesAPI.getMovements.mockResolvedValue({ data: { success: true, data: [] } })
+    guaranteesAPI.get.mockResolvedValue({
+      data: { success: true, data: { _id: 'g9', name: 'Garantía avisada', type: 'CGU', status: 'active', totalAmount: 1, availableAmount: 0 } }
+    })
+    try {
+      render(<GuaranteeManager />)
+      expect(await screen.findByText('Garantía avisada')).toBeInTheDocument()
+      expect(guaranteesAPI.get).toHaveBeenCalledWith('g9')
+    } finally {
+      window.history.pushState({}, '', '/')
+    }
   })
 })

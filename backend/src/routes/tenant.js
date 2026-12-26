@@ -465,6 +465,30 @@ router.put('/tenant/general', auth, extractTenant({ required: false }), requireT
 });
 
 /**
+ * PUT /api/tenant/preferences
+ * Body: { branding?, defaults?, notifications? } (Ajustes › Marca, Valores por
+ * Defecto y Notificaciones). Acotado al tenant del token.
+ */
+router.put('/tenant/preferences', auth, extractTenant({ required: false }), requireTenant, soloAdministradorDelTenant, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { errores, cambios } = require('../utils/preferenciasTenant').cambiosDePreferencias(body);
+    if (errores.length > 0) return res.status(400).json({ success: false, error: errores.join('. ') });
+    if (Object.keys(cambios).length === 0) {
+      return res.status(400).json({ success: false, error: 'No hay cambios que guardar' });
+    }
+    if (!require('mongoose').Types.ObjectId.isValid(String(req.tenantId))) {
+      return res.status(400).json({ success: false, error: 'Tenant no valido' });
+    }
+    const r = await Tenant.updateOne({ _id: req.tenantId }, { $set: cambios }, { runValidators: false });
+    if (r.matchedCount === 0) return res.status(404).json({ success: false, error: 'Tenant no encontrado' });
+    res.json({ success: true, data: vistaDelTenant(await Tenant.findById(req.tenantId).lean()) });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
  * Quien ve los recuentos de usuarios por rol: los que ven Ajustes › Roles con
  * capacidad de gestion o supervision. Un agente o un consultor no necesita
  * saber cuantos usuarios hay en la organizacion.

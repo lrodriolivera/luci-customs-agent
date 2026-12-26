@@ -46,6 +46,7 @@ describe('adaptarCuadro', () => {
     });
     expect(r.financial).toEqual({
       totalDutiesCalculated: 300,
+      customsValue: 1000, // valor en aduana, no los derechos (HUMO-03)
       totalDutiesPaid: null,
       potentialSavings: null,
       guaranteesUtilization: null

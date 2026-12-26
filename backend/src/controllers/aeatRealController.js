@@ -15,6 +15,7 @@ const {
 } = require('../services/aeat');
 const { Expedition, H7Declaration } = require('../models');
 const aiService = require('../services/aiService');
+const { declaracionesPresentadas, unirConPresentadas } = require('../services/aeat/declaracionesPresentadas');
 const { ensureSameTenant, ambitoTenant } = require('../utils/tenantGuard');
 const { esMRNValido } = require('../utils/mrnFormat');
 const { esAliasCertificadoValido } = require('../utils/aliasCertificado');
@@ -861,7 +862,10 @@ const trackDeclaration = async (req, res) => {
  */
 const getTrackedDeclarations = async (req, res) => {
   try {
-    const tracked = await aeatStatusMonitorService.listTrackedDeclarations(filtroSeguimiento(req.user));
+    const filtro = filtroSeguimiento(req.user);
+    const tracked = await unirConPresentadas(
+      await aeatStatusMonitorService.listTrackedDeclarations(filtro), filtro
+    );
 
     res.json({
       success: true,
@@ -892,11 +896,19 @@ const refreshDeclarationStatus = async (req, res) => {
       });
     }
 
+    const tenantId = req.user?.tenantId ? String(req.user.tenantId) : null;
     // Sin alias de certificado: la consulta va con el certificado de LUCI.
-    const result = await aeatStatusMonitorService.refreshDeclarationStatus(
-      mrn,
-      req.user?.tenantId ? String(req.user.tenantId) : null
-    );
+    let result = await aeatStatusMonitorService.refreshDeclarationStatus(mrn, tenantId);
+
+    // Presentada desde el expediente, el H7 o el transito: entra en el
+    // seguimiento la primera vez que se pide su estado.
+    if (result?.tipo === 'no_encontrada' && tenantId) {
+      const [presentada] = await declaracionesPresentadas({ tenantId }, mrn);
+      if (presentada) {
+        await aeatStatusMonitorService.trackDeclaration(mrn, { declarationType: presentada.declarationType, tenantId });
+        result = await aeatStatusMonitorService.refreshDeclarationStatus(mrn, tenantId);
+      }
+    }
     return responderConsulta(res, result);
 
   } catch (error) {

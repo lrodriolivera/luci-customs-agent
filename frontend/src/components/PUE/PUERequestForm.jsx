@@ -44,6 +44,10 @@ const documentTypeOptions = [
   { value: 'OTHER', label: 'Otro' }
 ]
 
+/** El servidor contesta con `error` o con una lista `errors`. */
+const motivoDelServidor = (data) =>
+  data?.error || (data?.errors || []).map(e => e.message).filter(Boolean).join('. ')
+
 const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => {
   const { t } = useTranslation()
   const [activeStep, setActiveStep] = useState(0)
@@ -54,7 +58,8 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
 
   // Catalogs
   const [catalogs, setCatalogs] = useState(null)
-  const [inspectionPoints, setInspectionPoints] = useState([])
+  // null = aún sin cargar; [] = el centro no tiene puntos en el catálogo
+  const [inspectionPoints, setInspectionPoints] = useState(null)
 
   // MRN lookup state
   const [mrnLoading, setMrnLoading] = useState(false)
@@ -150,6 +155,8 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
     }
   }
 
+  const centroSinPuntos = Boolean(formData.codCice) && inspectionPoints?.length === 0
+
   const handleFieldChange = (path, value) => {
     setFormData(prev => {
       const newData = JSON.parse(JSON.stringify(prev))
@@ -200,7 +207,7 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
             description: data.h1AutoFill.goodsDescription || '',
             taricCode: data.h1AutoFill.taricCode || '',
             quantity: data.h1AutoFill.quantity || 1,
-            unitOfMeasure: data.h1AutoFill.unit || 'KGM',
+            unitOfMeasure: data.h1AutoFill.unit ?? null,
             countryOfOrigin: data.h1AutoFill.origin || '',
             grossMass: 0,
             netMass: 0,
@@ -208,7 +215,10 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
           }]
         }))
 
-        setSuccess(`Datos cargados desde declaracion ${data.declarationMRN}, partida ${data.claveZeta}`)
+        const avisoUnidad = data.h1AutoFill.originalUnit && !data.h1AutoFill.unit
+          ? `. La unidad «${data.h1AutoFill.originalUnit}» no tiene equivalencia SOIVRE: elíjala en «Unidades de Mercancia»`
+          : ''
+        setSuccess(`Datos cargados desde declaracion ${data.declarationMRN}, partida ${data.claveZeta}${avisoUnidad}`)
       } else {
         setError(response.data.error || 'Error buscando MRN')
       }
@@ -310,10 +320,10 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
         }
         onSuccess(response.data.data)
       } else {
-        setError(response.data.error || 'Error al guardar')
+        setError(motivoDelServidor(response.data) || 'Error al guardar')
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al guardar la solicitud')
+      setError(motivoDelServidor(err.response?.data) || 'Error al guardar la solicitud')
     } finally {
       setLoading(false)
     }
@@ -650,7 +660,7 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
             onChange={(_, val) => {
               handleFieldChange('codCice', val)
               handleFieldChange('codPi', null)
-              setInspectionPoints([])
+              setInspectionPoints(null)
             }}
             renderInput={(params) => (
               <TextField {...params} required label="CodCice (Centro del S.I. SOIVRE)" />
@@ -662,13 +672,13 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
         {/* CodPi - Punto de Inspeccion */}
         <Grid item xs={12} md={6}>
           <Autocomplete
-            options={inspectionPoints}
+            options={inspectionPoints || []}
             getOptionLabel={(opt) => `${opt.code} - ${opt.name} (${opt.type})`}
             value={formData.codPi}
             onChange={(_, val) => handleFieldChange('codPi', val)}
-            disabled={!formData.codCice}
+            disabled={!formData.codCice || centroSinPuntos}
             renderInput={(params) => (
-              <TextField {...params} required label="CodPi (Punto de inspeccion SOIVRE)" helperText={!formData.codCice ? 'Seleccione primero el centro SOIVRE' : ''} />
+              <TextField {...params} required={!centroSinPuntos} label="CodPi (Punto de inspeccion SOIVRE)" helperText={!formData.codCice ? 'Seleccione primero el centro SOIVRE' : centroSinPuntos ? 'LUCI no tiene puntos de inspección de este centro: puede continuar sin indicarlo' : ''} />
             )}
             isOptionEqualToValue={(opt, val) => opt?.code === val?.code}
           />
@@ -971,7 +981,7 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
               {missingCerts && <li>Debe seleccionar al menos un certificado ROHS o RAEE</li>}
               {!formData.contactEmail && <li>Correo electronico de contacto es obligatorio</li>}
               {!formData.codCice && <li>Centro SOIVRE (CodCice) es obligatorio</li>}
-              {!formData.codPi && <li>Punto de inspeccion (CodPi) es obligatorio</li>}
+              {!formData.codPi && !centroSinPuntos && <li>Punto de inspeccion (CodPi) es obligatorio</li>}
             </ul>
           </Alert>
         )}
@@ -1089,7 +1099,7 @@ const PUERequestForm = ({ open, onClose, onSuccess, initialType, editData }) => 
   // MAIN RENDER
   // ==========================================
   const isLastStep = activeStep === visibleSteps.length - 1
-  const canSubmit = formData.flowType && formData.contactEmail && formData.codCice && formData.codPi &&
+  const canSubmit = formData.flowType && formData.contactEmail && formData.codCice && (formData.codPi || centroSinPuntos) &&
     (formData.flowType !== 'SOIVRE' || formData.attachedDocuments.length > 0) &&
     (formData.flowType !== 'ROHS_RAEE' || formData.certificates.rohs || formData.certificates.raee)
 

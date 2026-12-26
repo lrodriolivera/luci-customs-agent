@@ -78,7 +78,8 @@
     "allTypes": "Todos os tipos",
     "refresh": "Atualizar",
     "target": "Objetivo",
-    "saving": "A guardar..."
+    "saving": "A guardar...",
+    "paginationSummary": "A mostrar {{desde}}-{{hasta}} de {{total}}"
   },
   "nav": {
     "skipToContent": "Saltar para o conteudo principal",
@@ -260,7 +261,8 @@
     "statCompleted": "Concluidos",
     "newExpedition": "Novo Processo",
     "lessThan3Sec": "< 3 seg",
-    "user": "Utilizador"
+    "user": "Utilizador",
+    "includesCancelled": "inclui {{count}} cancelados"
   },
   "expeditions": {
     "aesGenerated": "Declaração AES gerada",
@@ -350,7 +352,7 @@
     "validationErrors": "Erros de validacao:",
     "createError": "Erro ao criar processo",
     "notFound": "Processo nao encontrado",
-    "loadError": "Erro ao carregar processo",
+    "loadError": "Não foi possível carregar os processos",
     "suggestDocs": "Sugerir Documentos",
     "analyzeRisk": "Analisar Risco",
     "detectInconsistencies": "Detetar Inconsistencias",
@@ -545,7 +547,7 @@
     "uploadSuccess": "Documento carregado",
     "uploadError": "Não foi possível carregar o documento",
     "uploadSelectFile": "Selecione um ficheiro",
-    "uploadTooLarge": "O ficheiro excede o limite de 50 MB",
+    "uploadTooLarge": "O ficheiro excede o limite de 25 MB",
     "docType": {
       "commercial_invoice": "Fatura comercial",
       "proforma_invoice": "Fatura proforma",
@@ -721,7 +723,11 @@
     },
     "supplementaryUnits": "Unidades suplementares",
     "supplementaryUnitsHelp": "Só se o código TARIC as exigir (p. ex. número de artigos). Se ficar vazio e a quantidade estiver em peças, a LUCI usa a quantidade.",
-    "alreadySubmitted": "Já está apresentada com o MRN {{mrn}}: para a gerar de novo é preciso anulá-la antes."
+    "alreadySubmitted": "Já está apresentada com o MRN {{mrn}}: para a gerar de novo é preciso anulá-la antes.",
+    "statusDocsIncomplete": "Docs incompletos",
+    "statusOnHold": "Em espera",
+    "statusClassificationPending": "Classificação pendente",
+    "statusClassificationDone": "Classificado"
   },
   "classification": {
     "title": "Classificacao TARIC",
@@ -973,7 +979,8 @@
     "confirmSendAeat": "Enviar declaracao {{type}} para AEAT?",
     "sentToAeatMrn": "Enviado para AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Erro ao enviar para AEAT",
-    "warningsLabel": "Avisos:"
+    "warningsLabel": "Avisos:",
+    "noExpeditionsMatch": "Nenhum processo deste tipo corresponde à pesquisa"
   },
   "calculator": {
     "netWeight": "Peso líquido (kg)",
@@ -1873,7 +1880,14 @@
     "usersCount_one": "{{count}} utilizador",
     "usersCount_other": "{{count}} utilizadores",
     "usersCountUnavailable": "Não foi possível obter o número de utilizadores por função.",
-    "usersCount": "{{count}} utilizadores"
+    "usersCount": "{{count}} utilizadores",
+    "prefsSave": "Guardar alterações",
+    "prefsSaved": "Alterações guardadas",
+    "prefsSaveError": "Não foi possível guardar as alterações",
+    "prefsNotAppliedYet": "Estas preferências ficam guardadas, mas a LUCI ainda não as aplica nos outros ecrãs nem nos avisos.",
+    "securityNotApplied": "Estas definições de segurança ainda não estão disponíveis: a LUCI não as aplica e por isso não podem ser alteradas.",
+    "logoFormats": "PNG, JPG ou WebP até 300 KB",
+    "logoInvalid": "O logótipo tem de ser uma imagem PNG, JPG ou WebP até 300 KB"
   },
   "portal": {
     "welcome": "Bem-vindo,",
@@ -2132,7 +2146,9 @@
       "receiptReceived": "Comprovativo de pagamento recebido em {{fecha}}. Aguardamos a autorização de saída."
     },
     "docPaymentReceipt031": "Comprovativo de pagamento (modelo 031)",
-    "docPlasticRecycledCertificate": "Certificado de plástico reciclado"
+    "docPlasticRecycledCertificate": "Certificado de plástico reciclado",
+    "fileTooLarge": "excede o limite de 10 MB e não foi carregado",
+    "fileTypeNotAllowed": "formato não permitido, não foi carregado"
   },
   "landing": {
     "features": "Funcionalidades",
@@ -2198,7 +2214,8 @@
     "planBusinessDesc": "Para operadores com volume",
     "planEnterpriseDesc": "Para grandes operadores",
     "planCustom": "Personalizado",
-    "perMonth": "/ mes"
+    "perMonth": "/ mes",
+    "contactError": "Não foi possível enviar a mensagem. O que escreveu continua aqui: tente novamente ou escreva para luci@strixai.ai."
   },
   "notFound": {
     "title": "Pagina nao encontrada",
@@ -3754,17 +3771,18 @@
     "refresh": "Atualizar",
     "generateAutoPassword": "Gerar palavra-passe automatica",
     "password": "Palavra-passe",
-    "minChars": "Minimo 6 caracteres",
+    "minChars": "Mínimo de 10 caracteres, com letra e número",
     "newPasswordOptional": "Nova Palavra-passe (opcional)",
     "leaveEmptyNoChange": "Deixar vazio para nao alterar",
     "createUser": "Criar Utilizador",
-    "passwordMinError": "A palavra-passe deve ter pelo menos 6 caracteres",
+    "passwordMinError": "A palavra-passe deve ter pelo menos 10 caracteres, com letra e número",
     "tempPassword": "Palavra-passe Temporaria",
     "tempPasswordGenerated": "Foi gerada uma palavra-passe temporaria para:",
     "passwordLabel": "Palavra-passe:",
     "passwordCopied": "Palavra-passe copiada",
     "tempPasswordImportant": "Partilhe esta palavra-passe de forma segura com o utilizador. Recomenda-se que altere a sua palavra-passe no primeiro inicio de sessao.",
-    "understood": "Entendido"
+    "understood": "Entendido",
+    "aeatUnchecked": "Por verificar"
   },
   "ml": {
     "overview": "Vista Geral",

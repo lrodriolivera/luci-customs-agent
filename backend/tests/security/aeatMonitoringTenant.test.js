@@ -21,6 +21,7 @@ jest.mock('../../src/services/cacheService', () => ({
   getRedisClient: () => null // sin Redis: el almacen usa su respaldo en memoria
 }));
 
+const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 const { aeatStatusMonitorService } = require('../../src/services/aeat');
 const aeatRealController = require('../../src/controllers/aeatRealController');
 
@@ -50,6 +51,9 @@ async function listar(tenantId) {
   await aeatRealController.getTrackedDeclarations({ user: usuario(tenantId), query: {}, params: {}, body: {} }, res);
   return res;
 }
+
+// La lista suma las declaraciones guardadas en la base (HUMO-13).
+usarBaseDeDatosEnMemoria();
 
 beforeEach(async () => {
   await aeatStatusMonitorService.trackedDeclarations.clear();

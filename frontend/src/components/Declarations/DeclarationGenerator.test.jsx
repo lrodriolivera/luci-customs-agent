@@ -118,7 +118,28 @@ describe('DeclarationGenerator', () => {
     test('loads expeditions on mount', async () => {
       render(<DeclarationGenerator />)
       await waitFor(() => {
-        expect(expeditionsAPI.list).toHaveBeenCalledWith({})
+        expect(expeditionsAPI.list).toHaveBeenCalledWith({ operationType: 'import', limit: 50 })
+      })
+    })
+
+    test('al pasar a AES pide las exportaciones (AES-11)', async () => {
+      render(<DeclarationGenerator />)
+      await screen.findByText('EXP-001')
+      fireEvent.click(screen.getByText('declarations.aesExport'))
+      await waitFor(() => {
+        expect(expeditionsAPI.list).toHaveBeenLastCalledWith({ operationType: 'export', limit: 50 })
+      })
+    })
+
+    test('busca en el servidor y dice cuántos quedan fuera (AES-11)', async () => {
+      expeditionsAPI.list.mockResolvedValue({
+        data: { data: { expeditions: mockExpeditions, pagination: { total: 230 } } }
+      })
+      render(<DeclarationGenerator />)
+      expect(await screen.findByText('common.paginationSummary')).toBeInTheDocument()
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'EXP-ANTIGUO' } })
+      await waitFor(() => {
+        expect(expeditionsAPI.list).toHaveBeenLastCalledWith({ operationType: 'import', limit: 50, search: 'EXP-ANTIGUO' })
       })
     })
 

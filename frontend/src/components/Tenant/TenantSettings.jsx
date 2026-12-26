@@ -21,6 +21,8 @@ import {
 import api, { tenantEoriAPI } from '../../services/api';
 import H1PresentationSettings from './H1PresentationSettings';
 import GeneralTab from './GeneralTab';
+import GuardarPreferencias from './GuardarPreferencias';
+import SelectorLogo from './SelectorLogo';
 import { useAuth } from '../../context/AuthContext';
 import { esAdministradorDelTenant } from '../../utils/roles';
 import { PasswordModal } from '../Admin/AdminPanel';
@@ -86,6 +88,7 @@ const TenantSettings = () => {
       // /api/tenant antiguo leia de un Map de demostracion y devolvia 400
       // "No tenant context" para cualquier tenant real.
       const tenantRes = await api.get('/api/tenant/me');
+      const guardadas = (tenantRes.data.data || tenantRes.data)?.settings || {};
       if (tenantRes.data.success || tenantRes.data.data || tenantRes.data._id) {
         setTenant(tenantRes.data.data || tenantRes.data);
       }
@@ -94,7 +97,8 @@ const TenantSettings = () => {
         branding: {
           logo: null,
           primaryColor: '#8B5CF6',
-          companyName: tenantRes.data.data?.name || tenantRes.data.name || ''
+          companyName: tenantRes.data.data?.name || tenantRes.data.name || '',
+          ...guardadas.branding
         },
         defaults: {
           // Lista oficial de aduanas: ES002801 (Madrid aeropuerto), la de LUCI por defecto.
@@ -102,13 +106,15 @@ const TenantSettings = () => {
           currency: 'EUR',
           language: 'es',
           timezone: 'Europe/Madrid',
-          dateFormat: 'DD/MM/YYYY'
+          dateFormat: 'DD/MM/YYYY',
+          ...guardadas.defaults
         },
         notifications: {
           emailAlerts: true,
           deadlineReminders: true,
           channelNotifications: true,
-          weeklyReport: false
+          weeklyReport: false,
+          ...guardadas.notifications
         },
         security: {
           mfaRequired: false,
@@ -250,16 +256,11 @@ const TenantSettings = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 {t('settings.companyLogo')}
               </label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                <PaintBrushIcon className="h-12 w-12 mx-auto text-gray-400" />
-                <p className="mt-2 text-sm text-gray-500">
-                  {t('settings.dragLogo')}
-                </p>
-                <input type="file" className="hidden" accept="image/*" />
-                <button className="mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
-                  {t('settings.selectFile')}
-                </button>
-              </div>
+              <SelectorLogo
+                logo={settings?.branding?.logo}
+                canEdit={isAdmin}
+                onChange={(logo) => updateSettings('branding', 'logo', logo)}
+              />
             </div>
 
             <div>
@@ -293,6 +294,13 @@ const TenantSettings = () => {
                 className="w-full border border-gray-300 rounded-lg px-3 py-2"
               />
             </div>
+            <GuardarPreferencias
+              key="branding"
+              seccion="branding"
+              valores={settings?.branding}
+              canEdit={isAdmin}
+              onSaved={setTenant}
+            />
           </div>
         )}
 
@@ -327,7 +335,7 @@ const TenantSettings = () => {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2"
                 >
                   <option value="EUR">EUR - Euro</option>
-                  <option value="USD">USD - Dolar estadounidense</option>
+                  <option value="USD">USD - Dólar estadounidense</option>
                   <option value="GBP">GBP - Libra esterlina</option>
                 </select>
               </div>
@@ -341,10 +349,10 @@ const TenantSettings = () => {
                   onChange={(e) => updateSettings('defaults', 'language', e.target.value)}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2"
                 >
-                  <option value="es">Espanol</option>
-                  <option value="en">Ingles</option>
-                  <option value="fr">Frances</option>
-                  <option value="de">Aleman</option>
+                  <option value="es">Español</option>
+                  <option value="en">Inglés</option>
+                  <option value="fr">Francés</option>
+                  <option value="de">Alemán</option>
                 </select>
               </div>
 
@@ -379,6 +387,13 @@ const TenantSettings = () => {
                 </select>
               </div>
             </div>
+            <GuardarPreferencias
+              key="defaults"
+              seccion="defaults"
+              valores={settings?.defaults}
+              canEdit={isAdmin}
+              onSaved={setTenant}
+            />
           </div>
         )}
 
@@ -411,6 +426,13 @@ const TenantSettings = () => {
                 </div>
               ))}
             </div>
+            <GuardarPreferencias
+              key="notifications"
+              seccion="notifications"
+              valores={settings?.notifications}
+              canEdit={isAdmin}
+              onSaved={setTenant}
+            />
           </div>
         )}
 
@@ -418,18 +440,21 @@ const TenantSettings = () => {
         {activeTab === 'security' && (
           <div className="space-y-6">
             <h2 className="text-lg font-medium text-gray-900">{t('settings.securityConfig')}</h2>
+            <p role="note" className="p-4 rounded-lg bg-amber-50 text-amber-800 text-sm">
+              {t('settings.securityNotApplied')}
+            </p>
 
-            <div className="space-y-4">
+            <fieldset disabled className="space-y-4 opacity-60">
               <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                 <div>
                   <span className="font-medium text-gray-900">{t('settings.mfaRequired')}</span>
                   <p className="text-sm text-gray-500">{t('settings.mfaRequiredDesc')}</p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
+                <label className="relative inline-flex items-center">
                   <input
+                    readOnly
                     type="checkbox"
                     checked={settings?.security?.mfaRequired || false}
-                    onChange={(e) => updateSettings('security', 'mfaRequired', e.target.checked)}
                     className="sr-only peer"
                   />
                   <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
@@ -441,9 +466,9 @@ const TenantSettings = () => {
                   {t('settings.sessionTimeout')}
                 </label>
                 <input
+                  readOnly
                   type="number"
                   value={settings?.security?.sessionTimeout || 480}
-                  onChange={(e) => updateSettings('security', 'sessionTimeout', parseInt(e.target.value))}
                   className="w-48 border border-gray-300 rounded-lg px-3 py-2"
                 />
               </div>
@@ -453,8 +478,8 @@ const TenantSettings = () => {
                   {t('settings.ipWhitelist')}
                 </label>
                 <textarea
+                  readOnly
                   value={(settings?.security?.ipWhitelist || []).join('\n')}
-                  onChange={(e) => updateSettings('security', 'ipWhitelist', e.target.value.split('\n').filter(ip => ip.trim()))}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 h-24"
                   placeholder={t('settings.ipWhitelistDesc')}
                 />
@@ -468,6 +493,7 @@ const TenantSettings = () => {
                       {t('settings.minLength')}
                     </label>
                     <input
+                      readOnly
                       type="number"
                       value={settings?.security?.passwordPolicy?.minLength || 8}
                       className="w-32 border border-gray-300 rounded-lg px-3 py-2"
@@ -478,6 +504,7 @@ const TenantSettings = () => {
                       {t('settings.expiration')}
                     </label>
                     <input
+                      readOnly
                       type="number"
                       value={settings?.security?.passwordPolicy?.expiryDays || 0}
                       className="w-32 border border-gray-300 rounded-lg px-3 py-2"
@@ -490,8 +517,9 @@ const TenantSettings = () => {
                     { key: 'requireNumbers', label: t('settings.numbers') },
                     { key: 'requireSpecialChars', label: t('settings.specialChars') }
                   ].map(item => (
-                    <label key={item.key} className="flex items-center gap-2 cursor-pointer">
+                    <label key={item.key} className="flex items-center gap-2">
                       <input
+                        readOnly
                         type="checkbox"
                         checked={settings?.security?.passwordPolicy?.[item.key] || false}
                         className="rounded border-gray-300 text-violet-600 focus:ring-violet-500"
@@ -501,7 +529,7 @@ const TenantSettings = () => {
                   ))}
                 </div>
               </div>
-            </div>
+            </fieldset>
           </div>
         )}
 

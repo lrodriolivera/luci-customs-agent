@@ -116,3 +116,27 @@ describe('POST /api/portal/:token/documents', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('acceso con el token del portal', () => {
+  const doc = { type: 'commercial_invoice', fileName: 'f.pdf', filePath: '/tmp/no-existe.pdf', originalName: 'f.pdf' };
+
+  test('GET /:token/documents/:docId rechaza un token con mal formato antes de consultar', async () => {
+    const exp = await sembrarExpediente({ documents: [doc] });
+    const res = await request(app).get(`/api/portal/no-es-un-token/documents/${exp.documents[0]._id}`);
+    expect(res.status).toBe(400);
+  });
+
+  test('con el token de otro expediente no se descarga el documento', async () => {
+    const exp = await sembrarExpediente({ documents: [doc] });
+    const otro = await sembrarExpediente();
+    const res = await request(app).get(`/api/portal/${otro.clientPortal.token}/documents/${exp.documents[0]._id}`);
+    expect(res.status).toBe(404);
+  });
+
+  test.each(['declaration-pdf', 'summary-pdf'])('un portal desactivado tampoco sirve %s', async (ruta) => {
+    const exp = await sembrarExpediente();
+    await Expedition.updateOne({ _id: exp._id }, { 'clientPortal.isActive': false });
+    const res = await request(app).get(`/api/portal/${exp.clientPortal.token}/${ruta}`);
+    expect(res.status).toBe(404);
+  });
+});

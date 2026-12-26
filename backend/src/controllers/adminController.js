@@ -13,8 +13,8 @@ const { generarContrasenaTemporal, calcularExpiracionTemporal } = require('../ut
 const { esPasswordValida, MENSAJE_POLITICA } = require('../utils/passwordPolicy');
 
 const { escapeRegex } = require('../utils/escapeRegex');
-const { scrub } = require('../services/auditService');
-// ==================== In-Memory Storage (Settings & Logs) ====================
+const auditoria = require('../services/auditoria');
+// ==================== In-Memory Storage (Settings) ====================
 
 // Roles disponibles
 const roles = [
@@ -77,9 +77,6 @@ let systemSettings = {
     maxLoginAttempts: 5
   }
 };
-
-// Logs de auditoría (en memoria, se puede migrar a MongoDB si se necesita persistencia)
-let auditLogs = [];
 
 // ==================== User Management ====================
 
@@ -239,7 +236,7 @@ const createUser = async (req, res) => {
     await newUser.save();
 
     // Log de auditoría
-    addAuditLog(req, 'USER_CREATE', 'users',
+    await auditoria.registrarAdmin(req, 'USER_CREATE', 'users',
       `Creó nuevo usuario: ${email}`, { newUserId: newUser._id.toString(), role });
 
     logger.info('User created', { userId: newUser._id, email });
@@ -335,7 +332,7 @@ const updateUser = async (req, res) => {
     await user.save();
 
     // Log de auditoría
-    addAuditLog(req, 'USER_UPDATE', 'users',
+    await auditoria.registrarAdmin(req, 'USER_UPDATE', 'users',
       `Actualizó usuario: ${user.email}`, { userId: req.params.id, changes: req.body });
 
     res.json({
@@ -380,7 +377,7 @@ const deleteUser = async (req, res) => {
     await user.softDelete(req.user?._id);
 
     // Log de auditoría
-    addAuditLog(req, 'USER_DELETE', 'users',
+    await auditoria.registrarAdmin(req, 'USER_DELETE', 'users',
       `Eliminó usuario: ${user.email}`, { userId: req.params.id });
 
     res.json({ success: true, message: 'Usuario eliminado exitosamente' });
@@ -415,7 +412,7 @@ const resetUserPassword = async (req, res) => {
     await user.save();
 
     // Log de auditoría
-    addAuditLog(req, 'PASSWORD_RESET', 'users',
+    await auditoria.registrarAdmin(req, 'PASSWORD_RESET', 'users',
       `Restableció contraseña de: ${user.email}`, { userId: req.params.id });
 
     // La temporal solo en su propio campo, nunca repetida en `message`.
@@ -468,7 +465,7 @@ const updateSettings = async (req, res) => {
     systemSettings[section] = { ...systemSettings[section], ...settings };
 
     // Log de auditoría
-    addAuditLog(req, 'CONFIG_CHANGE', 'settings',
+    await auditoria.registrarAdmin(req, 'CONFIG_CHANGE', 'settings',
       `Modificó configuración: ${section}`, { section, oldSettings, newSettings: settings });
 
     logger.info('Settings updated', { section });
@@ -484,43 +481,7 @@ const updateSettings = async (req, res) => {
 
 const getAuditLogs = async (req, res) => {
   try {
-    const { module, action, userId, startDate, endDate, limit = 50, offset = 0 } = req.query;
-
-    let filteredLogs = logsVisibles(req.user);
-
-    if (module) {
-      filteredLogs = filteredLogs.filter(l => l.module === module);
-    }
-
-    if (action) {
-      filteredLogs = filteredLogs.filter(l => l.action === action);
-    }
-
-    if (userId) {
-      filteredLogs = filteredLogs.filter(l => l.userId === userId);
-    }
-
-    if (startDate) {
-      filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) >= new Date(startDate));
-    }
-
-    if (endDate) {
-      filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) <= new Date(endDate));
-    }
-
-    // Ordenar por fecha descendente
-    filteredLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-    const total = filteredLogs.length;
-    const paginatedLogs = filteredLogs.slice(Number(offset), Number(offset) + Number(limit));
-
-    res.json({
-      success: true,
-      logs: paginatedLogs,
-      total,
-      limit: Number(limit),
-      offset: Number(offset)
-    });
+    res.json({ success: true, ...(await auditoria.listar(req.user, req.query)) });
   } catch (error) {
     logger.error('Error getting audit logs:', error);
     res.status(500).json({ success: false, error: 'Error al obtener logs de auditoría' });
@@ -529,49 +490,7 @@ const getAuditLogs = async (req, res) => {
 
 const getAuditStats = async (req, res) => {
   try {
-    // Estadísticas de los últimos 7 días
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    const visibles = logsVisibles(req.user);
-    const recentLogs = visibles.filter(l => new Date(l.timestamp) >= sevenDaysAgo);
-
-    // Por módulo
-    const byModule = recentLogs.reduce((acc, l) => {
-      acc[l.module] = (acc[l.module] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Por acción
-    const byAction = recentLogs.reduce((acc, l) => {
-      acc[l.action] = (acc[l.action] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Por usuario
-    const byUser = recentLogs.reduce((acc, l) => {
-      acc[l.userName] = (acc[l.userName] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Por día
-    const byDay = recentLogs.reduce((acc, l) => {
-      const day = l.timestamp.split('T')[0];
-      acc[day] = (acc[day] || 0) + 1;
-      return acc;
-    }, {});
-
-    res.json({
-      success: true,
-      stats: {
-        totalLogs: visibles.length,
-        last7Days: recentLogs.length,
-        byModule,
-        byAction,
-        byUser,
-        byDay
-      }
-    });
+    res.json({ success: true, stats: await auditoria.estadisticas(req.user) });
   } catch (error) {
     logger.error('Error getting audit stats:', error);
     res.status(500).json({ success: false, error: 'Error al obtener estadísticas' });
@@ -607,11 +526,8 @@ const getDashboardStats = async (req, res) => {
       return acc;
     }, {});
 
-    // Actividad reciente (últimas 24h)
-    const oneDayAgo = new Date();
-    oneDayAgo.setDate(oneDayAgo.getDate() - 1);
-    const visibles = logsVisibles(req.user);
-    const recentActivity = visibles.filter(l => new Date(l.timestamp) >= oneDayAgo).length;
+    const { estadoConexionAeat } = require('../services/aeat/estadoConexion');
+    const activity = await auditoria.actividad(req.user);
 
     res.json({
       success: true,
@@ -622,12 +538,9 @@ const getDashboardStats = async (req, res) => {
           inactive: totalUsers - activeUsers,
           byRole: roleStats
         },
-        activity: {
-          last24h: recentActivity,
-          totalLogs: visibles.length
-        },
+        activity,
         system: {
-          aeatStatus: systemSettings.integrations.aeatEnabled ? 'connected' : 'disconnected',
+          aeatStatus: estadoConexionAeat().estado,
           aiStatus: systemSettings.integrations.aiAssistantEnabled ? 'active' : 'inactive'
         }
       }
@@ -638,59 +551,7 @@ const getDashboardStats = async (req, res) => {
   }
 };
 
-// ==================== Helper Functions ====================
-
-/**
- * Registra una entrada en el log de auditoria de admin (en memoria).
- *
- * - Guarda el tenant de quien actua: el log es uno para todo el proceso y se
- *   filtra por tenant al leerlo (F8, F19).
- * - `details` pasa por auditService.scrub antes de guardarse: USER_UPDATE
- *   guardaba `changes: req.body` y la contraseña nueva quedaba en claro (F5).
- */
-function addAuditLog(req, action, module, description, details = {}) {
-  const log = {
-    id: String(auditLogs.length + 1),
-    timestamp: new Date().toISOString(),
-    userId: req?.user?.id || 'system',
-    userName: req?.user?.name || 'Sistema',
-    tenantId: req?.user?.tenantId ? String(req.user.tenantId) : null,
-    action,
-    module,
-    description,
-    ip: '192.168.1.100',
-    details: scrub(details)
-  };
-
-  auditLogs.unshift(log);
-
-  // Mantener solo los últimos 1000 logs en memoria
-  if (auditLogs.length > 1000) {
-    auditLogs = auditLogs.slice(0, 1000);
-  }
-}
-
-/**
- * Entradas visibles para quien pregunta: las de su tenant, o todas para un
- * super_admin. Las entradas sin tenant (anteriores a este cambio o del
- * sistema) solo las ve un super_admin. Se vuelven a pasar por scrub al leerlas
- * por si alguna entrada antigua tuviera una contraseña.
- */
-function logsVisibles(user) {
-  const { isSuperAdmin } = require('../utils/tenantGuard');
-  const propios = isSuperAdmin(user)
-    ? auditLogs
-    : auditLogs.filter((l) => l.tenantId && user?.tenantId && l.tenantId === String(user.tenantId));
-  return propios.map((l) => ({ ...l, details: scrub(l.details) }));
-}
-
-/** Solo para tests: inserta una entrada tal cual (simula una antigua). */
-function _registrarAuditoriaParaTest(entrada) {
-  auditLogs.unshift({ id: String(auditLogs.length + 1), timestamp: new Date().toISOString(), ...entrada });
-}
-
 module.exports = {
-  _registrarAuditoriaParaTest,
   // Users
   listUsers,
   getUser,

@@ -1086,9 +1086,9 @@ export const analyticsAPI = {
 
   // KPIs
   kpis: {
-    getDashboard: () => api.get('/api/analytics/kpis/dashboard'),
+    getDashboard: (period) => api.get('/api/analytics/kpis/dashboard', { params: { period } }),
     // El analisis de LUCI (Bedrock) tarda mas que el resto: timeout propio, aparte del dashboard
-    getAnalysis: () => api.get('/api/analytics/kpis/analysis', { timeout: 90000 }),
+    getAnalysis: (period) => api.get('/api/analytics/kpis/analysis', { params: { period }, timeout: 90000 }),
     getAll: () => api.get('/api/analytics/kpis'),
     getDefinitions: (category) => api.get('/api/analytics/kpis/definitions', { params: { category } }),
     calculate: (id) => api.get(`/api/analytics/kpis/${seg(id)}`),

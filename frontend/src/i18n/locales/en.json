@@ -78,7 +78,8 @@
     "allTypes": "All types",
     "refresh": "Refresh",
     "target": "Target",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}"
   },
   "nav": {
     "skipToContent": "Skip to main content",
@@ -260,7 +261,8 @@
     "statCompleted": "Completed",
     "newExpedition": "New Expedition",
     "lessThan3Sec": "< 3 sec",
-    "user": "User"
+    "user": "User",
+    "includesCancelled": "includes {{count}} cancelled"
   },
   "expeditions": {
     "aesGenerated": "AES declaration generated",
@@ -350,7 +352,7 @@
     "validationErrors": "Validation errors:",
     "createError": "Error creating expedition",
     "notFound": "Expedition not found",
-    "loadError": "Error loading expedition",
+    "loadError": "The files could not be loaded",
     "suggestDocs": "Suggest Documents",
     "analyzeRisk": "Analyze Risk",
     "detectInconsistencies": "Detect Inconsistencies",
@@ -545,7 +547,7 @@
     "uploadSuccess": "Document uploaded",
     "uploadError": "The document could not be uploaded",
     "uploadSelectFile": "Select a file",
-    "uploadTooLarge": "The file exceeds the 50 MB limit",
+    "uploadTooLarge": "The file exceeds the 25 MB limit",
     "docType": {
       "commercial_invoice": "Commercial invoice",
       "proforma_invoice": "Proforma invoice",
@@ -721,7 +723,11 @@
     },
     "supplementaryUnits": "Supplementary units",
     "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity.",
-    "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again."
+    "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again.",
+    "statusDocsIncomplete": "Incomplete Docs",
+    "statusOnHold": "On hold",
+    "statusClassificationPending": "Pending classification",
+    "statusClassificationDone": "Classified"
   },
   "classification": {
     "title": "TARIC Classification",
@@ -974,7 +980,8 @@
     "confirmSendAeat": "Submit {{type}} declaration to AEAT?",
     "sentToAeatMrn": "Submitted to AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Error submitting to AEAT",
-    "warningsLabel": "Warnings:"
+    "warningsLabel": "Warnings:",
+    "noExpeditionsMatch": "No file of this type matches the search"
   },
   "calculator": {
     "netWeight": "Net weight (kg)",
@@ -1874,7 +1881,14 @@
     "usersCount_one": "{{count}} user",
     "usersCount_other": "{{count}} users",
     "usersCountUnavailable": "The number of users per role could not be retrieved.",
-    "usersCount": "{{count}} users"
+    "usersCount": "{{count}} users",
+    "prefsSave": "Save changes",
+    "prefsSaved": "Changes saved",
+    "prefsSaveError": "The changes could not be saved",
+    "prefsNotAppliedYet": "These preferences are saved, but LUCI does not yet apply them to other screens or alerts.",
+    "securityNotApplied": "These security settings are not available yet: LUCI does not enforce them, so they cannot be changed.",
+    "logoFormats": "PNG, JPG or WebP up to 300 KB",
+    "logoInvalid": "The logo must be a PNG, JPG or WebP image up to 300 KB"
   },
   "portal": {
     "welcome": "Welcome,",
@@ -2133,7 +2147,9 @@
       "receiptReceived": "Proof of payment received on {{fecha}}. We are now waiting for the release."
     },
     "docPaymentReceipt031": "Proof of payment (form 031)",
-    "docPlasticRecycledCertificate": "Recycled plastic certificate"
+    "docPlasticRecycledCertificate": "Recycled plastic certificate",
+    "fileTooLarge": "exceeds the 10 MB limit and was not uploaded",
+    "fileTypeNotAllowed": "format not allowed, it was not uploaded"
   },
   "landing": {
     "features": "Features",
@@ -2199,7 +2215,8 @@
     "planBusinessDesc": "For high-volume operators",
     "planEnterpriseDesc": "For large operators",
     "planCustom": "Custom",
-    "perMonth": "/ month"
+    "perMonth": "/ month",
+    "contactError": "The message could not be sent. What you wrote is still here: try again or email us at luci@strixai.ai."
   },
   "notFound": {
     "title": "Page not found",
@@ -3755,17 +3772,18 @@
     "refresh": "Refresh",
     "generateAutoPassword": "Generate automatic password",
     "password": "Password",
-    "minChars": "Minimum 6 characters",
+    "minChars": "At least 10 characters, with a letter and a number",
     "newPasswordOptional": "New Password (optional)",
     "leaveEmptyNoChange": "Leave empty to keep unchanged",
     "createUser": "Create User",
-    "passwordMinError": "Password must be at least 6 characters",
+    "passwordMinError": "The password must have at least 10 characters, with a letter and a number",
     "tempPassword": "Temporary Password",
     "tempPasswordGenerated": "A temporary password has been generated for:",
     "passwordLabel": "Password:",
     "passwordCopied": "Password copied",
     "tempPasswordImportant": "Share this password securely with the user. It is recommended that they change their password on first login.",
-    "understood": "Understood"
+    "understood": "Understood",
+    "aeatUnchecked": "Not checked"
   },
   "ml": {
     "overview": "Overview",

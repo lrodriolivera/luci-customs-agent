@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { expeditionsAPI, dashboardAPI, classificationAPI, tenantEoriAPI } from '../../services/api'
+import { estadoExpediente, contarPorGrupo } from '../../constants/estadosExpediente'
 import { PAISES_ADUANEROS, codigosHabilitados } from '../../constants/paisesAduaneros'
 import {
   FolderIcon,
@@ -82,13 +83,11 @@ export default function Dashboard() {
         const statsResponse = await dashboardAPI.getStats()
         const resumen = statsResponse.data?.data?.expeditions || {}
         const porEstado = resumen.byStatus || {}
-        const sumar = (...estados) => estados.reduce((total, e) => total + (porEstado[e] || 0), 0)
 
         setStats({
           total: resumen.total ?? expeditions.length,
-          pending: sumar('pending_documents', 'documents_received', 'draft'),
-          inProgress: sumar('documents_validated', 'declaration_draft', 'declaration_submitted', 'orange_channel', 'red_channel'),
-          completed: sumar('completed', 'green_channel', 'levante')
+          ...contarPorGrupo(porEstado),
+          cancelled: porEstado.cancelled || 0
         })
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
@@ -132,23 +131,6 @@ export default function Dashboard() {
     return t('dashboard.goodEvening')
   }
 
-  const getStatusConfig = (status) => {
-    const map = {
-      'PENDING_DOCS': { label: t('dashboard.statusPending'), dot: 'bg-amber-400', badge: 'bg-amber-50 text-amber-700 ring-amber-200' },
-      'pending_docs': { label: t('dashboard.statusPending'), dot: 'bg-amber-400', badge: 'bg-amber-50 text-amber-700 ring-amber-200' },
-      'DOCS_RECEIVED': { label: t('dashboard.statusDocsReceived'), dot: 'bg-blue-400', badge: 'bg-blue-50 text-blue-700 ring-blue-200' },
-      'VALIDATING': { label: t('dashboard.statusValidating'), dot: 'bg-blue-400', badge: 'bg-blue-50 text-blue-700 ring-blue-200' },
-      'PROCESSING': { label: t('dashboard.statusInProcess'), dot: 'bg-blue-400', badge: 'bg-blue-50 text-blue-700 ring-blue-200' },
-      'declaration_draft': { label: t('dashboard.statusDraft'), dot: 'bg-gray-400', badge: 'bg-gray-50 text-gray-700 ring-gray-200' },
-      'ready_for_declaration': { label: t('dashboard.statusReadyH1'), dot: 'bg-indigo-400', badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
-      'green_channel': { label: t('dashboard.statusGreenChannel'), dot: 'bg-emerald-400', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-      'orange_channel': { label: t('dashboard.statusOrangeChannel'), dot: 'bg-orange-400', badge: 'bg-orange-50 text-orange-700 ring-orange-200' },
-      'red_channel': { label: t('dashboard.statusRedChannel'), dot: 'bg-red-400', badge: 'bg-red-50 text-red-700 ring-red-200' },
-      'COMPLETED': { label: t('dashboard.statusCompleted'), dot: 'bg-emerald-400', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-    }
-    return map[status] || { label: status, dot: 'bg-gray-400', badge: 'bg-gray-50 text-gray-600 ring-gray-200' }
-  }
-
   const getAlertIcon = (type) => {
     const icons = {
       requirement_deadline: ClockIcon, requirement_overdue: ExclamationTriangleIcon,
@@ -170,18 +152,18 @@ export default function Dashboard() {
     { label: t('dashboard.statExpeditions'), value: stats.total, icon: FolderIcon, color: 'text-sky-600', iconBg: 'bg-sky-100', accent: 'border-sky-200' },
     { label: t('dashboard.statPending'), value: stats.pending, icon: ClockIcon, color: 'text-amber-600', iconBg: 'bg-amber-100', accent: 'border-amber-200' },
     { label: t('dashboard.statInProgress'), value: stats.inProgress, icon: ArrowTrendingUpIcon, color: 'text-violet-600', iconBg: 'bg-violet-100', accent: 'border-violet-200' },
-    { label: t('dashboard.statCompleted'), value: stats.completed, icon: DocumentCheckIcon, color: 'text-emerald-600', iconBg: 'bg-emerald-100', accent: 'border-emerald-200' },
+    { label: t('dashboard.statCompleted'), value: stats.completed, nota: stats.cancelled > 0 ? t('dashboard.includesCancelled', { count: stats.cancelled }) : null, icon: DocumentCheckIcon, color: 'text-emerald-600', iconBg: 'bg-emerald-100', accent: 'border-emerald-200' },
   ]
 
   return (
     <div className="space-y-6 -mt-6 -mx-6">
       {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-8 py-8 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-4 sm:px-8 py-8 relative overflow-hidden">
         {/* Decorative elements */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-sky-500/10 rounded-full -translate-y-1/2 translate-x-1/3 blur-3xl" />
         <div className="absolute bottom-0 left-1/4 w-64 h-64 bg-blue-500/10 rounded-full translate-y-1/2 blur-3xl" />
 
-        <div className="relative flex items-start justify-between">
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sky-400 text-sm font-medium">{getGreeting()}</p>
             <h1 className="text-2xl font-bold text-white mt-1">
@@ -191,7 +173,7 @@ export default function Dashboard() {
               {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Country Selector Pills */}
             <div className="flex gap-2">
               {configuredCountries.map(c => (
@@ -217,13 +199,14 @@ export default function Dashboard() {
         </div>
 
         {/* KPI Cards */}
-        <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-          {statCards.map(({ label, value, icon: Icon, color, iconBg }) => (
+        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+          {statCards.map(({ label, value, nota, icon: Icon, color, iconBg }) => (
             <div key={label} className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl p-4 hover:bg-white/[0.15] transition-all">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-slate-400 text-xs font-medium uppercase tracking-wider">{label}</p>
                   <p className="text-3xl font-bold text-white mt-1">{value}</p>
+                  {nota && <p className="text-xs text-slate-400 mt-0.5">{nota}</p>}
                 </div>
                 <div className={`w-10 h-10 ${iconBg} rounded-xl flex items-center justify-center`}>
                   <Icon className={`w-5 h-5 ${color}`} />
@@ -235,11 +218,11 @@ export default function Dashboard() {
       </div>
 
       {/* Content area */}
-      <div className="px-8 space-y-6">
+      <div className="px-4 sm:px-8 space-y-6">
         {/* Quick Actions */}
         <div>
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">{t('dashboard.quickActions')}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {quickActions.map(({ path, icon: Icon, label, desc, color, bg }) => (
               <Link key={path} to={path} className="group flex items-center gap-3 bg-white rounded-xl border border-gray-100 p-4 hover:shadow-md hover:border-gray-200 transition-all">
                 <div className={`w-11 h-11 rounded-xl ${bg} flex items-center justify-center transition-colors flex-shrink-0`}>
@@ -329,14 +312,14 @@ export default function Dashboard() {
             ) : (
               <div className="divide-y divide-gray-50">
                 {recentExpeditions.map((exp) => {
-                  const sc = getStatusConfig(exp.status)
+                  const sc = estadoExpediente(exp.status, t)
                   return (
                     <Link key={exp._id} to={`/expeditions/${exp._id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50/80 transition-colors group">
                       <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${sc.dot}`} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-sm font-semibold text-gray-900">{exp.expeditionId}</span>
-                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ring-1 ring-inset ${sc.badge}`}>
+                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${sc.badge}`}>
                             {sc.label}
                           </span>
                         </div>
@@ -402,7 +385,7 @@ export default function Dashboard() {
                     </div>
                     <span className="text-sm text-gray-600">{t('dashboard.countries')}</span>
                   </div>
-                  <span className="text-sm font-semibold text-gray-900">{cacheStats?.taricCodesTotal || 21946}</span>
+                  <span className="text-sm font-semibold text-gray-900">{configuredCountries.length}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">

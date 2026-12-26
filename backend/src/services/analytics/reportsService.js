@@ -12,6 +12,7 @@ const realMetrics = require('./realMetricsService');
 const kpiService = require('./kpiService');
 const { panelDelAmbito } = require('./cuadroParaPanel');
 const aiService = require('../aiService');
+const { generarPdf, generarXlsx } = require('./informeFicheros');
 const auditService = require('../auditService');
 const Report = require('../../models/Report');
 const { filtroTenantOPlataforma } = require('../../utils/tenantGuard');
@@ -310,7 +311,7 @@ async function exportReport(reportId, format, user) {
       case EXPORT_FORMATS.CSV:
         return await _exportToCSV(report);
       case EXPORT_FORMATS.JSON:
-        return { success: true, data: report, contentType: 'application/json' };
+        return { success: true, data: report, contentType: 'application/json', filename: `${report.id}.json` };
       default:
         throw new Error(`Unsupported format: ${format}`);
     }
@@ -577,10 +578,7 @@ async function _getLuciReportInsights(type, reportData) {
   }
 }
 
-async function _exportToPDF(report) {
-  // In production, use a PDF library like pdfkit or puppeteer
-  // For now, return a structured object that represents PDF content
-
+function _contenidoPdf(report) {
   const pdfContent = {
     metadata: {
       title: report.metadata.title,
@@ -627,18 +625,19 @@ async function _exportToPDF(report) {
     });
   }
 
+  return pdfContent;
+}
+
+async function _exportToPDF(report) {
   return {
     success: true,
-    data: Buffer.from(JSON.stringify(pdfContent, null, 2)),
+    data: await generarPdf(_contenidoPdf(report)),
     contentType: 'application/pdf',
     filename: `${report.id}.pdf`
   };
 }
 
-async function _exportToExcel(report) {
-  // In production, use a library like exceljs
-  // For now, return structured data
-
+function _libroExcel(report) {
   const workbook = {
     sheets: []
   };
@@ -670,9 +669,13 @@ async function _exportToExcel(report) {
     }
   }
 
+  return workbook;
+}
+
+async function _exportToExcel(report) {
   return {
     success: true,
-    data: Buffer.from(JSON.stringify(workbook, null, 2)),
+    data: generarXlsx(_libroExcel(report)),
     contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     filename: `${report.id}.xlsx`
   };
@@ -863,5 +866,7 @@ module.exports = {
   deleteReport,
   exportReport,
   getAvailableReportTypes,
-  previewReport
+  previewReport,
+  _contenidoPdf,
+  _libroExcel
 };

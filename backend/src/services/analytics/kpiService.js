@@ -623,7 +623,7 @@ async function _calcularAnalisis(data, tenantId) {
  */
 async function getKPIAnalysis(tenantId, data = {}) {
   const cubo = cacheAnalisis.escribir(tenantId);
-  const clave = data.days ?? 'sin-ventana';
+  const clave = data.periodo ?? data.days ?? 'sin-ventana';
   const ahora = Date.now();
 
   const entrada = cubo.entradas.get(clave);

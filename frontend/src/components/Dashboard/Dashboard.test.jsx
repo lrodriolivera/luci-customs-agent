@@ -210,7 +210,7 @@ describe('Dashboard', () => {
       renderDashboard()
 
       await waitFor(() => {
-        expect(screen.getByText('2')).toBeTruthy()
+        expect(screen.getAllByText('2').length).toBeGreaterThan(0)
       })
     })
 
@@ -611,7 +611,7 @@ describe('Dashboard', () => {
         // no el tamano de la cache (que era lo que se enseñaba antes).
         expect(screen.getByText('22.000')).toBeTruthy()
         expect(screen.getByText('320')).toBeTruthy()
-        expect(screen.getByText('22000')).toBeTruthy()
+        expect(screen.queryByText('22000')).toBeNull() // «Países» enseñaba este número
         expect(screen.getByText('98')).toBeTruthy()
       })
     })
@@ -625,7 +625,7 @@ describe('Dashboard', () => {
 
       await waitFor(() => {
         expect(screen.getByText('dashboard.aiEngine')).toBeTruthy()
-        expect(screen.getByText('21946')).toBeTruthy() // taricCodesTotal
+        expect(screen.queryByText('21946')).toBeNull() // no era el número de países
         expect(screen.getByText('97')).toBeTruthy() // taricChapters
       })
     })
@@ -639,7 +639,7 @@ describe('Dashboard', () => {
 
       await waitFor(() => {
         expect(screen.getByText('dashboard.aiEngine')).toBeTruthy()
-        expect(screen.getByText('21946')).toBeTruthy()
+        expect(screen.queryByText('21946')).toBeNull() // no era el número de países
         expect(screen.getByText('97')).toBeTruthy()
       })
     })
@@ -689,7 +689,7 @@ describe('Dashboard', () => {
       renderDashboard()
 
       await waitFor(() => {
-        expect(screen.getByText('21946')).toBeTruthy() // usa fallbacks
+        expect(screen.queryByText('21946')).toBeNull() // no era el número de países
       })
     })
   })

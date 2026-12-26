@@ -35,6 +35,32 @@ const crypto = require('crypto');
 
 const { escapeRegex } = require('../utils/escapeRegex');
 // Configuracion PUE
+const { normalizarUnidad } = require('../data/soivreCatalogs');
+
+/** Un campo sin elegir llega del formulario como '': se quita, a cualquier nivel. */
+const sinVacios = (valor) => {
+  if (Array.isArray(valor)) return valor.map(sinVacios);
+  if (!valor || Object.getPrototypeOf(valor) !== Object.prototype) return valor;
+  return Object.fromEntries(Object.entries(valor)
+    .filter(([, v]) => v !== '')
+    .map(([k, v]) => [k, sinVacios(v)]));
+};
+
+/**
+ * Datos del formulario listos para guardar como borrador: los '' tumbaban el
+ * guardado al no estar en los enum, y la unidad venia como en la factura.
+ */
+const prepararBorrador = (datos) => {
+  const limpio = sinVacios(datos);
+  if (!Array.isArray(limpio.goods)) return limpio;
+  return {
+    ...limpio,
+    goods: limpio.goods.map(item => (item?.unitOfMeasure
+      ? { ...item, unitOfMeasure: normalizarUnidad(item.unitOfMeasure) }
+      : item))
+  };
+};
+
 const PUE_CONFIG = {
   // Endpoint AEAT para envio de mensajes PUE
   aeatEndpoint: 'https://www7.aeat.es/wlpl/AD44-JDIT/EnvioMensajePUE',
@@ -222,8 +248,9 @@ class PUEService {
   /**
    * Crear nueva solicitud PUE
    */
-  async createRequest(data, userId) {
+  async createRequest(entrada, userId) {
     try {
+      const data = prepararBorrador(entrada);
       // Pre-validar datos
       const preValidation = await this.preValidate(data);
       if (!preValidation.valid) {
@@ -911,6 +938,8 @@ class PUEService {
       throw new Error(`No se puede modificar solicitud en estado ${request.status}`);
     }
 
+    const datos = prepararBorrador(updateData);
+
     // Actualizar campos permitidos
     const allowedFields = [
       'operator', 'importer', 'manufacturer', 'representative', 'consignee',
@@ -926,7 +955,7 @@ class PUEService {
 
     for (const field of allowedFields) {
       if (updateData[field] !== undefined) {
-        request[field] = updateData[field];
+        request[field] = datos[field];
       }
     }
 
@@ -1057,7 +1086,8 @@ class PUEService {
         taricCode: goodsItem.taricCode,
         goodsDescription: goodsItem.description,
         quantity: goodsItem.quantity,
-        unit: goodsItem.unit || 'KGM',
+        unit: normalizarUnidad(goodsItem.unit),
+        originalUnit: goodsItem.unit,
         origin: goodsItem.originCountry,
         customsOffice: expedition.declaration?.customsOffice
       };

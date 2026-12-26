@@ -53,9 +53,9 @@ describe('<ExpeditionNew />', () => {
     localStorage.clear()
   })
 
-  const renderComponent = () => {
+  const renderComponent = (ruta = '/expeditions/new') => {
     return render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
         <ExpeditionNew />
       </MemoryRouter>
     )
@@ -101,6 +101,11 @@ describe('<ExpeditionNew />', () => {
       renderComponent()
       const nlButton = screen.getByText('Paises Bajos (NL)').closest('button')
       expect(nlButton).toHaveClass('bg-orange-50')
+    })
+
+    test('el enlace del panel de Países Bajos abre el alta con NL (HUMO-14)', () => {
+      renderComponent('/expeditions/new?country=NL&type=H1')
+      expect(screen.getByText('Paises Bajos (NL)').closest('button').className).toMatch(/border-(?!gray)\w+-500/)
     })
 
     test('permite cambiar de ES a NL y muestra campos NL específicos', () => {

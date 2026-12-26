@@ -15,6 +15,11 @@ jest.mock('../../src/models', () => ({
   Expedition: { exists: (...a) => mockExpedicionExiste(...a) },
   H7Declaration: { exists: (...a) => mockH7Existe(...a) }
 }));
+// La union con lo presentado se prueba con Mongo en monitorPresentadas.db.test.js
+jest.mock('../../src/services/aeat/declaracionesPresentadas', () => ({
+  declaracionesPresentadas: async () => [],
+  unirConPresentadas: async (seguimiento) => seguimiento
+}));
 jest.mock('../../src/services/aeat', () => ({
   certificateService: {},
   xadesSignatureService: {},

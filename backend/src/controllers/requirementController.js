@@ -19,6 +19,10 @@ async function reflejarEnPlazos(requirement, userId) {
   }
 }
 
+// Una fecha sin hora llega como medianoche UTC: se compara el dia, no el instante.
+const diaDe = (fecha) => fecha.toISOString().slice(0, 10);
+const hoyEnMadrid = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+
 /**
  * Obtener todos los requerimientos con filtros
  */
@@ -197,17 +201,21 @@ exports.createRequirement = async (req, res) => {
       });
     }
 
-    // El plazo lo fija la aduana en el requerimiento: no se supone ninguno.
+    // El plazo lo fija la aduana en la notificacion: si falta se pide, no se
+    // calcula (antes se ponian 14 dias sin decirlo).
     const deadlineDate = deadline ? new Date(deadline) : null;
     if (!deadlineDate || Number.isNaN(deadlineDate.getTime())) {
       return res.status(400).json({
         success: false,
-        message: 'Indique la fecha límite para responder que figura en el requerimiento de la aduana'
+        message: 'Indique la fecha límite para responder que figura en la notificación de la aduana'
       });
     }
     const recibido = receivedAt ? new Date(receivedAt) : new Date();
-    if (Number.isNaN(recibido.getTime()) || recibido > new Date()) {
+    if (Number.isNaN(recibido.getTime()) || (receivedAt && diaDe(recibido) > hoyEnMadrid())) {
       return res.status(400).json({ success: false, message: 'La fecha de recepción no es válida o es futura' });
+    }
+    if (receivedAt && deadlineDate < recibido) {
+      return res.status(400).json({ success: false, message: 'La fecha de recepción es posterior a la fecha límite' });
     }
 
     // Crear requerimiento
@@ -309,7 +317,7 @@ exports.updateRequirement = async (req, res) => {
     }
 
     await requirement.save();
-    if (updates.deadline || updates.status) await reflejarEnPlazos(requirement, req.user._id);
+    await reflejarEnPlazos(requirement, req.user._id);
 
     res.json({
       success: true,
@@ -468,6 +476,7 @@ exports.submitToAEAT = async (req, res) => {
     );
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     logger.info(`Response submitted to AEAT for requirement ${requirement.requirementNumber}`);
 
@@ -589,6 +598,7 @@ exports.recordInspectionResult = async (req, res) => {
     );
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     // Actualizar expediente si fue aprobado
     if (result === 'approved') {

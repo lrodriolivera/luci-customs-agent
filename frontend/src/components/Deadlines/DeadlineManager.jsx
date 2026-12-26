@@ -15,6 +15,7 @@ import {
 import { deadlinesAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import Paginacion from '../common/Paginacion'
 
 const statusColors = {
   pending: 'bg-blue-100 text-blue-800',
@@ -29,9 +30,9 @@ const statusColors = {
 
 const statusLabels = {
   pending: 'Pendiente',
-  approaching: 'Proximo',
+  approaching: 'Próximo',
   urgent: 'Urgente',
-  critical: 'Critico',
+  critical: 'Crítico',
   overdue: 'Vencido',
   completed: 'Completado',
   extended: 'Extendido',
@@ -40,10 +41,10 @@ const statusLabels = {
 
 const categoryLabels = {
   requirement: 'Requerimientos',
-  guarantee: 'Garantias',
-  regime: 'Regimenes',
+  guarantee: 'Garantías',
+  regime: 'Regímenes',
   oea: 'OEA',
-  transit: 'Transitos',
+  transit: 'Tránsitos',
   certificate: 'Certificados',
   declaration: 'Declaraciones',
   inspection: 'Inspecciones',
@@ -53,23 +54,23 @@ const categoryLabels = {
 
 const deadlineTypes = {
   requirement_response: { label: 'Respuesta a Requerimiento', category: 'requirement' },
-  guarantee_expiration: { label: 'Vencimiento de Garantia', category: 'guarantee' },
-  guarantee_renewal: { label: 'Renovacion de Garantia', category: 'guarantee' },
-  regime_ultimation: { label: 'Ultimacion de Regimen', category: 'regime' },
-  regime_account: { label: 'Cuenta de Ultimacion', category: 'regime' },
-  oea_renewal: { label: 'Renovacion OEA', category: 'oea' },
-  oea_audit: { label: 'Auditoria OEA', category: 'oea' },
-  transit_arrival: { label: 'Llegada de Transito', category: 'transit' },
-  transit_discharge: { label: 'Descarga de Transito', category: 'transit' },
+  guarantee_expiration: { label: 'Vencimiento de Garantía', category: 'guarantee' },
+  guarantee_renewal: { label: 'Renovación de Garantía', category: 'guarantee' },
+  regime_ultimation: { label: 'Ultimación de Régimen', category: 'regime' },
+  regime_account: { label: 'Cuenta de Ultimación', category: 'regime' },
+  oea_renewal: { label: 'Renovación OEA', category: 'oea' },
+  oea_audit: { label: 'Auditoría OEA', category: 'oea' },
+  transit_arrival: { label: 'Llegada de Tránsito', category: 'transit' },
+  transit_discharge: { label: 'Descarga de Tránsito', category: 'transit' },
   certificate_expiration: { label: 'Vencimiento de Certificado', category: 'certificate' },
   license_expiration: { label: 'Vencimiento de Licencia', category: 'certificate' },
-  declaration_submission: { label: 'Presentacion de Declaracion', category: 'declaration' },
+  declaration_submission: { label: 'Presentación de Declaración', category: 'declaration' },
   h7_completion: { label: 'Completar H7', category: 'declaration' },
-  inspection_appointment: { label: 'Cita de Inspeccion', category: 'inspection' },
+  inspection_appointment: { label: 'Cita de Inspección', category: 'inspection' },
   paraduanero_response: { label: 'Respuesta Control Paraduanero', category: 'requirement' },
-  appeal_deadline: { label: 'Plazo de Alegacion/Recurso', category: 'requirement' },
+  appeal_deadline: { label: 'Plazo de Alegación/Recurso', category: 'requirement' },
   payment_deadline: { label: 'Plazo de Pago', category: 'payment' },
-  document_presentation: { label: 'Presentacion de Documento', category: 'requirement' },
+  document_presentation: { label: 'Presentación de Documento', category: 'requirement' },
   customs_storage: { label: 'Almacenamiento Temporal', category: 'other' },
   other: { label: 'Otro', category: 'other' }
 }
@@ -78,7 +79,7 @@ const priorityLabels = {
   low: 'Baja',
   medium: 'Media',
   high: 'Alta',
-  critical: 'Critica'
+  critical: 'Crítica'
 }
 
 const priorityColors = {
@@ -88,12 +89,20 @@ const priorityColors = {
   critical: 'bg-red-100 text-red-800'
 }
 
+const POR_PAGINA = 20
+
+// El servidor cuenta días naturales (daysRemaining): un plazo de hoy vence hoy.
+const diasRestantes = (deadline) =>
+  deadline.daysRemaining ?? Math.ceil((new Date(deadline.dueDate) - new Date()) / (1000 * 60 * 60 * 24))
+
 export default function DeadlineManager() {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState('dashboard')
   const [dashboard, setDashboard] = useState(null)
   const [deadlines, setDeadlines] = useState([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
   const [filters, setFilters] = useState({
     status: '',
     category: ''
@@ -108,7 +117,7 @@ export default function DeadlineManager() {
 
   useEffect(() => {
     if (activeTab === 'list') {
-      loadDeadlines()
+      loadDeadlines(1)
     }
   }, [activeTab, filters])
 
@@ -124,14 +133,16 @@ export default function DeadlineManager() {
     }
   }
 
-  const loadDeadlines = async () => {
+  const loadDeadlines = async (pagina = page) => {
     try {
       setLoading(true)
-      const params = {}
+      const params = { page: pagina, limit: POR_PAGINA }
       if (filters.status) params.status = filters.status
       if (filters.category) params.category = filters.category
       const response = await deadlinesAPI.list(params)
       setDeadlines(response.data.data.deadlines || [])
+      setTotal(response.data.data.total ?? 0)
+      setPage(pagina)
     } catch (error) {
       console.error('Error loading deadlines:', error)
     } finally {
@@ -190,14 +201,6 @@ export default function DeadlineManager() {
     })
   }
 
-  const getDaysRemaining = (dueDate) => {
-    if (!dueDate) return null
-    const now = new Date()
-    const due = new Date(dueDate)
-    const diffTime = due - now
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  }
-
   const renderDashboard = () => {
     if (!dashboard) return null
 
@@ -252,7 +255,7 @@ export default function DeadlineManager() {
             <div className="px-4 py-3 border-b border-gray-200 bg-red-50">
               <h3 className="text-lg font-medium text-red-800 flex items-center gap-2">
                 <ExclamationTriangleIcon className="w-5 h-5" />
-                Plazos Urgentes (proximas 48h)
+                Plazos Urgentes (próximas 48 h)
               </h3>
             </div>
             <div className="divide-y divide-gray-200">
@@ -327,7 +330,7 @@ export default function DeadlineManager() {
         {/* Stats by Category */}
         {dashboard.stats?.byCategory && (
           <div className="bg-white rounded-lg shadow p-4">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Por Categoria</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Por Categoría</h3>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {Object.entries(dashboard.stats.byCategory).map(([cat, count]) => (
                 <div key={cat} className="text-center p-3 bg-gray-50 rounded-lg">
@@ -363,7 +366,7 @@ export default function DeadlineManager() {
             onChange={(e) => setFilters({ ...filters, category: e.target.value })}
             className="rounded-md border-gray-300 text-sm"
           >
-            <option value="">Todas las categorias</option>
+            <option value="">Todas las categorías</option>
             {Object.entries(categoryLabels).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
@@ -383,16 +386,16 @@ export default function DeadlineManager() {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plazo</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Categoria</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Categoría</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vencimiento</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dias</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Días</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {deadlines.map((deadline) => {
-              const days = getDaysRemaining(deadline.dueDate)
+              const days = diasRestantes(deadline)
               return (
                 <tr key={deadline._id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
@@ -407,7 +410,7 @@ export default function DeadlineManager() {
                   <td className="px-4 py-3 text-sm">{formatDate(deadline.dueDate)}</td>
                   <td className="px-4 py-3">
                     <span className={`font-medium ${days < 0 ? 'text-red-600' : days <= 3 ? 'text-orange-600' : 'text-gray-900'}`}>
-                      {days < 0 ? `${Math.abs(days)} vencido` : days === 0 ? 'Hoy' : `${days} dias`}
+                      {days < 0 ? `${Math.abs(days)} vencido` : days === 0 ? 'Hoy' : `${days} días`}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -451,6 +454,7 @@ export default function DeadlineManager() {
             No hay plazos que mostrar
           </div>
         )}
+        <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadDeadlines} />
       </div>
     </div>
   )
@@ -537,7 +541,7 @@ export default function DeadlineManager() {
 }
 
 function DeadlineRow({ deadline, onComplete, onExtend }) {
-  const days = deadline.daysRemaining ?? Math.ceil((new Date(deadline.dueDate) - new Date()) / (1000 * 60 * 60 * 24))
+  const days = diasRestantes(deadline)
 
   return (
     <div className="px-4 py-3 flex items-center justify-between hover:bg-gray-50">
@@ -553,7 +557,7 @@ function DeadlineRow({ deadline, onComplete, onExtend }) {
           {categoryLabels[deadline.category]} | Vence: {new Date(deadline.dueDate).toLocaleDateString('es-ES')}
           {days !== null && (
             <span className={days < 0 ? 'text-red-600 font-medium' : ''}>
-              {' '}({days < 0 ? `${Math.abs(days)} dias vencido` : days === 0 ? 'Hoy' : `${days} dias restantes`})
+              {' '}({days < 0 ? `${Math.abs(days)} días vencido` : days === 0 ? 'Hoy' : `${days} días restantes`})
             </span>
           )}
         </p>
@@ -621,14 +625,14 @@ function ExtendModal({ deadline, onClose, onExtend }) {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Motivo de la extension
+              Motivo de la extensión
             </label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full rounded-md border-gray-300"
               rows={3}
-              placeholder="Indique el motivo de la extension..."
+              placeholder="Indique el motivo de la extensión..."
               required
             />
           </div>
@@ -741,7 +745,7 @@ function CreateDeadlineModal({ onClose, onCreate }) {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Categoria
+                  Categoría
                 </label>
                 <div className="flex items-center h-10 px-3 bg-gray-100 rounded-md">
                   <span className="text-sm text-gray-600">
@@ -751,10 +755,10 @@ function CreateDeadlineModal({ onClose, onCreate }) {
               </div>
             </div>
 
-            {/* Titulo */}
+            {/* Título */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Titulo *
+                Título *
               </label>
               <input
                 type="text"

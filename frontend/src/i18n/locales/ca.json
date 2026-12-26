@@ -78,7 +78,8 @@
     "allTypes": "Tots els tipus",
     "refresh": "Actualitzar",
     "target": "Objectiu",
-    "saving": "Desant..."
+    "saving": "Desant...",
+    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}"
   },
   "nav": {
     "skipToContent": "Saltar al contingut principal",
@@ -260,7 +261,8 @@
     "statCompleted": "Completats",
     "newExpedition": "Nou Expedient",
     "lessThan3Sec": "< 3 seg",
-    "user": "Usuari"
+    "user": "Usuari",
+    "includesCancelled": "inclou {{count}} cancel·lats"
   },
   "expeditions": {
     "aesGenerated": "Declaració AES generada",
@@ -350,7 +352,7 @@
     "validationErrors": "Errors de validació:",
     "createError": "Error en crear expedient",
     "notFound": "Expedient no trobat",
-    "loadError": "Error en carregar expedient",
+    "loadError": "No s'han pogut carregar els expedients",
     "suggestDocs": "Suggerir Documents",
     "analyzeRisk": "Analitzar Risc",
     "detectInconsistencies": "Detectar Inconsistències",
@@ -545,7 +547,7 @@
     "uploadSuccess": "Document pujat",
     "uploadError": "No s'ha pogut pujar el document",
     "uploadSelectFile": "Selecciona un fitxer",
-    "uploadTooLarge": "El fitxer supera el màxim de 50 MB",
+    "uploadTooLarge": "El fitxer supera el màxim de 25 MB",
     "docType": {
       "commercial_invoice": "Factura comercial",
       "proforma_invoice": "Factura proforma",
@@ -721,7 +723,11 @@
     },
     "supplementaryUnits": "Unitats suplementàries",
     "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat.",
-    "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per tornar-la a generar cal anul·lar-la abans."
+    "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per tornar-la a generar cal anul·lar-la abans.",
+    "statusDocsIncomplete": "Docs incomplets",
+    "statusOnHold": "En espera",
+    "statusClassificationPending": "Pendent de classificar",
+    "statusClassificationDone": "Classificat"
   },
   "classification": {
     "title": "Classificació TARIC",
@@ -973,7 +979,8 @@
     "confirmSendAeat": "Enviar declaració {{type}} a AEAT?",
     "sentToAeatMrn": "Enviat a AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Error en enviar a l'AEAT",
-    "warningsLabel": "Advertiments:"
+    "warningsLabel": "Advertiments:",
+    "noExpeditionsMatch": "Cap expedient d'aquest tipus coincideix amb la cerca"
   },
   "calculator": {
     "netWeight": "Pes net (kg)",
@@ -1873,7 +1880,14 @@
     "usersCount_one": "{{count}} usuari",
     "usersCount_other": "{{count}} usuaris",
     "usersCountUnavailable": "No s'ha pogut obtenir el nombre d'usuaris per rol.",
-    "usersCount": "{{count}} usuaris"
+    "usersCount": "{{count}} usuaris",
+    "prefsSave": "Desar els canvis",
+    "prefsSaved": "Canvis desats",
+    "prefsSaveError": "No s'han pogut desar els canvis",
+    "prefsNotAppliedYet": "Aquestes preferències queden desades, però LUCI encara no les aplica a les altres pantalles ni als avisos.",
+    "securityNotApplied": "Aquests ajustos de seguretat encara no estan disponibles: LUCI no els aplica i per això no es poden canviar.",
+    "logoFormats": "PNG, JPG o WebP de fins a 300 KB",
+    "logoInvalid": "El logotip ha de ser una imatge PNG, JPG o WebP de fins a 300 KB"
   },
   "portal": {
     "welcome": "Benvingut,",
@@ -2132,7 +2146,9 @@
       "receiptReceived": "Justificant de pagament rebut el {{fecha}}. Quedem a l'espera de l'aixecament."
     },
     "docPaymentReceipt031": "Justificant de pagament (model 031)",
-    "docPlasticRecycledCertificate": "Certificat de plàstic reciclat"
+    "docPlasticRecycledCertificate": "Certificat de plàstic reciclat",
+    "fileTooLarge": "supera el màxim de 10 MB i no s'ha pujat",
+    "fileTypeNotAllowed": "format no admès, no s'ha pujat"
   },
   "landing": {
     "features": "Funcions",
@@ -2198,7 +2214,8 @@
     "planBusinessDesc": "Per a operadors amb volum",
     "planEnterpriseDesc": "Per a grans operadors",
     "planCustom": "Personalitzat",
-    "perMonth": "/ mes"
+    "perMonth": "/ mes",
+    "contactError": "No s'ha pogut enviar el missatge. El que heu escrit continua aquí: torneu-ho a provar o escriviu-nos a luci@strixai.ai."
   },
   "notFound": {
     "title": "Pàgina no trobada",
@@ -3754,17 +3771,18 @@
     "refresh": "Actualitzar",
     "generateAutoPassword": "Generar contrasenya automàtica",
     "password": "Contrasenya",
-    "minChars": "Mínim 6 caràcters",
+    "minChars": "Mínim 10 caràcters, amb lletra i número",
     "newPasswordOptional": "Nova Contrasenya (opcional)",
     "leaveEmptyNoChange": "Deixar buit per no canviar",
     "createUser": "Crear Usuari",
-    "passwordMinError": "La contrasenya ha de tenir almenys 6 caràcters",
+    "passwordMinError": "La contrasenya ha de tindre almenys 10 caràcters, amb lletra i número",
     "tempPassword": "Contrasenya Temporal",
     "tempPasswordGenerated": "S'ha generat una contrasenya temporal per a:",
     "passwordLabel": "Contrasenya:",
     "passwordCopied": "Contrasenya copiada",
     "tempPasswordImportant": "Compartiu aquesta contrasenya de forma segura amb l'usuari. Es recomana que canviï la contrasenya en el primer inici de sessió.",
-    "understood": "Entès"
+    "understood": "Entès",
+    "aeatUnchecked": "Sense comprovar"
   },
   "ml": {
     "overview": "Vista General",
