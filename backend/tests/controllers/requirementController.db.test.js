@@ -363,6 +363,36 @@ describe('requirementController (BD real)', () => {
       expect(recargado.priority).toBe('urgent');
     });
 
+    it('solo cambia los campos editables: ni empresa, ni historial, ni respuestas', async () => {
+      const user = usuario(TENANT_A);
+      const req = await crearRequerimiento(TENANT_A);
+      const ajeno = new mongoose.Types.ObjectId();
+      const res = crearRes();
+      await controller.updateRequirement({
+        params: { id: req._id.toString() },
+        body: {
+          _id: ajeno, tenantId: TENANT_B, expeditionId: ajeno, mrn: 'OTRO', createdBy: ajeno, assignedTo: ajeno,
+          timeline: [], responses: [{ responseNumber: 9, responseType: 'documentary', notes: 'falsa' }],
+          resolution: { status: 'levante' }, resolvedAt: new Date(), aeatCommunication: { notificationNumber: 'X' },
+          physicalInspection: { completed: true }, notifications: [{ type: 'email' }], status: 'in_progress', internalNotes: 'nota'
+        },
+        user
+      }, res);
+
+      expect(res.statusCode).toBe(200);
+      const d = (await Requirement.findById(req._id)).toObject();
+      expect(String(d.tenantId)).toBe(String(TENANT_A));
+      expect(String(d.expeditionId)).toBe(String(req.expeditionId));
+      expect(d.mrn).toBe(req.mrn);
+      expect([d.createdBy, d.assignedTo, d.resolvedAt, d.physicalInspection]).toEqual([undefined, undefined, undefined, undefined]);
+      expect(d.responses).toHaveLength(0);
+      expect(d.notifications).toHaveLength(0);
+      expect(d.resolution?.status).toBeUndefined();
+      expect(d.aeatCommunication?.notificationNumber).toBeUndefined();
+      expect(d.timeline.map((t) => t.action)).toEqual(['status_changed']);
+      expect(d).toMatchObject({ status: 'in_progress', internalNotes: 'nota' });
+    });
+
     it('devuelve 404 y no toca el requerimiento de otro tenant', async () => {
       const user = usuario(TENANT_A);
       const req = await crearRequerimiento(TENANT_B, { status: 'pending' });
