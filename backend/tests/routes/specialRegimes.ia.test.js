@@ -1,7 +1,11 @@
 /** El asistente de regimenes fallaba siempre: su ruta no existia (UAT por IA, 26/Dic/2026). */
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../src/middleware/auth', () => ({
-  requireAuth: (req, res, next) => (req.headers.authorization ? next() : res.status(401).json({ success: false }))
+  requireAuth: (req, res, next) => {
+    if (!req.headers.authorization) return res.status(401).json({ success: false });
+    req.user = { _id: req.headers.authorization };
+    return next();
+  }
 }));
 
 const express = require('express');
@@ -45,5 +49,26 @@ describe('asistente de regímenes', () => {
 
   test('exige sesión', async () => {
     await request(app).post('/api/special-regimes/ai/advise').send({}).expect(401);
+  });
+});
+
+describe('topes', () => {
+  test('un usuario agota su cupo de IA sin afectar a otro', async () => {
+    const pedir = (usuario) => request(app).post('/api/special-regimes/ai/advise').set('Authorization', usuario).send({});
+    let ultima;
+    for (let i = 0; i < 41; i++) ultima = await pedir('insistente');
+    expect(ultima.status).toBe(429);
+    expect((await pedir('otra')).status).not.toBe(429);
+  });
+
+  test('calculate-duties limita la lista de mercancías', async () => {
+    const servicio = require('../../src/services/specialRegimeService');
+    const calculo = jest.spyOn(servicio, 'derechosSuspendidos').mockResolvedValue({ tariff: 1, vat: 0, excise: 0, total: 1 });
+    const calcular = (n) => request(app).post('/api/special-regimes/calculate-duties').set('Authorization', 'x')
+      .send({ regimeCode: '51', goods: Array(n).fill({ customsValue: 1 }) });
+    const r = await calcular(1000).expect(400);
+    expect(r.body.error).toMatch(/hasta 999/);
+    expect(calculo).not.toHaveBeenCalled();
+    expect((await calcular(999).expect(200)).body.data.totals.tariff).toBe(999);
   });
 });

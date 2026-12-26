@@ -7,6 +7,14 @@ const express = require('express');
 const router = express.Router();
 const specialRegimeController = require('../controllers/specialRegimeController');
 const { requireAuth } = require('../middleware/auth');
+const { limitadorPorUsuario } = require('../utils/limitadorPorUsuario');
+
+// Las dos rutas del asistente comparten el cupo de cada usuario.
+const limiteIA = limitadorPorUsuario({
+  prefijo: 'rl:regimes-ia:',
+  max: 40,
+  mensaje: 'Has hecho muchas consultas al asistente seguidas. Espera unos minutos y vuelve a intentarlo.'
+});
 
 // Todas las rutas requieren autenticacion
 router.use(requireAuth);
@@ -26,8 +34,8 @@ router.get('/expiring', specialRegimeController.getExpiring);
 router.post('/calculate-duties', specialRegimeController.calculateDuties);
 
 // Asistente IA (van antes de las rutas con :id)
-router.post('/ai/advise', specialRegimeController.aiAdvise);
-router.post('/ai/validate-yield', specialRegimeController.aiValidateYield);
+router.post('/ai/advise', limiteIA, specialRegimeController.aiAdvise);
+router.post('/ai/validate-yield', limiteIA, specialRegimeController.aiValidateYield);
 
 // Crear nuevo regimen
 router.post('/', specialRegimeController.create);
