@@ -14,6 +14,8 @@ jest.mock('../../src/services/taric/diario/altasDiarias', () => ({
   releerPublicacionesIncompletas: (...a) => mockReleer(...a),
   aplicarAltas: (...a) => mockAltas(...a)
 }));
+const mockContingentes = jest.fn();
+jest.mock('../../src/services/quotaSincronizacion', () => ({ sincronizarContingentes: (...a) => mockContingentes(...a) }));
 jest.mock('../../src/models/TaricCode', () => ({}));
 jest.mock('../../src/models/TaricDailyPublication', () => ({}));
 
@@ -72,5 +74,18 @@ describe('publicaciones diarias en el worker', () => {
 
     expect(await worker.leerPublicacionesDiarias()).toBeNull();
     expect(mockAplicar).not.toHaveBeenCalled();
+  });
+});
+
+describe('saldos de los contingentes en el worker', () => {
+  test('sincroniza el año en curso', async () => {
+    mockContingentes.mockResolvedValue({ ano: 2026, sinCambios: 1500, escritos: ['090006'], fallidos: [] });
+    expect((await worker.cargarContingentes(new Date('2026-12-26T03:05:00Z'))).sinCambios).toBe(1500);
+    expect(mockContingentes).toHaveBeenCalledWith({ ano: 2026 });
+  });
+
+  test('un fallo de la fuente no se propaga', async () => {
+    mockContingentes.mockRejectedValue(new Error('QUOTA caído'));
+    expect(await worker.cargarContingentes()).toBeNull();
   });
 });
