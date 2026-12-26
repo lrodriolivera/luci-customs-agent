@@ -97,38 +97,37 @@ describe('importacion temporal con exencion parcial', () => {
 });
 
 describe('reduccion por OEA', () => {
-  test('OEAF reduce la garantia al 50%', () => {
-    // OEAF (OEAC + OEAS) es la certificacion completa: 50% de reduccion.
-    // 1210 * 0.50 = 605, y la parte ahorrada (605) queda documentada.
-    const r = guaranteeService.calculateRequiredGuarantee({
-      regime: 'transit', subType: 'T1', oeaStatus: 'OEAF', ...DERECHOS
-    });
+  // Art. 95 del CAU, art. 84 del RD 2015/2446 y art. 158 del RE 2015/2447.
+  const calcular = (datos) => guaranteeService.calculateRequiredGuarantee({ regime: 'transit', subType: 'T1', ...DERECHOS, ...datos });
 
-    expect(r.finalAmount).toBe(605);
-    expect(r.oeaReduction).toBe(605);
-    expect(r.oeaStatus).toBe('OEAF');
+  test.each(['OEAS', 'AEOS'])('el OEA de seguridad (%s) no reduce la garantía', (oeaStatus) => {
+    const r = calcular({ oeaStatus });
+    expect(r.finalAmount).toBe(1210);
+    expect(r.oeaReduction).toBe(0);
+    expect(r.possibleLevels).toEqual([]);
+    expect(r.avisos.join(' ')).toMatch(/seguridad no reduce/);
   });
 
-  test('OEAC reduce solo el 30%', () => {
-    // Solo simplificaciones aduaneras: factor 0.70 => se avala el 70%.
-    // 1210 * 0.70 = 847.
-    const r = guaranteeService.calculateRequiredGuarantee({
-      regime: 'transit', subType: 'T1', oeaStatus: 'OEAC', ...DERECHOS
-    });
-
-    expect(r.finalAmount).toBe(847);
-    expect(r.oeaReduction).toBe(363);
+  test.each(['OEAC', 'OEAF', 'AEOC', 'AEOF', 'AEOCF'])('con %s sin nivel autorizado no se rebaja: se enseñan los niveles posibles', (oeaStatus) => {
+    const r = calcular({ oeaStatus });
+    expect(r.finalAmount).toBe(1210);
+    expect(r.possibleLevels).toEqual([{ level: 50, amount: 605 }, { level: 30, amount: 363 }, { level: 0, amount: 0 }]);
+    expect(r.avisos.join(' ')).toMatch(/necesita la autorización/);
   });
 
-  test('los codigos legacy (AEOF, AEOS) siguen reconociendose', () => {
-    // La migracion de nomenclatura no debe dejar sin reduccion a quien ya la
-    // tenia concedida con el codigo antiguo.
-    const legacy = guaranteeService.calculateRequiredGuarantee({
-      regime: 'transit', subType: 'T1', oeaStatus: 'AEOS', ...DERECHOS
-    });
+  test.each([[50, 605], [30, 363], [0, 0], ['50', 605]])('con el nivel autorizado del %s %% la garantía es %d €', (authorizedLevel, importe) => {
+    expect(calcular({ oeaStatus: 'OEAC', authorizedLevel }).finalAmount).toBe(importe);
+  });
 
-    // AEOS mapea a 0.50 en la tabla legacy.
-    expect(legacy.finalAmount).toBe(605);
+  test('en el pago diferido (deuda nacida) solo cabe el 30 % y exige OEA de simplificaciones', () => {
+    const diferido = { regime: 'duty_deferment', subType: 'monthly' };
+    expect(calcular({ ...diferido, oeaStatus: 'OEAC', authorizedLevel: 30 }).finalAmount).toBe(363);
+    expect(calcular({ ...diferido, oeaStatus: 'OEAC', authorizedLevel: 50 }).finalAmount).toBe(1210);
+    expect(calcular({ ...diferido, oeaStatus: 'OEAS', authorizedLevel: 30 }).finalAmount).toBe(1210);
+  });
+
+  test('avisa de que el deudor depende de la representación', () => {
+    expect(calcular({}).avisos.join(' ')).toMatch(/representación.*directa.*indirecta/);
   });
 
   test('un estado OEA desconocido no aplica reduccion', () => {

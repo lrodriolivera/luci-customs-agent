@@ -1608,6 +1608,14 @@
     "creating": "Creazione..."
   },
   "guarantees": {
+    "authorizedLevel": "Livello di garanzia globale autorizzato",
+    "levelNone": "Nessuna riduzione autorizzata",
+    "levelOption": "Ridotta al {{nivel}} %",
+    "levelWaiver": "Esonero dalla garanzia",
+    "dutyPart": "Dazi doganali",
+    "vatPart": "IVA",
+    "possibleLevel": "Con autorizzazione: {{nombre}}",
+    "smartNoAmount": "Non è stato possibile calcolare l'importo: inserisci i dazi o l'IVA.",
     "globalGuarantee": "Garanzia Globale (CGU)",
     "individual": "Individuale",
     "deposit": "Deposito",

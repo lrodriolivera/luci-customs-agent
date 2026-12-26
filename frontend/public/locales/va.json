@@ -1608,6 +1608,14 @@
     "writeResponse": "Escriu una resposta"
   },
   "guarantees": {
+    "authorizedLevel": "Nivell de garantia global autoritzat",
+    "levelNone": "Sense reducció autoritzada",
+    "levelOption": "Reduïda al {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Aranzels",
+    "vatPart": "IVA",
+    "possibleLevel": "Amb autorització: {{nombre}}",
+    "smartNoAmount": "No s'ha pogut calcular l'import: escriu els aranzels o l'IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Deposit",

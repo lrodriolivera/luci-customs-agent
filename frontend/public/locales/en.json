@@ -1609,6 +1609,14 @@
     "creating": "Creating..."
   },
   "guarantees": {
+    "authorizedLevel": "Authorised comprehensive guarantee level",
+    "levelNone": "No authorised reduction",
+    "levelOption": "Reduced to {{nivel}}%",
+    "levelWaiver": "Guarantee waiver",
+    "dutyPart": "Customs duties",
+    "vatPart": "VAT",
+    "possibleLevel": "If authorised: {{nombre}}",
+    "smartNoAmount": "The amount could not be calculated: enter the duties or the VAT.",
     "globalGuarantee": "Global Guarantee (CGU)",
     "individual": "Individual",
     "deposit": "Deposit",

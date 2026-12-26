@@ -2202,6 +2202,10 @@ VALORES:
 - Valor CIF/Aduanero: ${operation.customsValue || 0} EUR
 - Flete: ${operation.freightCost || 0} EUR
 - Seguro: ${operation.insuranceCost || 0} EUR
+- Aranceles ya calculados: ${operation.dutyAmount ?? 'no indicados'} EUR
+- IVA ya calculado: ${operation.vatAmount ?? 'no indicado'} EUR
+- Subtipo: ${operation.subType || 'N/A'}
+- Duración: ${operation.duration || 1} meses
 
 MERCANCÍAS:
 ${operation.goods?.map((g, i) => `
@@ -2215,8 +2219,11 @@ ${i + 1}. ${g.description}
 `).join('') || 'Sin detalles'}
 
 OPERADOR:
-- OEA: ${operation.operator?.oeaStatus || 'Sin certificación'}
+- OEA: ${operation.oeaStatus || operation.operator?.oeaStatus || 'Sin certificación'}
 - Tipo OEA: ${operation.operator?.oeaType || 'N/A'}
+- Nivel de garantía global autorizado: ${operation.authorizedLevel ? `${operation.authorizedLevel} % del importe de referencia` : 'ninguno declarado'}
+
+Si se indican aranceles e IVA ya calculados, son los de la operación: úsalos, no los recalcules ni digas que faltan. El OEA de seguridad no reduce la garantía por sí solo y el de simplificaciones solo con autorización (art. 95 del CAU).
 
 RÉGIMEN Y CÁLCULO:
 

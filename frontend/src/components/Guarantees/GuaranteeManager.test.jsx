@@ -719,6 +719,33 @@ describe('<GuaranteeManager />', () => {
     })
   })
 
+  test('calculadora: el cálculo inteligente sin importe no se da por completado', async () => {
+    guaranteesAPI.aiSmartCalculate.mockResolvedValue({ data: { success: true, data: { calculation: { adjustedAmount: null }, avisos: ['Faltan importes'] } } })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Calculo Inteligente/i }))
+    expect(await screen.findByText('Faltan importes')).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith('guarantees.smartNoAmount')
+    expect(screen.queryByText('Importe Ajustado:')).not.toBeInTheDocument()
+  })
+
+  test('calculadora: envía el nivel autorizado y enseña niveles posibles, desglose y avisos', async () => {
+    guaranteesAPI.calculate.mockResolvedValue({ data: { success: true, data: {
+      baseAmount: 3100, oeaReduction: 0, finalAmount: 3100, breakdown: { dutyAmount: 1000, vatAmount: 2100 },
+      possibleLevels: [{ level: 50, amount: 1550 }], avisos: ['Necesita autorización']
+    } } })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.change(await screen.findByLabelText('guarantees.authorizedLevel'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Calculo Estandar' }))
+    expect(await screen.findByText('Necesita autorización')).toBeInTheDocument()
+    expect(guaranteesAPI.calculate).toHaveBeenCalledWith(expect.objectContaining({ authorizedLevel: '30' }))
+    expect(screen.getByText('guarantees.dutyPart:')).toBeInTheDocument()
+    expect(screen.getByText('guarantees.possibleLevel')).toBeInTheDocument()
+  })
+
   test('calculadora: muestra error si el cálculo falla', async () => {
     guaranteesAPI.calculate.mockRejectedValue(new Error('API error'))
 

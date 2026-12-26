@@ -1608,6 +1608,14 @@
     "creating": "Creando..."
   },
   "guarantees": {
+    "authorizedLevel": "Nível de garantia global autorizado",
+    "levelNone": "Sem redução autorizada",
+    "levelOption": "Reduzida a {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Direitos aduaneiros",
+    "vatPart": "IVA",
+    "possibleLevel": "Com autorização: {{nombre}}",
+    "smartNoAmount": "Não foi possível calcular o valor: escreva os direitos ou o IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Deposito",

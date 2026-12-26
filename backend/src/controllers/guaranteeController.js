@@ -877,7 +877,21 @@ exports.aiSmartCalculate = async (req, res) => {
       });
     }
 
-    const calculation = await aiService.calculateSmartGuaranteeAmount(operation);
+    // El importe sale del calculo de LUCI con los aranceles, el IVA y el nivel
+    // autorizado que ha escrito la agente; la IA solo lo comenta.
+    const conImportes = Number(operation.dutyAmount) > 0 || Number(operation.vatAmount) > 0;
+    const exacto = conImportes ? guaranteeService.calculateRequiredGuarantee(operation) : null;
+    const analisis = await aiService.calculateSmartGuaranteeAmount(operation);
+    const calculation = {
+      ...analisis,
+      calculation: {
+        ...analisis?.calculation,
+        baseAmount: exacto?.baseAmount ?? null,
+        adjustedAmount: exacto?.finalAmount ?? null,
+        reductions: exacto?.oeaReduction > 0 ? [`Garantía global autorizada al ${exacto.authorizedLevel} % del importe de referencia`] : []
+      },
+      avisos: exacto?.avisos ?? ['Escribe los aranceles o el IVA para calcular el importe.']
+    };
 
     res.json({
       success: true,
