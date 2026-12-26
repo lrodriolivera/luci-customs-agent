@@ -1,6 +1,8 @@
 /**
  * El log de auditoria de admin se limita al tenant y nunca guarda contraseñas.
  *
+ * Desde el 26/Dic/2026 las entradas viven en MongoDB (HUMO-16).
+ *
  * Hallazgos F5, F8 y F19 del escaneo del 3/Nov/2026: adminController guardaba
  * un unico array en memoria para todos los tenants y GET /api/admin/audit-logs
  * lo devolvia entero a cualquier admin de tenant. USER_UPDATE guardaba
@@ -22,12 +24,19 @@ jest.mock('../../src/models/User', () => {
 });
 jest.mock('../../src/models', () => ({ User: require('../../src/models/User'), Tenant: {} }));
 
+const mongoose = require('mongoose');
+const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
+const AuditLog = require('../../src/models/AuditLog');
 const User = require('../../src/models/User');
 const adminController = require('../../src/controllers/adminController');
 
-const ADMIN_A = { _id: 'aA', id: 'aA', name: 'Admin A', role: 'admin', tenantId: 'tA' };
-const ADMIN_B = { _id: 'aB', id: 'aB', name: 'Admin B', role: 'admin', tenantId: 'tB' };
-const SUPER = { _id: 's0', id: 's0', name: 'Super', role: 'super_admin', tenantId: 't0' };
+const oid = () => new mongoose.Types.ObjectId();
+const [TA, TB] = [oid(), oid()];
+const ADMIN_A = { _id: oid(), email: 'admin@a.es', role: 'admin', tenantId: TA };
+const ADMIN_B = { _id: oid(), email: 'admin@b.es', role: 'admin', tenantId: TB };
+const SUPER = { _id: oid(), email: 'super@luci.es', role: 'super_admin' };
+
+usarBaseDeDatosEnMemoria();
 const CLAVE = 'ClaveSecreta-2026!';
 
 function crearRes() {
@@ -60,7 +69,7 @@ async function leerLogs(admin) {
   return res.body.logs;
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   await cambiarPassword(ADMIN_A, 'userA');
   await cambiarPassword(ADMIN_B, 'userB');
 });
@@ -69,7 +78,7 @@ describe('alcance por tenant', () => {
   test('el admin de A solo ve las entradas de su tenant', async () => {
     const logs = await leerLogs(ADMIN_A);
     expect(logs.length).toBeGreaterThan(0);
-    expect(logs.every((l) => l.tenantId === 'tA')).toBe(true);
+    expect(logs.every((l) => l.tenantId === String(TA))).toBe(true);
     expect(JSON.stringify(logs)).not.toContain('userB');
   });
 
@@ -90,7 +99,7 @@ describe('alcance por tenant', () => {
     const resSuper = crearRes();
     await adminController.getAuditStats(req(SUPER), resSuper);
     expect(res.body.stats.totalLogs).toBeLessThan(resSuper.body.stats.totalLogs);
-    expect(Object.keys(res.body.stats.byUser)).not.toContain('Admin B');
+    expect(Object.keys(res.body.stats.byUser)).not.toContain('admin@b.es');
   });
 });
 
@@ -107,9 +116,9 @@ describe('sin contraseñas', () => {
   });
 
   test('una entrada antigua con contraseña en claro se lee sin ella', async () => {
-    adminController._registrarAuditoriaParaTest({
-      tenantId: 'tA', action: 'USER_UPDATE', module: 'users',
-      details: { changes: { password: CLAVE, newPassword: CLAVE, nested: { contraseña: CLAVE } } }
+    await AuditLog.create({
+      tenantId: TA, action: 'USER_UPDATE', resource: 'users',
+      metadata: { details: { changes: { password: CLAVE, newPassword: CLAVE, nested: { contraseña: CLAVE } } } }
     });
     const texto = JSON.stringify(await leerLogs(ADMIN_A));
     expect(texto).not.toContain(CLAVE);

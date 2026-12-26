@@ -3610,6 +3610,7 @@
     "contextualHelp": "Ayuda contextual"
   },
   "admin": {
+    "aeatUnchecked": "Sin comprobar",
     "dashboard": "Dashboard",
     "users": "Usuarios",
     "settings": "Configuración",

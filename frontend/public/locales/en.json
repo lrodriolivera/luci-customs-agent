@@ -3604,6 +3604,7 @@
     "contextualHelp": "Contextual help"
   },
   "admin": {
+    "aeatUnchecked": "Not checked",
     "dashboard": "Dashboard",
     "users": "Users",
     "settings": "Settings",

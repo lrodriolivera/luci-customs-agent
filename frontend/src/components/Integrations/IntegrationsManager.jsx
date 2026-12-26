@@ -25,6 +25,15 @@ const statusColors = {
   maintenance: 'bg-yellow-100 text-yellow-800'
 }
 
+const statusLabels = {
+  active: 'Activa',
+  simulation: 'Simulación',
+  error: 'Error',
+  inactive: 'Inactiva',
+  maintenance: 'Mantenimiento',
+  unchecked: 'Sin comprobar'
+}
+
 const statusIcons = {
   active: CheckCircleIcon,
   simulation: BeakerIcon,
@@ -163,6 +172,12 @@ export default function IntegrationsManager() {
                 <div className="text-sm text-gray-500">Error</div>
                 <div className="text-2xl font-bold text-red-600">{status.summary.error}</div>
               </div>
+              {status.summary.unchecked > 0 && (
+                <div className="bg-white rounded-lg shadow p-4">
+                  <div className="text-sm text-gray-500">Sin comprobar</div>
+                  <div className="text-2xl font-bold text-gray-600">{status.summary.unchecked}</div>
+                </div>
+              )}
               <div className="bg-white rounded-lg shadow p-4">
                 <div className="text-sm text-gray-500">Inactivas</div>
                 <div className="text-2xl font-bold text-gray-600">{status.summary.inactive}</div>
@@ -196,7 +211,7 @@ export default function IntegrationsManager() {
                       </div>
                       <span className={`px-3 py-1 rounded-full text-sm flex items-center gap-1 ${statusColors[statusInfo?.status] || statusColors.inactive}`}>
                         <StatusIcon className="w-4 h-4" />
-                        {statusInfo?.status || 'inactive'}
+                        {statusLabels[statusInfo?.status] || statusLabels.inactive}
                       </span>
                     </div>
 
@@ -292,7 +307,16 @@ export default function IntegrationsManager() {
               </div>
             </div>
           )}
+          {stats && !stats.integrations && stats.message && (
+            <p className="text-sm text-gray-500">{stats.message}.</p>
+          )}
         </div>
+      )}
+
+      {view !== 'dashboard' && getStatusInfo(view.toUpperCase())?.simulationMode && (
+        <p role="note" className="bg-blue-50 border border-blue-200 text-blue-800 rounded-lg p-4 text-sm">
+          {view.toUpperCase()} está en modo simulación: LUCI no envía ni recibe nada del sistema oficial.
+        </p>
       )}
 
       {/* VUA View */}
@@ -346,7 +370,7 @@ export default function IntegrationsManager() {
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <label className="text-gray-500">Estado</label>
-                      <p className="font-medium">{getStatusInfo(selectedIntegration.code).status}</p>
+                      <p className="font-medium">{statusLabels[getStatusInfo(selectedIntegration.code).status] || statusLabels.inactive}</p>
                     </div>
                     <div>
                       <label className="text-gray-500">Ambiente</label>
@@ -359,7 +383,9 @@ export default function IntegrationsManager() {
                     <div>
                       <label className="text-gray-500">Ultima Verificacion</label>
                       <p className="font-medium">
-                        {new Date(getStatusInfo(selectedIntegration.code).timestamp).toLocaleString()}
+                        {getStatusInfo(selectedIntegration.code).timestamp
+                          ? new Date(getStatusInfo(selectedIntegration.code).timestamp).toLocaleString('es-ES')
+                          : 'Sin comprobar'}
                       </p>
                     </div>
                   </div>

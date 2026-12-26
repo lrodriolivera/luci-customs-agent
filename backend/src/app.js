@@ -217,6 +217,7 @@ app.use(requestMetrics);
 // Audit helper (req.audit())
 const auditService = require('./services/auditService');
 app.use(auditService.middleware);
+app.use(require('./services/auditoria').registrarEscrituras);
 
 // Logging
 // Formato «combined» de morgan con la ruta y el referer saneados: el token del

@@ -3603,6 +3603,7 @@
     "contextualHelp": "Ajuda contextual"
   },
   "admin": {
+    "aeatUnchecked": "Sense comprovar",
     "dashboard": "Dashboard",
     "users": "Usuaris",
     "settings": "Configuració",

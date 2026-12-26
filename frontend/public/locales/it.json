@@ -3603,6 +3603,7 @@
     "contextualHelp": "Guida contestuale"
   },
   "admin": {
+    "aeatUnchecked": "Non verificato",
     "dashboard": "Dashboard",
     "users": "Utenti",
     "settings": "Configurazione",

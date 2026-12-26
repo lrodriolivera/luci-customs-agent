@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import IntegrationsManager from './IntegrationsManager'
 
@@ -189,7 +189,7 @@ describe('IntegrationsManager', () => {
       expect(screen.getAllByText('Total')).toHaveLength(2) // summary + table footer
       expect(screen.getByText('Activas')).toBeInTheDocument()
       expect(screen.getByText('Simulacion')).toBeInTheDocument()
-      expect(screen.getByText('Error')).toBeInTheDocument()
+      expect(screen.getAllByText('Error')[0]).toBeInTheDocument()
       expect(screen.getByText('Inactivas')).toBeInTheDocument()
 
       // Integrations grid
@@ -243,10 +243,10 @@ describe('IntegrationsManager', () => {
       await screen.findByText('Agencia Tributaria')
 
       // Check that status badges are rendered
-      expect(screen.getByText('active')).toBeInTheDocument()
-      expect(screen.getByText('simulation')).toBeInTheDocument()
-      expect(screen.getByText('error')).toBeInTheDocument()
-      expect(screen.getByText('inactive')).toBeInTheDocument()
+      expect(screen.getByText('Activa')).toBeInTheDocument()
+      expect(screen.getByText('Simulación')).toBeInTheDocument()
+      expect(screen.getAllByText('Error').length).toBeGreaterThan(1)
+      expect(screen.getByText('Inactiva')).toBeInTheDocument()
 
       // Check maintenance status with a different integration
       const mockWithMaintenance = [
@@ -279,7 +279,7 @@ describe('IntegrationsManager', () => {
       const { unmount } = render(<IntegrationsManager />)
 
       await screen.findByText('TEST_MAINT')
-      expect(screen.getByText('maintenance')).toBeInTheDocument()
+      expect(screen.getByText('Mantenimiento')).toBeInTheDocument()
 
       unmount()
     })
@@ -301,7 +301,7 @@ describe('IntegrationsManager', () => {
       render(<IntegrationsManager />)
 
       await screen.findByText('UNKNOWN')
-      expect(screen.getByText('inactive')).toBeInTheDocument()
+      expect(screen.getByText('Inactiva')).toBeInTheDocument()
     })
   })
 
@@ -1013,7 +1013,7 @@ describe('IntegrationsManager', () => {
       await screen.findByText('Agencia Tributaria')
 
       // All integrations should show 'inactive' status
-      const inactiveBadges = screen.getAllByText('inactive')
+      const inactiveBadges = screen.getAllByText('Inactiva')
       expect(inactiveBadges.length).toBeGreaterThan(0)
     })
 
@@ -1023,7 +1023,7 @@ describe('IntegrationsManager', () => {
 
       await screen.findByText('Agencia Tributaria')
 
-      const inactiveBadges = screen.getAllByText('inactive')
+      const inactiveBadges = screen.getAllByText('Inactiva')
       expect(inactiveBadges.length).toBeGreaterThan(0)
     })
   })
@@ -1064,5 +1064,15 @@ describe('IntegrationsManager', () => {
       const aeatCard = screen.getByText('Agencia Tributaria').closest('div[class*="bg-white"]')
       expect(aeatCard).not.toHaveTextContent('Ambiente:')
     })
+  })
+
+  it('avisa de la simulación y no enseña cifras si no se miden (HUMO-12)', async () => {
+    integrationsAPI.list.mockResolvedValue({ data: { data: mockIntegrations } })
+    integrationsAPI.getStatus.mockResolvedValue({ data: { data: mockStatus } })
+    integrationsAPI.getStats.mockResolvedValue({ data: { data: { integrations: null, totals: null, message: 'LUCI todavía no mide el uso' } } })
+    render(<IntegrationsManager />)
+    expect(await screen.findByText(/todavía no mide el uso/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'VUA' }))
+    expect(await screen.findByRole('note')).toHaveTextContent('VUA está en modo simulación')
   })
 })
