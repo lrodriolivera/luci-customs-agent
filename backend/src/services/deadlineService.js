@@ -698,10 +698,8 @@ class DeadlineService {
       overdue: overdue.slice(0, 10),
       dueToday,
       summary: {
-        totalPending: stats.byStatus.pending || 0 +
-                      stats.byStatus.approaching || 0 +
-                      stats.byStatus.urgent || 0 +
-                      stats.byStatus.critical || 0,
+        totalPending: ['pending', 'approaching', 'urgent', 'critical']
+          .reduce((suma, estado) => suma + (stats.byStatus[estado] || 0), 0),
         overdue: stats.overdue,
         dueToday: stats.dueToday,
         dueThisWeek: stats.dueThisWeek

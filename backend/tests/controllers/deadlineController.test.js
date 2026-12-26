@@ -280,7 +280,7 @@ describe('getCalendar', () => {
 });
 
 describe('getDashboard', () => {
-  test('usa userId de la query si viene, si no el del token', async () => {
+  test('usa userId de la query si viene; si no, los contadores son de toda la agencia', async () => {
     deadlineService.getDashboard.mockResolvedValue({ total: 0 });
     const res = mockRes();
     await ctrl.getDashboard(req({ query: { userId: 'u9' } }), res);
@@ -288,7 +288,7 @@ describe('getDashboard', () => {
 
     const res2 = mockRes();
     await ctrl.getDashboard(req({ query: {} }), res2);
-    expect(deadlineService.getDashboard).toHaveBeenLastCalledWith('u1', { tenantId: 't1' });
+    expect(deadlineService.getDashboard).toHaveBeenLastCalledWith(null, { tenantId: 't1' });
   });
 
   test('500 si lanza', async () => {

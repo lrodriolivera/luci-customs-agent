@@ -340,7 +340,9 @@ const deadlineController = {
    */
   async getDashboard(req, res) {
     try {
-      const userId = req.query.userId || req.user?.id;
+      // Los contadores son de la agencia, como las listas de debajo: contar solo
+      // lo asignado al usuario daba 0 vencidos encima de plazos vencidos.
+      const userId = req.query.userId || null;
       const dashboard = await deadlineService.getDashboard(userId, filtroTenant(req.user));
 
       res.json({
