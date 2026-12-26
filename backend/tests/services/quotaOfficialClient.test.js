@@ -15,6 +15,7 @@ const {
   parsearDetalle,
   parsearImporte,
   listarAno,
+  elegirPeriodo,
   consultarContingente
 } = require('../../src/services/quotaOfficialClient');
 
@@ -131,6 +132,23 @@ describe('parsearDetalle', () => {
     expect(d.used).toBeNull();
     expect(d.utilizationPercent).toBeNull();
     expect(d.balance).toEqual({ amount: 1964263.541, unit: 'EURO' });
+  });
+});
+
+describe('elegirPeriodo', () => {
+  const periodos = [
+    { startDate: '2026-01-01', endDate: '2026-06-30' },
+    { startDate: '2026-07-01', endDate: '2026-12-31' },
+    { startDate: '2027-01-01', endDate: '2027-06-30' }
+  ];
+
+  it.each([
+    ['2026-03-01', '2026-01-01'],
+    ['2026-12-26', '2026-07-01'],
+    ['2027-08-01', '2027-01-01'],
+    ['2025-12-01', '2027-01-01']
+  ])('a %s toca el periodo que empieza el %s', (hoy, inicio) => {
+    expect(elegirPeriodo(periodos, hoy).startDate).toBe(inicio);
   });
 });
 

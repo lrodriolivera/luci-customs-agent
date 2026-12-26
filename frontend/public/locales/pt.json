@@ -2397,7 +2397,12 @@
     "aeatUnavailable": "Não foi possível consultar a Pauta Integrada da AEAT: não são mostradas taxas nem poupança. Tente mais tarde.",
     "noAeatPreference": "A AEAT não prevê preferência pautal para este código e esta origem: aplica-se o direito de países terceiros.",
     "ratesSource": "Taxas da Pauta Integrada da AEAT para este código e esta origem",
-    "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador)."
+    "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador).",
+    "exporterNotAccreditedTitle": "Preferência não solicitável com este exportador",
+    "exporterNeedsRex": "A remessa ultrapassa 6 000 EUR: só um exportador registado (REX) pode declarar a origem. Caso contrário, aplica-se o direito geral.",
+    "exporterNeedsAuthorized": "A remessa ultrapassa 6 000 EUR: só um exportador autorizado pode declarar a origem. Caso contrário, aplica-se o direito geral.",
+    "exporterNumber": "Número do exportador na declaração",
+    "exporterNumberUnchecked": "O LUCI não verifica a sua validade"
   },
   "excise": {
     "title": "Calculadora de Impostos Especiais (SILICIE)",

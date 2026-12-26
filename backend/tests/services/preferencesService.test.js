@@ -415,7 +415,7 @@ describe('Preferences Service', () => {
         issuedDate: new Date().toISOString(),
         exporterName: 'Exporter Company',
         consigneeName: 'Importer Company',
-        originCountry: 'CA'
+        originCountry: 'MA'
       };
 
       const result = await preferencesService.validateCertificate(certificate);
@@ -434,7 +434,7 @@ describe('Preferences Service', () => {
         issuedDate: expiredDate.toISOString(),
         exporterName: 'Exporter Company',
         consigneeName: 'Importer Company',
-        originCountry: 'CA'
+        originCountry: 'MA'
       };
 
       const result = await preferencesService.validateCertificate(certificate);
@@ -656,6 +656,59 @@ describe('Preferences Service', () => {
         goods: [{ taricCode: '8703239000', customsValue: 3000 }]
       });
       expect(recommendations.some(r => r.type === 'documentation')).toBe(false);
+    });
+  });
+
+  describe('validateCertificate segun el acuerdo del pais', () => {
+    const haceMeses = (n) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); };
+    const validar = (type, originCountry, meses = 0) => preferencesService.validateCertificate({
+      type, originCountry, issuedDate: haceMeses(meses), certificateNumber: 'CL123456', exporterName: 'A', consigneeName: 'B'
+    });
+
+    test.each(['CL', 'JP', 'CA', 'KR', 'GB', 'IN'])('rechaza un EUR.1 de %s y dice que se admite', async (pais) => {
+      const r = await validar('EUR.1', pais);
+      expect(r.valid).toBe(false);
+      expect(r.issues[0].message).toMatch(/no es una prueba de origen válida.*Se admite/);
+    });
+
+    test.each([['MA', 'EUR.1'], ['MX', 'EUR.1'], ['VN', 'EUR.1'], ['TR', 'ATR'], ['JP', 'Statement on Origin']])('acepta %s con %s', async (pais, tipo) => {
+      expect((await validar(tipo, pais)).issues).toEqual([]);
+    });
+
+    test('la comunicacion japonesa vale 12 meses y el EUR.1 marroqui, 10', async () => {
+      expect((await validar('Statement on Origin', 'JP', 11)).valid).toBe(true);
+      const caducada = await validar('Statement on Origin', 'JP', 13);
+      expect(caducada.issues[0].message).toContain('>12 meses');
+      expect((await validar('EUR.1', 'MA', 11)).issues[0].message).toContain('>10 meses');
+    });
+
+    test('una declaracion en factura no necesita numero de certificado', async () => {
+      const r = await preferencesService.validateCertificate({
+        type: 'Statement on Origin', originCountry: 'JP', issuedDate: haceMeses(1), exporterName: 'A', consigneeName: 'B'
+      });
+      expect(r.valid).toBe(true);
+    });
+
+    test('sin acuerdo conocido lo advierte', async () => {
+      expect((await validar('EUR.1', 'US')).warnings[0].message).toMatch(/ningún acuerdo preferencial con US/);
+    });
+  });
+
+  describe('umbral de 6.000 EUR y codigo inexistente', () => {
+    test('el umbral solo va en los acuerdos que lo exigen al exportador extranjero', () => {
+      expect(preferencesService.getAgreementInfo('GSP').exporterThreshold).toEqual({ eur: 6000, accreditation: 'rex' });
+      expect(preferencesService.getAgreementInfo('EU-KOREA').exporterThreshold).toEqual({ eur: 6000, accreditation: 'authorized' });
+      const chile = preferencesService.getAgreementInfo('EU-CHILE');
+      expect(chile.exporterThreshold).toBeUndefined();
+      expect(chile.certificate).not.toMatch(/exportador registrado/);
+      expect(chile.exporterNote).toMatch(/en blanco/);
+    });
+
+    test('un codigo que no existe no es elegible', async () => {
+      consultarArancelIntegrado.mockResolvedValue({ existe: false });
+      const r = await preferencesService.checkEligibility({ originCountry: 'CL', goods: [{ taricCode: '9999999999', customsValue: 10000 }] });
+      expect(r.eligible).toBe(false);
+      expect(r.warnings[0].message).toMatch(/no existe/);
     });
   });
 

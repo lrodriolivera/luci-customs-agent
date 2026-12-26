@@ -2397,7 +2397,12 @@
     "aeatUnavailable": "Non è stato possibile consultare la Tariffa integrata dell’AEAT: non si mostrano aliquote né risparmio. Riprovare più tardi.",
     "noAeatPreference": "L’AEAT non prevede alcuna preferenza tariffaria per questo codice e questa origine: si applica il dazio dei paesi terzi.",
     "ratesSource": "Aliquote della Tariffa integrata dell’AEAT per questo codice e questa origine",
-    "noEur1": "Non serve l’EUR.1: la prova dell’origine è compilata dall’esportatore (o, se l’accordo lo consente, si basa sulla conoscenza dell’importatore)."
+    "noEur1": "Non serve l’EUR.1: la prova dell’origine è compilata dall’esportatore (o, se l’accordo lo consente, si basa sulla conoscenza dell’importatore).",
+    "exporterNotAccreditedTitle": "Preferenza non richiedibile con questo esportatore",
+    "exporterNeedsRex": "La spedizione supera 6.000 EUR: solo un esportatore registrato (REX) può dichiarare l'origine. In caso contrario si applica il dazio generale.",
+    "exporterNeedsAuthorized": "La spedizione supera 6.000 EUR: solo un esportatore autorizzato può dichiarare l'origine. In caso contrario si applica il dazio generale.",
+    "exporterNumber": "Numero dell'esportatore nella dichiarazione",
+    "exporterNumberUnchecked": "LUCI non ne verifica la validità"
   },
   "excise": {
     "title": "Calcolatore delle Accise (SILICIE)",

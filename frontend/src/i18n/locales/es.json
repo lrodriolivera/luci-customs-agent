@@ -2404,7 +2404,12 @@
     "aeatUnavailable": "No se pudo consultar el Arancel Integrado de la AEAT: no se muestran tipos ni ahorro. Inténtelo más tarde.",
     "noAeatPreference": "La AEAT no recoge preferencia arancelaria para este código y este origen: se aplica el derecho de terceros países.",
     "ratesSource": "Tipos del Arancel Integrado de la AEAT para este código y este origen",
-    "noEur1": "No hace falta EUR.1: la prueba de origen la extiende el exportador (o, si el acuerdo lo admite, se basa en el conocimiento del importador)."
+    "noEur1": "No hace falta EUR.1: la prueba de origen la extiende el exportador (o, si el acuerdo lo admite, se basa en el conocimiento del importador).",
+    "exporterNotAccreditedTitle": "Preferencia no solicitable con este exportador",
+    "exporterNeedsRex": "El envío supera 6.000 EUR: el origen solo puede declararlo un exportador registrado (REX). Sin él se aplica el derecho general.",
+    "exporterNeedsAuthorized": "El envío supera 6.000 EUR: el origen solo puede declararlo un exportador autorizado. Sin él se aplica el derecho general.",
+    "exporterNumber": "Número del exportador en la declaración",
+    "exporterNumberUnchecked": "LUCI no comprueba su validez"
   },
   "excise": {
     "title": "Calculadora de Impuestos Especiales (SILICIE)",

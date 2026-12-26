@@ -10,6 +10,7 @@ const logger = require('../config/logger');
 const exciseDutiesService = require('./exciseDutiesService');
 const quotaService = require('./quotaService');
 const preferencesService = require('./preferencesService');
+const { evaluarRestricciones, sancionDePais } = require('./restriccionesOperacion');
 
 // Tratados de Libre Comercio y Preferencias - Ref: TARIC S.A.U. Oct 2023 + actualizaciones 2024-2026
 // Fuente: Sede AEAT, EUR-Lex, BOE
@@ -97,17 +98,6 @@ const FTA_AGREEMENTS = {
   }
 };
 
-// Paises con medidas restrictivas o sanciones
-const SANCTIONED_COUNTRIES = {
-  'KP': { level: 'total', reason: 'Corea del Norte - embargo total ONU' },
-  'IR': { level: 'sectorial', reason: 'Iran - sanciones sectoriales' },
-  'SY': { level: 'total', reason: 'Siria - embargo total UE' },
-  'RU': { level: 'sectorial', reason: 'Rusia - sanciones por conflicto Ucrania' },
-  'BY': { level: 'sectorial', reason: 'Bielorrusia - sanciones UE' },
-  'VE': { level: 'parcial', reason: 'Venezuela - sanciones parciales' },
-  'MM': { level: 'parcial', reason: 'Myanmar - sanciones parciales' }
-};
-
 // Productos de doble uso (exportacion controlada)
 const DUAL_USE_CHAPTERS = ['28', '29', '30', '84', '85', '90', '93'];
 
@@ -175,17 +165,15 @@ class RulesEngine {
     };
 
     try {
-      // 1. Verificar sanciones
-      const sanctionsCheck = this.checkSanctions(operation.originCountry);
-      if (sanctionsCheck.sanctioned) {
-        analysis.controls.sanctions = sanctionsCheck;
-        analysis.summary.eligible = false;
-        analysis.summary.alerts.push({
-          severity: 'critical',
-          code: 'SANCTIONS',
-          message: sanctionsCheck.reason
-        });
-      }
+      // 1. Sanciones del origen y del destino, residuos y prohibiciones de entrada
+      const restricciones = await evaluarRestricciones(operation);
+      analysis.controls.sanctions = restricciones.sanctions;
+      analysis.controls.restrictionDocuments = restricciones.documentos;
+      analysis.summary.alerts.push(...restricciones.alerts);
+      analysis.summary.warnings.push(...restricciones.warnings);
+      if (restricciones.bloquea) analysis.summary.eligible = false;
+      // Con un embargo no hay despacho: ni impuestos, ni preferencia, ni contingente.
+      const calculaImportacion = operation.type === 'import' && !restricciones.embargo;
 
       // 2. Verificar productos prohibidos/restringidos
       for (const good of operation.goods || []) {
@@ -218,19 +206,28 @@ class RulesEngine {
           analysis.summary.warnings.push({
             severity: 'high',
             code: 'DUAL_USE',
-            message: 'Producto de doble uso - requiere licencia de exportacion'
+            message: 'Posible producto de doble uso: compruebe si figura en el anexo I del Reglamento (UE) 2021/821 y necesita licencia de exportación'
           });
         }
       }
 
       // 4. Calcular aranceles aplicables
-      if (operation.type === 'import') {
+      if (calculaImportacion) {
         analysis.tariff = await this.calculateTariff(operation);
         analysis.taxes = await this.calculateTaxes(operation, analysis.tariff);
+        for (const { taricCode, excise } of analysis.taxes.excise.items || []) {
+          if (!excise?.category || !excise.error) continue;
+          analysis.summary.warnings.push({
+            severity: 'high',
+            code: 'EXCISE_NOT_CALCULATED',
+            message: `${taricCode} está sujeto a impuestos especiales (${excise.categoryName}) y no está incluido en el total: ` +
+              'calcúlelo en «Impuestos Especiales» con los datos que pide cada producto.'
+          });
+        }
       }
 
       // 5. Verificar preferencias arancelarias (usando preferencesService completo)
-      if (operation.type === 'import') {
+      if (calculaImportacion) {
         try {
           const eligibility = await preferencesService.checkEligibility(operation);
 
@@ -277,7 +274,7 @@ class RulesEngine {
       // el sistema de contingentes (esta en la medida de TARIC del codigo y el
       // origen concretos) y este motor no lo tiene. La version anterior leia un
       // `duty.savings` que salia de un catalogo cableado.
-      if (operation.type === 'import') {
+      if (calculaImportacion) {
         for (const good of operation.goods || []) {
           const quotaCheck = await quotaService.checkQuotaAvailability(
             good.taricCode,
@@ -370,19 +367,7 @@ class RulesEngine {
    * Verificar si pais tiene sanciones
    */
   checkSanctions(countryCode) {
-    const sanction = SANCTIONED_COUNTRIES[countryCode];
-
-    if (!sanction) {
-      return { sanctioned: false };
-    }
-
-    return {
-      sanctioned: true,
-      country: countryCode,
-      level: sanction.level,
-      reason: sanction.reason,
-      action: sanction.level === 'total' ? 'block_operation' : 'require_authorization'
-    };
+    return sancionDePais(countryCode);
   }
 
   /**
@@ -588,7 +573,10 @@ class RulesEngine {
           type: 'veterinary',
           authority: 'MAPA',
           required: true,
-          documents: ['C620 - Certificado Veterinario', 'N851 - DVCE'],
+          // Medida 410 del TARIC y códigos del documento de unión de la Comisión (dic-2026).
+          documents: [chapter === '01'
+            ? 'C640 - Documento Sanitario Común de Entrada para animales (DSCE-A)'
+            : 'N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)'],
           taricCode: good.taricCode
         });
       }
@@ -599,7 +587,7 @@ class RulesEngine {
           type: 'phytosanitary',
           authority: 'MAPA',
           required: true,
-          documents: ['C633 - Certificado Fitosanitario'],
+          documents: ['N851 - Certificado Fitosanitario'],
           taricCode: good.taricCode
         });
       }
@@ -629,7 +617,8 @@ class RulesEngine {
 
     // Eliminar duplicados
     const uniqueControls = controls.filter((control, index, self) =>
-      index === self.findIndex(c => c.type === control.type && c.authority === control.authority)
+      index === self.findIndex(c => c.type === control.type && c.authority === control.authority &&
+        c.documents.join() === control.documents.join())
     );
 
     return uniqueControls;
@@ -639,14 +628,17 @@ class RulesEngine {
    * Determinar documentacion requerida
    */
   determineDocumentation(operation, analysis) {
-    const docs = [];
+    const restricciones = analysis.controls?.restrictionDocuments || [];
+    // Con un embargo no hay lista de despacho que ofrecer: solo el motivo.
+    if (analysis.controls?.sanctions?.action === 'block_operation') return restricciones;
 
-    // Documentacion basica siempre requerida
-    docs.push(
+    // Primero lo que impide despachar; despues, la documentacion basica.
+    const docs = [
+      ...restricciones,
       { code: 'N380', name: 'Factura Comercial', mandatory: true },
       { code: 'N703', name: 'BL/AWB', mandatory: true },
       { code: 'N730', name: 'Packing List', mandatory: true }
-    );
+    ];
 
     // Certificado de origen si hay preferencias
     if (analysis.preferences?.available) {
@@ -677,23 +669,6 @@ class RulesEngine {
         name: `Permiso ${permit.authority}`,
         mandatory: permit.required,
         authority: permit.authority
-      });
-    }
-
-    // Autorizacion por sanciones. `checkSanctions` ya determina
-    // `action: 'require_authorization'` para las sancionadas parcialmente (p.ej. RU),
-    // pero esa autorizacion no llegaba NUNCA a la documentacion: la pantalla
-    // presentaba "Factura + BL/AWB + Packing List" como la documentacion de la
-    // operacion, omitiendo el unico requisito que impide despacharla. Un usuario que
-    // siguiera esa lista se plantaria en la aduana sin la autorizacion exigida.
-    if (analysis.controls?.sanctions?.sanctioned &&
-        analysis.controls.sanctions.action === 'require_authorization') {
-      docs.push({
-        code: 'C990',
-        name: `Autorizacion de importacion (sanciones ${analysis.controls.sanctions.country})`,
-        mandatory: true,
-        authority: 'Secretaria de Estado de Comercio',
-        reason: analysis.controls.sanctions.reason
       });
     }
 

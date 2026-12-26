@@ -157,7 +157,7 @@ export default function QuotaManager() {
         if (data.data.found && data.data.count > 0) {
           toast.success(`${data.data.count} contingente(s) en el catálogo`)
         } else {
-          toast('El catálogo sincronizado no tiene contingente para este código')
+          toast('El catálogo sincronizado no tiene contingente para este código y origen')
         }
       } else {
         toast.error(data.error || 'Error al consultar contingentes')
@@ -478,7 +478,9 @@ export default function QuotaManager() {
                   <div className="bg-white rounded-lg shadow-md p-12 text-center">
                     <InformationCircleIcon className="h-16 w-16 mx-auto text-gray-400 mb-4" />
                     <p className="text-gray-600">
-                      El catálogo oficial sincronizado no tiene contingente para este código
+                      {availability.excludedByOrigin > 0
+                        ? `El catálogo oficial sincronizado no tiene contingente para este código con el origen indicado (hay ${availability.excludedByOrigin} de otros orígenes)`
+                        : 'El catálogo oficial sincronizado no tiene contingente para este código'}
                     </p>
                     {/* No es lo mismo que "no existe contingente": si el catalogo esta
                         sin sincronizar, la respuesta vacia no dice nada de la realidad. */}

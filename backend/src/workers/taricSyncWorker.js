@@ -74,6 +74,23 @@ async function leerPublicacionesDiarias(ahora = new Date()) {
   }
 }
 
+/**
+ * Saldos de los contingentes. Se consumen a diario y sin esto se quedaban con el de
+ * la ultima tirada a mano. Va lo ultimo porque es lo mas largo; un fallo aqui no
+ * afecta a lo anterior y los saldos sin comprobar conservan su fecha.
+ */
+async function cargarContingentes(ahora = new Date()) {
+  try {
+    const { sincronizarContingentes } = require('../services/quotaSincronizacion');
+    const r = await sincronizarContingentes({ ano: ahora.getFullYear() });
+    logger.info(`[TARIC] Contingentes ${r.ano}: ${r.escritos.length} actualizados, ${r.sinCambios} sin cambios, ${r.fallidos.length} fallidos`);
+    return r;
+  } catch (error) {
+    logger.error(`[TARIC] No se pudieron actualizar los contingentes: ${error.message}`);
+    return null;
+  }
+}
+
 async function comprobar({ ahora = new Date() } = {}) {
   if (enMarcha) return null;
   const mongoose = require('mongoose');
@@ -89,6 +106,7 @@ async function comprobar({ ahora = new Date() } = {}) {
     const resultado = await sincronizarYRegistrar({ TaricCode, TaricSyncRun, trigger: 'automatica', ahora });
     await cargarControles();
     await leerPublicacionesDiarias(ahora);
+    await cargarContingentes(ahora);
     return resultado;
   } catch (error) {
     logger.error(`[TARIC] El comprobador de sincronizacion fallo: ${error.message}`);
@@ -115,4 +133,4 @@ function stop() {
   temporizador = null;
 }
 
-module.exports = { start, stop, comprobar, cargarControles, leerPublicacionesDiarias, INTERVALO_MS };
+module.exports = { start, stop, comprobar, cargarControles, leerPublicacionesDiarias, cargarContingentes, INTERVALO_MS };

@@ -319,14 +319,23 @@ export default function RulesEngineAnalyzer() {
               </div>
 
               {/* Impuestos */}
-              {analysis.taxes && (
+              {/* `total` llega vacio cuando no hay impuestos que calcular (exportacion o
+                  embargo): antes `null.toFixed` tiraba la pagina entera. */}
+              {analysis.taxes && analysis.taxes.total == null && (
+                <div className="bg-white rounded-lg shadow-md p-6 text-sm text-gray-600">
+                  {analysis.controls?.sanctions?.action === 'block_operation'
+                    ? 'No se calculan impuestos: la operación no se puede despachar.'
+                    : 'No se calculan impuestos de importación para esta operación.'}
+                </div>
+              )}
+              {analysis.taxes && analysis.taxes.total != null && (
                 <div className="bg-white rounded-lg shadow-md p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <CurrencyEuroIcon className="h-6 w-6 mr-2 text-green-600" />
                     Impuestos y Aranceles
                   </h3>
                   <div className="space-y-2">
-                    {analysis.taxes.tariff && (
+                    {analysis.taxes.tariff != null && (
                       <div className="flex justify-between py-2 border-b">
                         <span className="text-gray-600">Arancel:</span>
                         <span className="font-semibold">{analysis.taxes.tariff.toFixed(2)} EUR</span>
