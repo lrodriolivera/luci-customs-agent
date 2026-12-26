@@ -37,8 +37,58 @@ const NORMATIVA_VIGENTE = Object.freeze([
   },
   {
     tema: 'Inscripción en los registros del declarante (EIDR)',
-    texto: 'No se autoriza para el despacho a libre práctica de mercancías exentas de IVA por el artículo 143.1 d) de la Directiva 2006/112/CE (regímenes 42 y 63).',
-    fuente: 'http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 150.3)'
+    texto: 'Solo se autoriza para despacho a libre práctica, depósito aduanero, importación temporal, destino final, perfeccionamiento activo y pasivo, exportación y reexportación (art. 150.2): el tránsito no está en la lista, así que no se aplica al tránsito. Tampoco se autoriza para el despacho a libre práctica de mercancías exentas de IVA por el artículo 143.1 d) de la Directiva 2006/112/CE (regímenes 42 y 63, art. 150.3).',
+    fuente: 'http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 150, apartados 2 y 3)'
+  },
+  {
+    tema: 'Modificación (rectificación) e invalidación de la declaración en aduana',
+    texto: 'Rectificación: artículo 173 del CAU (el 172 es la admisión). No se permite si la aduana ya ha comunicado que va a examinar las mercancías, ha comprobado la inexactitud de los datos o ha dado el levante, salvo la solicitud posterior al levante del artículo 173.3, dentro de los tres años desde la admisión. Invalidación: artículo 174 del CAU; tras el levante, solo en los casos del artículo 148 del Reglamento Delegado (UE) 2015/2446.',
+    fuente: 'http://data.europa.eu/eli/reg/2013/952/oj (arts. 172 a 174) y http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 148)'
+  },
+  {
+    tema: 'Estatus OEA al modificar un H1 en la AEAT',
+    texto: 'En una predeclaración, si al presentarla el importador y el representante o declarante eran OEA, deben seguir siéndolo en cualquier modificación; si no lo eran, no pueden pasar a serlo. Tampoco se pueden modificar la aduana de presentación, el número de partidas ni el tipo de declaración, ni, en general, el declarante o representante.',
+    fuente: 'https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/adu_electronica/info/guias_tecnicas/InfCAUGENERAL.pdf (Información complementaria H1 v3.26, separata 12)'
+  },
+  {
+    tema: 'Métodos secundarios de valoración en aduana',
+    texto: 'Artículo 74 del CAU. Orden: mercancías idénticas, mercancías similares, método deductivo y valor calculado (letras a) a d) del apartado 2); si ninguno sirve, último recurso (apartado 3). El deductivo y el calculado se invierten si lo pide el declarante: esa regla está en el artículo 74.1, segundo párrafo, no en el 74.2.',
+    fuente: 'http://data.europa.eu/eli/reg/2013/952/oj (art. 74)'
+  },
+  {
+    tema: 'Operaciones mínimas (origen no preferencial)',
+    texto: 'Artículo 34 del Reglamento Delegado (UE) 2015/2446: no confieren origen, entre otras, la conservación, las operaciones simples de selección, lavado o troceado, los cambios de embalaje, la presentación en juegos, el etiquetado, el simple montaje de partes ni la combinación de varias de ellas. Cita el artículo 34 al responder. En el origen preferencial manda la lista de operaciones insuficientes de cada acuerdo.',
+    fuente: 'http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 34)'
+  },
+  {
+    tema: 'Elementos neutros (origen)',
+    texto: 'Origen no preferencial: artículo 36 del Reglamento Delegado (UE) 2015/2446; no se tiene en cuenta el origen de la energía y el combustible, las instalaciones y el equipo, las máquinas y herramientas, ni los materiales que no entran en la composición final. Origen preferencial: se aplica la norma de elementos neutros del acuerdo correspondiente. Distingue siempre de qué origen se trata y cita el artículo 36 para el no preferencial.',
+    fuente: 'http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 36)'
+  },
+  {
+    tema: 'Exportación sin confirmación de salida',
+    texto: 'A los 90 días del levante sin noticia de la salida, la aduana de exportación puede pedir al declarante la fecha y la aduana de salida (artículo 335 del Reglamento de Ejecución (UE) 2015/2447, que también enumera las pruebas alternativas). A los 150 días sin información ni pruebas de la salida, puede invalidar la declaración (artículo 248.2 del Reglamento Delegado (UE) 2015/2446). Las dos son facultades de la aduana, no efectos automáticos.',
+    fuente: 'http://data.europa.eu/eli/reg_impl/2015/2447/oj (art. 335) y http://data.europa.eu/eli/reg_del/2015/2446/oj (art. 248)'
+  },
+  {
+    tema: 'Origen preferencial UE-Japón',
+    texto: 'La prueba es la comunicación (o declaración) sobre el origen que hace el exportador en la factura u otro documento comercial con el texto del anexo 3-D, o el conocimiento del importador; no hay EUR.1. Puede hacerse antes, durante o después de la exportación. Vale 12 meses desde que se hace y sirve para un envío o para varios de productos idénticos dentro de un período de hasta 12 meses. El exportador de la UE se identifica con su número REX y el japonés con su Japan Corporate Number.',
+    fuente: 'http://data.europa.eu/eli/dec/2018/1907/oj (Acuerdo UE-Japón, arts. 3.16 a 3.18) y guía de la Comisión https://taxation-customs.ec.europa.eu/system/files/2019-12/eu-japan-epa-guidance-statements-on-origin.pdf'
+  },
+  {
+    tema: 'Destino final (régimen 44)',
+    texto: 'Exige autorización (artículo 254 del CAU). Códigos de la Unión: N990 (autorización de destino final), C990 (buques y plataformas) y D019 (destino particular con medida antidumping o compensatoria); se declaran como autorización, no como documento de la casilla 44. La autorización nacional es 1503 (en Canarias, también 1501 o 1502) y va como documento de la partida. El C601 es de perfeccionamiento activo, no de destino final.',
+    fuente: 'https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/adu_electronica/info/guias_tecnicas/InfCAUGENERAL.pdf (Información complementaria H1 v3.26, separatas 4 y 5)'
+  },
+  {
+    tema: 'Importación con impuestos especiales en régimen suspensivo',
+    texto: 'Régimen 07 si no se pagan ni el IVA ni los impuestos especiales, y 45 si solo se paga uno de los dos (por ejemplo, IVA pagado e impuestos especiales en suspensión), con entrada en un depósito distinto del aduanero. El 4071 es otra cosa: mercancía que sale de un depósito aduanero. Adicional F06 para la circulación en suspensión desde el lugar de importación. La circulación la inicia un expedidor registrado, con documento administrativo electrónico. En el H1 se declaran el 5004 (CAE del depósito fiscal o fábrica) y el 5016 (CAE del expedidor registrado), siempre los dos juntos, y la clave «S» en el código del impuesto especial.',
+    fuente: 'http://data.europa.eu/eli/reg_impl/2015/2447/oj (anexo B), https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741 (Ley 38/1992, arts. 4.16 y 16.3 f) y https://sede.agenciatributaria.gob.es/Sede/aduanas/novedades/2024/noviembre/28/validaciones-referidas-declaracion-importacion-precau-cau.html'
+  },
+  {
+    tema: 'Documento CITES en la declaración',
+    texto: 'Al importar, el código del permiso o certificado CITES en el TARIC es C400. Si la especie no está incluida en CITES, se declara Y900. La ficha del expediente enseña los códigos de la medida oficial de cada partida, en «Medidas de control de la UE (TARIC oficial)».',
+    fuente: 'http://data.europa.eu/eli/reg/1997/338/oj y TARIC de la Comisión, medida 710 (certificados C400 e Y900)'
   },
   {
     tema: 'Zona franca',

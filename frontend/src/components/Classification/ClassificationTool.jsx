@@ -31,9 +31,17 @@ import {
 
 // Helper: extraer descripcion como string (puede venir como {es, en} o string)
 const getDesc = (d) => {
-  if (!d) return ''
-  if (typeof d === 'string') return d
-  return d.es || d.en || ''
+  const texto = typeof d === 'string' ? d : d?.es || d?.en || ''
+  // El catalogo oficial trae saltos de linea como <br>.
+  return texto.replace(/(?:\s*<br\s*\/?>\s*)+/gi, ' ').trim()
+}
+
+// Sentido y destino de la operacion para el clasificador; sin expediente no se suponen.
+const operacionDe = (expedition) => {
+  if (!['import', 'export'].includes(expedition?.operationType)) return {}
+  const destino = expedition.operationType === 'export' ? expedition.consignee?.address?.country : ''
+  // El servidor solo admite el codigo de pais; un nombre escrito a mano no se envia.
+  return { operationType: expedition.operationType, ...(/^[A-Z]{2}$/i.test(destino || '') ? { destinationCountry: destino } : {}) }
 }
 
 export default function ClassificationTool() {
@@ -46,6 +54,7 @@ export default function ClassificationTool() {
     origin: '',
     composition: ''
   })
+  const [operacion, setOperacion] = useState({})
 
   // Precarga desde un expediente. "Clasificar TARIC" abre esta pantalla con
   // ?expedition=<id>; ese parametro se ignoraba y el formulario salia vacio.
@@ -61,6 +70,7 @@ export default function ClassificationTool() {
         const expedition = response.data?.data || response.data
         const partida = expedition?.goods?.[0]
         if (!partida) return
+        setOperacion(operacionDe(expedition))
 
         if (partida.description) setDescription(partida.description)
         setAdditionalInfo(prev => ({
@@ -169,6 +179,7 @@ export default function ClassificationTool() {
         additionalInfo: Object.fromEntries(
           Object.entries(additionalInfo).filter(([_, v]) => v)
         ),
+        ...operacion,
         language: 'es'
       })
 
@@ -204,7 +215,8 @@ export default function ClassificationTool() {
           material: additionalInfo.material,
           use: additionalInfo.use,
           origin: additionalInfo.origin,
-          composition: additionalInfo.composition
+          composition: additionalInfo.composition,
+          ...operacion
         },
         {
           validateWithRegulations: true,
@@ -787,11 +799,11 @@ export default function ClassificationTool() {
                     {/* La descripcion que nombra la mercancia («Cerezas › Las demás»), no
                         solo el ultimo nivel («Las demás»). UAT 17/11/2026. */}
                     <p className="text-gray-700" data-testid="descripcion-completa">
-                      {taricLookupResult.descripcionCompleta || getDesc(taricLookupResult.description) || taricLookupResult.descripcion || t('classification.noDescription')}
+                      {getDesc(taricLookupResult.descripcionCompleta) || getDesc(taricLookupResult.description) || taricLookupResult.descripcion || t('classification.noDescription')}
                     </p>
-                    {taricLookupResult.description_es && taricLookupResult.description_es !== getDesc(taricLookupResult.description) && (
+                    {taricLookupResult.description_es && getDesc(taricLookupResult.description_es) !== getDesc(taricLookupResult.description) && (
                       <p className="text-gray-600 mt-2 text-sm">
-                        <span className="font-medium">ES:</span> {taricLookupResult.description_es}
+                        <span className="font-medium">ES:</span> {getDesc(taricLookupResult.description_es)}
                       </p>
                     )}
                   </div>
@@ -1235,7 +1247,7 @@ export default function ClassificationTool() {
                       }`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold">{s.taricCode}</span>
+                            <span className={s.verified === false ? 'font-mono font-bold text-gray-400 line-through' : 'font-mono font-bold'}>{s.taricCode}</span>
                             {s.sources && (
                               <div className="flex gap-1">
                                 {s.sources.map((src, j) => (
@@ -1252,6 +1264,15 @@ export default function ClassificationTool() {
                         </div>
                         {s.reasoning && (
                           <p className="text-sm text-gray-600 mt-1">{s.reasoning}</p>
+                        )}
+                        {/* Un codigo que se subdivide no se puede declarar tal cual. */}
+                        {s.verified === false && (
+                          <div role="alert" className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-sm text-amber-900">
+                            <p>{t('classification.codeNotVerified')}</p>
+                            {s.alternatives?.length > 0 && (
+                              <p className="mt-1">{t('classification.codeAlternatives')} <span className="font-mono">{s.alternatives.map((a) => a.code).join(', ')}</span></p>
+                            )}
+                          </div>
                         )}
                         <div className="mt-2 flex gap-2">
                           <button

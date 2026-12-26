@@ -24,7 +24,7 @@ const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationControll
  */
 const suggestTaricCode = async (req, res) => {
   try {
-    const { description, additionalInfo, expeditionId, itemIndex } = req.body;
+    const { description, additionalInfo, expeditionId, itemIndex, operationType, destinationCountry } = req.body;
 
     // Obtener contexto del expediente si se proporciona
     let expeditionContext = null;
@@ -39,6 +39,8 @@ const suggestTaricCode = async (req, res) => {
       description,
       additionalInfo: additionalInfo || {},
       expeditionContext,
+      operationType,
+      destinationCountry,
       conAvisos: true
     });
     const suggestions = Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions;

@@ -101,7 +101,7 @@ describe('<ExpeditionNew /> — qué clasificación se aplica sola', () => {
     fireEvent.change(screen.getByPlaceholderText('expeditions.descriptionPlaceholder'), { target: { value: 'Batería de litio recargable' } })
     fireEvent.click(screen.getByText('IA').closest('button'))
     await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalled())
-    expect(classificationAPI.classify.mock.calls[0][0].additionalInfo).toMatchObject({ operation: 'export', destination: 'MA' })
+    expect(classificationAPI.classify.mock.calls[0][0]).toMatchObject({ operationType: 'export', destinationCountry: 'MA' })
   })
 
   test('los accesos de Aduanas NL abren el alta con Países Bajos', () => {

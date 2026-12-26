@@ -85,6 +85,13 @@ function CodigoInexistente({ suggestion, currentCode, onApply, t }) {
 const PAISES_ADUANA = ['ES', 'NL']
 // Por debajo de esta confianza el codigo se ofrece, pero lo aplica la agente.
 const CONFIANZA_MINIMA_APLICAR = 60
+// Sentido y destino para la clasificación; el servidor solo admite el código del país.
+const sentidoDeLaOperacion = ({ operationType, consignee }) => {
+  if (operationType === 'IMPORT') return { operationType: 'import' }
+  if (operationType !== 'EXPORT') return {}
+  const destino = (consignee?.country || '').trim()
+  return { operationType: 'export', ...(/^[A-Za-z]{2}$/.test(destino) ? { destinationCountry: destino.toUpperCase() } : {}) }
+}
 
 export default function ExpeditionNew() {
   const { t } = useTranslation()
@@ -263,10 +270,10 @@ export default function ExpeditionNew() {
         additionalInfo: {
           material: item.material || '',
           use: item.use || '',
-          origin: item.originCountry || '',
-          // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
-          ...(formData.operationType === 'EXPORT' ? { operation: 'export', destination: formData.consignee.country || '' } : {})
+          origin: item.originCountry || ''
         },
+        // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
+        ...sentidoDeLaOperacion(formData),
         language: 'es'
       })
 

@@ -168,4 +168,4 @@ function reglasImportacion(good, consulta) {
   ].filter(Boolean);
 }
 
-module.exports = { reglasImportacion };
+module.exports = { reglasImportacion, FRUTOS_EXENTOS };

@@ -103,7 +103,7 @@ describe('clasificacion fiable', () => {
 
   it('con conAvisos devuelve tambien los avisos de la IA, tambien desde la cache', async () => {
     callSpy.mockResolvedValueOnce(respuesta({
-      suggestions: [{ code: '4202921100', confidence: 70 }],
+      suggestions: [{ code: '8517130000', confidence: 70 }],
       warnings: ['Son varios articulos: una partida por cada uno'],
       additionalInfoNeeded: ['Composicion']
     }));

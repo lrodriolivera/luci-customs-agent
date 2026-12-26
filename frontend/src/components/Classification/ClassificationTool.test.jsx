@@ -95,6 +95,24 @@ describe('<ClassificationTool />', () => {
       expect(screen.getByPlaceholderText('classification.originPlaceholder').value).toBe('CN')
     })
 
+    test.each([
+      ['MA', { operationType: 'export', destinationCountry: 'MA' }],
+      ['Marruecos', { operationType: 'export' }]
+    ])('clasifica con el sentido y el destino del expediente (%s)', async (country, esperado) => {
+      expeditionsAPI.get.mockResolvedValue({
+        data: { data: { operationType: 'export', consignee: { address: { country } }, goods: [{ description: 'Vacuna contra la gripe' }] } }
+      })
+      classificationAPI.classify.mockResolvedValue({ data: { success: true, data: { suggestions: [] } } })
+      renderComponent('/classification?expedition=exp-1')
+      await waitFor(() => expect(screen.getByPlaceholderText('classification.productPlaceholder').value).toBe('Vacuna contra la gripe'))
+
+      fireEvent.submit(document.querySelector('form'))
+
+      await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalledTimes(1))
+      const { operationType, destinationCountry } = classificationAPI.classify.mock.calls[0][0]
+      expect({ operationType, ...(destinationCountry ? { destinationCountry } : {}) }).toEqual(esperado)
+    })
+
     test('sin query param no consulta el expediente', async () => {
       renderComponent()
       await waitFor(() => expect(screen.getByPlaceholderText('classification.productPlaceholder')).toBeInTheDocument())
@@ -1221,6 +1239,35 @@ describe('<ClassificationTool />', () => {
 
     await screen.findByText('Café tostado')
     expect(screen.queryAllByText('classification.aeat.consult')).toHaveLength(veces)
+  })
+
+  test('análisis completo: avisa del código que se subdivide y enseña los declarables (092383)', async () => {
+    classificationAPI.aiFullAnalysis.mockResolvedValue({
+      data: { data: { suggestions: [
+        { taricCode: '8544429000', confidence: 88, sources: ['AI'], verified: false, alternatives: [{ code: '8544429010' }, { code: '8544429090' }] }
+      ] } }
+    })
+    renderComponent()
+    fireEvent.click(screen.getByRole('button', { name: /classification.advanced/i }))
+    fireEvent.change(await screen.findByPlaceholderText('classification.productPlaceholder'), { target: { value: 'Cable HDMI' } })
+    fireEvent.click(screen.getByText('classification.fullAnalysisAI'))
+
+    expect(await screen.findByText('classification.codeNotVerified')).toBeInTheDocument()
+    expect(screen.getByText('8544429010, 8544429090')).toBeInTheDocument()
+    expect(screen.getByText('8544429000')).toHaveClass('line-through')
+  })
+
+  test('las descripciones oficiales no enseñan etiquetas <br> (b5f309)', async () => {
+    classificationAPI.getTaricInfo.mockResolvedValue({
+      data: { data: { code: '0809290000', description: 'Cerezas<br><br>frescas', descripcionCompleta: 'Cerezas<br/>frescas', found: true } }
+    })
+    renderComponent()
+    fireEvent.click(screen.getByRole('button', { name: /classification.lookupCode/i }))
+    fireEvent.change(await screen.findByPlaceholderText('classification.codePlaceholder'), { target: { value: '0809290000' } })
+    fireEvent.submit(screen.getByText('classification.searchByCode').closest('div').querySelector('form'))
+
+    expect(await screen.findByTestId('descripcion-completa')).toHaveTextContent('Cerezas frescas')
+    expect(document.body.textContent).not.toContain('<br')
   })
 
   // Jenifer (UAT 17/11/2026): con 0809290000 la descripción decía solo «Las demás».

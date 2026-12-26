@@ -294,6 +294,16 @@ const classificationValidators = {
       .optional()
       .isObject()
       .withMessage('Informacion adicional debe ser un objeto'),
+    body('operationType')
+      .optional({ values: 'falsy' })
+      .isIn(['import', 'export'])
+      .withMessage('El sentido de la operacion debe ser import o export'),
+    body('destinationCountry')
+      .optional({ values: 'falsy' })
+      .trim()
+      .matches(/^[A-Za-z]{2}$/)
+      .withMessage('El pais de destino debe ser un codigo de 2 letras')
+      .toUpperCase(),
     handleValidationErrors
   ],
 

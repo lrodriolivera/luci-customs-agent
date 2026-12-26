@@ -9,9 +9,12 @@ const logger = require('../config/logger');
 const { eoriDe } = require('./forms/identificadorAduanero');
 const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
+const { sinSaltosHtml } = require('../utils/descripcionTaric');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
 const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
+const { bloqueCriteriosOficiales } = require('./clasificacion/criteriosOficiales');
+const { limpiarAvisos, limpiarRazonamiento } = require('./clasificacion/avisosClasificacion');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
 
@@ -63,13 +66,11 @@ const INSTRUCCIONES_NIVELES = 'RAZONA POR NIVELES antes de dar un codigo:\n' +
   'Si la descripcion contiene varios articulos que no forman un surtido (RGI 3 b), dilo en "warnings" indicando que ' +
   'cada articulo va en su propia partida, y no des a ningun codigo unico una confianza superior a 40.';
 
-/** Sin el sentido de la operacion, los avisos hablaban de Intrastat en una exportacion (AES-24). */
-function contextoExportacion(destino) {
-  const pais = String(destino || '').trim().toUpperCase();
-  return `\nOperacion: exportacion${/^[A-Z]{2}$/.test(pais) ? ` con destino ${pais}` : ''}. ` +
-    'El sentido de la operacion ya se conoce: no lo preguntes. Si el destino esta fuera de la Union, no menciones ' +
-    'Intrastat, movimientos dentro de la Union ni derechos, IVA o controles a la importacion en la Union. No cambia el codigo de la mercancia.';
-}
+// La agente solo ve las sugerencias y los avisos: la lista de candidatos es
+// interna, y cada codigo ya se contrasta despues con el catalogo.
+const REGLAS_AVISOS = 'La persona que lee la respuesta NO ve la lista de codigos del catalogo: no la menciones en "reasoning", ' +
+  '"warnings" ni "additionalInfoNeeded", ni comentes los codigos de ella que descartas, ni pidas comprobar si un codigo existe (LUCI ya lo comprueba). ' +
+  'No afirmes de memoria que un certificado o control es obligatorio: LUCI los determina aparte con las medidas oficiales.';
 
 // Regla comun de los prompts de analitica: el modelo solo puede citar cifras que
 // vengan en los datos que se le pasan.
@@ -208,7 +209,9 @@ FORMATO DE RESPUESTA (JSON):
 IMPORTANTE:
 - Proporciona 2-3 sugerencias ordenadas por confianza
 - Explica el razonamiento detalladamente
-- Indica si hay ambiguedad o necesitas mas informacion`,
+- Indica si hay ambiguedad o necesitas mas informacion
+
+${bloqueCriteriosOficiales()}`,
 
   documentValidation: `Eres un experto en validacion de documentos de comercio exterior.
 
@@ -809,7 +812,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
    * El contexto del expediente NO entra: el transporte no cambia el TARIC de
    * la mercancia, y meterlo partiria la cache sin motivo.
    */
-  _classificationCacheKey(description, additionalInfo = {}) {
+  _classificationCacheKey(description, additionalInfo = {}, operacion = {}) {
     const normalizada = String(description || '')
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase()
@@ -817,9 +820,8 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       .trim();
 
     const datos = ['material', 'origin', 'use', 'composition']
-      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim());
-    // Los avisos cambian con el sentido; en importacion la clave sigue igual.
-    if (additionalInfo?.operation === 'export') datos.push('export', String(additionalInfo.destination || '').toLowerCase().trim());
+      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim())
+      .concat(operacion.operationType || '', operacion.destinationCountry || '');
 
     const huella = require('crypto')
       .createHash('sha256')
@@ -833,7 +835,9 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     // por niveles; las respuestas del prompt anterior no deben servirse.
     // v4: la clave incluye el uso y la composicion, y se guardan tambien los
     // avisos de la IA (antes solo la lista de sugerencias).
-    return `taric_class_v4_${huella}`;
+    // v5: criterios oficiales, revision de la terminacion, avisos sin la lista
+    // interna y sentido de la operacion.
+    return `taric_class_v5_${huella}`;
   }
 
   /**
@@ -865,11 +869,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
         .slice(0, MAX_DESCRIPCION_BUSQUEDA);
 
       const encontrados = await TaricCode.search(consulta, MAX_CANDIDATOS_CATALOGO);
-      return encontrados.map(c => ({
-        code: c.code,
-        description: String(c.description?.es || c.description?.en || '').slice(0, 300),
-        ...(c.legalDescription ? { ruta: String(c.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
-      }));
+      return encontrados.map(c => this._comoAlternativa(c));
     } catch (error) {
       logger.warn(`Clasificacion: no se pudieron obtener candidatos del catalogo TARIC: ${error.message}`);
       return [];
@@ -914,11 +914,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
           ...sugerencia,
           code,
           verified: false,
-          alternatives: alternativas.map(a => ({
-            code: a.code,
-            description: String(a.description?.es || a.description?.en || '').slice(0, 300),
-            ...(a.legalDescription ? { ruta: String(a.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
-          }))
+          alternatives: alternativas.map(a => this._comoAlternativa(a))
         };
       }));
     } catch (error) {
@@ -945,8 +941,12 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
    *
    * Si no se puede decidir, la sugerencia sigue sin verificar y con sus
    * alternativas: elige la agente.
+   *
+   * La propuesta principal que si existe tambien se revisa cuando su subpartida
+   * tiene varias terminaciones: la IA la elegia de memoria, sin ver las demas
+   * (9202908000 para una guitarra, que tiene su linea 9202903000).
    */
-  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}) {
+  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}, candidatos = []) {
     const concretar = (sugerencia, hoja, extra = {}) => {
       const { alternatives, ...resto } = sugerencia;
       return { ...resto, ...extra, code: hoja.code, verified: true, codigoPropuestoIA: sugerencia.code };
@@ -960,9 +960,14 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     });
 
     const principal = unicas.reduce((mejor, s) => (!mejor || confianza(s) > confianza(mejor) ? s : mejor), null);
-    const pendiente = principal?.verified === false && principal.alternatives?.length > 0;
-    const eleccion = pendiente ? await this._elegirTerminacion(principal, descripcion, additionalInfo) : null;
-    const resueltas = eleccion
+    const opciones = principal?.verified === true
+      ? await this._terminacionesPorRevisar(principal.code, candidatos)
+      : principal?.alternatives || [];
+    const eleccion = opciones.length > 0
+      ? await this._elegirTerminacion({ ...principal, alternatives: opciones }, descripcion, additionalInfo)
+      : null;
+    const cambia = eleccion && !(principal.verified && eleccion.hoja.code === principal.code);
+    const resueltas = cambia
       ? unicas.map(s => (s === principal ? concretar(s, eleccion.hoja, eleccion.datos) : s))
       : unicas;
 
@@ -972,6 +977,51 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     return resueltas.filter((s, i) => !repetida(s, i));
   }
 
+  /**
+   * Codigos declarables de la subpartida SA (6 digitos) de un codigo, o de su
+   * subpartida NC si son demasiados. Lista vacia si no hay nada que revisar: es
+   * el unico o la IA ya los tuvo todos delante.
+   */
+  async _terminacionesPorRevisar(code, candidatos = []) {
+    try {
+      const TaricCode = require('../models/TaricCode');
+      const vistos = new Set(candidatos.map(c => c.code));
+      for (const longitud of [6, 8]) {
+        const hojas = await TaricCode.find({
+          code: new RegExp(`^${escapeRegex(code.slice(0, longitud))}`),
+          isActive: true,
+          isLeaf: true
+        }).sort({ code: 1 }).limit(MAX_HOJAS_TERMINACION + 1).lean();
+        if (hojas.length > MAX_HOJAS_TERMINACION) continue;
+        return hojas.length < 2 || hojas.every(h => vistos.has(h.code)) ? [] : hojas.map(h => this._comoAlternativa(h));
+      }
+      return [];
+    } catch (error) {
+      logger.warn(`Clasificacion: no se pudieron leer las terminaciones de ${code}: ${error.message}`);
+      return [];
+    }
+  }
+
+  /** Codigo del catalogo con su descripcion y su ruta, sin los <br> del fichero oficial. */
+  _comoAlternativa(hoja) {
+    const limpio = (texto, maximo) => sinSaltosHtml(String(texto || '')).slice(0, maximo);
+    return {
+      code: hoja.code,
+      description: limpio(hoja.description?.es || hoja.description?.en, 300),
+      ...(hoja.legalDescription ? { ruta: limpio(hoja.legalDescription, MAX_RUTA_CANDIDATO) } : {})
+    };
+  }
+
+  /**
+   * Quita el codigo no declarable cuya subpartida NC ya tiene propuesto un codigo
+   * declarable: 8544429000 (se subdivide) junto a 8544429090 no aporta nada.
+   */
+  _quitarSubdivididosRepetidos(sugerencias) {
+    const codigo = (s) => String(s.taricCode || s.code || '');
+    const resueltas = new Set(sugerencias.filter(s => s.verified === true).map(s => codigo(s).slice(0, 8)));
+    return sugerencias.filter(s => s.verified !== false || !resueltas.has(codigo(s).slice(0, 8)));
+  }
+
   /** Pregunta a la IA cual de los codigos reales corresponde. Null si ninguno o si falla. */
   async _elegirTerminacion(sugerencia, descripcion, additionalInfo = {}) {
     const datos = [
@@ -979,7 +1029,10 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       additionalInfo?.use && `Uso: ${additionalInfo.use}`,
       additionalInfo?.composition && `Composicion: ${additionalInfo.composition}`
     ].filter(Boolean).join('\n');
-    const prompt = `Has propuesto el codigo ${sugerencia.code}, que no es declarable en el TARIC vigente.
+    const situacion = sugerencia.verified === true
+      ? 'Revisa con todas las terminaciones de la subpartida delante si es la que corresponde.'
+      : 'Ese codigo no es declarable en el TARIC vigente.';
+    const prompt = `Has propuesto el codigo ${sugerencia.code}. ${situacion}
 
 PRODUCTO: ${descripcion}
 ${datos}
@@ -1003,7 +1056,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
         hoja,
         datos: {
           ...(confianzas.length > 0 ? { confidence: Math.min(...confianzas) } : {}),
-          reasoning: [sugerencia.reasoning, respuesta.reasoning].filter(Boolean).join(' ')
+          reasoning: [sugerencia.reasoning, respuesta.reasoning && `Terminación ${hoja.code}: ${respuesta.reasoning}`].filter(Boolean).join(' ')
         }
       };
     } catch (error) {
@@ -1048,11 +1101,16 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
     return conAvisos ? resultado : resultado.suggestions;
   }
 
-  async _clasificar({ description, additionalInfo, expeditionContext }) {
+  async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry }) {
     const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
     // e-commerce el mismo articulo se repite entre expedientes.
-    const cacheKey = this._classificationCacheKey(description, additionalInfo);
+    const operacion = {
+      operationType: operationType || expeditionContext?.operationType,
+      destinationCountry: /^[A-Z]{2}$/i.test(destinationCountry || '') ? destinationCountry.toUpperCase() : undefined
+    };
+    const exportacion = operacion.operationType === 'export';
+    const cacheKey = this._classificationCacheKey(description, additionalInfo, operacion);
     const cacheada = await this.classificationCache.get(cacheKey);
     if (cacheada) {
       logger.debug(`Clasificacion desde cache: ${cacheKey}`);
@@ -1066,12 +1124,15 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       if (additionalInfo.use) prompt += `\nUso: ${additionalInfo.use}`;
       if (additionalInfo.composition) prompt += `\nComposicion: ${additionalInfo.composition}`;
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
-      if (additionalInfo.operation === 'export') prompt += contextoExportacion(additionalInfo.destination);
     }
 
-    if (expeditionContext) {
-      prompt += `\n\nContexto: ${expeditionContext.operationType === 'import' ? 'Importacion' : 'Exportacion'} via ${expeditionContext.transportMode}`;
+    if (exportacion) {
+      prompt += `\n\nOPERACION: exportacion desde la Union Europea${operacion.destinationCountry ? ` con destino ${operacion.destinationCountry}` : ''}. ` +
+        'No preguntes el sentido de la operacion ni hables de Intrastat, de movimientos dentro de la UE ni de derechos o requisitos de importacion en la UE.';
+    } else if (operacion.operationType === 'import') {
+      prompt += '\n\nOPERACION: importacion en la Union Europea. No preguntes el sentido de la operacion.';
     }
+    if (expeditionContext?.transportMode) prompt += `\nModo de transporte: ${expeditionContext.transportMode}`;
 
     const candidatos = await this._candidatosCatalogo(description, additionalInfo);
     if (candidatos.length > 0) {
@@ -1080,10 +1141,10 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
         'Todos son declarables. "Ruta" es su camino en la nomenclatura, de capitulo a subdivision:\n' +
         candidatos.map(c => `- ${c.code}: ${c.description}${c.ruta ? `\n  Ruta: ${c.ruta}` : ''}`).join('\n') +
         '\n\nSi alguno de estos codigos corresponde al producto, usa exactamente ese codigo de 10 digitos. ' +
-        'No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la ' +
-        'subdivision TARIC, dilo en "warnings".';
+        'No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja, propon la subpartida que ' +
+        'corresponda y baja la confianza.';
     }
-    prompt += `\n\n${INSTRUCCIONES_NIVELES}`;
+    prompt += `\n\n${INSTRUCCIONES_NIVELES}\n${REGLAS_AVISOS}`;
 
     const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.classification, prompt);
 
@@ -1095,14 +1156,17 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       const parsed = JSON.parse(jsonContent);
       const verificadas = await this._verificarContraCatalogo(parsed.suggestions || []);
       const concretadas = this._recortarAlternativas(
-        await this._concretarTerminaciones(verificadas, description, additionalInfo)
+        await this._concretarTerminaciones(verificadas, description, additionalInfo, candidatos)
       );
-      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos));
+      const suggestions = this._ordenarDeclarablesPrimero(
+        this._marcarCandidatos(this._quitarSubdivididosRepetidos(concretadas), candidatos)
+      ).map(s => ({ ...s, reasoning: limpiarRazonamiento(s.reasoning) }));
+      const contexto = { codigo: suggestions[0]?.code, exportacion };
       const textos = (lista) => (Array.isArray(lista) ? lista.filter(t => typeof t === 'string' && t.trim()) : []);
       const resultado = {
         suggestions,
-        warnings: textos(parsed.warnings),
-        additionalInfoNeeded: textos(parsed.additionalInfoNeeded)
+        warnings: limpiarAvisos(textos(parsed.warnings), contexto),
+        additionalInfoNeeded: limpiarAvisos(textos(parsed.additionalInfoNeeded), contexto)
       };
 
       // Solo se guarda lo aprovechable. Cachear una respuesta vacia o el
@@ -2435,7 +2499,8 @@ Calcula considerando:
 3. Impuestos especiales si aplican
 4. Medidas de defensa comercial (antidumping)
 5. Reducciones OEA
-6. Margen de seguridad recomendado
+
+No añadas ningún margen de seguridad ni recomiendes un importe mayor: la garantía es el importe de los derechos y demás gravámenes o, si no se conoce, el más elevado que puedan alcanzar (art. 90 del CAU).
 
 Responde en JSON:
 {
@@ -2459,13 +2524,7 @@ Responde en JSON:
       "reductionPercent": 0,
       "reductionAmount": 0
     },
-    "finalAmount": 0,
-    "recommendedAmount": 0,
-    "safetyMargin": {
-      "percent": 10,
-      "amount": 0,
-      "reasoning": "Por qué se recomienda este margen"
-    }
+    "finalAmount": 0
   },
   "breakdown": [
     {
@@ -2504,7 +2563,7 @@ Responde en JSON:
       jsonContent = this._extraerJsonString(jsonContent);
 
       const respuesta = JSON.parse(jsonContent);
-      const calculo = respuesta.calculation;
+      const { recommendedAmount, safetyMargin, ...calculo } = respuesta.calculation || {};
       if (typeof calculo?.finalAmount !== 'number') throw new Error('la respuesta no trae el importe');
       const reduccion = calculo.oeaReduction;
 
@@ -4119,7 +4178,7 @@ Responde en JSON:
    * `taricCode` de suggestTaricClassification): marca `verified`, adjunta las
    * alternativas declarables y pone delante las que se pueden declarar.
    */
-  async _anclarItemsAlCatalogo(items) {
+  async _anclarItemsAlCatalogo(items, exportacion = false) {
     if (!Array.isArray(items)) return items;
     return Promise.all(items.map(async (item) => {
       if (!Array.isArray(item?.suggestions)) return item;
@@ -4127,7 +4186,14 @@ Responde en JSON:
         item.suggestions.map(s => ({ ...s, code: s.taricCode }))
       );
       const suggestions = this._ordenarDeclarablesPrimero(this._recortarAlternativas(verificadas))
-        .map(({ code, ...resto }) => ({ ...resto, taricCode: code }));
+        .map(({ code, ...resto }) => ({
+          ...resto,
+          taricCode: code,
+          ...(resto.reasoning ? { reasoning: limpiarRazonamiento(resto.reasoning) } : {}),
+          ...(Array.isArray(resto.warnings)
+            ? { warnings: limpiarAvisos(resto.warnings.filter(w => typeof w === 'string'), { codigo: code, exportacion }) }
+            : {})
+        }));
       return { ...item, suggestions };
     }));
   }
@@ -4180,7 +4246,8 @@ Para cada mercancía:
 IMPORTANTE:
 - Los códigos TARIC tienen 10 dígitos y deben ser declarables (último nivel de la nomenclatura)
 - Si alguno de los códigos del catálogo de una mercancía le corresponde, usa exactamente ese código
-- No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la subdivisión TARIC, dilo en "warnings"
+- No deduzcas los digitos 9 y 10 de memoria: si ninguno encaja y no conoces con certeza la subdivisión TARIC, baja la confianza
+- ${REGLAS_AVISOS}
 - Explica el razonamiento de clasificación
 - Indica si hay ambigüedad o se necesita más información
 - Señala si hay medidas especiales (antidumping, cuotas, etc.)
@@ -4228,7 +4295,7 @@ Responde en JSON:
       const parsed = JSON.parse(jsonContent);
       return {
         ...parsed,
-        items: await this._anclarItemsAlCatalogo(parsed.items),
+        items: await this._anclarItemsAlCatalogo(parsed.items, expedition.operationType === 'export'),
         model: labelFor(OPUS_MODEL),
         tokensUsed: result.tokensUsed,
         analyzedAt: new Date().toISOString()
@@ -6867,7 +6934,9 @@ Responde en JSON:
           use: productData.use,
           origin: productData.origin,
           composition: productData.composition
-        }
+        },
+        operationType: productData.operationType,
+        destinationCountry: productData.destinationCountry
       });
 
       // 2. Ejecutar análisis en paralelo
@@ -6886,9 +6955,11 @@ Responde en JSON:
         historyBased?.suggestions || [],
         feedbackImproved?.improvedSuggestions || []
       );
-      const consolidatedSuggestions = this._recortarAlternativas(await this._verificarContraCatalogo(
-        consolidadas.map(s => ({ ...s, code: s.taricCode }))
-      )).map(({ code, ...resto }) => resto);
+      const consolidatedSuggestions = this._quitarSubdivididosRepetidos(
+        this._recortarAlternativas(await this._verificarContraCatalogo(
+          consolidadas.map(s => ({ ...s, code: s.taricCode }))
+        ))
+      ).map(({ code, ...resto }) => resto);
       const noDeclarable = consolidatedSuggestions[0]?.verified === false;
 
       // 4. Validar la mejor sugerencia con normativa (si está habilitado y aún

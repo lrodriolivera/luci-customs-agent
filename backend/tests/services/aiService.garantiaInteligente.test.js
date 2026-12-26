@@ -21,6 +21,19 @@ describe('calculateSmartGuaranteeAmount', () => {
     expect(prompt).toContain('Valor CIF/Aduanero: sin informar');
   });
 
+  // 930 EUR calculados y 1.023 EUR «recomendados» con un 10 % sin base en la norma (H1-31).
+  test('no pide ni devuelve un margen sobre la garantía', async () => {
+    llamada.mockResolvedValue({
+      content: JSON.stringify({ calculation: { finalAmount: 930, recommendedAmount: 1023, safetyMargin: { percent: 10, amount: 93 } } })
+    });
+    const r = await aiService.calculateSmartGuaranteeAmount(operacion);
+    expect(llamada.mock.calls[0][2]).not.toMatch(/safetyMargin|recommendedAmount|Margen de seguridad recomendado/);
+    expect(llamada.mock.calls[0][2]).toContain('art. 90 del CAU');
+    expect(r.calculation.finalAmount).toBe(930);
+    expect(r.calculation).not.toHaveProperty('recommendedAmount');
+    expect(r.calculation).not.toHaveProperty('safetyMargin');
+  });
+
   test('devuelve los campos que lee la pantalla', async () => {
     llamada.mockResolvedValue({
       content: JSON.stringify({

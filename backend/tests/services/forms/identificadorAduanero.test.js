@@ -131,3 +131,11 @@ describe('declarantePara', () => {
     expect(d.contact.name).toBeNull();
   });
 });
+
+describe('eoriDe con una parte de otro pais', () => {
+  test('no deduce un EORI espanol, pero respeta el escrito', () => {
+    expect(eoriDe({ nif: 'CHE123456', address: { country: 'CH' } })).toBeNull();
+    expect(eoriDe({ nif: 'B12345674', address: { country: 'es' } })).toBe('ESB12345674');
+    expect(eoriDe({ nif: 'X1', eori: 'DE1234567', address: { country: 'DE' } })).toBe('DE1234567');
+  });
+});

@@ -29,14 +29,16 @@ function _texto(valor) {
 
 /**
  * EORI de una parte: `eori` si existe; si no, `ES` + `nif` solo cuando el nif
- * es una cadena no vacia; si no, null.
+ * es una cadena no vacia; si no, null. El de una parte de otro pais no se deduce:
+ * "ES" + su identificador fiscal no es un EORI.
  */
 function eoriDe(parte) {
   if (!parte || typeof parte !== 'object') return null;
   const eori = _texto(parte.eori);
   if (eori) return eori;
   const nif = _texto(parte.nif);
-  return nif ? `ES${nif}` : null;
+  const pais = _texto(parte.address?.country);
+  return nif && (!pais || pais === 'ES') ? `ES${nif}` : null;
 }
 
 /** Valor del tenant ya descifrado; un valor aun cifrado (sin clave) no sirve. */
