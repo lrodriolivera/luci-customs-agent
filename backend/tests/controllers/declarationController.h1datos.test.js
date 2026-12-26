@@ -74,6 +74,7 @@ describe('requisitos del H1', () => {
     expect(res.body.data).toEqual({
       servicio: 'cau', listo: false, faltan: error.faltan,
       datos: {
+        preference: '100', preferenciasAdmitidas: expect.objectContaining({ 100: expect.any(String), 300: expect.any(String) }), goodsLocation: '', regionOfDestination: '',
         invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: '',
         incoterm: '', gastosASumar: null,
         freightAmount: null, freightCurrency: 'EUR', insuranceAmount: null, insuranceCurrency: 'EUR',
@@ -558,3 +559,28 @@ describe('gastos a añadir a la base del IVA (THC, T3)', () => {
   });
 });
 
+
+describe('preferencia, ubicación y provincia de destino (UAT dic/2026)', () => {
+  const guardar = async (cuerpo) => {
+    const exp = expediente();
+    mockExpedition.findById.mockResolvedValue(exp);
+    return { exp, res: await request(app()).put('/api/declarations/e1/h1/datos').send(cuerpo) };
+  };
+
+  test('se guardan y se devuelven', async () => {
+    const { exp, res } = await guardar({ preference: '300', goodsLocation: 'es004601abcdef', regionOfDestination: '28' });
+    expect(res.status).toBe(200);
+    expect(exp.declaration).toMatchObject({ preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '28' });
+    expect(res.body.data).toMatchObject({ preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '28' });
+  });
+
+  test.each([
+    [{ preference: '000' }, 'preferencia'], [{ goodsLocation: 'Valencia' }, 'diez caracteres'], [{ regionOfDestination: '99' }, 'del 01 al 52'],
+    [{ procedure: '8295' }, 'régimen 82']
+  ])('no admite %j', async (cuerpo, mensaje) => {
+    const { exp, res } = await guardar(cuerpo);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain(mensaje);
+    expect(exp.save).not.toHaveBeenCalled();
+  });
+});

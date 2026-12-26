@@ -21,13 +21,16 @@ const { separarDocumentosC44 } = require('./documentosC44');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
 const { unidadesDeLaPartida } = require('./unidadesSuplementariasH1');
+const {
+  tipoDocumentoTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
+  comprobarDestinoFinal, comprobarDescripcion
+} = require('./h1CauReglas');
 
 // Medios de pago que obligan a declarar garantia con regimen 40 (regla C0616).
 const PAGOS_CON_GARANTIA = new Set(['O', 'R', 'S', 'T', 'U', 'V', 'G']);
 // Tipos de garantia que llevan GRN (regla C0648).
 const GARANTIAS_CON_GRN = new Set(['0', '1', '2', '4']);
 const MODO_FRONTERA = { sea: '1', maritime: '1', rail: '2', road: '3', air: '4' };
-const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
 const AMBITOS_AUTORIZACION = { global: null, OCRE: 'OCRE', OSRE: 'OSRE' };
 const DOCUMENTO_DIVISA_SIN_BCE = '1017';
 
@@ -51,7 +54,7 @@ function aduana(valor) {
 /** Ubicacion de las mercancias «ES00RRRRAAAAAA» (14 caracteres, regla ESR0394). */
 function ubicacionDe(expedition) {
   const declarada = texto(expedition.declaration?.goodsLocation);
-  if (declarada && /^ES00[A-Z0-9]{10}$/i.test(declarada)) return declarada.toUpperCase();
+  if (declarada && /^(ES00)?[A-Z0-9]{10}$/i.test(declarada)) return `ES00${declarada.slice(-10).toUpperCase()}`;
   const deSumaria = texto(expedition.transport?.summaryDeclaration?.aeat?.location);
   return deSumaria && /^[A-Z0-9]{10}$/i.test(deSumaria) ? `ES00${deSumaria.toUpperCase()}` : null;
 }
@@ -173,7 +176,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
   // La nacionalidad del medio activo es obligatoria salvo ferrocarril, postal e instalaciones fijas (ESC0931).
   const nacionalidad = texto(transporte.vehicleNationality);
   if (!nacionalidad && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
-  const tipoDocumento = DOCUMENTO_TRANSPORTE[String(transporte.documentType || '').toUpperCase()];
+  const tipoDocumento = tipoDocumentoTransporte(expedition);
   const numeroDocumento = texto(transporte.documentNumber);
   if (!tipoDocumento || !numeroDocumento) faltan.push('documento de transporte (tipo y número)');
 
@@ -260,7 +263,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   // Valor estadistico: el de la frontera de la UE (factura + flete y seguro hasta
   // la UE − transporte posterior), sin los demas ajustes (canones, comisiones…).
   const valorFrontera = redondear(valorEuros + importeDe(CODIGO_AJUSTE) - importeDe(CODIGO_TRANSPORTE_TRAS_LA_ENTRADA));
-  const tipoArancel = good.dutyRate || 0;
+  const tipoArancel = tipoArancelDe(good, n, faltan);
   const tipoIva = good.vatRate ?? 21;
   const arancel = redondear(valorAduana * tipoArancel / 100);
   // Base del IVA = valor en aduana (ya sin el BA) + arancel. El transporte
@@ -286,6 +289,12 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   if (!texto(good.originCountry)) faltan.push(`país de origen de la partida ${n}`);
   const adicional = String(expedition.declaration?.additionalProcedure || '');
   avisosDelRegimen(regimenDelExpediente(expedition.declaration), adicional, n, faltan);
+  comprobarDestinoFinal(expedition.declaration, good, n, faltan);
+  const descripcion = texto(good.descriptionEs) || texto(good.description);
+  comprobarDescripcion(descripcion, n, faltan);
+  const documentosC44 = separarDocumentosC44(good.documentosC44);
+  // Con su propia factura en la casilla 44, la partida no lleva la del expediente.
+  const conFacturaPropia = documentosC44.justificativos.some((d) => d.tipo === 'N380');
 
   return {
     numero: n,
@@ -301,7 +310,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ]
     },
     origen: texto(good.originCountry)?.toUpperCase(),
-    descripcion: texto(good.descriptionEs) || texto(good.description),
+    descripcion,
     codigo: {
       sa6: codigo.slice(0, 6), nc2: codigo.slice(6, 8), taric2: codigo.slice(8, 10),
       ...(ie.adicionalesNacionales.length > 0 ? { adicionalesNacionales: ie.adicionalesNacionales } : {})
@@ -311,7 +320,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     // El importe de factura va en la divisa de la factura; las bases, en euros.
     // Una divisa sin tipo del BCE se declara en euros (el contravalor).
     importeFactura: contexto.cambio.sinTipoBce ? valorEuros : valor,
-    preferencia: String(expedition.declaration?.preference || '100'),
+    preferencia: preferenciaDeLaPartida(expedition.declaration, good, n, faltan),
     tributos: [
       { tipo: 'A00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoArancel, importe: valorAduana, cuota: arancel }] },
       ...(ie.tributo ? [ie.tributo] : []),
@@ -323,12 +332,11 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     // Factura (N380) y los documentos de la casilla 44 que la agente ha
     // añadido a la partida a partir del Arancel Integrado de la AEAT.
     documentosJustificativos: [
-      ...(contexto.factura ? [{ tipo: 'N380', referencia: contexto.factura }] : []),
-      ...separarDocumentosC44(good.documentosC44).justificativos
-        .filter((d) => !(d.tipo === 'N380' && d.referencia === contexto.factura)),
+      ...(contexto.factura && !conFacturaPropia ? [{ tipo: 'N380', referencia: contexto.factura }] : []),
+      ...documentosC44.justificativos,
       ...plastico.documentos
     ],
-    referenciasAdicionales: separarDocumentosC44(good.documentosC44).referencias,
+    referenciasAdicionales: documentosC44.referencias,
     valoracion: {
       metodo: String(expedition.valuation?.method || '1'),
       // Guia CAU v3.20 pag. 73: AdditionsAndDeductions (code CSRDC791, amount) solo por partida.
@@ -373,7 +381,10 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
 
   const paisExpedicion = (texto(expedition.exporter?.country) || texto(goods[0]?.originCountry) || '').toUpperCase() || null;
   if (!paisExpedicion) faltan.push('país de expedición');
-  const region = provinciaDe(expedition.client?.address);
+  comprobarComercioEspecial(expedition, paisExpedicion, faltan);
+  comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
+  // La provincia de destino puede no ser la del importador (o no tener este una en España).
+  const region = texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
   if (!region) faltan.push('provincia de destino (código postal del importador)');
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');

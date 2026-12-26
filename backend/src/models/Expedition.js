@@ -206,6 +206,8 @@ const DeclarationSchema = new mongoose.Schema({
   // esos 10). Sin declararlos, el subdocumento estricto los descartaba.
   officeOfExit: String,
   goodsLocation: String,
+  // Provincia de destino del H1 si no es la del código postal del importador.
+  regionOfDestination: String,
   declarationDate: Date,
   acceptanceDate: Date,
   submittedAt: Date,
