@@ -174,6 +174,13 @@ describe('vista previa: incoterm y valor en aduana iguales a los del mensaje', (
     expect(vista.dutyTaxFee.totalDuty).toBe(2806.64);
   });
 
+  test('el valor estadístico es el del mensaje, no el reparto del total (H1-05: 7.020,06 frente a 7.020,05)', () => {
+    const partida = { ...CAU.envio.partidas[0], valorEstadistico: 7020.05, valoracion: { metodo: '1', ajustes: [] }, tributos: tributos(7020.05, 842.41, 7862.46, 1651.12) };
+    const vista = aplicarCauAVistaPrevia({ ...conIncoterm, goodsItems: [{ ...VISTA.goodsItems[0], statisticalValue: 7020.06 }] },
+      { ...CAU, envio: { ...CAU.envio, partidas: [partida] } });
+    expect(vista.goodsItems[0]).toMatchObject({ customsValue: 7020.05, statisticalValue: 7020.05 });
+  });
+
   test('varias partidas: suma las bases y las cuotas de todas', () => {
     const partidas = [
       { ...CAU.envio.partidas[0], valoracion: { metodo: '1', ajustes: [] }, tributos: tributos(100, 12, 112, 23.52) },

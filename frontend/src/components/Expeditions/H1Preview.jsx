@@ -196,7 +196,7 @@ export default function H1Preview({ h1Data }) {
                     {item.valuationAdjustments?.length > 0 && field('valuationAdjustments', item.valuationAdjustments
                       .map((a) => `${a.code} ${a.code.startsWith('B') ? '−' : '+'}${formatearImporte(a.amount, 'EUR')}`).join(' · '))}
                     {field('documents', (item.supportingDocuments || [])
-                      .map((d) => joinParts(d.type || d.code, d.reference || d.referenceNumber)).join(' · '))}
+                      .map((d) => joinParts(d.type || d.code, d.reference || d.referenceNumber || t('h1Preview.documentWithoutNumber'))).join(' · '))}
                   </dl>
                 </div>
               ))}

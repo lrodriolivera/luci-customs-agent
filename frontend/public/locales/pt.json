@@ -3900,6 +3900,7 @@
     "title": "Pré-visualização do H1",
     "hint": "Reveja cada dado antes de apresentar a declaração. A âmbar, os que o H1 não contém.",
     "missing": "Sem dado",
+    "documentWithoutNumber": "sem número",
     "representative": "Representante",
     "lrnOnSubmit": "Atribuído ao apresentar",
     "guaranteeNotDeclared": "Não se declara",

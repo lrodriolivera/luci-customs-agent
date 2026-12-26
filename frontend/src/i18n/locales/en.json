@@ -3916,6 +3916,7 @@
     "title": "H1 preview",
     "hint": "Check every field before lodging the declaration. Fields the H1 does not carry are shown in amber.",
     "missing": "No data",
+    "documentWithoutNumber": "no number",
     "representative": "Representative",
     "lrnOnSubmit": "Assigned on submission",
     "guaranteeNotDeclared": "Not declared",

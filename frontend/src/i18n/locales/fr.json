@@ -3900,6 +3900,7 @@
     "title": "Aperçu du H1",
     "hint": "Vérifiez chaque donnée avant de déposer la déclaration. En ambre, celles que le H1 ne contient pas.",
     "missing": "Aucune donnée",
+    "documentWithoutNumber": "sans numéro",
     "representative": "Représentant",
     "lrnOnSubmit": "Attribué lors du dépôt",
     "guaranteeNotDeclared": "Non déclarée",

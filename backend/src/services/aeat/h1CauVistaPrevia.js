@@ -78,6 +78,8 @@ function valoracionDelMensaje(h1Data, partidas) {
       return {
         ...item,
         customsValue: valorAduanaDe(partida),
+        // El del mensaje: el generador lo reparte del total y podia bailar un centimo (H1-05).
+        statisticalValue: partida.valorEstadistico ?? item.statisticalValue,
         valuationAdjustments: (partida.valoracion?.ajustes || []).map((a) => ({ code: a.codigo, amount: a.importe }))
       };
     })

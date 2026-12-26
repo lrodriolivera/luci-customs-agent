@@ -790,13 +790,17 @@ class H1Generator {
    */
   buildSupportingDocuments(expedition, good) {
     const docs = [];
+    // La referencia es el numero del documento, nunca el nombre del fichero
+    // adjunto (H1-17, H1-19, H1-21, H1-38). Los demas numeros se escriben en la
+    // casilla 44 de la partida; sin el, queda vacio.
+    const numeroEnCasilla44 = (tipo) => (good?.documentosC44 || []).find((d) => d.tipo === tipo)?.referencia || null;
 
     // Factura comercial
     const invoice = expedition.documents?.find(d => d.type === 'commercial_invoice');
     if (invoice) {
       docs.push({
         type: 'N380',
-        reference: invoice.originalName || expedition.invoice?.number,
+        reference: numeroEnCasilla44('N380') || expedition.declaration?.invoiceNumber || expedition.invoiceNumber || expedition.invoice?.number || null,
         date: invoice.uploadedAt,
         issuer: invoice.issuer
       });
@@ -821,7 +825,7 @@ class H1Generator {
     if (originCert) {
       docs.push({
         type: this.getDocumentTypeCode(originCert.type),
-        reference: originCert.originalName,
+        reference: numeroEnCasilla44(this.getDocumentTypeCode(originCert.type)),
         date: originCert.uploadedAt,
         validUntil: originCert.validUntil
       });
@@ -832,7 +836,7 @@ class H1Generator {
     if (packingList) {
       docs.push({
         type: 'N271',
-        reference: packingList.originalName,
+        reference: numeroEnCasilla44('N271'),
         date: packingList.uploadedAt
       });
     }
@@ -842,7 +846,7 @@ class H1Generator {
     if (sanitaryCert) {
       docs.push({
         type: 'C678',
-        reference: sanitaryCert.originalName,
+        reference: numeroEnCasilla44('C678'),
         date: sanitaryCert.uploadedAt
       });
     }
@@ -851,7 +855,7 @@ class H1Generator {
     if (phytoCert) {
       docs.push({
         type: 'C635',
-        reference: phytoCert.originalName,
+        reference: numeroEnCasilla44('C635'),
         date: phytoCert.uploadedAt
       });
     }
@@ -861,7 +865,7 @@ class H1Generator {
     if (importLicense) {
       docs.push({
         type: 'N990',
-        reference: importLicense.originalName,
+        reference: numeroEnCasilla44('N990'),
         date: importLicense.uploadedAt
       });
     }
