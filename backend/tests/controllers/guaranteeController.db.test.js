@@ -465,6 +465,13 @@ describe('aiAnalyzeNeeds y aiSmartCalculate: validan operation', () => {
     const sinImportes = crearRes();
     await ctrl.aiSmartCalculate({ user: usuario(), body: { operation: { regime: 'transit' } } }, sinImportes);
     expect(sinImportes.body.data.calculation.adjustedAmount).toBeNull();
+
+    // Si la IA falla, el importe de LUCI se da igual y se dice que falta el comentario.
+    espia.mockResolvedValue({ analysisFailed: true, calculation: null, summary: 'Error en cálculo de garantía' });
+    const sinIA = crearRes();
+    await ctrl.aiSmartCalculate({ user: usuario(), body: { operation } }, sinIA);
+    expect(sinIA.body.data.calculation.adjustedAmount).toBe(1550);
+    expect(sinIA.body.data.summary).toMatch(/calcula LUCI/);
     espia.mockRestore();
   });
 

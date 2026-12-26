@@ -1211,6 +1211,18 @@ describe('<ClassificationTool />', () => {
     })
   })
 
+  // UAT por IA, 26/Dic/2026: la pestaña no daba acceso a las medidas de la AEAT.
+  test.each([['0901210000', 1], ['090121', 0]])('búsqueda TARIC: %s ofrece las medidas de la AEAT: %i', async (code, veces) => {
+    classificationAPI.getTaricInfo.mockResolvedValue({ data: { data: { code, description: 'Café tostado', found: true } } })
+    renderComponent()
+    fireEvent.click(screen.getByRole('button', { name: /classification.lookupCode/i }))
+    fireEvent.change(await screen.findByPlaceholderText('classification.codePlaceholder'), { target: { value: code } })
+    fireEvent.submit(screen.getByText('classification.searchByCode').closest('div').querySelector('form'))
+
+    await screen.findByText('Café tostado')
+    expect(screen.queryAllByText('classification.aeat.consult')).toHaveLength(veces)
+  })
+
   // Jenifer (UAT 17/11/2026): con 0809290000 la descripción decía solo «Las demás».
   test('búsqueda TARIC: muestra la descripción completa y la ruta plegada', async () => {
     classificationAPI.getTaricInfo.mockResolvedValue({

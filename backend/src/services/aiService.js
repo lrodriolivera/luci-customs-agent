@@ -10,6 +10,8 @@ const { eoriDe } = require('./forms/identificadorAduanero');
 const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
+const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
+const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
 
@@ -22,6 +24,9 @@ const MAX_BYTES_DOCUMENTO_MODELO = 4.5 * 1024 * 1024;
 // cuando el codigo devuelto no es declarable.
 const MAX_CANDIDATOS_CATALOGO = 15;
 const MAX_ALTERNATIVAS_CATALOGO = 20;
+// Hojas entre las que se concreta la terminacion de un codigo inexistente: hay
+// subpartidas (baterias, acero) con bastantes mas de 20.
+const MAX_HOJAS_TERMINACION = 80;
 const MAX_DESCRIPCION_BUSQUEDA = 500;
 // La ruta mas larga del catalogo ronda los 400 caracteres; 600 la deja entera
 // sin que un dato anomalo dispare el tamano del prompt.
@@ -52,7 +57,11 @@ const INSTRUCCIONES_NIVELES = 'RAZONA POR NIVELES antes de dar un codigo:\n' +
   '3. Subpartida (6 digitos) del SA y luego subpartida NC (8 digitos).\n' +
   '4. Subdivision TARIC (10 digitos): entre los candidatos cuya ruta coincide con los niveles anteriores.\n' +
   'Devuelve solo codigos declarables del catalogo TARIC vigente (10 digitos, ultimo nivel de la ruta), ' +
-  'preferentemente de la lista de candidatos. En "reasoning" indica el capitulo, la partida y la subpartida elegidos.';
+  'preferentemente de la lista de candidatos. En "reasoning" indica el capitulo, la partida y la subpartida elegidos.\n' +
+  'Una subdivision reservada a caracteristicas concretas (medidas, tension, uso, tapon, composicion) solo vale si la ' +
+  'descripcion las acredita: si no constan, propon la linea residual («los demas») y pide el dato en "additionalInfoNeeded".\n' +
+  'Si la descripcion contiene varios articulos que no forman un surtido (RGI 3 b), dilo en "warnings" indicando que ' +
+  'cada articulo va en su propia partida, y no des a ningun codigo unico una confianza superior a 40.';
 
 // Regla comun de los prompts de analitica: el modelo solo puede citar cifras que
 // vengan en los datos que se le pasan.
@@ -60,6 +69,44 @@ const REGLA_SIN_INVENTAR = 'No inventes cifras que no estén en los datos recibi
 
 function getLanguageInstruction(lang) {
   return LANGUAGE_INSTRUCTIONS[lang] || LANGUAGE_INSTRUCTIONS['es'];
+}
+
+/** Fecha de hoy en Madrid: el modelo la desconoce y daba por futuras fechas ya pasadas. */
+function fechaDeHoy() {
+  return new Intl.DateTimeFormat('es-ES', {
+    timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date());
+}
+
+const conFecha = (systemPrompt) =>
+  `${systemPrompt}\n\nFECHA DE HOY: ${fechaDeHoy()}. Úsala para plazos, vigencias y para decidir si una fecha es pasada o futura.`;
+
+// Memoria del asistente: lo que se arrastra de la conversacion.
+const MAX_TURNOS_HISTORIAL = 12;
+const MAX_CARACTERES_TURNO = 4000;
+const MAX_PARTIDAS_CHAT = 20;
+
+/**
+ * Mensajes para el modelo: los turnos anteriores validos y el mensaje actual.
+ * El historial llega del navegador, asi que solo pasan turnos de texto del
+ * usuario y del asistente. El modelo exige empezar por el usuario y alternar.
+ */
+function mensajesConHistorial(historial, mensaje) {
+  const validos = (Array.isArray(historial) ? historial : [])
+    .filter(t => ['user', 'assistant'].includes(t?.role) && typeof t.content === 'string' && t.content.trim())
+    .slice(-MAX_TURNOS_HISTORIAL)
+    .map(t => ({ role: t.role, texto: t.content.trim().slice(0, MAX_CARACTERES_TURNO) }));
+  const desdeUsuario = validos.slice(Math.max(0, validos.findIndex(t => t.role === 'user')));
+  const turnos = desdeUsuario[0]?.role === 'user' ? desdeUsuario : [];
+
+  return [...turnos, { role: 'user', texto: mensaje }]
+    .reduce((lista, turno) => {
+      const ultimo = lista[lista.length - 1];
+      return ultimo?.role === turno.role
+        ? [...lista.slice(0, -1), { ...ultimo, texto: `${ultimo.texto}\n\n${turno.texto}` }]
+        : [...lista, turno];
+    }, [])
+    .map(({ role, texto }) => ({ role, content: [{ text: texto }] }));
 }
 
 // System prompts especializados
@@ -100,7 +147,9 @@ CONTEXTO:
 - Los agentes son profesionales con conocimiento del sector
 - Puedes usar terminologia tecnica
 - Prioriza precision sobre simplificacion
-- ${getLanguageInstruction(lang)}`,
+- ${getLanguageInstruction(lang)}
+
+${bloqueNormativaVigente()}`,
 
   // Asistente de los agentes (chat flotante, /assistant y chat del expediente).
   // Antes usaba chatAgent, que solo hablaba de normativa: a "como paso un enlace
@@ -522,8 +571,8 @@ class AIService {
 
     const command = new ConverseCommand({
       modelId: model,
-      system: [{ text: systemPrompt }],
-      messages: [{ role: 'user', content: [{ text: userMessage }] }],
+      system: [{ text: conFecha(systemPrompt) }],
+      messages: mensajesConHistorial(options.historial, userMessage),
       ...(effort ? { additionalModelRequestFields: { output_config: { effort } } } : {}),
       inferenceConfig: {
         // Opus razona antes de responder y ese razonamiento consume el mismo
@@ -550,7 +599,7 @@ class AIService {
 
     const command = new ConverseCommand({
       modelId: model,
-      system: [{ text: systemPrompt }],
+      system: [{ text: conFecha(systemPrompt) }],
       messages: [{ role: 'user', content: [contentBlock, { text: userMessage }] }],
       ...(effort ? { additionalModelRequestFields: { output_config: { effort } } } : {}),
       inferenceConfig: {
@@ -676,9 +725,13 @@ class AIService {
       expeditionContext = `
 CONTEXTO DEL EXPEDIENTE:
 - ID: ${expedition.expeditionId}
-- Tipo: ${expedition.operationType === 'import' ? 'Importacion' : 'Exportacion'}
+- Tipo: ${{ import: 'Importacion', transit: 'Transito' }[expedition.operationType] || 'Exportacion'}
 - Transporte: ${expedition.transportMode}
+- Incoterm: ${expedition.incoterm || 'Sin datos'}
 - Cliente: ${expedition.client?.companyName}
+- Destinatario: ${expedition.consignee?.companyName || 'Sin datos'}; país de destino: ${expedition.consignee?.address?.country || 'Sin datos'}
+- Partidas:
+${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}. ${g.description} | TARIC ${g.taricCode || 'sin clasificar'} | origen ${g.originCountry || 'sin datos'} | valor ${g.invoiceValue ?? 'sin datos'} ${g.currency || ''}`).join('\n') || '  Ninguna'}
 - Estado: ${expedition.status}
 - Documentos pendientes: ${expedition.documentChecklist?.filter(d => d.required && !d.received).map(d => d.documentName).join(', ') || 'Ninguno'}
 `;
@@ -686,8 +739,13 @@ CONTEXTO DEL EXPEDIENTE:
 
     // Construir historial de conversacion
     let history = '';
-    if (conversationHistory && conversationHistory.length > 0) {
-      history = '\nHISTORIAL RECIENTE:\n' + conversationHistory.map(m =>
+    // getConversation devuelve lo mas reciente primero e incluye el mensaje
+    // que se acaba de guardar, que ya va como mensaje actual.
+    const anteriores = [...(conversationHistory || [])]
+      .sort((a, b) => (a.createdAt && b.createdAt ? new Date(a.createdAt) - new Date(b.createdAt) : 0))
+      .filter((m, i, todos) => !(i === todos.length - 1 && m.sender !== 'luci' && m.content === message));
+    if (anteriores.length > 0) {
+      history = '\nHISTORIAL RECIENTE:\n' + anteriores.map(m =>
         `${m.sender === 'client' ? 'Cliente' : m.sender === 'luci' ? 'LUCI' : 'Agente'}: ${m.content}`
       ).join('\n');
     }
@@ -709,12 +767,15 @@ CONTEXTO DEL EXPEDIENTE:
   /**
    * Preguntar a LUCI sin contexto de expediente
    */
-  async askLuci(question, language = 'es') {
+  async askLuci(question, language = 'es', historial = []) {
     const selectedModel = this._selectModel(question, 'chat');
     const result = await this.callClaude(
       selectedModel,
       SYSTEM_PROMPTS.asistenteAgente(language),
-      question
+      question,
+      // La memoria viaja en cada peticion y no se guarda: no puede mezclarse
+      // entre usuarios ni empresas.
+      ...(historial.length > 0 ? [{ historial }] : [])
     );
 
     return {
@@ -732,10 +793,10 @@ CONTEXTO DEL EXPEDIENTE:
    * Clave de cache de una clasificacion.
    *
    * Normaliza la descripcion (mayusculas, acentos y espacios sobrantes) para
-   * que el mismo articulo escrito por dos operarios comparta entrada. Material
-   * y origen entran en la clave porque cambian el resultado: una camiseta de
-   * algodon y una de poliester no son la misma partida, y el origen decide el
-   * arancel aplicable.
+   * que el mismo articulo escrito por dos operarios comparta entrada. Material,
+   * uso, composicion y origen entran en la clave porque cambian el resultado:
+   * una camiseta de algodon y una de poliester no son la misma partida, y el
+   * origen decide el arancel aplicable.
    *
    * El contexto del expediente NO entra: el transporte no cambia el TARIC de
    * la mercancia, y meterlo partiria la cache sin motivo.
@@ -747,12 +808,12 @@ CONTEXTO DEL EXPEDIENTE:
       .replace(/\s+/g, ' ')
       .trim();
 
-    const material = String(additionalInfo?.material || '').toLowerCase().trim();
-    const origen = String(additionalInfo?.origin || '').toLowerCase().trim();
+    const datos = ['material', 'origin', 'use', 'composition']
+      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim());
 
     const huella = require('crypto')
       .createHash('sha256')
-      .update(`${normalizada}|${material}|${origen}`)
+      .update([normalizada, ...datos].join('|'))
       .digest('hex')
       .substring(0, 32);
 
@@ -760,7 +821,9 @@ CONTEXTO DEL EXPEDIENTE:
     // pueden llevar los digitos 9-10 inventados; cambiar el prefijo las descarta.
     // v3: el prompt lleva la ruta jerarquica de los candidatos y pide razonar
     // por niveles; las respuestas del prompt anterior no deben servirse.
-    return `taric_class_v3_${huella}`;
+    // v4: la clave incluye el uso y la composicion, y se guardan tambien los
+    // avisos de la IA (antes solo la lista de sugerencias).
+    return `taric_class_v4_${huella}`;
   }
 
   /**
@@ -833,7 +896,7 @@ CONTEXTO DEL EXPEDIENTE:
             code: new RegExp(`^${escapeRegex(code.slice(0, longitud))}`),
             isActive: true,
             isLeaf: true
-          }).sort({ code: 1 }).limit(MAX_ALTERNATIVAS_CATALOGO).lean();
+          }).sort({ code: 1 }).limit(MAX_HOJAS_TERMINACION).lean();
           if (alternativas.length > 0) break;
         }
 
@@ -843,13 +906,99 @@ CONTEXTO DEL EXPEDIENTE:
           verified: false,
           alternatives: alternativas.map(a => ({
             code: a.code,
-            description: String(a.description?.es || a.description?.en || '').slice(0, 300)
+            description: String(a.description?.es || a.description?.en || '').slice(0, 300),
+            ...(a.legalDescription ? { ruta: String(a.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
           }))
         };
       }));
     } catch (error) {
       logger.warn(`Clasificacion: no se pudo verificar contra el catalogo TARIC: ${error.message}`);
       return suggestions;
+    }
+  }
+
+  /** Deja en las alternativas las que se muestran a la agente. */
+  _recortarAlternativas(sugerencias) {
+    return sugerencias.map(s => (s.alternatives
+      ? { ...s, alternatives: s.alternatives.slice(0, MAX_ALTERNATIVAS_CATALOGO) }
+      : s));
+  }
+
+  /**
+   * Concreta los codigos que la IA termina en cifras que no existen
+   * (4202929100): se quedaban tachados y se aplicaba una alternativa de poca
+   * confianza (UAT por IA, 26/Dic/2026).
+   *
+   *  - Si de esa subpartida NC (8 digitos) solo cuelga un codigo declarable, es ese.
+   *  - Si hay varios, se pregunta a la IA cual, solo para la propuesta de mayor
+   *    confianza, y unicamente se acepta uno de los codigos reales.
+   *
+   * Si no se puede decidir, la sugerencia sigue sin verificar y con sus
+   * alternativas: elige la agente.
+   */
+  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}) {
+    const concretar = (sugerencia, hoja, extra = {}) => {
+      const { alternatives, ...resto } = sugerencia;
+      return { ...resto, ...extra, code: hoja.code, verified: true, codigoPropuestoIA: sugerencia.code };
+    };
+    const confianza = (s) => Number(s.confidence) || 0;
+
+    const unicas = sugerencias.map(s => {
+      const hojas = s.verified === false ? (s.alternatives || []) : [];
+      const esLaUnica = hojas.length === 1 && hojas[0].code.startsWith(String(s.code).slice(0, 8));
+      return esLaUnica ? concretar(s, hojas[0]) : s;
+    });
+
+    const principal = unicas.reduce((mejor, s) => (!mejor || confianza(s) > confianza(mejor) ? s : mejor), null);
+    const pendiente = principal?.verified === false && principal.alternatives?.length > 0;
+    const eleccion = pendiente ? await this._elegirTerminacion(principal, descripcion, additionalInfo) : null;
+    const resueltas = eleccion
+      ? unicas.map(s => (s === principal ? concretar(s, eleccion.hoja, eleccion.datos) : s))
+      : unicas;
+
+    // Dos propuestas pueden acabar en el mismo codigo: queda la de mas confianza.
+    const repetida = (s, i) => resueltas.some((otra, j) => j !== i && otra.code === s.code &&
+      (confianza(otra) > confianza(s) || (confianza(otra) === confianza(s) && j < i)));
+    return resueltas.filter((s, i) => !repetida(s, i));
+  }
+
+  /** Pregunta a la IA cual de los codigos reales corresponde. Null si ninguno o si falla. */
+  async _elegirTerminacion(sugerencia, descripcion, additionalInfo = {}) {
+    const datos = [
+      additionalInfo?.material && `Material: ${additionalInfo.material}`,
+      additionalInfo?.use && `Uso: ${additionalInfo.use}`,
+      additionalInfo?.composition && `Composicion: ${additionalInfo.composition}`
+    ].filter(Boolean).join('\n');
+    const prompt = `Has propuesto el codigo ${sugerencia.code}, que no es declarable en el TARIC vigente.
+
+PRODUCTO: ${descripcion}
+${datos}
+Tu razonamiento: ${sugerencia.reasoning || 'no consta'}
+
+Codigos declarables reales de esa subpartida:
+${sugerencia.alternatives.map(a => `- ${a.code}: ${a.description}${a.ruta ? `\n  Ruta: ${a.ruta}` : ''}`).join('\n')}
+
+Elige el que corresponde al producto. Un codigo reservado a caracteristicas concretas solo vale si la descripcion las acredita; si no, elige la linea residual («los demas») que corresponda. Si no se puede decidir, responde con "code": null.
+Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "reasoning": "motivo breve" }`;
+
+    try {
+      const result = await this.callClaude(FAST_MODEL, SYSTEM_PROMPTS.classification, prompt);
+      const respuesta = this._parseJsonRespuesta(result.content);
+      const elegido = String(respuesta?.code || '').replace(/[\s.]/g, '');
+      const hoja = sugerencia.alternatives.find(a => a.code === elegido);
+      if (!hoja) return null;
+      // La confianza nunca sube por concretar la terminacion.
+      const confianzas = [sugerencia.confidence, respuesta.confidence].filter(c => typeof c === 'number');
+      return {
+        hoja,
+        datos: {
+          ...(confianzas.length > 0 ? { confidence: Math.min(...confianzas) } : {}),
+          reasoning: [sugerencia.reasoning, respuesta.reasoning].filter(Boolean).join(' ')
+        }
+      };
+    } catch (error) {
+      logger.warn(`Clasificacion: no se pudo concretar la terminacion de ${sugerencia.code}: ${error.message}`);
+      return null;
     }
   }
 
@@ -880,8 +1029,17 @@ CONTEXTO DEL EXPEDIENTE:
 
   /**
    * Clasificar producto - Sugerir codigo TARIC
+   *
+   * Devuelve la lista de sugerencias; con `conAvisos`, el objeto
+   * { suggestions, warnings, additionalInfoNeeded } con los avisos de la IA.
    */
-  async classifyProduct({ description, additionalInfo, expeditionContext }) {
+  async classifyProduct({ conAvisos = false, ...peticion }) {
+    const resultado = await this._clasificar(peticion);
+    return conAvisos ? resultado : resultado.suggestions;
+  }
+
+  async _clasificar({ description, additionalInfo, expeditionContext }) {
+    const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
     // e-commerce el mismo articulo se repite entre expedientes.
     const cacheKey = this._classificationCacheKey(description, additionalInfo);
@@ -896,6 +1054,7 @@ CONTEXTO DEL EXPEDIENTE:
     if (additionalInfo) {
       if (additionalInfo.material) prompt += `\nMaterial: ${additionalInfo.material}`;
       if (additionalInfo.use) prompt += `\nUso: ${additionalInfo.use}`;
+      if (additionalInfo.composition) prompt += `\nComposicion: ${additionalInfo.composition}`;
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
     }
 
@@ -924,34 +1083,43 @@ CONTEXTO DEL EXPEDIENTE:
 
       const parsed = JSON.parse(jsonContent);
       const verificadas = await this._verificarContraCatalogo(parsed.suggestions || []);
-      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(verificadas, candidatos));
+      const concretadas = this._recortarAlternativas(
+        await this._concretarTerminaciones(verificadas, description, additionalInfo)
+      );
+      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos));
+      const textos = (lista) => (Array.isArray(lista) ? lista.filter(t => typeof t === 'string' && t.trim()) : []);
+      const resultado = {
+        suggestions,
+        warnings: textos(parsed.warnings),
+        additionalInfoNeeded: textos(parsed.additionalInfoNeeded)
+      };
 
       // Solo se guarda lo aprovechable. Cachear una respuesta vacia o el
       // 0000000000 del catch dejaria servida una clasificacion invalida
       // durante dias, y aqui un codigo erroneo es un error aduanero.
       if (suggestions.length > 0 && suggestions[0].code && suggestions[0].code !== '0000000000') {
-        await this.classificationCache.set(cacheKey, suggestions, CLASSIFICATION_CACHE_TTL);
+        await this.classificationCache.set(cacheKey, resultado, CLASSIFICATION_CACHE_TTL);
       }
 
-      return suggestions;
+      return resultado;
     } catch (e) {
       // Si no es JSON valido, intentar extraer codigo TARIC del texto
       const codeMatch = result.content.match(/\b(\d{10})\b/);
       const confidenceMatch = result.content.match(/confidence["\s:]+(\d+)/i);
 
       if (codeMatch) {
-        return [{
+        return soloSugerencias([{
           code: codeMatch[1],
           confidence: confidenceMatch ? parseInt(confidenceMatch[1]) : 70,
           reasoning: result.content.substring(0, 500)
-        }];
+        }]);
       }
 
-      return [{
+      return soloSugerencias([{
         code: '0000000000',
         confidence: 50,
         reasoning: result.content
-      }];
+      }]);
     }
   }
 
@@ -2190,22 +2358,26 @@ Responde en JSON:
    * Calcular importe inteligente de garantía
    */
   async calculateSmartGuaranteeAmount(operation) {
+    // La calculadora manda los derechos y el IVA ya calculados; un 0 en el
+    // valor significa que no se ha informado.
+    const euros = (valor) => (Number(valor) > 0 ? `${valor} EUR` : 'sin informar');
     const prompt = `Calcula el importe óptimo de garantía para esta operación aduanera.
 
 OPERACIÓN:
-- Tipo: ${operation.operationType}
+- Tipo: ${operation.operationType || 'N/A'}
 - Régimen solicitado: ${operation.regime}
+- Subtipo: ${operation.subType || 'N/A'}
+- Duración: ${operation.duration ? `${operation.duration} meses` : 'N/A'}
 - Procedimiento adicional: ${operation.additionalProcedure || 'N/A'}
 
 VALORES:
-- Valor en factura: ${operation.invoiceValue || 0} EUR
-- Valor CIF/Aduanero: ${operation.customsValue || 0} EUR
-- Flete: ${operation.freightCost || 0} EUR
-- Seguro: ${operation.insuranceCost || 0} EUR
-- Aranceles ya calculados: ${operation.dutyAmount ?? 'no indicados'} EUR
-- IVA ya calculado: ${operation.vatAmount ?? 'no indicado'} EUR
-- Subtipo: ${operation.subType || 'N/A'}
-- Duración: ${operation.duration || 1} meses
+- Derechos de importación: ${euros(operation.dutyAmount)}
+- IVA: ${euros(operation.vatAmount)}
+- Valor en factura: ${euros(operation.invoiceValue)}
+- Valor CIF/Aduanero: ${euros(operation.customsValue)}
+- Flete: ${euros(operation.freightCost)}
+- Seguro: ${euros(operation.insuranceCost)}
+Si constan los derechos y el IVA, son la base: no los recalcules ni inventes un valor en aduana.
 
 MERCANCÍAS:
 ${operation.goods?.map((g, i) => `
@@ -2223,7 +2395,7 @@ OPERADOR:
 - Tipo OEA: ${operation.operator?.oeaType || 'N/A'}
 - Nivel de garantía global autorizado: ${operation.authorizedLevel ? `${operation.authorizedLevel} % del importe de referencia` : 'ninguno declarado'}
 
-Si se indican aranceles e IVA ya calculados, son los de la operación: úsalos, no los recalcules ni digas que faltan. El OEA de seguridad no reduce la garantía por sí solo y el de simplificaciones solo con autorización (art. 95 del CAU).
+El OEA de seguridad no reduce la garantía por sí solo y el de simplificaciones solo con autorización (art. 95 del CAU).
 
 RÉGIMEN Y CÁLCULO:
 
@@ -2320,15 +2492,34 @@ Responde en JSON:
       let jsonContent = result.content;
       jsonContent = this._extraerJsonString(jsonContent);
 
+      const respuesta = JSON.parse(jsonContent);
+      const calculo = respuesta.calculation;
+      if (typeof calculo?.finalAmount !== 'number') throw new Error('la respuesta no trae el importe');
+      const reduccion = calculo.oeaReduction;
+
       return {
-        ...JSON.parse(jsonContent),
+        ...respuesta,
+        // Nombres que lee la calculadora de la pantalla.
+        calculation: {
+          ...calculo,
+          baseAmount: calculo.baseGuaranteeAmount,
+          adjustedAmount: calculo.finalAmount,
+          reductions: reduccion?.applicable
+            ? [`Reducción OEA: ${reduccion.reductionPercent} % (${reduccion.reductionAmount} EUR)`]
+            : []
+        },
+        specialConsiderations: (respuesta.specialConsiderations || []).map(c => ({ ...c, factor: c.consideration })),
+        alternatives: (respuesta.alternatives || []).map(a => ({ ...a, benefit: a.conditions })),
         model: labelFor(SONNET_MODEL),
         tokensUsed: result.tokensUsed,
         calculatedAt: new Date().toISOString()
       };
     } catch (e) {
+      // Un fallo no es una garantia de 0 EUR.
+      logger.warn(`calculateSmartGuaranteeAmount: respuesta no valida (${e.message})`);
       return {
-        calculation: { finalAmount: 0, recommendedAmount: 0 },
+        analysisFailed: true,
+        calculation: null,
         breakdown: [],
         specialConsiderations: [],
         summary: 'Error en cálculo de garantía',
@@ -3665,7 +3856,7 @@ Item ${i + 1}:
 - Descripción: ${g.description}
 - Código TARIC: ${g.taricCode || 'No clasificado'}
 - País origen: ${g.originCountry || 'No especificado'}
-- Valor: ${g.invoiceValue || 0} EUR
+- Valor: ${importe(g.invoiceValue, g.currency)}
 - Peso neto: ${g.netWeight || 0} kg
 `).join('') || 'Sin mercancías registradas'}
 
@@ -3674,11 +3865,11 @@ ${expedition.documentChecklist?.map(d => `- ${d.documentType}: ${d.required ? 'R
 
 DOCUMENTOS YA SUBIDOS:
 ${expedition.documents?.map(d => `- ${d.type}: ${d.originalName} (${d.status})`).join('\n') || 'Sin documentos'}
-
+${fichaExpediente(expedition)}
 Basándote en:
 1. Tipo de operación (import/export)
 2. Modo de transporte
-3. Países de origen de las mercancías
+3. Países de origen de las mercancías y, en una exportación, país de destino
 4. Tipo de mercancías (código TARIC)
 5. Valor de la operación
 6. Incoterm utilizado
@@ -3728,7 +3919,7 @@ Responde en JSON:
   "summary": "Resumen ejecutivo del estado documental"
 }`;
 
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt, { maxTokens: 4096 });
+    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt);
 
     try {
       // _parseJsonRespuesta rescata las respuestas truncadas (sin valla de
@@ -3781,7 +3972,7 @@ Item ${i + 1}:
 - Descripción: ${g.description}
 - TARIC: ${g.taricCode || 'Sin clasificar'}
 - Origen: ${g.originCountry || 'N/A'}
-- Valor factura: ${g.invoiceValue || 0} EUR
+- Valor factura: ${importe(g.invoiceValue, g.currency)}
 - Peso bruto: ${g.grossWeight || 0} kg
 - Peso neto: ${g.netWeight || 0} kg
 `).join('') || 'Sin mercancías'}
@@ -3792,13 +3983,13 @@ TRANSPORTE:
 - Puerto/Aduana entrada: ${expedition.transport?.entryCustomsOffice || expedition.transport?.arrivalPort || 'N/A'}
 - Fecha llegada estimada: ${expedition.transport?.arrivalDate || 'N/A'}
 
-VALOR TOTAL: ${expedition.calculations?.invoiceTotal || 'No calculado'} EUR
+VALOR TOTAL: ${importe(expedition.calculations?.invoiceTotal, expedition.calculations?.invoiceCurrency)}
 INCOTERM: ${expedition.incoterm?.code || 'N/A'} ${expedition.incoterm?.place || ''}
 
 ESTADO DOCUMENTAL:
 - Documentos subidos: ${expedition.documents?.length || 0}
 - Checklist completado: ${expedition.documentChecklist?.filter(d => d.received).length || 0}/${expedition.documentChecklist?.length || 0}
-
+${fichaExpediente(expedition)}
 Analiza los siguientes factores de riesgo:
 
 1. RIESGO DE CANAL (probabilidad de canal naranja/rojo):
@@ -3924,7 +4115,7 @@ Responde en JSON:
       const verificadas = await this._verificarContraCatalogo(
         item.suggestions.map(s => ({ ...s, code: s.taricCode }))
       );
-      const suggestions = this._ordenarDeclarablesPrimero(verificadas)
+      const suggestions = this._ordenarDeclarablesPrimero(this._recortarAlternativas(verificadas))
         .map(({ code, ...resto }) => ({ ...resto, taricCode: code }));
       return { ...item, suggestions };
     }));
@@ -4072,11 +4263,6 @@ EXPORTADOR:
 - País: ${expedition.exporter?.country || 'N/A'}
 - VAT: ${expedition.exporter?.vatNumber || 'N/A'}
 
-IMPORTADOR/DESTINATARIO:
-- Empresa: ${expedition.importer?.companyName || expedition.consignee?.companyName || 'N/A'}
-- NIF: ${expedition.importer?.nif || expedition.consignee?.nif || 'N/A'}
-- EORI: ${expedition.importer?.eori || expedition.consignee?.eori || 'N/A'}
-
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
 Item ${i + 1}:
@@ -4086,7 +4272,7 @@ Item ${i + 1}:
 - Cantidad: ${g.quantity} ${g.unit || 'KG'}
 - Peso bruto: ${g.grossWeight || 0} kg
 - Peso neto: ${g.netWeight || 0} kg
-- Valor factura: ${g.invoiceValue || 0} EUR
+- Valor factura: ${importe(g.invoiceValue, g.currency)}
 - Bultos: ${g.packages?.quantity || 0} ${g.packages?.type || 'N/A'}
 `).join('') || 'Sin mercancías'}
 
@@ -4105,10 +4291,8 @@ INCOTERM: ${expedition.incoterm?.code || 'N/A'} ${expedition.incoterm?.place || 
 
 CÁLCULOS:
 - Total factura: ${expedition.calculations?.invoiceTotal || 'N/A'} ${expedition.calculations?.invoiceCurrency || 'EUR'}
-- Valor aduanero: ${expedition.calculations?.customsValue || 'N/A'} EUR
-- Flete: ${expedition.calculations?.freightCost || 'N/A'} EUR
-- Seguro: ${expedition.calculations?.insuranceCost || 'N/A'} EUR
-
+- Valor en aduana: ${expedition.calculations?.customsValue ? `${expedition.calculations.customsValue} EUR` : 'sin calcular todavía (no es un error)'}
+${fichaExpediente(expedition)}
 Verifica y detecta:
 
 1. INCONSISTENCIAS DE DATOS:
@@ -6670,6 +6854,7 @@ Responde en JSON:
         additionalInfo: {
           material: productData.material,
           use: productData.use,
+          origin: productData.origin,
           composition: productData.composition
         }
       });
@@ -6682,12 +6867,18 @@ Responde en JSON:
           : Promise.resolve(null)
       ]);
 
-      // 3. Consolidar sugerencias
-      const consolidatedSuggestions = this._consolidateTaricSuggestions(
+      // 3. Consolidar sugerencias y contrastarlas con el catalogo: se
+      //    recomendaba como «Listo para usar» un codigo que se subdivide
+      //    (UAT por IA, 26/Dic/2026).
+      const consolidadas = this._consolidateTaricSuggestions(
         baseSuggestions,
         historyBased?.suggestions || [],
         feedbackImproved?.improvedSuggestions || []
       );
+      const consolidatedSuggestions = this._recortarAlternativas(await this._verificarContraCatalogo(
+        consolidadas.map(s => ({ ...s, code: s.taricCode }))
+      )).map(({ code, ...resto }) => resto);
+      const noDeclarable = consolidatedSuggestions[0]?.verified === false;
 
       // 4. Validar la mejor sugerencia con normativa (si está habilitado y aún
       //    queda presupuesto de tiempo antes del corte del proxy).
@@ -6738,7 +6929,7 @@ Responde en JSON:
           recommendedCode: consolidatedSuggestions[0]?.taricCode || null,
           confidence: finalScore.confidence,
           confidenceLevel: finalScore.confidence >= 85 ? 'HIGH' : finalScore.confidence >= 70 ? 'MEDIUM' : 'LOW',
-          readyToUse: finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
+          readyToUse: !noDeclarable && finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
           factors: finalScore.factors
         },
 
@@ -7080,6 +7271,18 @@ Responde en JSON:
     }
 
     const topSuggestion = suggestions[0];
+
+    // Alerta: el codigo no se puede declarar tal cual
+    if (topSuggestion.verified === false) {
+      const reales = (topSuggestion.alternatives || []).map(a => a.code);
+      alerts.push({
+        type: 'WARNING',
+        message: `El código ${topSuggestion.taricCode} no es declarable en el TARIC vigente`,
+        action: reales.length > 0
+          ? `Concretar los últimos dígitos. Códigos declarables: ${reales.join(', ')}`
+          : 'Buscar el código declarable en el árbol TARIC'
+      });
+    }
 
     // Alerta: Confianza muy baja
     if (topSuggestion.confidence < 50) {

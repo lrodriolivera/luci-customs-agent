@@ -475,20 +475,20 @@ describe('api.js — expeditionsAPI', () => {
     expect(mockApi.get).toHaveBeenCalledWith('/api/expeditions/stats')
   })
 
-  it('expeditionsAPI.aiSuggestDocuments llama a POST con timeout 60s', async () => {
+  it('expeditionsAPI.aiSuggestDocuments llama a POST con timeout 180s', async () => {
     const api = await import('./api.js')
 
     await api.expeditionsAPI.aiSuggestDocuments('exp123')
 
-    expect(mockApi.post).toHaveBeenCalledWith('/api/expeditions/exp123/ai/suggest-documents', {}, { timeout: 60000 })
+    expect(mockApi.post).toHaveBeenCalledWith('/api/expeditions/exp123/ai/suggest-documents', {}, { timeout: 180000 })
   })
 
-  it('expeditionsAPI.aiAnalyzeRisk llama a POST con timeout 90s', async () => {
+  it('expeditionsAPI.aiAnalyzeRisk llama a POST con timeout 180s', async () => {
     const api = await import('./api.js')
 
     await api.expeditionsAPI.aiAnalyzeRisk('exp123')
 
-    expect(mockApi.post).toHaveBeenCalledWith('/api/expeditions/exp123/ai/analyze-risk', {}, { timeout: 90000 })
+    expect(mockApi.post).toHaveBeenCalledWith('/api/expeditions/exp123/ai/analyze-risk', {}, { timeout: 180000 })
   })
 
   it('expeditionsAPI.aiSuggestTaric llama a POST con timeout 120s', async () => {
@@ -595,7 +595,7 @@ describe('api.js — classificationAPI', () => {
 
     expect(mockApi.post).toHaveBeenCalledWith('/api/classification/validate', {
       taricCode: '0901210000', description: 'Café', origin: 'CO'
-    })
+    }, { timeout: 90000 })
   })
 
   it('classificationAPI.search llama a GET con query', async () => {
@@ -648,7 +648,7 @@ describe('api.js — declarationsAPI', () => {
     const data = { expeditionId: 'exp123' }
     await api.declarationsAPI.generateH1(data)
 
-    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/h1/generate-direct', data)
+    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/h1/generate-direct', data, { timeout: 180000 })
   })
 
   it('declarationsAPI.generateAES llama a POST /api/declarations/aes/generate', async () => {
@@ -657,7 +657,7 @@ describe('api.js — declarationsAPI', () => {
     const data = { expeditionId: 'exp123' }
     await api.declarationsAPI.generateAES(data)
 
-    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/aes/generate', data, { timeout: 120000 })
+    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/aes/generate', data, { timeout: 180000 })
   })
 
   it('declarationsAPI.checkH7Eligibility llama a GET con expeditionId', async () => {

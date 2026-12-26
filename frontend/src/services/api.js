@@ -13,6 +13,47 @@ const api = axios.create({
   }
 })
 
+// Generar una declaracion consulta el arancel de la AEAT partida por partida.
+const TIMEOUT_GENERAR = 180000
+const TIMEOUT_ANALISIS_IA = 180000
+const ESPERA_ANALISIS = { cada: 5000, intentos: 24 }
+
+const esCorteDeEspera = (error) =>
+  error?.code === 'ECONNABORTED' || [504, 524].includes(error?.response?.status)
+
+const analisisGuardado = async (id, campo) => {
+  const respuesta = await api.get(`/api/expeditions/${seg(id)}/ai/analysis`)
+  return respuesta?.data?.data?.analysis?.[campo]
+}
+
+/**
+ * Lanza un analisis de IA del expediente. Si se corta la espera (la del
+ * navegador o la del proxy) el servidor sigue, lo termina y lo guarda: se
+ * recoge de ahi en vez de dar por fallido un analisis hecho. Solo vale uno
+ * nuevo; el anterior nunca se presenta como el resultado de esta peticion.
+ */
+const lanzarAnalisisIA = async (id, ruta, campo) => {
+  // Sin saber cual era el anterior no se puede distinguir el nuevo.
+  const previo = analisisGuardado(id, campo).then(
+    (a) => ({ conocido: true, fecha: a?.analyzedAt }),
+    () => ({ conocido: false })
+  )
+  try {
+    return await api.post(`/api/expeditions/${seg(id)}/ai/${seg(ruta)}`, {}, { timeout: TIMEOUT_ANALISIS_IA })
+  } catch (error) {
+    const anterior = await previo
+    if (!esCorteDeEspera(error) || !anterior.conocido) throw error
+    for (let i = 0; i < ESPERA_ANALISIS.intentos; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, ESPERA_ANALISIS.cada))
+      const actual = await analisisGuardado(id, campo).catch(() => null)
+      if (actual?.analyzedAt && actual.analyzedAt !== anterior.fecha) {
+        return { status: 200, data: { success: true, data: actual } }
+      }
+    }
+    throw error
+  }
+}
+
 // Request interceptor — Cognito token primero, legacy fallback
 api.interceptors.request.use(
   async (config) => {
@@ -113,16 +154,12 @@ export const expeditionsAPI = {
   getStats: () => api.get('/api/expeditions/stats'),
 
   // AI-Powered Endpoints - LUCI Integration
-  aiSuggestDocuments: (id) =>
-    api.post(`/api/expeditions/${seg(id)}/ai/suggest-documents`, {}, { timeout: 60000 }),
-  aiAnalyzeRisk: (id) =>
-    api.post(`/api/expeditions/${seg(id)}/ai/analyze-risk`, {}, { timeout: 90000 }),
+  aiSuggestDocuments: (id) => lanzarAnalisisIA(id, 'suggest-documents', 'documentSuggestions'),
+  aiAnalyzeRisk: (id) => lanzarAnalisisIA(id, 'analyze-risk', 'riskAnalysis'),
   aiSuggestTaric: (id) =>
     api.post(`/api/expeditions/${seg(id)}/ai/suggest-taric`, {}, { timeout: 120000 }),
-  aiDetectInconsistencies: (id) =>
-    api.post(`/api/expeditions/${seg(id)}/ai/detect-inconsistencies`, {}, { timeout: 60000 }),
-  aiFullAnalysis: (id) =>
-    api.post(`/api/expeditions/${seg(id)}/ai/full-analysis`, {}, { timeout: 180000 }),
+  aiDetectInconsistencies: (id) => lanzarAnalisisIA(id, 'detect-inconsistencies', 'inconsistencies'),
+  aiFullAnalysis: (id) => lanzarAnalisisIA(id, 'full-analysis', 'fullAnalysis'),
   getAiAnalysis: (id) =>
     api.get(`/api/expeditions/${seg(id)}/ai/analysis`),
   applyTaricSuggestion: (id, itemIndex, taricCode, hsCode) =>
@@ -187,7 +224,7 @@ export const classificationAPI = {
   // Igual: /ai/validate-classification no existe (405). La ruta es
   // /api/classification/validate (POST) y lee el cuerpo, no query params.
   validate: (taricCode, description, origin) =>
-    api.post('/api/classification/validate', { taricCode, description, origin }),
+    api.post('/api/classification/validate', { taricCode, description, origin }, { timeout: 90000 }),
   search: (query) => api.get('/api/classification/search', { params: { q: query } }),
   searchByChapter: (chapter) => api.get('/api/classification/search', { params: { chapter } }),
   suggest: (data) => api.post('/api/classification/suggest', data, { timeout: 90000 }),
@@ -272,9 +309,9 @@ export const declarationsAPI = {
   activateH1: (expeditionId) => api.post(`/api/declarations/${seg(expeditionId)}/h1/activar`, {}, { timeout: 60000 }),
   cancelH1: (expeditionId, reason) => api.post(`/api/declarations/${seg(expeditionId)}/cancel`, { reason }, { timeout: 60000 }),
   // H1 - Importacion estandar
-  generateH1: (data) => api.post('/api/declarations/h1/generate-direct', data),
+  generateH1: (data) => api.post('/api/declarations/h1/generate-direct', data, { timeout: TIMEOUT_GENERAR }),
   // AES - Exportacion
-  generateAES: (data) => api.post('/api/declarations/aes/generate', data, { timeout: 120000 }), // la IA tarda mas de 30 s
+  generateAES: (data) => api.post('/api/declarations/aes/generate', data, { timeout: TIMEOUT_GENERAR }),
   // H7 - Bajo valor (<= 150 EUR)
   checkH7Eligibility: (expeditionId) => api.get(`/api/declarations/h7/check-eligibility/${seg(expeditionId)}`),
   generateH7: (data) => api.post('/api/declarations/h7/generate', data),
@@ -420,10 +457,10 @@ export const portalAPI = {
 // El backend responde { success, data: { answer, model, confidence, sources } }.
 // Se aplana a data.message / data.model / data.confidence, que es lo que leen
 // ChatAssistant y FloatingAssistant.
-const askLuci = async (question) => {
+const askLuci = async (question, historial = []) => {
   const response = await api.post(
     '/api/chat/ask-luci',
-    { question, language: i18n.language },
+    { question, language: i18n.language, ...(historial.length > 0 ? { history: historial } : {}) },
     // Opus razona antes de responder: supera con facilidad los 30 s por defecto.
     { timeout: 90000 }
   )
@@ -441,7 +478,7 @@ const askLuci = async (question) => {
 }
 
 export const chatAPI = {
-  send: (data) => askLuci(data?.message),
+  send: (data) => askLuci(data?.message, data?.historial),
   ask: (question) => askLuci(question)
 }
 
@@ -730,8 +767,8 @@ export const specialRegimesAPI = {
   partialExit: (id, data) => api.post(`/api/special-regimes/${seg(id)}/partial-exit`, data),
   updateTransitStatus: (id, data) => api.put(`/api/special-regimes/${seg(id)}/transit-status`, data),
   // AI-powered features
-  aiAdvise: (data) => api.post('/api/special-regimes/ai/advise', data, { timeout: 90000 }),
-  aiValidateYield: (data) => api.post('/api/special-regimes/ai/validate-yield', data, { timeout: 90000 })
+  aiAdvise: (data) => api.post('/api/special-regimes/ai/advise', data, { timeout: 120000 }),
+  aiValidateYield: (data) => api.post('/api/special-regimes/ai/validate-yield', data, { timeout: 120000 })
 }
 
 // Deadlines (Gestor de Plazos)

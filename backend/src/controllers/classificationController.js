@@ -32,11 +32,13 @@ const suggestTaricCode = async (req, res) => {
     }
 
     // Llamar al servicio de IA para clasificacion
-    const suggestions = await aiService.classifyProduct({
+    const clasificacion = await aiService.classifyProduct({
       description,
       additionalInfo: additionalInfo || {},
-      expeditionContext
+      expeditionContext,
+      conAvisos: true
     });
+    const suggestions = Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions;
 
     // Si hay expediente e itemIndex, guardar sugerencias
     if (expeditionId && itemIndex !== undefined) {
@@ -87,6 +89,9 @@ const suggestTaricCode = async (req, res) => {
       success: true,
       data: {
         suggestions: enrichedSuggestions,
+        // Avisos de la IA («son varias mercancias», datos que faltan): se perdian.
+        warnings: clasificacion.warnings || [],
+        additionalInfoNeeded: clasificacion.additionalInfoNeeded || [],
         query: { description, additionalInfo }
       }
     });

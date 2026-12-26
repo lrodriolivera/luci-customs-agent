@@ -104,7 +104,8 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
         setResults(prev => ({ ...prev, [type]: res.data.data }))
       }
     } catch (err) {
-      setError(err.response?.data?.error || `Error en analisis ${type}`)
+      const cortado = err.code === 'ECONNABORTED' || [504, 524].includes(err.response?.status)
+      setError(cortado ? t('expeditions.analysisTimeout') : err.response?.data?.error || `Error en el análisis: ${tabs.find((tab) => tab.id === type)?.label || type}`)
     } finally {
       setLoading(false)
     }

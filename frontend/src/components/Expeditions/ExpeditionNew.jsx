@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, classificationAPI } from '../../services/api'
 import { interpretarImporte } from '../../utils/importe'
@@ -82,6 +82,10 @@ function CodigoInexistente({ suggestion, currentCode, onApply, t }) {
   )
 }
 
+const PAISES_ADUANA = ['ES', 'NL']
+// Por debajo de esta confianza el codigo se ofrece, pero lo aplica la agente.
+const CONFIANZA_MINIMA_APLICAR = 60
+
 export default function ExpeditionNew() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -90,7 +94,12 @@ export default function ExpeditionNew() {
   const [classifyingIndex, setClassifyingIndex] = useState(null)
   const [classificationResults, setClassificationResults] = useState({})
 
-  const defaultCountry = localStorage.getItem('activeCustomsCountry') || 'ES'
+  // Los accesos del panel de Aduanas NL abren el alta con ?country=NL.
+  const [searchParams] = useSearchParams()
+  const paisPedido = searchParams.get('country')
+  const defaultCountry = PAISES_ADUANA.includes(paisPedido)
+    ? paisPedido
+    : localStorage.getItem('activeCustomsCountry') || 'ES'
   const [customsCountry, setCustomsCountry] = useState(defaultCountry)
   const isNL = customsCountry === 'NL'
 
@@ -230,7 +239,7 @@ export default function ExpeditionNew() {
     setFormData((prev) => ({
       ...prev,
       goods: prev.goods.map((item, i) => (
-        i === index ? { ...item, taricCode: suggestion.code, dutyRate: arancelDe(suggestion) ?? 0 } : item
+        i === index ? { ...item, taricCode: suggestion.code, dutyRate: arancelDe(suggestion) } : item
       ))
     }))
   }
@@ -270,11 +279,18 @@ export default function ExpeditionNew() {
           [index]: data
         })
 
-        // Se rellena con la mejor sugerencia que existe en el catalogo: un
-        // codigo marcado como inexistente (verified === false) no se aplica
-        // solo (UAT 16/Nov/2026: la IA propuso 6302219000).
-        const bestSuggestion = data.suggestions.find(s => s.verified !== false)
-        if (bestSuggestion?.code && bestSuggestion.code !== '0000000000') {
+        // Se rellena sola la propuesta de mas confianza, y solo si existe en
+        // el catalogo (UAT 16/Nov/2026: la IA propuso 6302219000) y es
+        // suficientemente segura. Una alternativa con el 15 % no sustituye a la
+        // principal: decide la agente (UAT por IA, 26/Dic/2026).
+        const confianza = (s) => Number(s?.confidence) || 0
+        const bestSuggestion = data.suggestions.reduce((mejor, s) => (confianza(s) > confianza(mejor) ? s : mejor), data.suggestions[0])
+        const hayCodigo = bestSuggestion?.code && bestSuggestion.code !== '0000000000'
+        if (hayCodigo && bestSuggestion.verified === false) {
+          toast(t('expeditions.couldNotDetermine'), { icon: '⚠️' })
+        } else if (hayCodigo && confianza(bestSuggestion) < CONFIANZA_MINIMA_APLICAR) {
+          toast(t('expeditions.lowConfidenceChoose', { confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
+        } else if (hayCodigo) {
           applyTaric(index, bestSuggestion)
           toast.success(`${t('expeditions.taricSuggested')} ${bestSuggestion.code} (${bestSuggestion.confidence}% ${t('expeditions.confidence')})`)
         } else {
@@ -866,6 +882,16 @@ export default function ExpeditionNew() {
                           <ul className="list-disc list-inside">
                             {classificationResults[index].warnings.map((w, wIndex) => (
                               <li key={wIndex}>{w}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {classificationResults[index].additionalInfoNeeded?.length > 0 && (
+                        <div className="mt-2 text-xs text-blue-800">
+                          <p className="font-medium">{t('expeditions.infoNeeded')}</p>
+                          <ul className="list-disc list-inside">
+                            {classificationResults[index].additionalInfoNeeded.map((dato, dIndex) => (
+                              <li key={dIndex}>{dato}</li>
                             ))}
                           </ul>
                         </div>

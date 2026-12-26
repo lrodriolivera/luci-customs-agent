@@ -89,9 +89,9 @@ router.get('/:expeditionId', async (req, res) => {
  */
 router.post('/ask-luci', async (req, res) => {
   try {
-    const { question, language } = req.body;
+    const { question, language, history } = req.body;
 
-    if (!question || question.trim().length === 0) {
+    if (typeof question !== 'string' || question.trim().length === 0) {
       return res.status(400).json({
         success: false,
         error: 'La pregunta no puede estar vacia'
@@ -99,7 +99,7 @@ router.post('/ask-luci', async (req, res) => {
     }
 
     const startTime = Date.now();
-    const response = await aiService.askLuci(question, language || 'es');
+    const response = await aiService.askLuci(question, language || 'es', Array.isArray(history) ? history : []);
     const processingTime = Date.now() - startTime;
 
     res.json({

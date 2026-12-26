@@ -890,6 +890,8 @@ exports.aiSmartCalculate = async (req, res) => {
         adjustedAmount: exacto?.finalAmount ?? null,
         reductions: exacto?.oeaReduction > 0 ? [`Garantía global autorizada al ${exacto.authorizedLevel} % del importe de referencia`] : []
       },
+      // El importe no depende de la IA: si ella falla, se da igual y se dice.
+      ...(exacto && analisis?.analysisFailed ? { summary: 'La IA no ha podido comentar el cálculo. El importe es el que calcula LUCI con los datos escritos.' } : {}),
       avisos: exacto?.avisos ?? ['Escribe los aranceles o el IVA para calcular el importe.']
     };
 

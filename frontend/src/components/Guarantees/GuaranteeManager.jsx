@@ -1272,9 +1272,14 @@ function GuaranteeCalculator({ onClose }) {
         authorizedLevel: params.authorizedLevel
       })
 
-      if (response.data.success) {
-        setAiResult(response.data.data)
-        if (typeof response.data.data?.calculation?.adjustedAmount === 'number') {
+      const datos = response.data.data
+      const conImporte = typeof datos?.calculation?.adjustedAmount === 'number'
+      if (datos?.analysisFailed && !conImporte) {
+        setAiResult(null)
+        toast.error(datos.avisos?.[0] || 'Error en calculo inteligente')
+      } else if (response.data.success) {
+        setAiResult(datos)
+        if (conImporte) {
           toast.success('Calculo inteligente completado')
         } else {
           toast.error(t('guarantees.smartNoAmount'))
