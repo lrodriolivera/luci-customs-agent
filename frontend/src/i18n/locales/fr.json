@@ -1573,6 +1573,7 @@
     "viewAll": "Ver todos",
     "loadingError": "Erreur lors de cargar estado del canal",
     "levanteAuthorized": "Levante Autorizado",
+    "levanteNoDate": "La date de mainlevée ne figure pas dans LUCI : il n'y a donc pas de résumé à télécharger. Vérifiez la mainlevée avec le MRN sur le site de l'AEAT.",
     "levanteNumber": "Référence interne LUCI",
     "levanteDate": "Date Levante",
     "downloadLevante": "Descargar Levante",

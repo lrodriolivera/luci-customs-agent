@@ -1573,6 +1573,7 @@
     "viewAll": "Ver todos",
     "loadingError": "Erro ao carregar estado do canal",
     "levanteAuthorized": "Autorizacao de Saida",
+    "levanteNoDate": "A data da autorização de saída não consta no LUCI, pelo que não há resumo para descarregar. Verifique-a com o MRN no site da AEAT.",
     "levanteNumber": "Referência interna LUCI",
     "levanteDate": "Data de Autorizacao",
     "downloadLevante": "Descarregar Autorizacao",

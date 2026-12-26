@@ -1573,6 +1573,7 @@
     "viewAll": "Vedi tutti",
     "loadingError": "Errore nel caricamento dello stato del canale",
     "levanteAuthorized": "Svincolo Autorizzato",
+    "levanteNoDate": "In LUCI non risulta la data dello svincolo, quindi non c'è alcun riepilogo da scaricare. Verifica lo svincolo con l'MRN sul sito dell'AEAT.",
     "levanteNumber": "Riferimento interno LUCI",
     "levanteDate": "Data Svincolo",
     "downloadLevante": "Scarica Svincolo",

@@ -1574,6 +1574,7 @@
     "viewAll": "Ver todos",
     "loadingError": "Error al cargar estado del canal",
     "levanteAuthorized": "Levante Autorizado",
+    "levanteNoDate": "En LUCI no consta la fecha del levante, así que no hay resumen que descargar. Comprueba el levante con el MRN en la Sede de la AEAT.",
     "levanteNumber": "Referencia interna LUCI",
     "levanteDate": "Fecha Levante",
     "downloadLevante": "Descargar Levante",

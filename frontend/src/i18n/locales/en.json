@@ -1574,6 +1574,7 @@
     "viewAll": "View all",
     "loadingError": "Error loading channel status",
     "levanteAuthorized": "Release Authorized",
+    "levanteNoDate": "LUCI has no release date on record, so there is no summary to download. Check the release with the MRN on the AEAT website.",
     "levanteNumber": "LUCI internal reference",
     "levanteDate": "Release Date",
     "downloadLevante": "Download Release",

@@ -1573,6 +1573,7 @@
     "viewAll": "Veure tots",
     "loadingError": "Error en carregar estat del canal",
     "levanteAuthorized": "Aixecament Autoritzat",
+    "levanteNoDate": "A LUCI no consta la data de l'autorització de sortida (levante), així que no hi ha cap resum per descarregar. Comprova-la amb l'MRN a la Seu de l'AEAT.",
     "levanteNumber": "Referència interna LUCI",
     "levanteDate": "Data Aixecament",
     "downloadLevante": "Descarregar Aixecament",
