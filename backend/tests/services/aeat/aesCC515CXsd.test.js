@@ -55,4 +55,26 @@ const autodespacho = () => expedienteAes({ client: { ...expedienteAes().client, 
     const consignee = { companyName: 'HK Ltd', address: { street: '1 Queen Rd', city: 'Hong Kong', country: 'HK' } };
     expect(validar(cuerpo(expedienteAes({ declaration, consignee }), false))).toBe('');
   });
+  test('contenedores con precintos, transporte interior propio, escalas, transportista y expedidor', () => {
+    const base = expedienteAes();
+    const xml = cuerpo(expedienteAes({
+      transportMode: 'maritime',
+      goods: [base.goods[0], { ...base.goods[0], itemNumber: 2 }],
+      transport: {
+        ...base.transport, vehicleId: 'MSC ANNA', vehicleNationality: 'PA', documentType: 'BL',
+        containers: [{ number: 'MSCU1234565', sealNumber: 'ES1, ES2', goodsItems: [1] }, { number: 'TGHU8842210', goodsItems: [2] }]
+      },
+      declaration: {
+        ...base.declaration, officeOfExit: 'ES004601', goodsLocation: '2801AAAAAC',
+        aes: {
+          inlandTransportMode: '3', inlandVehicleId: '1234BCD', inlandVehicleNationality: 'ES',
+          routingCountries: ['ES', 'MA', 'US'], carrierEori: 'NL123456789', consignorEori: 'ESB12345674'
+        }
+      }
+    }), false);
+    expect(validar(xml)).toBe('');
+  });
+  test('vehículo precintado sin contenedor', () => {
+    expect(validar(cuerpo(expedienteAes({ transport: { ...expedienteAes().transport, containers: [{ sealNumber: 'ES1' }] } })))).toBe('');
+  });
 });

@@ -3,7 +3,8 @@
  * (mensaje CC515C, servicio CC515CV1). El XML lo monta `aesXmlBuilder.js`.
  *
  * Fuente: «Guía de Servicios Web de Exportación (Nuevo Sistema AES)» de la
- * AEAT, V1.25 (17/06/2026), apartado 8.4 (mensaje CC515CVxEnt).
+ * AEAT, V1.26 (25/11/2026), apartado 8.4 (mensaje CC515CVxEnt).
+ * https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/adu_electronica/info/guias_tecnicas/GuiaWEBExp.pdf
  *
  * No se inventa ningun dato: si falta algo obligatorio se devuelve un unico
  * error 422 con la lista completa de lo que hay que completar y donde. Antes
@@ -55,11 +56,14 @@ const DONDE = {
   destinatario: 'expediente › destinatario',
   declaracion: 'expediente › declaración AES',
   transporte: 'expediente › transporte',
+  contenedores: 'expediente › declaración AES, contenedores y precintos',
   incoterm: 'expediente › incoterm',
   factura: 'expediente › número de factura',
   mercancias: 'expediente › mercancías',
   contacto: 'Ajustes › Empresa (persona de contacto)'
 };
+
+const PAIS_EXPORTACION = 'ES';
 
 const texto = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null));
@@ -187,20 +191,35 @@ function transporteDe(expedition, directa, faltan) {
   const decl = expedition.declaration || {};
   const modoExpediente = MODO[String(expedition.transportMode || '').toLowerCase()] || (/^\d$/.test(String(t.mode || '')) ? String(t.mode) : null);
   const modoFrontera = texto(t.borderTransportMode) || modoExpediente;
-  const modoInterior = texto(t.inlandTransportMode) || modoExpediente;
+  const interior = decl.aes || {};
+  // Hasta la aduana de salida la mercancia suele ir en otro medio que el que
+  // cruza la frontera: solo por carretera o ferrocarril puede ser el mismo.
+  // Con buque o avion hay que declararlo aparte (antes se copiaba el buque).
+  const mismoMedio = ['2', '3'].includes(modoFrontera);
+  const modoInterior = texto(interior.inlandTransportMode) || texto(t.inlandTransportMode) || (mismoMedio ? modoExpediente : null);
   if (!modoFrontera) faltan.push(falta('modo de transporte', DONDE.transporte));
 
   const medio = texto(t.vehicleId) || texto(t.plateNumber);
   const nacionalidad = texto(t.vehicleNationality) || texto(t.country);
   const conMedioActivo = modoFrontera && !MODOS_SIN_MEDIO_ACTIVO.has(modoFrontera);
   // El medio de salida (interior) solo existe con salida indirecta.
-  const pideMedio = conMedioActivo || !directa;
+  const heredaMedio = !interior.inlandVehicleId && modoInterior === modoFrontera && mismoMedio;
+  const pideMedio = conMedioActivo || (!directa && heredaMedio);
+  const medioInterior = heredaMedio ? medio : texto(interior.inlandVehicleId);
+  const nacionalidadInterior = texto(interior.inlandVehicleNationality) || (heredaMedio ? nacionalidad : null);
+  // Correo e instalaciones fijas: DEPARTURE TRANSPORT MEANS opcional (guia, p. 102).
+  const interiorSinMedio = modoInterior === '5' || modoInterior === '7';
+  if (!directa && !modoInterior) faltan.push(falta('modo de transporte interior, hasta la aduana de salida (salida indirecta)', DONDE.declaracion));
+  if (!directa && modoInterior && !interiorSinMedio && !heredaMedio) {
+    if (!medioInterior) faltan.push(falta('matrícula o identificación del medio de transporte interior (salida indirecta)', DONDE.declaracion));
+    if (!nacionalidadInterior) faltan.push(falta('nacionalidad del medio de transporte interior (salida indirecta)', DONDE.declaracion));
+  }
   if (pideMedio && !medio) faltan.push(falta('identificación del medio de transporte (matrícula, buque o vuelo)', DONDE.transporte));
   if (pideMedio && !nacionalidad) faltan.push(falta('nacionalidad del medio de transporte', DONDE.transporte));
 
   // Tipo de identificacion del medio: solo se deduce para mar, ferrocarril, carretera y aire.
   const modoSinTipo = (conMedioActivo || medio) && !TIPO_MEDIO[modoFrontera] ? modoFrontera
-    : (!directa && !TIPO_MEDIO[modoInterior] ? modoInterior : null);
+    : (!directa && modoInterior && !interiorSinMedio && !TIPO_MEDIO[modoInterior] ? modoInterior : null);
   if (modoSinTipo) faltan.push(falta(`tipo de identificación del medio de transporte para el modo ${modoSinTipo}: LUCI solo lo deduce para mar, ferrocarril, carretera y aire`, DONDE.transporte));
 
   const tipoDoc = DOCUMENTO_TRANSPORTE[String(t.documentType || '').toUpperCase()] || texto(decl.transportDocType) || DOCUMENTO_POR_MODO[modoFrontera];
@@ -211,9 +230,64 @@ function transporteDe(expedition, directa, faltan) {
     modoFrontera,
     modoInterior: directa ? null : modoInterior,
     medioActivo: conMedioActivo || medio ? { tipo: TIPO_MEDIO[modoFrontera], id: medio ? medio.toUpperCase() : null, pais: nacionalidad ? nacionalidad.toUpperCase() : null } : null,
-    medioSalida: directa ? null : { tipo: TIPO_MEDIO[modoInterior], id: medio ? medio.toUpperCase() : null, pais: nacionalidad ? nacionalidad.toUpperCase() : null },
+    medioSalida: directa || interiorSinMedio ? null : { tipo: TIPO_MEDIO[modoInterior], id: medioInterior ? medioInterior.toUpperCase() : null, pais: nacionalidadInterior ? nacionalidadInterior.toUpperCase() : null },
     documento: { tipo: tipoDoc || null, referencia: numeroDoc }
   };
+}
+
+/** Precintos de un contenedor: varios separados por comas, punto y coma o barra. */
+const precintosDe = (valor) => [...new Set(String(valor || '').split(/[,;/\n]+/).map((p) => p.trim().toUpperCase()).filter(Boolean))];
+
+/**
+ * TRANSPORT EQUIPMENT: contenedores y precintos del expediente (guia V1.26).
+ * Una linea sin numero de contenedor y con precintos es un vehiculo precintado.
+ * @returns {{ numero: string|null, precintos: string[], partidas: number[] }[]}
+ */
+function equiposDe(expedition, faltan) {
+  const t = expedition.transport || {};
+  const totalPartidas = (expedition.goods || []).length;
+  const equipos = (t.containers || []).map((c) => ({
+    numero: (texto(c.number) || '').toUpperCase().replace(/[\s-]/g, '') || null,
+    precintos: precintosDe(c.sealNumber),
+    partidas: [...new Set(Array.from(c.goodsItems || []).map(Number))].filter((n) => n > 0)
+  })).filter((e) => e.numero || e.precintos.length > 0);
+
+  if (equipos.length === 0 && t.loadType === 'FCL') {
+    faltan.push(falta('número del contenedor (la carga es de contenedor completo, FCL)', DONDE.contenedores));
+  }
+  const numeros = equipos.map((e) => e.numero).filter(Boolean);
+  [...new Set(numeros.filter((n, i) => numeros.indexOf(n) !== i))]
+    .forEach((n) => faltan.push(falta(`el contenedor ${n} está repetido`, DONDE.contenedores)));
+  if (numeros.length > 0 && numeros.length < equipos.length) {
+    faltan.push(falta('número del contenedor al que pertenece cada precinto', DONDE.contenedores));
+  }
+  return equipos.map((e) => {
+    const quien = e.numero ? `contenedor ${e.numero}` : 'vehículo precintado';
+    if (e.numero && !/^[A-Z0-9]{1,17}$/.test(e.numero)) faltan.push(falta(`número de contenedor «${e.numero}»: hasta 17 letras o cifras`, DONDE.contenedores));
+    if (e.precintos.some((p) => p.length > 20)) faltan.push(falta(`precintos del ${quien}: cada uno admite hasta 20 caracteres; sepáralos con comas`, DONDE.contenedores));
+    if (e.partidas.some((n) => n > totalPartidas)) faltan.push(falta(`partidas del ${quien}: el expediente solo tiene ${totalPartidas}`, DONDE.contenedores));
+    if (e.partidas.length > 0) return e;
+    // Con una sola partida, o un unico contenedor, no hay duda de que lleva.
+    if (totalPartidas <= 1 || equipos.length === 1) return { ...e, partidas: Array.from({ length: totalPartidas }, (_, i) => i + 1) };
+    faltan.push(falta(`qué partidas van en el ${quien}`, DONDE.contenedores));
+    return e;
+  });
+}
+
+/** Itinerario (COUNTRY OF ROUTING): origen, escalas y destino, en orden. */
+function rutaDe(expedition, destino, faltan) {
+  const paises = Array.from(expedition.declaration?.aes?.routingCountries || []).map((p) => String(p).trim().toUpperCase()).filter(Boolean);
+  if (paises.length === 0) return [PAIS_EXPORTACION, destino];
+  if (paises.some((p) => !/^[A-Z]{2}$/.test(p))) faltan.push(falta('países de la ruta: usa códigos de dos letras (ES, MA, US…)', DONDE.declaracion));
+  if (destino && !paises.includes(destino)) faltan.push(falta(`países de la ruta: falta el de destino, ${destino}`, DONDE.declaracion));
+  return paises;
+}
+
+/** EORI opcional del transportista o del expedidor. */
+function eoriOpcional(valor, quien, faltan) {
+  const eori = texto(valor) ? valor.toUpperCase().replace(/[\s.-]/g, '') : null;
+  if (eori && !/^[A-Z]{2}[A-Z0-9]{1,15}$/.test(eori)) faltan.push(falta(`EORI válido del ${quien} («${eori}» no lo es)`, DONDE.declaracion));
+  return eori || '';
 }
 
 function bultosDe(g, unaPartida, expedition) {
@@ -229,11 +303,18 @@ function bultosDe(g, unaPartida, expedition) {
   };
 }
 
+/** Importe en euros con el tipo de cambio oficial del expediente, o null si no lo hay. */
+function aEurosSiHayTipo(valor, { divisa, cambio }) {
+  return valor > 0 && cambio?.divisa === divisa && cambio.tipo > 0 ? Math.round((valor / cambio.tipo) * 100) / 100 : null;
+}
+
 function partidaDe(expedition, g, i, contexto, faltan) {
   const n = i + 1;
   const donde = `${DONDE.mercancias}, partida ${n}`;
   const taric = String(g.taricCode || '').replace(/\D/g, '');
   if (!texto(g.description)) faltan.push(falta('descripción de la mercancía', donde));
+  // descriptionOfGoods an..512: no se recorta en silencio lo que se declara.
+  if ((texto(g.description) || '').length > 512) faltan.push(falta(`descripción de 512 caracteres como máximo (tiene ${texto(g.description).length})`, donde));
   if (taric.length < 8) faltan.push(falta('código TARIC (al menos 8 cifras)', donde));
   const bruto = numero(g.grossWeight);
   const neto = numero(g.netWeight);
@@ -242,7 +323,7 @@ function partidaDe(expedition, g, i, contexto, faltan) {
   // Valor facturado en la divisa de la factura; el valor estadistico, siempre en euros.
   const valor = numero(g.invoiceValue) ?? numero(g.value);
   if (!(valor > 0)) faltan.push(falta('valor de la mercancía', donde));
-  const estadistico = numero(g.statisticalValue) ?? (contexto.divisa === 'EUR' ? valor : null);
+  const estadistico = numero(g.statisticalValue) ?? (contexto.divisa === 'EUR' ? valor : aEurosSiHayTipo(valor, contexto));
   if (contexto.divisa !== 'EUR' && !(estadistico > 0)) {
     faltan.push(falta(`valor estadístico en euros (la factura va en ${contexto.divisa})`, donde));
   }
@@ -273,11 +354,12 @@ function partidaDe(expedition, g, i, contexto, faltan) {
  * Datos de `buildAESExportXML` a partir del expediente.
  *
  * @param {object} expedition
- * @param {{ tenant?: object, isPRE?: boolean }} opciones
+ * @param {{ tenant?: object, isPRE?: boolean, cambio?: { divisa: string, tipo: number } }} opciones
+ *   `cambio`: tipo oficial (unidades de divisa por euro) para el valor estadistico
  * @throws ErrorValidacion 422: EORI del exportador o del representante
  *   (`EORI_FALTANTE`) o lista de datos que faltan (`DATOS_AES_FALTANTES`, `faltan`).
  */
-function expeditionToAesData(expedition, { tenant, isPRE = true } = {}) {
+function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null } = {}) {
   const exp = expedition || {};
   const decl = exp.declaration || {};
   const client = exp.client || {};
@@ -309,6 +391,14 @@ function expeditionToAesData(expedition, { tenant, isPRE = true } = {}) {
 
   const entrega = entregaDe(exp, destino, faltan);
   const transporte = transporteDe(exp, directa, faltan);
+  const equipos = equiposDe(exp, faltan);
+  const paisesRuta = rutaDe(exp, destino, faltan);
+  const transportista = eoriOpcional(decl.aes?.carrierEori, 'transportista', faltan);
+  // Guia V1.26, CARRIER: «debe ser distinto del DECLARANT».
+  if (transportista && transportista === personas.declarante.id) {
+    faltan.push(falta('el transportista no puede ser el mismo que el declarante: deja vacío su EORI', DONDE.declaracion));
+  }
+  const expedidor = eoriOpcional(decl.aes?.consignorEori, 'expedidor', faltan);
 
   const factura = texto(exp.invoiceNumber) || texto(decl.invoiceRef);
   if (!factura) faltan.push(falta('número de la factura comercial', DONDE.factura));
@@ -320,7 +410,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true } = {}) {
   const divisas = [...new Set(goods.map((g) => (texto(g.currency) || 'EUR').toUpperCase()))];
   if (divisas.length > 1) faltan.push(falta(`una sola divisa de factura (hay ${divisas.join(', ')})`, DONDE.mercancias));
   const divisa = divisas[0] || 'EUR';
-  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa }, faltan));
+  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa, cambio }, faltan));
   if (partidas.some((p) => !p.regionOfDispatch)) {
     faltan.push(falta('provincia de expedición: código postal español del exportador', DONDE.cliente));
   }
@@ -365,6 +455,10 @@ function expeditionToAesData(expedition, { tenant, isPRE = true } = {}) {
     transportDocType: transporte.documento.tipo,
     transportDocRef: transporte.documento.referencia,
     locationAuthorisationNumber: ubic,
+    equipos,
+    paisesRuta,
+    carrierEORI: transportista,
+    consignorEORI: expedidor,
     goodsItems: partidas
   };
 }

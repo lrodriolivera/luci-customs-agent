@@ -62,6 +62,12 @@ function buildAESExportXML(data) {
     // Localizacion
     locationOfGoodsType = 'B', locationOfGoodsQualifier = 'Y',
     locationAuthorisationNumber = '',
+    // Contenedores y precintos: [{ numero, precintos: [], partidas: [] }]
+    equipos = [],
+    // Paises del itinerario, en orden (vacio = origen y destino)
+    paisesRuta = [],
+    // EORI del transportista y del expedidor (datos de seguridad)
+    carrierEORI = '', consignorEORI = '',
     // Partidas
     goodsItems = [],
     test = true
@@ -83,6 +89,25 @@ ${sangria}  <ent:name>${c.name}</ent:name>
 ${sangria}  <ent:phoneNumber>${c.phone}</ent:phoneNumber>${c.email ? xml`
 ${sangria}  <ent:eMailAddress>${c.email}</ent:eMailAddress>` : ''}
 ${sangria}</ent:ContactPerson>` : '');
+  const ruta = paisesRuta.length > 0 ? paisesRuta : [countryOfExport, destinationCountry];
+  // 1 = mercancia en contenedor; exige al menos un TransportEquipment con su numero.
+  const enContenedor = equipos.some((e) => e.numero);
+  // GoodsReference solo se omite con un unico equipo que sea un contenedor (guia V1.26).
+  const conReferencias = !(equipos.length === 1 && enContenedor);
+  const equiposXML = equipos.map((e, i) => xml`
+            <ent:TransportEquipment>
+              <ent:sequenceNumber>${i + 1}</ent:sequenceNumber>${e.numero ? xml`
+              <ent:containerIdentificationNumber>${e.numero}</ent:containerIdentificationNumber>` : ''}
+              <ent:numberOfSeals>${e.precintos.length}</ent:numberOfSeals>${e.precintos.map((p, j) => xml`
+              <ent:Seal>
+                <ent:sequenceNumber>${j + 1}</ent:sequenceNumber>
+                <ent:identifier>${p}</ent:identifier>
+              </ent:Seal>`)}${conReferencias ? e.partidas.map((n, j) => xml`
+              <ent:GoodsReference>
+                <ent:sequenceNumber>${j + 1}</ent:sequenceNumber>
+                <ent:declarationGoodsItemNumber>${n}</ent:declarationGoodsItemNumber>
+              </ent:GoodsReference>`) : ''}
+            </ent:TransportEquipment>`);
   const totalGross = goodsItems.reduce((s, g) => s + (g.grossWeight || 0), 0);
   const totalInvoiced = totalAmountInvoiced || goodsItems.reduce((s, g) => s + (g.value || g.statisticalValue || 0), 0);
 
@@ -182,10 +207,16 @@ ${sangria}</ent:ContactPerson>` : '');
           <ent:countryOfDestination>${destinationCountry}</ent:countryOfDestination>
           ${deliveryTermsXML}
           <ent:Consignment>
-            <ent:containerIndicator>0</ent:containerIndicator>${!data.directExport && inlandModeOfTransport ? xml`
+            <ent:containerIndicator>${enContenedor ? '1' : '0'}</ent:containerIndicator>${!data.directExport && inlandModeOfTransport ? xml`
             <ent:inlandModeOfTransport>${inlandModeOfTransport}</ent:inlandModeOfTransport>` : ''}
             <ent:modeOfTransportAtTheBorder>${modeOfTransportAtBorder}</ent:modeOfTransportAtTheBorder>
-            <ent:grossMass>${totalGross.toFixed(3)}</ent:grossMass>
+            <ent:grossMass>${totalGross.toFixed(3)}</ent:grossMass>${carrierEORI ? xml`
+            <ent:Carrier>
+              <ent:identificationNumber>${carrierEORI}</ent:identificationNumber>
+            </ent:Carrier>` : ''}${consignorEORI && security === '2' ? xml`
+            <ent:Consignor>
+              <ent:identificationNumber>${consignorEORI}</ent:identificationNumber>
+            </ent:Consignor>` : ''}
             <ent:Consignee>${consigneeEORI ? xml`
               <ent:identificationNumber>${consigneeEORI}</ent:identificationNumber>` : xml`
               <ent:name>${consigneeName}</ent:name>
@@ -195,26 +226,22 @@ ${sangria}</ent:ContactPerson>` : '');
                 <ent:city>${consigneeCity}</ent:city>
                 <ent:country>${consigneeCountry || destinationCountry}</ent:country>
               </ent:Address>`}
-            </ent:Consignee>
+            </ent:Consignee>${equiposXML}
             <ent:LocationOfGoods>
               <ent:typeOfLocation>${locationOfGoodsType}</ent:typeOfLocation>
               <ent:qualifierOfIdentification>${locationOfGoodsQualifier}</ent:qualifierOfIdentification>
               <ent:authorisationNumber>${locationAuthorisationNumber || customsOfficeExport}</ent:authorisationNumber>
             </ent:LocationOfGoods>
-${!data.directExport ? xml`            <ent:DepartureTransportMeans>
+${!data.directExport && !['5', '7'].includes(inlandModeOfTransport) ? xml`            <ent:DepartureTransportMeans>
               <ent:sequenceNumber>1</ent:sequenceNumber>
               <ent:typeOfIdentification>${salida.tipo}</ent:typeOfIdentification>
               <ent:identificationNumber>${salida.id}</ent:identificationNumber>
               <ent:nationality>${salida.pais}</ent:nationality>
-            </ent:DepartureTransportMeans>` : ''}${security === '2' ? xml`
+            </ent:DepartureTransportMeans>` : ''}${security === '2' ? ruta.map((pais, i) => xml`
             <ent:CountryOfRoutingOfConsignment>
-              <ent:sequenceNumber>1</ent:sequenceNumber>
-              <ent:country>${countryOfExport}</ent:country>
-            </ent:CountryOfRoutingOfConsignment>
-            <ent:CountryOfRoutingOfConsignment>
-              <ent:sequenceNumber>2</ent:sequenceNumber>
-              <ent:country>${destinationCountry}</ent:country>
-            </ent:CountryOfRoutingOfConsignment>` : ''}${activo ? xml`
+              <ent:sequenceNumber>${i + 1}</ent:sequenceNumber>
+              <ent:country>${pais}</ent:country>
+            </ent:CountryOfRoutingOfConsignment>`) : ''}${activo ? xml`
             <ent:ActiveBorderTransportMeans>
               <ent:typeOfIdentification>${activo.tipo}</ent:typeOfIdentification>
               <ent:identificationNumber>${activo.id}</ent:identificationNumber>
