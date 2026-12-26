@@ -128,12 +128,18 @@ describe('H1 CAU: importes, divisa y documentos', () => {
     expect(p.documentosPrevios).toEqual([{ tipo: 'N337', referencia: '26ES00280180000014', tipoBultos: 'CT', bultos: 90, unidad: 'KGMG', cantidad: 995, partida: 1 }]);
   });
 
+  // Rechazo real de PRE (26/12/2026): «50108 El valor … de Arrival transport means está presente y no
+  // debería estarlo ya que el valor de inlandModeOfTransport contiene alguno de los valores 5 o 7 o blanco».
+  test('no declara el medio de llegada mientras no se declare el modo de transporte interior (50108)', () => {
+    expect(d.envio.expedicion.modoInterior).toBeUndefined();
+    expect(d.envio.expedicion.medioLlegada).toBeNull();
+  });
+
   test('documento de transporte real, factura real y ubicación, sin valores inventados', () => {
     expect(d.envio.expedicion.documentosTransporte).toEqual([{ tipo: 'N705', referencia: 'MSCU20268198800' }]);
     expect(p.documentosJustificativos).toEqual([{ tipo: 'N380', referencia: 'FAC-2026-118' }]);
     expect(d.envio.expedicion.ubicacion).toEqual({ tipo: 'B', calificador: 'Y', autorizacion: 'ES002801AAAAAA' });
     expect(d.aduanaPresentacion).toBe('ES002801');
-    expect(d.envio.expedicion.medioLlegada).toEqual({ tipo: '11', id: 'MSC AURORA' });
     expect(d.envio.expedicion.nacionalidadMedioActivo).toBe('PA');
     expect(d.envio.destino).toEqual({ pais: 'ES', region: '46' });
     expect(d.envio.entrega).toEqual({ incoterm: 'CIF', lugar: 'Valencia', pais: 'ES' });

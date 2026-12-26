@@ -27,8 +27,6 @@ const PAGOS_CON_GARANTIA = new Set(['O', 'R', 'S', 'T', 'U', 'V', 'G']);
 // Tipos de garantia que llevan GRN (regla C0648).
 const GARANTIAS_CON_GRN = new Set(['0', '1', '2', '4']);
 const MODO_FRONTERA = { sea: '1', maritime: '1', rail: '2', road: '3', air: '4' };
-// Tipo de identificacion del medio de llegada segun el modo (lista de la UE).
-const TIPO_MEDIO_LLEGADA = { sea: '11', maritime: '11', rail: '21', road: '30', air: '40' };
 const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
 const AMBITOS_AUTORIZACION = { global: null, OCRE: 'OCRE', OSRE: 'OSRE' };
 const DOCUMENTO_DIVISA_SIN_BCE = '1017';
@@ -187,8 +185,9 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
     // Cada contenedor debe decir que partidas lleva (ESC0907); LUCI no guarda el reparto: todas.
     equipos: contenedores.map((contenedor) => ({ contenedor, partidas: numerosDePartida })),
     ubicacion: ubicacion ? { tipo: 'B', calificador: 'Y', autorizacion: ubicacion } : null,
-    medioLlegada: texto(transporte.vehicleId) && TIPO_MEDIO_LLEGADA[modo]
-      ? { tipo: TIPO_MEDIO_LLEGADA[modo], id: transporte.vehicleId.trim().slice(0, 35) } : null,
+    // La AEAT rechaza el medio de llegada si no se declara el modo de transporte interior (50108), y
+    // LUCI no pide ese modo en el H1: el buque o vuelo del expediente no se declara.
+    medioLlegada: null,
     nacionalidadMedioActivo: nacionalidad ? nacionalidad.toUpperCase() : null,
     documentosTransporte: tipoDocumento && numeroDocumento ? [{ tipo: tipoDocumento, referencia: numeroDocumento }] : []
   };

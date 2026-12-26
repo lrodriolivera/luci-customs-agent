@@ -219,6 +219,24 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(screen.queryByText('expeditions.portalLinkTitle')).not.toBeInTheDocument())
   })
 
+  test('el resumen del H1 muestra el valor en la divisa de la factura, no siempre en EUR', async () => {
+    declarationsAPI.generateH1.mockResolvedValue({
+      data: {
+        data: {
+          declaration: { lrn: 'ES123456789', customsOffice: 'ES001200', regime: '40', preference: '100' },
+          summary: { totalItems: 1, totalPackages: 12, totalGrossWeight: 924.48, invoiceValue: 184800, invoiceCurrency: 'USD' },
+          warnings: [],
+          xml: '<H1>...</H1>'
+        }
+      }
+    })
+    renderExpeditionDetail()
+    await waitFor(() => screen.getByText('expeditions.generateH1'))
+    fireEvent.click(screen.getByText('expeditions.generateH1'))
+    expect(await screen.findByText(/184\.800,00\s*USD/)).toBeInTheDocument()
+    expect(screen.queryByText(/184\.800,00\s*EUR/)).not.toBeInTheDocument()
+  })
+
   test('botón generateH1 llama a declarationsAPI y actualiza estado', async () => {
     declarationsAPI.generateH1.mockResolvedValue({
       data: {

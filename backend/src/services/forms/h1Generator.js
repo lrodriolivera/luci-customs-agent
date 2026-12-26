@@ -1357,6 +1357,7 @@ class H1Generator {
 
       // Valores
       invoiceValue: valuation.invoiceValue,
+      invoiceCurrency: valuation.invoiceCurrency,
       customsValue: valuation.customsValue,
       statisticalValue: valuation.statisticalValue,
       totalAdditions: valuation.totalAdditions,

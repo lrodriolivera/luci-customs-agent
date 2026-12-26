@@ -41,6 +41,13 @@ describe('h1Generator: factura en divisa', () => {
     expect(data.goodsItems[0].customsValue).toBeCloseTo(9501.55, 2);
   });
 
+  test('el resumen lleva la divisa de la factura junto a su valor', () => {
+    const { summary } = h1Generator.generate(expediente('USD'), {}, { tenant: TENANT, cambio: USD });
+
+    expect(summary.invoiceValue).toBe(10000);
+    expect(summary.invoiceCurrency).toBe('USD');
+  });
+
   test('sin el tipo de cambio no genera un H1 en dólares', () => {
     expect(() => h1Generator.generate(expediente('USD'), {}, { tenant: TENANT })).toThrow('USD');
   });

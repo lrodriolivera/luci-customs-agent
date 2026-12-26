@@ -1332,7 +1332,7 @@ export default function ExpeditionDetail() {
                     <div>
                       <span className="text-gray-500">{t('expeditions.totalValue')}:</span>
                       {/* El backend envia invoiceValue; totalValue no existe y el valor salia en blanco. */}
-                      <span className="ml-1 font-medium">{formatearImporte(h1Result.summary.invoiceValue ?? h1Result.summary.totalValue, 'EUR')}</span>
+                      <span className="ml-1 font-medium">{formatearImporte(h1Result.summary.invoiceValue ?? h1Result.summary.totalValue, h1Result.summary.invoiceCurrency || 'EUR')}</span>
                     </div>
                   </div>
                 </div>
