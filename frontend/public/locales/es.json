@@ -2407,6 +2407,11 @@
     "noEur1": "No hace falta EUR.1: la prueba de origen la extiende el exportador (o, si el acuerdo lo admite, se basa en el conocimiento del importador)."
   },
   "excise": {
+    "platoDegrees": "Grado Plato",
+    "platoHelp": "Decide el epígrafe de la cerveza de más de 2,8 % vol. Si no lo escribes, se estima a partir del alcohol.",
+    "accrualDate": "Fecha del devengo",
+    "subjectHelp": "Sujeto a impuestos especiales: calcula la cuota. Algunos productos, como el vino, tributan a tipo cero.",
+    "minimumApplied": "se ha aplicado",
     "title": "Calculadora de Impuestos Especiales (SILICIE)",
     "subtitle": "Sistema de gestión de Impuestos Especiales para alcohol, tabaco, hidrocarburos y electricidad",
     "detectProduct": "1. Detectar Producto",

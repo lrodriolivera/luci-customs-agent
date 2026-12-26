@@ -2400,6 +2400,11 @@
     "noEur1": "Non serve l’EUR.1: la prova dell’origine è compilata dall’esportatore (o, se l’accordo lo consente, si basa sulla conoscenza dell’importatore)."
   },
   "excise": {
+    "platoDegrees": "Grado Plato",
+    "platoHelp": "Determina l'aliquota della birra oltre 2,8 % vol. Se non lo scrivi, viene stimato dall'alcol.",
+    "accrualDate": "Data di esigibilità",
+    "subjectHelp": "Soggetto ad accisa: calcola l'importo. Alcuni prodotti, come il vino, sono tassati ad aliquota zero.",
+    "minimumApplied": "applicato",
     "title": "Calcolatore delle Accise (SILICIE)",
     "subtitle": "Sistema di gestione delle accise per alcol, tabacco, idrocarburi ed elettricita",
     "detectProduct": "1. Rileva Prodotto",

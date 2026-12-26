@@ -2400,6 +2400,11 @@
     "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador)."
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Determina o escalão da cerveja com mais de 2,8 % vol. Se não o escrever, é estimado a partir do álcool.",
+    "accrualDate": "Data de exigibilidade",
+    "subjectHelp": "Sujeito a imposto especial: calcule o valor. Alguns produtos, como o vinho, são tributados à taxa zero.",
+    "minimumApplied": "aplicado",
     "title": "Calculadora de Impostos Especiais (SILICIE)",
     "subtitle": "Sistema de gestao de Impostos Especiais para alcool, tabaco, hidrocarbonetos e eletricidade",
     "detectProduct": "1. Detetar Produto",

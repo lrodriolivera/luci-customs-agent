@@ -2400,6 +2400,11 @@
     "noEur1": "No cal EUR.1: la prova d’origen l’estén l’exportador (o, si l’acord ho admet, es basa en el coneixement de l’importador)."
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Decideix l'epígraf de la cervesa de més de 2,8 % vol. Si no l'escrius, s'estima a partir de l'alcohol.",
+    "accrualDate": "Data de la meritació",
+    "subjectHelp": "Subjecte a impostos especials: calcula la quota. Alguns productes, com el vi, tributen a tipus zero.",
+    "minimumApplied": "s'ha aplicat",
     "title": "Calculadora d'Impostos Especials (SILICIE)",
     "subtitle": "Sistema de gestió d'Impostos Especials per a alcohol, tabac, hidrocarburs i electricitat",
     "detectProduct": "1. Detectar Producte",

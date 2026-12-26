@@ -5,6 +5,7 @@
  */
 
 const logger = require('../config/logger');
+const { EPIGRAFES, ORDINARIOS, ULTIMA_FECHA_COMPROBADA, epigrafeDelCodigo, tipoVigente, hoy } = require('../config/tiposHidrocarburos');
 
 /**
  * Categorías de productos sujetos a Impuestos Especiales
@@ -73,7 +74,7 @@ const EXCISE_CATEGORIES = {
 };
 
 /**
- * Tarifas de Impuestos Especiales (2024)
+ * Tarifas de Impuestos Especiales
  * Fuente: Ley 38/1992 y actualizaciones en Ley de Presupuestos
  */
 const EXCISE_RATES = {
@@ -145,38 +146,11 @@ const EXCISE_RATES = {
     }
   },
 
-  // Impuesto sobre Hidrocarburos
-  // Hidrocarburos: Ley 38/1992 art. 50, texto vigente consultado en el BOE el
-  // 10/Ago/2026. El tipo de gravamen es la SUMA del tipo general y el especial
-  // (72 €/1.000 l en carburantes de automocion), cosa que los valores anteriores no
-  // recogian: gasolina estaba en 436 cuando son 400,69+72 = 472,69, y el gasoleo en
-  // 331 cuando son 307+72 = 379.
+  // Impuesto sobre Hidrocarburos: tipos ordinarios del art. 50 por epigrafe
+  // (los que se aplican en cada fecha los da `tipoVigente`).
+  // Carbon: impuesto propio, art. 84 de la Ley 38/1992.
   HYDROCARBONS: {
-    GASOLINE: {
-      unleaded95: 472.69, // €/1000 l — epigrafe 1.2.2 (400,69 general + 72 especial)
-      unleaded97: 472.69,
-      unleaded98: 503.92  // €/1000 l — epigrafe 1.2.1 (431,92 + 72), >= 98 I.O.
-    },
-    DIESEL: {
-      standard: 379.00,     // €/1000 l — epigrafe 1.3 (307 general + 72 especial)
-      professional: 379.00, // Mismo tipo; el gasoleo profesional es una devolucion parcial posterior
-      heating: 83.00        // Gasoleo de calefaccion (epigrafe 1.4)
-    },
-    KEROSENE: {
-      standard: 379.00, // €/1000 litros
-      heating: 83.00
-    },
-    FUEL_OIL: {
-      standard: 13.00 // €/tonelada
-    },
-    LPG: {
-      automotive: 64.00, // €/1000 kg
-      other: 0 // Exento otros usos
-    },
-    NATURAL_GAS: {
-      automotive: 0.65, // €/gigajulio
-      other: 0.15
-    },
+    ORDINARY: ORDINARIOS,
     COAL: {
       standard: 0.65 // €/gigajulio
     }
@@ -286,6 +260,53 @@ function obtenerEpigrafeCerveza(alcoholContent, platoDegrees) {
   return { rate: r.epigraph5, label: 'Epigrafe 5: grado Plato > 19', plato, estimated, perPlatoDegree: true };
 }
 
+// Real Decreto 1165/1995, art. 26.1 (https://www.boe.es/buscar/act.php?id=BOE-A-1995-18266,
+// consultado el 26/12/2026).
+const AVISO_PRECINTA = 'Precinta: las bebidas derivadas deben circular con precinta u otra marca fiscal en cada envase (art. 26 del Real Decreto 1165/1995). ' +
+  'No la necesitan los envases de hasta 0,5 litros con no más de 8 % vol ni los de hasta 1 decilitro.';
+const AVISO_COSECHERO = 'Se aplica el tipo general (art. 39). El tipo reducido del régimen de cosechero (art. 41), propio de la destilación artesanal, no se calcula aquí.';
+
+/**
+ * Vinos, vermut y otras bebidas fermentadas (2204, 2205 y 2206) de mas de 1,2 %
+ * y hasta 22 % vol: tipo cero (art. 30) si todo el alcohol es de fermentacion y
+ * no pasan de 15 % vol; si no, producto intermedio (arts. 31 y 34). El vermut
+ * lleva alcohol añadido, asi que se trata como producto intermedio.
+ */
+function calculateFermentedExcise(taric4, quantity, alcoholContent) {
+  const hectolitros = quantity / 100;
+  if (alcoholContent <= 15 && taric4 !== '2205') {
+    return {
+      applicable: true,
+      subcategory: 'WINE',
+      rate: 0,
+      amount: 0,
+      calculation: `${hectolitros} hl × 0 €/hl`,
+      unit: '€/hl',
+      legalBasis: 'Ley 38/1992, art. 30',
+      note: 'Sujeto al impuesto a tipo cero (art. 30 de la Ley 38/1992). No es una exención.',
+      avisos: ['El tipo cero exige que todo el alcohol proceda de la fermentación. Si lleva alcohol añadido es un producto intermedio (art. 34): 38,48 €/hl hasta 15 % vol.']
+    };
+  }
+  const rate = alcoholContent <= 15
+    ? EXCISE_RATES.ALCOHOL.INTERMEDIATE.upTo15
+    : EXCISE_RATES.ALCOHOL.INTERMEDIATE.above15;
+  const limiteFermentado = alcoholContent <= 15
+    ? 'Si todo el alcohol procede de la fermentación, tributa a tipo cero (arts. 27 y 30).'
+    : (alcoholContent <= 18 && taric4 !== '2206'
+      ? 'Si es un vino de hasta 18 % vol obtenido sin aumento artificial de su graduación y con todo el alcohol de fermentación, tributa a tipo cero (arts. 27.2.b y 30).'
+      : null);
+  return {
+    applicable: true,
+    subcategory: 'INTERMEDIATE',
+    rate,
+    amount: parseFloat((hectolitros * rate).toFixed(2)),
+    calculation: `${hectolitros} hl × ${rate} €/hl (producto intermedio)`,
+    unit: '€/hl',
+    legalBasis: 'Ley 38/1992, art. 34',
+    avisos: limiteFermentado ? [limiteFermentado] : []
+  };
+}
+
 /**
  * Calcular Impuesto sobre Alcohol
  */
@@ -335,7 +356,10 @@ function calculateAlcoholExcise(product) {
       legalBasis: 'Ley 38/1992, art. 26',
       epigraph: epigrafe.label,
       platoDegrees: epigrafe.plato,
-      platoEstimated: epigrafe.estimated
+      platoEstimated: epigrafe.estimated,
+      avisos: epigrafe.estimated
+        ? [`Grado Plato estimado (${epigrafe.plato}) a partir del alcohol: la base legal es el grado Plato real. Escríbelo para confirmar el epígrafe.`]
+        : []
     };
   }
 
@@ -349,39 +373,21 @@ function calculateAlcoholExcise(product) {
   // -38,48 €/hl hasta 15% vol y 64,13 €/hl por encima-, y son una categoria distinta
   // (2205 y vinos encabezados), no todo el capitulo 2204.
   if (['2204', '2205', '2206'].includes(taric4)) {
-    subcategory = 'WINE';
-
-    // Un vino encabezado por encima de 15% vol ya no es vino a efectos del impuesto:
-    // pasa a producto intermedio (art. 34).
-    if (alcoholContent > 15) {
-      const hectolitros = quantity / 100;
-      rate = alcoholContent <= 22
-        ? EXCISE_RATES.ALCOHOL.INTERMEDIATE.upTo15
-        : EXCISE_RATES.ALCOHOL.INTERMEDIATE.above15;
-      const amount = hectolitros * rate;
-
+    if (alcoholContent <= 1.2) {
       return {
-        applicable: true,
-        subcategory: 'INTERMEDIATE',
-        rate,
-        amount: parseFloat(amount.toFixed(2)),
-        calculation: `${hectolitros} hl × ${rate} €/hl (producto intermedio)`,
-        unit: '€/hl',
-        legalBasis: 'Ley 38/1992, art. 34'
+        applicable: false,
+        subcategory: 'WINE',
+        exemption: 'No sujeto: los vinos y bebidas fermentadas de hasta 1,2 % vol están fuera del impuesto (arts. 27 y 31 de la Ley 38/1992)',
+        amount: 0
       };
     }
-
-    // Vinos normales exentos
-    return {
-      applicable: false,
-      subcategory,
-      exemption: 'Vino y bebidas fermentadas (no intermedios) están exentos',
-      amount: 0
-    };
+    if (alcoholContent <= 22) return calculateFermentedExcise(taric4, quantity, alcoholContent);
+    // Mas de 22 % vol: Impuesto sobre el Alcohol y Bebidas Derivadas (art. 36.b).
   }
 
-  // Alcohol etílico (2207) y bebidas espirituosas (2208)
-  if (['2207', '2208'].includes(taric4)) {
+  // Alcohol etílico (2207), bebidas espirituosas (2208) y vinos y fermentados de
+  // mas de 22 % vol, que no han salido por la rama anterior (art. 36.b).
+  if (['2204', '2205', '2206', '2207', '2208'].includes(taric4)) {
     subcategory = taric4 === '2207' ? 'ETHYL_ALCOHOL' : 'SPIRITS';
     rate = EXCISE_RATES.ALCOHOL.SPIRITS.standard;
 
@@ -397,7 +403,9 @@ function calculateAlcoholExcise(product) {
       amount: parseFloat(amount.toFixed(2)),
       pureAlcoholLiters: parseFloat(pureAlcoholLiters.toFixed(2)),
       calculation,
-      unit: '€/litro alcohol puro'
+      unit: '€/litro alcohol puro',
+      legalBasis: 'Ley 38/1992, art. 39',
+      avisos: subcategory === 'SPIRITS' ? [AVISO_PRECINTA, AVISO_COSECHERO] : []
     };
   }
 
@@ -449,6 +457,7 @@ function calculateTobaccoExcise(product) {
       specificComponent: parseFloat(specificComponent.toFixed(2)),
       proportionalComponent: parseFloat(proportionalComponent.toFixed(2)),
       minimumTax: parseFloat(minimumTax.toFixed(2)),
+      minimumApplied: amount === minimumTax,
       amount: parseFloat(amount.toFixed(2)),
       calculation
     };
@@ -474,6 +483,7 @@ function calculateTobaccoExcise(product) {
       subcategory,
       proportionalComponent: parseFloat(proportionalComponent.toFixed(2)),
       minimumTax: parseFloat(minimumTax.toFixed(2)),
+      minimumApplied: amount === minimumTax,
       amount: parseFloat(amount.toFixed(2)),
       calculation
     };
@@ -500,6 +510,7 @@ function calculateTobaccoExcise(product) {
       specificComponent: parseFloat(specificComponent.toFixed(2)),
       proportionalComponent: parseFloat(proportionalComponent.toFixed(2)),
       minimumTax: parseFloat(minimumTax.toFixed(2)),
+      minimumApplied: amount === minimumTax,
       amount: parseFloat(amount.toFixed(2)),
       calculation
     };
@@ -524,6 +535,7 @@ function calculateTobaccoExcise(product) {
       subcategory,
       proportionalComponent: parseFloat(proportionalComponent.toFixed(2)),
       minimumTax: parseFloat(minimumTax.toFixed(2)),
+      minimumApplied: amount === minimumTax,
       amount: parseFloat(amount.toFixed(2)),
       calculation
     };
@@ -532,8 +544,62 @@ function calculateTobaccoExcise(product) {
   return { applicable: false, error: 'TARIC no corresponde a labor del tabaco' };
 }
 
+// Epigrafe que corresponde al tipo de producto elegido en pantalla.
+const EPIGRAFE_POR_PRODUCTO = {
+  GASOLINE: '1.2.2',
+  DIESEL: '1.3',
+  KEROSENE: '1.11',
+  FUEL_OIL: '1.5',
+  LPG: '1.6',
+  NATURAL_GAS: '1.9'
+};
+// Formas de escribir la unidad en las partidas y en la calculadora.
+const UNIDADES_FISCALES = { L: 'L', LTR: 'L', KG: 'kg', KGM: 'kg', T: 'ton', TON: 'ton', TNE: 'ton', GJ: 'GJ' };
+const KG_POR_LITRO_GLP = 0.54;
+const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const fechaLegible = (f) => f.split('-').reverse().join('/');
+const importeLegible = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Epigrafe del producto: el del codigo NC (arts. 49 y 50) o el del tipo elegido. */
+function epigrafeDeHidrocarburo(taricCode, productType) {
+  const delCodigo = epigrafeDelCodigo(taricCode);
+  const elegido = EPIGRAFE_POR_PRODUCTO[productType];
+  if (delCodigo && (delCodigo.fijo || !elegido || delCodigo.subcategoria === productType)) return delCodigo;
+  return elegido ? { epigrafe: elegido, subcategoria: productType } : delCodigo;
+}
+
+/** Cantidad en la unidad del epigrafe (miles de litros, toneladas o gigajulios); null si no se puede convertir. */
+function cantidadParaEpigrafe(unidadEpigrafe, quantity, unit, subcategoria) {
+  const unidad = UNIDADES_FISCALES[String(unit || '').toUpperCase()] || unit || (unidadEpigrafe === '€/tonelada' ? 'kg' : 'L');
+  if (unidadEpigrafe === '€/1000 litros') return unidad === 'L' ? { valor: quantity / 1000, texto: `${quantity} L / 1000` } : null;
+  if (unidadEpigrafe === '€/gigajulio') return unidad === 'GJ' ? { valor: quantity, texto: `${quantity} GJ` } : null;
+  if (unidad === 'ton') return { valor: quantity, texto: `${quantity} t` };
+  if (unidad === 'kg') return { valor: quantity / 1000, texto: `${quantity} kg / 1000` };
+  if (unidad === 'L' && subcategoria === 'LPG') {
+    const kg = parseFloat((quantity * KG_POR_LITRO_GLP).toFixed(3));
+    return { valor: kg / 1000, texto: `${kg} kg / 1000`, aviso: `Peso estimado con ${KG_POR_LITRO_GLP} kg por litro: escribe los kilos reales para el importe definitivo.` };
+  }
+  return null;
+}
+
+/** Avisos sobre el tipo aplicado: rebaja temporal, fecha sin comprobar y exencion por destino. */
+function avisosDelTipo(vigente, unidad, tarifa2) {
+  const avisos = [];
+  if (vigente.rebaja) {
+    avisos.push(`Tipo rebajado temporalmente por el ${vigente.rebaja.norma}, para devengos del ${fechaLegible(vigente.rebaja.desde)} al ${fechaLegible(vigente.rebaja.hasta)}. El ordinario del art. 50 es ${importeLegible(vigente.ordinario)} ${unidad}.`);
+  }
+  if (vigente.sinComprobar) {
+    avisos.push(`Tipo ordinario del art. 50: LUCI solo tiene comprobadas las rebajas temporales hasta el ${fechaLegible(ULTIMA_FECHA_COMPROBADA)}. Comprueba en la AEAT si se han prorrogado.`);
+  }
+  if (tarifa2) {
+    avisos.push(`Producto del epígrafe ${tarifa2} de la tarifa 2.ª: exento si no se destina a carburante ni a combustible (art. 51.1).`);
+  }
+  return avisos;
+}
+
 /**
- * Calcular Impuesto sobre Hidrocarburos
+ * Calcular Impuesto sobre Hidrocarburos (Ley 38/1992, arts. 49 y 50), con el
+ * tipo vigente en la fecha del devengo (`accrualDate`, AAAA-MM-DD; hoy si falta).
  */
 function calculateHydrocarbonExcise(product) {
   const { taricCode, quantity, unit, productType } = product;
@@ -544,96 +610,46 @@ function calculateHydrocarbonExcise(product) {
       error: 'Se requiere quantity para productos hidrocarburos'
     };
   }
-
-  let rate = 0;
-  let subcategory = productType || 'UNKNOWN';
-  let calculation = '';
-  let unitType = unit || 'L';
-
-  const taric4 = taricCode.substring(0, 4);
-
-  // Aceites de petróleo (2710)
-  if (taric4 === '2710') {
-    // Gasolinas
-    if (productType === 'GASOLINE' || taricCode.includes('271012')) {
-      subcategory = 'GASOLINE';
-      rate = EXCISE_RATES.HYDROCARBONS.GASOLINE.unleaded95;
-      const amount = (quantity / 1000) * rate; // Tarifa por 1000 litros
-      calculation = `${quantity} L / 1000 × ${rate} €/1000L`;
-
-      return {
-        applicable: true,
-        subcategory,
-        rate,
-        amount: parseFloat(amount.toFixed(2)),
-        calculation,
-        unit: '€/1000 litros'
-      };
-    }
-
-    // Gasóleo
-    if (productType === 'DIESEL' || taricCode.includes('271019') || taricCode.includes('271020')) {
-      subcategory = 'DIESEL';
-      rate = EXCISE_RATES.HYDROCARBONS.DIESEL.standard;
-      const amount = (quantity / 1000) * rate;
-      calculation = `${quantity} L / 1000 × ${rate} €/1000L`;
-
-      return {
-        applicable: true,
-        subcategory,
-        rate,
-        amount: parseFloat(amount.toFixed(2)),
-        calculation,
-        unit: '€/1000 litros',
-        note: 'Gasóleo profesional puede tener devolución parcial'
-      };
-    }
-
-    // Fuelóleo
-    if (productType === 'FUEL_OIL') {
-      subcategory = 'FUEL_OIL';
-      rate = EXCISE_RATES.HYDROCARBONS.FUEL_OIL.standard;
-      const weightTons = unitType === 'ton' ? quantity : quantity / 1000;
-      const amount = weightTons * rate;
-      calculation = `${weightTons} ton × ${rate} €/ton`;
-
-      return {
-        applicable: true,
-        subcategory,
-        rate,
-        amount: parseFloat(amount.toFixed(2)),
-        calculation,
-        unit: '€/tonelada'
-      };
-    }
+  const fecha = product.accrualDate || hoy();
+  if (!FORMATO_FECHA.test(fecha) || Number.isNaN(Date.parse(fecha))) {
+    return { applicable: false, error: 'Fecha de devengo no válida (AAAA-MM-DD)' };
   }
 
-  // Gases licuados (2711)
-  if (taric4 === '2711') {
-    subcategory = 'LPG';
-    rate = EXCISE_RATES.HYDROCARBONS.LPG.automotive;
-    const weightKg = unitType === 'kg' ? quantity : quantity * 0.54; // Aproximación L a kg
-    const amount = (weightKg / 1000) * rate;
-    calculation = `${weightKg} kg / 1000 × ${rate} €/1000kg`;
-
+  const taric4 = taricCode.substring(0, 4);
+  const epigrafe = ['2710', '2711'].includes(taric4) ? epigrafeDeHidrocarburo(taricCode, productType) : null;
+  if (epigrafe) {
+    const { unidad, nombre } = EPIGRAFES[epigrafe.epigrafe];
+    const cantidad = cantidadParaEpigrafe(unidad, quantity, unit, epigrafe.subcategoria);
+    if (!cantidad) {
+      return { applicable: false, error: `Este producto tributa en ${unidad}: indica la cantidad en ${unidad === '€/1000 litros' ? 'litros' : unidad === '€/gigajulio' ? 'gigajulios' : 'kilos o toneladas'}` };
+    }
+    const vigente = tipoVigente(epigrafe.epigrafe, fecha);
     return {
       applicable: true,
-      subcategory,
-      rate,
-      amount: parseFloat(amount.toFixed(2)),
-      calculation,
-      unit: '€/1000 kg'
+      subcategory: epigrafe.subcategoria,
+      epigraph: `Epígrafe ${epigrafe.epigrafe}: ${nombre}`,
+      rate: vigente.tipo,
+      ordinaryRate: vigente.ordinario,
+      accrualDate: fecha,
+      amount: parseFloat((cantidad.valor * vigente.tipo).toFixed(2)),
+      calculation: `${cantidad.texto} × ${vigente.tipo} ${unidad}`,
+      unit: unidad,
+      legalBasis: 'Ley 38/1992, art. 50',
+      avisos: [...avisosDelTipo(vigente, unidad, epigrafe.tarifa2), ...(cantidad.aviso ? [cantidad.aviso] : [])]
     };
+  }
+  if (['2710', '2711'].includes(taric4)) {
+    return { applicable: false, error: 'El código no basta para saber el epígrafe del impuesto: escribe los diez dígitos o elige el tipo de producto' };
   }
 
   // Carbón (2701, 2702)
   if (['2701', '2702'].includes(taric4)) {
-    subcategory = 'COAL';
-    rate = EXCISE_RATES.HYDROCARBONS.COAL.standard;
+    const subcategory = 'COAL';
+    const rate = EXCISE_RATES.HYDROCARBONS.COAL.standard;
     // Aproximación: 1 tonelada carbón = 25 GJ
-    const gigajoules = (unitType === 'ton' ? quantity : quantity / 1000) * 25;
+    const gigajoules = (unit === 'ton' ? quantity : quantity / 1000) * 25;
     const amount = gigajoules * rate;
-    calculation = `${quantity} ton × 25 GJ/ton × ${rate} €/GJ`;
+    const calculation = `${unit === 'ton' ? quantity : quantity / 1000} ton × 25 GJ/ton × ${rate} €/GJ`;
 
     return {
       applicable: true,
@@ -641,7 +657,8 @@ function calculateHydrocarbonExcise(product) {
       rate,
       amount: parseFloat(amount.toFixed(2)),
       calculation,
-      unit: '€/gigajulio'
+      unit: '€/gigajulio',
+      avisos: ['Poder calorífico estimado en 25 GJ por tonelada: el importe definitivo exige el dato real.']
     };
   }
 

@@ -2400,6 +2400,11 @@
     "noEur1": "Aucun EUR.1 n’est nécessaire : la preuve de l’origine est établie par l’exportateur (ou, si l’accord le permet, repose sur la connaissance de l’importateur)."
   },
   "excise": {
+    "platoDegrees": "Degré Plato",
+    "platoHelp": "Il détermine la tranche de la bière de plus de 2,8 % vol. S'il est vide, il est estimé à partir de l'alcool.",
+    "accrualDate": "Date d'exigibilité",
+    "subjectHelp": "Soumis à accise : calculez le montant. Certains produits, comme le vin, sont taxés à taux zéro.",
+    "minimumApplied": "appliqué",
     "title": "Calculateur de Droits d'Accise (SILICIE)",
     "subtitle": "Systeme de gestion des Droits d'Accise pour l'alcool, le tabac, les hydrocarbures et l'electricite",
     "detectProduct": "1. Detecter le Produit",

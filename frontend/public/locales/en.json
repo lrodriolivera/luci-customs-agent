@@ -2401,6 +2401,11 @@
     "noEur1": "No EUR.1 is needed: the proof of origin is made out by the exporter (or, where the agreement allows it, based on the importer’s knowledge)."
   },
   "excise": {
+    "platoDegrees": "Degrees Plato",
+    "platoHelp": "It decides the rate band for beer over 2.8% vol. If you leave it blank, it is estimated from the alcohol content.",
+    "accrualDate": "Tax point date",
+    "subjectHelp": "Subject to excise duty: calculate the amount. Some products, such as wine, are taxed at a zero rate.",
+    "minimumApplied": "applied",
     "title": "Excise Duties Calculator (SILICIE)",
     "subtitle": "Excise duty management system for alcohol, tobacco, hydrocarbons and electricity",
     "detectProduct": "1. Detect Product",
