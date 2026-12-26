@@ -88,3 +88,40 @@ describe('consultas y escrituras de un mismo módulo', () => {
     expect((await auditoria.listar(USER)).logs.map((l) => l.module)).toEqual(['expeditions']);
   });
 });
+
+describe('la auditoria se lee en español (HUMO-16)', () => {
+  const Expedition = require('../../src/models/Expedition');
+  const ID = new mongoose.Types.ObjectId();
+  const entrada = (extra) => AuditLog.create({ tenantId: USER.tenantId, resource: 'expeditions', ...extra });
+
+  test('dice que se hizo y en que expediente, sin direcciones internas', async () => {
+    await Expedition.collection.insertOne({ _id: ID, tenantId: USER.tenantId, expeditionId: 'EXP-2026-PRUEBA01' });
+    await entrada({
+      action: 'UPDATE', resourceId: String(ID),
+      metadata: { module: 'expeditions', description: `Cambio en /expeditions/${ID}` }
+    });
+
+    const [log] = (await auditoria.listar(USER)).logs;
+    expect(log).toMatchObject({
+      action: 'UPDATE', actionLabel: 'Cambio', moduleLabel: 'Expedientes',
+      description: 'Cambio en Expedientes: EXP-2026-PRUEBA01'
+    });
+  });
+
+  test('no revela la referencia de un expediente de otra empresa', async () => {
+    await Expedition.collection.insertOne({ _id: ID, tenantId: new mongoose.Types.ObjectId(), expeditionId: 'EXP-2026-AJENO' });
+    await entrada({ action: 'DELETE', resourceId: String(ID), metadata: { module: 'expeditions', description: `Borrado en /expeditions/${ID}` } });
+
+    expect((await auditoria.listar(USER)).logs[0].description).toBe('Borrado en Expedientes');
+  });
+
+  test('conserva las descripciones de administracion y no enseña claves desconocidas', async () => {
+    await entrada({ action: 'USER_CREATE', resource: 'users', metadata: { module: 'users', description: 'Creó usuario' } });
+    await entrada({ action: 'algo_nuevo', resource: 'modulo-nuevo' });
+
+    const { logs } = await auditoria.listar(USER);
+    expect(logs.map((l) => [l.actionLabel, l.moduleLabel, l.description]).sort()).toEqual([
+      ['Alta de usuario', 'Usuarios', 'Creó usuario'], ['Otra acción', 'Otro módulo', '']
+    ]);
+  });
+});

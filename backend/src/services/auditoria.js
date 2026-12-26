@@ -6,9 +6,11 @@
  */
 const mongoose = require('mongoose');
 const AuditLog = require('../models/AuditLog');
+const Expedition = require('../models/Expedition');
 const auditService = require('./auditService');
 const { ambitoTenant, isSuperAdmin } = require('../utils/tenantGuard');
 const { escapeRegex } = require('../utils/escapeRegex');
+const { MODULOS, textoModulo, textoAccion, textoDescripcion } = require('./auditoriaTextos');
 
 const DIAS_ESTADISTICAS = 7;
 const MAX_ESTADISTICAS = 20000;
@@ -49,15 +51,30 @@ function ambito(user) {
 const moduloDe = (e) => e.metadata?.module
   || (ACCIONES_DE_ACCESO.includes(e.action) ? 'auth' : (e.resource === 'User' ? 'users' : e.resource));
 
-const paraPanel = (e) => ({
+/** Referencia (EXP-...) de los expedientes que aparecen en las entradas. */
+async function referenciasDeExpedientes(user, entradas) {
+  const ids = [...new Set(entradas.map((e) => String(e.resourceId || '')).filter((id) => /^[a-f0-9]{24}$/i.test(id)))];
+  if (ids.length === 0) return {};
+  const expedientes = await Expedition.find({ $and: [ambito(user), { _id: { $in: ids } }] }).select('expeditionId').lean();
+  return Object.fromEntries(expedientes.map((x) => [String(x._id), x.expeditionId]));
+}
+
+const paraPanel = (e, referencias = {}) => ({
   id: String(e._id),
   timestamp: new Date(e.timestamp).toISOString(),
   userId: e.userId ? String(e.userId) : null,
   userName: e.userEmail || e.metadata?.email || 'Sistema',
   tenantId: e.tenantId ? String(e.tenantId) : null,
   action: String(e.action).toUpperCase(),
+  actionLabel: textoAccion(e.action),
   module: moduloDe(e),
-  description: e.metadata?.description || e.errorMessage || '',
+  moduleLabel: textoModulo(moduloDe(e)),
+  description: textoDescripcion({
+    descripcion: e.metadata?.description || e.errorMessage || '',
+    accion: e.action,
+    modulo: moduloDe(e),
+    referencia: referencias[String(e.resourceId)]
+  }),
   ip: e.ip || null,
   details: auditService.scrub(e.metadata?.details || {})
 });
@@ -86,7 +103,8 @@ async function listar(user, { module: modulo, action, userId, startDate, endDate
     AuditLog.find(q).sort({ timestamp: -1, _id: -1 }).skip(pagina.offset).limit(pagina.limit).lean(),
     AuditLog.countDocuments(q)
   ]);
-  return { logs: entradas.map(paraPanel), total, ...pagina };
+  const referencias = await referenciasDeExpedientes(user, entradas);
+  return { logs: entradas.map((e) => paraPanel(e, referencias)), total, ...pagina };
 }
 
 const contarPor = (lista, clave) => lista.reduce((acc, e) => ({ ...acc, [clave(e)]: (acc[clave(e)] || 0) + 1 }), {});
@@ -100,11 +118,12 @@ async function estadisticas(user) {
     AuditLog.countDocuments(reciente),
     AuditLog.find(reciente).sort({ timestamp: -1 }).limit(MAX_ESTADISTICAS).lean()
   ]);
-  const recientes = entradas.map(paraPanel);
+  const recientes = entradas.map((e) => paraPanel(e));
   return {
     totalLogs,
     last7Days,
     byModule: contarPor(recientes, (l) => l.module),
+    moduleLabels: MODULOS,
     byAction: contarPor(recientes, (l) => l.action),
     byUser: contarPor(recientes, (l) => l.userName),
     byDay: contarPor(recientes, (l) => l.timestamp.split('T')[0])
