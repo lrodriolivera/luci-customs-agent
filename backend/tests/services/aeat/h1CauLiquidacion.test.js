@@ -53,6 +53,12 @@ describe('LUCI frente a la AEAT', () => {
     expect(c.partidas[1].tributos.map((t) => t.diferencia)).toEqual([0, 0]);
   });
 
+  test('un arancel al 0 % que la AEAT no devuelve no es una diferencia (H1-06, H1-11)', () => {
+    const declarada = { total: 210, partidas: [{ numero: 1, tributos: [{ tipo: 'A00', base: 1000, cuota: 0 }, { tipo: 'B00', base: 1000, cuota: 210 }] }] };
+    const respuesta = { totalAPagar: 210, partidas: [{ numero: 1, tributos: [{ tipo: 'B00', bases: [{ importe: 1000, cuota: 210 }] }] }] };
+    expect(compararLiquidacion(declarada, respuesta)).toMatchObject({ cuadra: true, diferencia: 0 });
+  });
+
   test('un tributo que solo liquida la AEAT (o solo declara LUCI) también es una diferencia', () => {
     const conAntidumping = aeat([[1, [9951.55, 1194.19], [11145.74, 2340.61]], [2, [1000, 120], [1120, 235.2]]], 3990);
     conAntidumping.partidas[0].tributos.push({ tipo: 'A30', bases: [{ importe: 9951.55, cuota: 100 }] });
