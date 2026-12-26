@@ -314,6 +314,7 @@
     "companyName": "Rao Social",
     "nifCif": "NIF/CIF",
     "eori": "EORI",
+    "eoriDeduced": "Deduït del NIF (ES + NIF). Comprova que està donat d'alta en el cens EORI abans de declarar.",
     "goodsDescription": "Descripcio de la Mercaderia",
     "mainMaterial": "Material Principal",
     "useFunction": "Us/Funcio",

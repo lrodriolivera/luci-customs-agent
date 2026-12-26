@@ -415,6 +415,8 @@ const ExpeditionSchema = new mongoose.Schema({
     tradeName: String,
     nif: { type: String, required: true },
     eori: String,
+    // El EORI no lo escribio nadie: LUCI lo formo con «ES» y el NIF.
+    eoriDeducido: Boolean,
     address: AddressSchema,
     contact: ContactSchema,
     isRecurrent: { type: Boolean, default: false }

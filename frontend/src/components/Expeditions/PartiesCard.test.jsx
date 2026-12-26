@@ -48,6 +48,17 @@ describe('PartiesCard', () => {
     expect(onSave.mock.calls[0][0].consignee).toMatchObject({ companyName: 'US Corp', address: { street: '1 Main St', country: 'CA' } })
   })
 
+  test('dice que el EORI es deducido del NIF, y no si lo escribió la agente (AES-10)', () => {
+    const { rerender } = render(<PartiesCard expedition={EXP} />)
+    expect(screen.queryByText('expeditions.eoriDeduced')).not.toBeInTheDocument()
+    rerender(<PartiesCard expedition={{ ...EXP, client: { ...EXP.client, eoriDeducido: true } }} />)
+    expect(screen.getByText('expeditions.eoriDeduced')).toBeInTheDocument()
+    // Sin EORI guardado, el que se declara también sale del NIF.
+    rerender(<PartiesCard expedition={{ ...EXP, client: { ...EXP.client, eori: '' } }} />)
+    expect(screen.getByText('ESB46123451')).toBeInTheDocument()
+    expect(screen.getByText('expeditions.eoriDeduced')).toBeInTheDocument()
+  })
+
   test('sin razón social o NIF no guarda', () => {
     const onSave = vi.fn()
     render(<PartiesCard expedition={EXP} onSave={onSave} />)

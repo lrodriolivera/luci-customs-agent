@@ -108,6 +108,7 @@ const create = async (req, res) => {
         companyName: client.companyName,
         nif: client.nif?.toUpperCase(),
         eori: eoriDe(client) || '',
+        eoriDeducido: !String(client.eori || '').trim() && !!eoriDe(client),
         address: clientAddress,
         contact: {
           name: client.contactPerson || client.contact?.name || '',
@@ -431,8 +432,10 @@ const update = async (req, res) => {
       if (!nombre || !nif) {
         return res.status(400).json({ success: false, error: 'El importador necesita razón social y NIF' });
       }
-      const eoriEscrito = String(updates.client.eori || '').trim().toUpperCase();
-      updates.client = { ...updates.client, companyName: nombre, nif, eori: eoriEscrito || eoriDe({ ...updates.client, nif, eori: '' }) || '' };
+      // El deducido que vuelve sin tocar sigue siendo deducido, tambien si cambia el NIF.
+      const recibido = String(updates.client.eori || '').trim().toUpperCase();
+      const eoriEscrito = expedition.client?.eoriDeducido && recibido === expedition.client.eori ? '' : recibido;
+      updates.client = { ...updates.client, companyName: nombre, nif, eoriDeducido: !eoriEscrito, eori: eoriEscrito || eoriDe({ ...updates.client, nif, eori: '' }) || '' };
     }
 
     if (Array.isArray(updates.goods)) {

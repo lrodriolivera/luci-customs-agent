@@ -314,6 +314,7 @@
     "companyName": "Raison Sociale",
     "nifCif": "NIF/CIF",
     "eori": "EORI",
+    "eoriDeduced": "Déduit du NIF (ES + NIF). Vérifiez qu'il est bien enregistré comme numéro EORI avant de déclarer.",
     "goodsDescription": "Description de la Marchandise",
     "mainMaterial": "Materiau Principal",
     "useFunction": "Usage/Fonction",

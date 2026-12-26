@@ -316,6 +316,7 @@
     "companyName": "Razón Social",
     "nifCif": "NIF/CIF",
     "eori": "EORI",
+    "eoriDeduced": "Deducido del NIF (ES + NIF). Comprueba que está dado de alta en el censo EORI antes de declarar.",
     "goodsDescription": "Descripción de la Mercancía",
     "mainMaterial": "Material Principal",
     "useFunction": "Uso/Función",

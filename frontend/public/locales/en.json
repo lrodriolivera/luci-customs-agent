@@ -314,6 +314,7 @@
     "companyName": "Company Name",
     "nifCif": "Tax ID",
     "eori": "EORI",
+    "eoriDeduced": "Derived from the tax ID (ES + NIF). Check that it is registered as an EORI number before declaring.",
     "goodsDescription": "Goods Description",
     "mainMaterial": "Main Material",
     "useFunction": "Use/Function",
