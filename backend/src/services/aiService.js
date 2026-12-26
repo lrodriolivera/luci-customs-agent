@@ -38,7 +38,14 @@ const MAX_RUTA_CANDIDATO = 600;
 // verdad: cuando estaban repartidos por el codigo, una migracion de modelo
 // dejo tres llamadas apuntando a un modelo inexistente.
 const { OPUS: OPUS_MODEL, SONNET: SONNET_MODEL, FAST: FAST_MODEL, labelFor } = require('../config/bedrockModels');
-const { crearClienteAnthropic, enviarConAnthropic } = require('./anthropicProvider');
+const { crearClienteAnthropic, enviarConAnthropic, MIN_MAX_TOKENS } = require('./anthropicProvider');
+
+/**
+ * Limite de respuesta, con el mismo minimo en Bedrock que en la API de Anthropic:
+ * el razonamiento gasta del mismo limite y, en el respaldo, los analisis largos
+ * llegaban cortados (UAT por IA, 26/Dic/2026). Solo se factura lo generado.
+ */
+const limiteDeRespuesta = (pedido) => Math.max(pedido || 0, MIN_MAX_TOKENS);
 
 // Mapa de idiomas para instrucciones al modelo
 const LANGUAGE_INSTRUCTIONS = {
@@ -589,7 +596,7 @@ class AIService {
         // Opus razona antes de responder y ese razonamiento consume el mismo
         // presupuesto que la respuesta: con 4096 una clasificacion larga se
         // trunca a mitad de razonamiento y no llega a emitir texto.
-        maxTokens: options.maxTokens || (model.includes('opus') ? 8192 : 4096)
+        maxTokens: limiteDeRespuesta(options.maxTokens)
       }
     });
 
@@ -614,7 +621,7 @@ class AIService {
       messages: [{ role: 'user', content: [contentBlock, { text: userMessage }] }],
       ...(effort ? { additionalModelRequestFields: { output_config: { effort } } } : {}),
       inferenceConfig: {
-        maxTokens: options.maxTokens || (model.includes('opus') ? 8192 : 4096)
+        maxTokens: limiteDeRespuesta(options.maxTokens)
       }
     });
 

@@ -6,6 +6,7 @@
 const logger = require('../config/logger');
 const { importeDeDerecho, liquidarFormula, liquidarParteExacta, elegirVariante, codigoAdicionalDe, legibleTermino } = require('./taric/liquidacionDerecho');
 const { parteExacta } = require('./taric/formasDerecho');
+const { grupoSpgDelPais } = require('./taric/gruposSpg');
 const { SONNET, labelFor } = require('../config/bedrockModels');
 const TaricCode = require('../models/TaricCode');
 const TaricAICache = require('../models/TaricAICache');
@@ -579,6 +580,12 @@ async function calculateDutiesWithAI(params) {
     warnings.push(`Arancel estacional: ${seasonalApplied.currentRate}% (${seasonalApplied.periodLabel})`);
     if (temporada.outOfDate) warnings.push('Los tipos de temporada de LUCI son de 2026 y 2027: comprueba el de esa fecha en el TARIC.');
     if (temporada.note) warnings.push(temporada.note);
+  }
+  // Regimenes 2xx: solo para los paises beneficiarios del SPG (TARIC, H1-12).
+  if (/^2/.test(preference) && /^[A-Z]{2}$/.test(origin || '') && !grupoSpgDelPais(origin, calcDate)) {
+    warnings.push(`${origin} no es país beneficiario del SPG: ${preferenceApplied
+      ? `el tipo reducido es de «${preferenceApplied.agreement}», elige la preferencia de ese acuerdo.`
+      : 'esa preferencia no se aplica. Si hay un acuerdo con ese país, elige la preferencia del acuerdo.'}`);
   }
   warnings.push(...precioDeEntrada.avisos);
   // El texto del catalogo trae los tramos del dia en que se cargo y dice que falta

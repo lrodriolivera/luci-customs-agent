@@ -129,6 +129,7 @@ async function enviarConAnthropic(cliente, entrada) {
 }
 
 module.exports = {
+  MIN_MAX_TOKENS,
   crearClienteAnthropic,
   enviarConAnthropic,
   parametrosDesdeConverse,

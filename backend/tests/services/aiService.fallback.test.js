@@ -67,6 +67,15 @@ describe('aiService.callClaude — fallback entre cuentas', () => {
     expect(result.content).toBe('desde la secundaria');
   });
 
+  it('el respaldo recibe el mismo minimo de respuesta que la API de Anthropic (los analisis llegaban cortados)', async () => {
+    aiService.client = { send: jest.fn().mockRejectedValue(awsError('UnrecognizedClientException')) };
+    aiService.fallbackClient = { send: jest.fn().mockResolvedValue(okResponse('{}')) };
+
+    await aiService.callClaude('us.anthropic.claude-sonnet-5', 'sys', 'user', { maxTokens: 4096 });
+
+    expect(aiService.fallbackClient.send.mock.calls[0][0].input.inferenceConfig.maxTokens).toBeGreaterThanOrEqual(16000);
+  });
+
   it('reintenta en la secundaria cuando la principal pierde el acceso', async () => {
     // Caso real: la cuenta se suspende por impago a mitad de jornada.
     aiService.client = { send: jest.fn().mockRejectedValue(awsError('AccessDeniedException')) };

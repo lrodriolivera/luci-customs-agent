@@ -351,6 +351,17 @@ describe('calculateDutiesWithAI', () => {
   });
 
   describe('preferencias arancelarias', () => {
+    test('SPG para un pais no beneficiario (Egipto): no rebaja y lo dice; para India no avisa', async () => {
+      iaDevuelve({ dutyRateNumeric: 8, dutyType: 'ad_valorem', preferences: [] });
+      const egipto = await calculateDutiesWithAI({ taricCode: '5209110000', customsValue: 25000, origin: 'EG', preference: '200' });
+      iaDevuelve({ dutyRateNumeric: 8, dutyType: 'ad_valorem', preferences: [] });
+      const india = await calculateDutiesWithAI({ taricCode: '5209110000', customsValue: 25000, origin: 'IN', preference: '200' });
+
+      expect(egipto.duties.effectiveDutyRate).toBe(8);
+      expect(egipto.warnings.join(' ')).toMatch(/EG no es país beneficiario del SPG: esa preferencia no se aplica/);
+      expect(india.warnings.join(' ')).not.toMatch(/beneficiario del SPG/);
+    });
+
     test('SPG (200): aplica la tasa reducida y calcula la reduccion', async () => {
       iaDevuelve({
         dutyRateNumeric: 12,
