@@ -33,11 +33,14 @@ const statusColors = {
   archived: 'bg-gray-200 text-gray-700'
 }
 
+// LUCI no tiene canal con estos organismos: solo anota que la agente la presento.
+const AVISO_PRESENTAR = 'LUCI no envía esta comunicación: tiene que presentarla usted en la sede electrónica o el registro del organismo. ¿Ya la ha presentado y quiere marcarla como presentada?'
+
 const statusLabels = {
   draft: 'Borrador',
   pending_review: 'Pte. Revision',
   approved: 'Aprobada',
-  sent: 'Enviada',
+  sent: 'Presentada (marcada a mano)',
   delivered: 'Entregada',
   read: 'Leida',
   in_process: 'En Tramite',
@@ -189,6 +192,7 @@ export default function CommunicationsManager() {
   }
 
   const handleSubmit = async (id) => {
+    if (!window.confirm(AVISO_PRESENTAR)) return
     try {
       await communicationsAPI.submit(id)
       loadDashboard()
@@ -474,7 +478,7 @@ export default function CommunicationsManager() {
                         <button
                           onClick={() => handleSubmit(comm._id)}
                           className="text-indigo-600 hover:text-indigo-800"
-                          title="Enviar"
+                          title="Marcar como presentada"
                         >
                           <PaperAirplaneIcon className="w-5 h-5" />
                         </button>
@@ -633,7 +637,7 @@ function CommunicationRow({ communication, onApprove, onSubmit, onView }) {
             className="btn-primary text-sm py-1 px-3 flex items-center gap-1"
           >
             <PaperAirplaneIcon className="w-4 h-4" />
-            Enviar
+            Marcar como presentada
           </button>
         )}
         <button onClick={onView} className="p-2 text-gray-400 hover:text-gray-600">
@@ -821,7 +825,7 @@ function CommunicationDetail({ communication, onClose, onApprove, onSubmit }) {
             {communication.status === 'approved' && (
               <button onClick={() => onSubmit(communication._id)} className="btn-primary flex items-center gap-2">
                 <PaperAirplaneIcon className="w-4 h-4" />
-                Enviar
+                Marcar como presentada
               </button>
             )}
           </div>
