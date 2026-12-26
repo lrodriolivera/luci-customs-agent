@@ -1011,7 +1011,7 @@
     "netWeightHelp": "Nécessaire si le droit dépend du poids ou d'un prix d'entrée",
     "quantity": "Quantité",
     "quantityHelp": "Unités ou litres, si le droit est par unité",
-    "totalMinimum": "Total provisoire (minimum)",
+    "totalMinimum": "Total provisoire",
     "dutyPending": "Une partie du droit manque",
     "title": "Calculateur de Droits",
     "subtitle": "Calculez les droits de douane, la TVA et le total a payer pour les importations",

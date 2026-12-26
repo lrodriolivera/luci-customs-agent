@@ -1012,7 +1012,7 @@
     "netWeightHelp": "Necesario si el derecho es por peso o hay precio de entrada",
     "quantity": "Cantidad",
     "quantityHelp": "Unidades o litros, si el derecho va por unidad",
-    "totalMinimum": "Total provisional (mínimo)",
+    "totalMinimum": "Total provisional",
     "dutyPending": "Falta parte del derecho",
     "title": "Calculadora de Derechos",
     "subtitle": "Calcule aranceles, IVA y total a pagar por importaciones",

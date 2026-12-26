@@ -1011,7 +1011,7 @@
     "netWeightHelp": "Necessario se il dazio è a peso o c'è un prezzo di entrata",
     "quantity": "Quantità",
     "quantityHelp": "Unità o litri, se il dazio è per unità",
-    "totalMinimum": "Totale provvisorio (minimo)",
+    "totalMinimum": "Totale provvisorio",
     "dutyPending": "Manca parte del dazio",
     "title": "Calcolatore dei Dazi",
     "subtitle": "Calcola dazi, IVA e totale da pagare per le importazioni",

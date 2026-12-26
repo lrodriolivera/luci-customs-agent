@@ -1011,7 +1011,7 @@
     "netWeightHelp": "Necessário se o direito for por peso ou houver preço de entrada",
     "quantity": "Quantidade",
     "quantityHelp": "Unidades ou litros, se o direito for por unidade",
-    "totalMinimum": "Total provisório (mínimo)",
+    "totalMinimum": "Total provisório",
     "dutyPending": "Falta parte do direito",
     "title": "Calculadora de Direitos",
     "subtitle": "Calcule pautas, IVA e total a pagar por importacoes",

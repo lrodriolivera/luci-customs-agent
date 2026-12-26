@@ -1011,7 +1011,7 @@
     "netWeightHelp": "Necessari si el dret és per pes o hi ha preu d'entrada",
     "quantity": "Quantitat",
     "quantityHelp": "Unitats o litres, si el dret va per unitat",
-    "totalMinimum": "Total provisional (mínim)",
+    "totalMinimum": "Total provisional",
     "dutyPending": "Falta part del dret",
     "title": "Calculadora de Drets",
     "subtitle": "Calculeu aranzels, IVA i total a pagar per importacions",

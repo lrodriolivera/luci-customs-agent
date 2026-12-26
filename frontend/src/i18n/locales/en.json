@@ -1012,7 +1012,7 @@
     "netWeightHelp": "Needed for duties by weight or entry prices",
     "quantity": "Quantity",
     "quantityHelp": "Units or litres, if the duty is per unit",
-    "totalMinimum": "Provisional total (minimum)",
+    "totalMinimum": "Provisional total",
     "dutyPending": "Part of the duty is missing",
     "title": "Duty Calculator",
     "subtitle": "Calculate tariffs, VAT and total payable on imports",
