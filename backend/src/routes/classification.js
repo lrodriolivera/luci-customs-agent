@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const classificationController = require('../controllers/classificationController');
-const { auth, requireRole } = require('../middleware/auth');
+const { auth, optionalAuth, requireRole } = require('../middleware/auth');
 const { classificationValidators } = require('../middleware/validators');
 
 /**
@@ -39,7 +39,8 @@ router.get('/tree', classificationController.getTreeData);
  *     parameters:
  *       - { in: path, name: code, required: true, schema: { type: string, pattern: '^[0-9]{8,10}$' } }
  */
-router.get('/taric/:code', classificationValidators.getByCode, classificationController.getTaricInfo);
+// optionalAuth: es publica, pero con sesion la busqueda se guarda en el historial del usuario
+router.get('/taric/:code', optionalAuth, classificationValidators.getByCode, classificationController.getTaricInfo);
 
 /**
  * @openapi

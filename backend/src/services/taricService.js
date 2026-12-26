@@ -803,6 +803,8 @@ class TaricService {
    */
   async recordSearch(params) {
     const { userId, tenantId, code, searchType, found, source, description, responseTime, resultSummary } = params;
+    // El historial es de cada usuario: una consulta sin sesion no se guarda.
+    if (!userId) return;
 
     try {
       await TaricSearchHistory.create({
@@ -818,7 +820,7 @@ class TaricService {
         resultSummary
       });
     } catch (error) {
-      logger.warn('Error guardando historial de busqueda:', error.message);
+      logger.warn(`Error guardando historial de busqueda: ${error.message}`);
     }
   }
 
