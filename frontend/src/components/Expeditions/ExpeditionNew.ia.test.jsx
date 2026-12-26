@@ -96,7 +96,7 @@ describe('<ExpeditionNew /> — qué clasificación se aplica sola', () => {
     classificationAPI.classify.mockResolvedValue({ data: { success: true, data: { suggestions: [] } } })
     abrir()
     fireEvent.click(screen.getByText('common.export'))
-    fireEvent.change(screen.getByPlaceholderText('expeditions.isoCodePlaceholder'), { target: { value: 'MA' } })
+    fireEvent.change(screen.getAllByPlaceholderText('expeditions.isoCodePlaceholder')[1], { target: { value: 'MA' } })
     fireEvent.click(screen.getByText('common.next'))
     fireEvent.change(screen.getByPlaceholderText('expeditions.descriptionPlaceholder'), { target: { value: 'Batería de litio recargable' } })
     fireEvent.click(screen.getByText('IA').closest('button'))

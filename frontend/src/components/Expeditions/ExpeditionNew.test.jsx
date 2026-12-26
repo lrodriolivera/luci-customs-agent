@@ -286,6 +286,7 @@ describe('<ExpeditionNew />', () => {
       await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalledWith({
         description: 'Pantalones de algodón para mujer',
         additionalInfo: { material: '', use: '', origin: '' },
+        operationType: 'import',
         language: 'es'
       }))
       expect(toast.success).toHaveBeenCalled()
@@ -424,7 +425,7 @@ describe('<ExpeditionNew />', () => {
       })
       renderComponent()
       fireEvent.click(screen.getByText('common.export'))
-      fireEvent.change(screen.getByPlaceholderText('expeditions.isoCodePlaceholder'), { target: { value: 'MA' } })
+      fireEvent.change(screen.getAllByPlaceholderText('expeditions.isoCodePlaceholder')[1], { target: { value: 'MA' } })
       fireEvent.click(screen.getByText('common.next'))
       fireEvent.change(screen.getAllByPlaceholderText('expeditions.descriptionPlaceholder')[0], { target: { value: 'Juego de sábanas de algodón' } })
       fireEvent.click(screen.getAllByText('IA')[0].closest('button'))
@@ -866,6 +867,7 @@ describe('<ExpeditionNew />', () => {
       await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalledWith({
         description: 'Herramienta de corte',
         additionalInfo: { material: 'Acero', use: 'Cortar', origin: 'DE' },
+        operationType: 'import',
         language: 'es'
       }))
     })
