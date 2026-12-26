@@ -278,6 +278,20 @@ describe('RegulationSearch', () => {
       })
     })
 
+    it.each([
+      ['la búsqueda conjunta', { boe: { results: [] }, eurlex: { results: [], unavailable: true } }, true],
+      ['resultados vacíos sin fallo', { boe: { results: [] }, eurlex: { results: [] } }, false]
+    ])('sin resultados lo dice en pantalla: %s', async (_nombre, data, avisa) => {
+      const user = userEvent.setup()
+      regulationsAPI.search.mockResolvedValue({ data: { success: true, data } })
+      render(<RegulationSearch />)
+      await user.type(screen.getByPlaceholderText(/Buscar normativa/), '2024/1157')
+      await user.click(screen.getByRole('button', { name: 'Buscar' }))
+      const aviso = await screen.findByRole('status')
+      expect(aviso).toHaveTextContent('regulations.noResults')
+      expect(/eurlexUnavailable/.test(aviso.textContent)).toBe(avisa)
+    })
+
     it('shows loading state during search', async () => {
       const user = userEvent.setup()
       let resolveSearch
@@ -446,7 +460,7 @@ describe('RegulationSearch', () => {
       const searchButton = screen.getByRole('button', { name: 'Buscar' })
       await user.click(searchButton)
 
-      await screen.findByText('No se encontraron resultados')
+      await screen.findByText('regulations.noResults')
     })
 
     it('renders ResultCard with all conditional fields', async () => {

@@ -2472,6 +2472,8 @@
     "newApplicationOEA": "Nuova Domanda AEO"
   },
   "regulations": {
+    "noResults": "Nessun risultato trovato",
+    "eurlexUnavailable": "EUR-Lex non ha risposto alla ricerca. Prova con il numero dell'atto, ad esempio 2024/1157, o cerca in",
     "title": "Ricerca Normativa",
     "subtitle": "Cerca nel CAU (EUR-Lex) e BOE. Seleziona una normativa per analizzarla con LUCI.",
     "enterSearch": "Inserisci un termine di ricerca",

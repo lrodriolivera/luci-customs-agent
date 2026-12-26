@@ -2472,6 +2472,8 @@
     "newApplicationOEA": "Nova Sol·licitud OEA"
   },
   "regulations": {
+    "noResults": "No s'han trobat resultats",
+    "eurlexUnavailable": "EUR-Lex no ha contestat a la cerca. Prova amb el número de la norma, per exemple 2024/1157, o cerca a",
     "title": "Buscador de Normativa",
     "subtitle": "Busque en el CAU (EUR-Lex) i BOE. Seleccione una normativa per a analitzar-la amb LUCI.",
     "enterSearch": "Introduisca un terme de busqueda",

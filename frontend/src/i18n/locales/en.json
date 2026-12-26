@@ -2473,6 +2473,8 @@
     "complete": "Complete (AEOC + AEOS)"
   },
   "regulations": {
+    "noResults": "No results found",
+    "eurlexUnavailable": "EUR-Lex did not answer the search. Try the act number, for example 2024/1157, or search in",
     "title": "Regulation Search",
     "subtitle": "Search the UCC (EUR-Lex) and BOE. Select a regulation to analyze it with LUCI.",
     "enterSearch": "Enter a search term",

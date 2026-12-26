@@ -2472,6 +2472,8 @@
     "newApplicationOEA": "Novo Pedido OEA"
   },
   "regulations": {
+    "noResults": "Nenhum resultado encontrado",
+    "eurlexUnavailable": "O EUR-Lex não respondeu à pesquisa. Tente com o número do ato, por exemplo 2024/1157, ou pesquise em",
     "title": "Pesquisa de Regulamentacao",
     "subtitle": "Pesquise no CAU (EUR-Lex) e BOE. Selecione uma regulamentacao para analisa-la com o LUCI.",
     "enterSearch": "Introduza um termo de pesquisa",

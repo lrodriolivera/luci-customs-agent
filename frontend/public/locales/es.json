@@ -2479,6 +2479,8 @@
     "complete": "Completo (OEAC + OEAS)"
   },
   "regulations": {
+    "noResults": "No se encontraron resultados",
+    "eurlexUnavailable": "EUR-Lex no ha contestado a la búsqueda. Prueba con el número de la norma, por ejemplo 2024/1157, o busca en",
     "title": "Buscador de Normativa",
     "subtitle": "Busque en el CAU (EUR-Lex) y BOE. Seleccione una normativa para analizarla con LUCI.",
     "enterSearch": "Introduzca un término de búsqueda",
