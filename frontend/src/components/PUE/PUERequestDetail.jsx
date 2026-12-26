@@ -23,6 +23,7 @@ import {
   Science as LabIcon
 } from '@mui/icons-material'
 import { pueAPI } from '../../services/api'
+import { centroSoivre } from './centroSoivre'
 import { useTranslation } from 'react-i18next'
 import ConfirmDialog from '../common/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -322,7 +323,7 @@ const PUERequestDetail = () => {
               <Grid item xs={12} md={4}>
                 <Typography variant="caption" color="textSecondary">Oficina SOIVRE</Typography>
                 <Typography variant="body1">
-                  {request.soivreOffice?.name || request.soivreOffice?.code || '-'}
+                  {centroSoivre(request)}
                 </Typography>
               </Grid>
               <Grid item xs={12} md={4}>
