@@ -119,4 +119,17 @@ describe('h1Generator.generate — un unico LRN por declaracion', () => {
     expect(r.lrn).toBe('LRN-DADO-0001');
     expect(r.data.declarationHeader.lrn).toBe('LRN-DADO-0001');
   });
+
+  it('sin precio lo explica en español y recuerda que hay otros métodos de valoración (H1-25)', () => {
+    const mensaje = h1Generator.totalesNoDeclarables(expedicionBase());
+    expect(mensaje).toMatch(/valor en aduana, estimado por otro método/);
+    expect(mensaje).not.toMatch(/grossWeight|invoiceValue|packages/);
+  });
+
+  it('el país del importador es el suyo, no siempre ES (H1-19)', () => {
+    const base = expedicionBase();
+    const cliente = { ...base.client, address: { ...base.client.address, country: 'CH' } };
+    const cabecera = h1Generator.buildDeclarationHeader({ ...base, client: cliente, representative: { eori: 'ESB12345674', companyName: 'Agencia' } }, {}, { tenant: { customsConfig: { eori: 'ESB12345674' }, name: 'Agencia' } });
+    expect(cabecera.importer.address.country).toBe('CH');
+  });
 });
