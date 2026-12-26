@@ -11,9 +11,15 @@ import {
   CheckCircleIcon
 } from '@heroicons/react/24/outline'
 
+const MAX_EXPEDIENTES = 50
+const ESPERA_BUSQUEDA_MS = 300
+const TIPO_OPERACION = { H1: 'import', AES: 'export' }
+
 export default function DeclarationGenerator() {
   const { t } = useTranslation()
   const [expeditions, setExpeditions] = useState([])
+  const [totalExpeditions, setTotalExpeditions] = useState(0)
+  const [busqueda, setBusqueda] = useState('')
   const [selectedExpedition, setSelectedExpedition] = useState(null)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
@@ -36,20 +42,48 @@ export default function DeclarationGenerator() {
   // (el nativo bloquea la automatización del navegador y es UX pobre).
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
+  // Busca en el servidor y solo del tipo que toca: antes se cargaban los 20
+  // ultimos de importacion y exportacion juntos, y uno anterior no se podia elegir.
   useEffect(() => {
+    let vigente = true
+    const texto = busqueda.trim()
+
     const fetchExpeditions = async () => {
       try {
-        const response = await expeditionsAPI.list({})
-        setExpeditions(response.data.data?.expeditions || response.data.expeditions || [])
+        const response = await expeditionsAPI.list({
+          operationType: TIPO_OPERACION[declarationType],
+          limit: MAX_EXPEDIENTES,
+          ...(texto ? { search: texto } : {})
+        })
+        if (!vigente) return
+        const datos = response.data.data || response.data
+        const lista = datos.expeditions || []
+        setExpeditions(lista)
+        setTotalExpeditions(datos.pagination?.total ?? lista.length)
       } catch (error) {
+        if (!vigente) return
         console.error('Error fetching expeditions:', error)
+        toast.error(t('expeditions.loadError'))
       } finally {
-        setLoading(false)
+        if (vigente) setLoading(false)
       }
     }
 
-    fetchExpeditions()
-  }, [])
+    const espera = setTimeout(fetchExpeditions, texto ? ESPERA_BUSQUEDA_MS : 0)
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+    }
+  }, [declarationType, busqueda])
+
+  // Un expediente de importacion elegido no vale para una AES, ni al reves.
+  const cambiarTipo = (tipo) => {
+    if (tipo === declarationType) return
+    setDeclarationType(tipo)
+    setSelectedExpedition(null)
+    setGeneratedDeclaration(null)
+    setAeatResult(null)
+  }
 
   useEffect(() => {
     const fetchRegimeInfo = async () => {
@@ -223,7 +257,7 @@ export default function DeclarationGenerator() {
             <h2 className="text-lg font-semibold mb-4">{t('declarations.declarationType')}</h2>
             <div className="flex gap-4">
               <button
-                onClick={() => setDeclarationType('H1')}
+                onClick={() => cambiarTipo('H1')}
                 className={`flex-1 p-4 rounded-xl border-2 transition-colors ${
                   declarationType === 'H1'
                     ? 'border-luci bg-luci-light'
@@ -235,7 +269,7 @@ export default function DeclarationGenerator() {
                 <p className="text-sm text-gray-500 mt-1">{isNL ? 'Declaracion de importacion via DMS 4.0 (Douane)' : t('declarations.h1Description')}</p>
               </button>
               <button
-                onClick={() => setDeclarationType('AES')}
+                onClick={() => cambiarTipo('AES')}
                 className={`flex-1 p-4 rounded-xl border-2 transition-colors ${
                   declarationType === 'AES'
                     ? 'border-luci bg-luci-light'
@@ -252,6 +286,14 @@ export default function DeclarationGenerator() {
           {/* Expedition Selection */}
           <div className="card">
             <h2 className="text-lg font-semibold mb-4">{t('declarations.selectExpedition')}</h2>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder={t('expeditions.searchPlaceholder')}
+              aria-label={t('expeditions.searchPlaceholder')}
+              className="input mb-3"
+            />
 
             {loading ? (
               <div className="flex justify-center py-8">
@@ -259,9 +301,10 @@ export default function DeclarationGenerator() {
               </div>
             ) : expeditions.length === 0 ? (
               <p className="text-gray-500 text-center py-8">
-                {t('declarations.noExpeditionsAvailable')}
+                {t(busqueda.trim() ? 'declarations.noExpeditionsMatch' : 'declarations.noExpeditionsAvailable')}
               </p>
             ) : (
+              <>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {expeditions.filter(exp => {
                   const opType = (exp.operationType || '').toLowerCase()
@@ -290,6 +333,12 @@ export default function DeclarationGenerator() {
                   </div>
                 ))}
               </div>
+              {totalExpeditions > expeditions.length && (
+                <p className="mt-2 text-xs text-gray-500">
+                  {t('common.paginationSummary', { desde: 1, hasta: expeditions.length, total: totalExpeditions })}
+                </p>
+              )}
+              </>
             )}
           </div>
 

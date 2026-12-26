@@ -77,6 +77,15 @@ export default function GuaranteeManager() {
     loadData()
   }, [filters])
 
+  // Enlace del panel: /guarantees?id=… abre la garantía avisada.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')
+    if (!id) return
+    guaranteesAPI.get(id)
+      .then((res) => { if (res.data?.success) setSelectedGuarantee(res.data.data) })
+      .catch(() => toast.error(t('guarantees.errorLoading')))
+  }, [])
+
   const loadData = async () => {
     try {
       setLoading(true)
