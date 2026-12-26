@@ -12,7 +12,7 @@ const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisa
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
-const { avisoAduanaDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
+const { avisoAduanaDistinta, avisoUbicacionDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
 const { PREFERENCIAS_H1, avisosDelH1, DOCUMENTO_TRANSPORTE, tipoDocumentoTransporte, documentoPropuestoPorElModo } = require('../services/aeat/h1CauReglas');
 const { liquidacionDeclarada, compararLiquidacion } = require('../services/aeat/h1CauLiquidacion');
 const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
@@ -434,7 +434,7 @@ const getH1Requirements = async (req, res) => {
       faltan = error.faltan || [error.message];
     }
     const datos = datosH1De(expedition, await divisaDeLaFactura(expedition));
-    const avisos = [avisoAduanaDistinta(expedition), ...avisosDelH1(expedition)].filter(Boolean);
+    const avisos = [avisoAduanaDistinta(expedition), avisoUbicacionDistinta(expedition), ...avisosDelH1(expedition)].filter(Boolean);
     res.json({
       success: true,
       data: {

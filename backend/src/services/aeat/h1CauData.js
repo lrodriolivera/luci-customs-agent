@@ -81,6 +81,18 @@ function avisoAduanaDistinta(expedition) {
   };
 }
 
+/** Aviso (no bloquea) cuando la ubicacion escrita en el expediente no es la que la AEAT da para la sumaria. */
+function avisoUbicacionDistinta(expedition) {
+  const declarada = expedition ? ubicacionDe(expedition)?.slice(4) : null;
+  const deSumaria = texto(expedition?.transport?.summaryDeclaration?.aeat?.location)?.toUpperCase();
+  if (!declarada || !deSumaria || declarada === deSumaria.slice(-10)) return null;
+  return {
+    codigo: 'UBICACION_DISTINTA_DE_LA_SUMARIA',
+    texto: `La ubicación de las mercancías del expediente (${declarada}) no es la de la declaración sumaria (${deSumaria}): `
+      + 'comprueba dónde está la mercancía antes de presentar.'
+  };
+}
+
 /** Codigo de provincia (dos cifras) a partir del codigo postal español. */
 function provinciaDe(direccion) {
   const cp = String(direccion?.postalCode || '').trim();
@@ -459,4 +471,4 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   return datos;
 }
 
-module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, PAGOS_CON_GARANTIA };
+module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA };

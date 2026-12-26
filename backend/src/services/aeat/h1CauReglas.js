@@ -11,6 +11,7 @@
  *   https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:02013R0952-20221212
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
+const { grupoSpgDelPais, esAreaSpg, datosSpg } = require('../taric/gruposSpg');
 
 const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
 const DOCUMENTO_DEL_MODO = { sea: 'BL', maritime: 'BL', air: 'AWB', road: 'CMR', rail: 'CIM' };
@@ -67,6 +68,25 @@ function clasePorMedida(good) {
 }
 
 /**
+ * La primera cifra 2 es solo del SPG [UE]: exige un origen beneficiario (grupos
+ * 2005, 2020 y 2027 del TARIC) y, si se aplico una medida de la AEAT, que sea la
+ * del SPG. Al reves, una medida del SPG no se declara con un 3 (acuerdos).
+ */
+function comprobarSpg(elegida, clase, good, n, faltan) {
+  const esMedidaSpg = clase === 'preferencia' && esAreaSpg(good.aeatTariff.grupoMedida);
+  if (elegida.startsWith('3') && esMedidaSpg) {
+    faltan.push(`código de preferencia de la partida ${n}: lleva el tipo del SPG (medida ${good.aeatTariff.medidaArancel}) y la preferencia declarada es ${elegida}, de un acuerdo; debe empezar por 2`);
+  }
+  if (!elegida.startsWith('2') || esMedidaSpg) return;
+  const origen = mayusculas(good.originCountry);
+  if (origen && !grupoSpgDelPais(origen)) {
+    faltan.push(`código de preferencia de la partida ${n}: ${elegida} es del Sistema de Preferencias Generalizadas (SPG) y el origen ${origen} no es país beneficiario según el TARIC (${datosSpg().fuente.mes}); si la prueba de origen es de un acuerdo, usa un código que empiece por 3`);
+  } else if (clase === 'preferencia') {
+    faltan.push(`código de preferencia de la partida ${n}: ${elegida} es del SPG, pero el tipo aplicado (medida ${good.aeatTariff.medidaArancel}) es el de un acuerdo con ${origen || 'el país de origen'}; usa un código que empiece por 3 o aplica la preferencia del SPG`);
+  }
+}
+
+/**
  * Preferencia (D.E. 14 11) de la partida. La primera cifra dice el regimen: 1
  * erga omnes, 2 SPG, 3 otras preferencias, 4 union aduanera [UE]. Un tipo
  * preferencial con «100» es una declaracion contradictoria: LUCI no adivina
@@ -83,6 +103,7 @@ function preferenciaDeLaPartida(declaration, good, n, faltan) {
   if (clase === 'union' && !/^4/.test(elegida)) {
     faltan.push(`código de preferencia de la partida ${n}: lleva el tipo de la unión aduanera (medida ${good.aeatTariff.medidaArancel}) y la preferencia declarada es ${elegida}; debe empezar por 4`);
   }
+  comprobarSpg(elegida, clase, good, n, faltan);
   return elegida;
 }
 
@@ -134,9 +155,54 @@ function comprobarDescripcion(descripcion, n, faltan) {
   }
 }
 
+const DOCUMENTOS_DE_TRANSPORTE_SUBIDOS = ['bill_of_lading', 'air_waybill', 'cmr'];
+const soloLetrasYCifras = (v) => mayusculas(v).replace(/[^A-Z0-9]/g, '');
+
+/** Aviso si el numero del documento de transporte no es ninguno de los leidos en los adjuntos (principal o hijo). */
+function avisoNumeroDeTransporte(expedition) {
+  const declarado = String(expedition.transport?.documentNumber || '').trim();
+  const leidos = (expedition.documents || [])
+    .filter((d) => DOCUMENTOS_DE_TRANSPORTE_SUBIDOS.includes(d.type) && d.extractedData?.legible !== false)
+    .flatMap((d) => [d.extractedData?.transporte?.numeroDocumento, d.extractedData?.transporte?.documentoHijo])
+    .filter((v) => soloLetrasYCifras(v));
+  if (!declarado || leidos.length === 0 || leidos.some((v) => soloLetrasYCifras(v) === soloLetrasYCifras(declarado))) return null;
+  return {
+    codigo: 'DOCUMENTO_DE_TRANSPORTE_DISTINTO',
+    texto: `El número del documento de transporte del expediente (${declarado}) no coincide con el leído en el documento adjunto (${[...new Set(leidos)].join(', ')}): compruébalo antes de presentar.`
+  };
+}
+
+const partidasQue = (expedition, condicion) => (expedition.goods || []).map((g, i) => (condicion(g) ? i + 1 : null)).filter(Boolean).join(', ');
+
+/**
+ * Avisos de la preferencia pedida: el codigo dice contingente (x20) y la medida
+ * aplicada no lo es, o al reves (medidas 143, 146 y 147 del TARIC); o el tipo no
+ * sale de una medida de la AEAT y LUCI no puede saber si la preferencia existe.
+ */
+function avisosDeLaPreferencia(expedition) {
+  const preferencia = String(expedition.declaration?.preference || '');
+  if (!/^[234]/.test(preferencia)) return [];
+  const pideContingente = preferencia.endsWith('20');
+  const conMedida = (g) => ['preferencia', 'union'].includes(clasePorMedida(g));
+  const incoherentes = partidasQue(expedition, (g) => conMedida(g) && /^14[367]/.test(g.aeatTariff.medidaArancel) !== pideContingente);
+  const sinContrastar = partidasQue(expedition, (g) => clasePorMedida(g) === null);
+  return [
+    incoherentes && {
+      codigo: 'CONTINGENTE_INCOHERENTE',
+      texto: pideContingente
+        ? `La preferencia ${preferencia} es la de un contingente arancelario y la medida de la AEAT aplicada en la partida ${incoherentes} no lo es: comprueba el código.`
+        : `La medida de la AEAT aplicada en la partida ${incoherentes} es un contingente arancelario y la preferencia ${preferencia} no: comprueba el código (los de contingente acaban en 20).`
+    },
+    sinContrastar && {
+      codigo: 'PREFERENCIA_SIN_CONTRASTAR',
+      texto: `Se pide la preferencia ${preferencia} y el arancel de la partida ${sinContrastar} no se ha tomado de una medida preferencial de la AEAT: LUCI no puede asegurar que exista para ese código y origen. Compruébalo en el Arancel Integrado y aplícala desde la partida.`
+    }
+  ].filter(Boolean);
+}
+
 /** Avisos que no impiden presentar el H1. */
 function avisosDelH1(expedition) {
-  const avisos = [];
+  const avisos = [avisoNumeroDeTransporte(expedition), ...avisosDeLaPreferencia(expedition)].filter(Boolean);
   if (!String(expedition.transport?.vehicleId || '').trim()) {
     avisos.push({ codigo: 'SIN_MEDIO_DE_TRANSPORTE', texto: 'El expediente no dice el buque, vuelo, tren o matrícula en que llegó la mercancía. El mensaje a la AEAT no lo lleva, pero conviene completarlo en Transporte.' });
   }
