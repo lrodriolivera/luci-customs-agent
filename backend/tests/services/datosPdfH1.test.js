@@ -3,7 +3,7 @@ const pdfGenerator = require('../../src/services/pdfGenerator');
 const h1Data = {
   declarationHeader: { totalPackages: 90, declarant: { representativeStatus: '3' } },
   goodsShipment: { countryOfDispatch: 'CN', currency: 'USD', totalInvoicedAmount: 10000, placeOfUnloading: { location: 'ES002801AAAAAA' } },
-  goodsItems: [{ supportingDocuments: [{ type: 'N337', reference: '26ES00280180000014' }, { type: 'N380', reference: 'FAC-1' }] }],
+  goodsItems: [{ statisticalValue: 8901.55, supportingDocuments: [{ type: 'N337', reference: '26ES00280180000014' }, { type: 'N380', reference: 'FAC-1' }] }],
   dutyTaxFee: {
     importDuty: { baseAmount: 8901.55, payableAmount: 1068.19 }, vat: { baseAmount: 9969.74, payableAmount: 2093.65 }, totalDuty: 3161.84, paymentMethod: 'R'
   }
@@ -48,6 +48,14 @@ describe('PDF del H1 con los datos de la declaración (H1-18)', () => {
     expect(casillas[54]).toContain('Agencia SL');
     expect(textos.some((t) => /3\.?161,84/.test(t))).toBe(true);
     expect(textos).toContain('R');
+  });
+
+  test('la casilla 46 lleva el valor estadístico en euros, no los dólares de la factura (H1-18)', async () => {
+    const con = await dibujar(expedicion({ type: 'H1', h1Data }));
+    expect(con.textos).toContain('8901.55');
+    expect(con.textos.filter((t) => t === '10000.00')).toHaveLength(1);
+    const sin = await dibujar(expedicion({ type: 'H1' }));
+    expect(sin.textos.filter((t) => t === '10000.00')).toHaveLength(1);
   });
 
   test('con el arancel sin calcular lo dice, no pone un total de 0,00', async () => {

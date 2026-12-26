@@ -316,7 +316,7 @@ class PDFGenerator {
         g.grossWeight ? `${g.grossWeight}` : '-',
         g.netWeight ? `${g.netWeight}` : '-',
         g.invoiceValue || g.value ? `${Number(g.invoiceValue || g.value).toFixed(2)}` : '-',
-        g.statisticalValue ? `${g.statisticalValue}` : g.invoiceValue ? `${Number(g.invoiceValue || g.value).toFixed(2)}` : '-',
+        datos.valoresEstadisticos[i] != null ? datos.valoresEstadisticos[i].toFixed(2) : '-',
         g.dutyRate != null ? `${g.dutyRate}%` : '-',
         g.vatRate != null ? `${g.vatRate}%` : '-'
       ];
