@@ -10,6 +10,9 @@ const FUENTES = { presentacion: 'respuesta al presentar', consulta: 'última con
 /** Frase con el resultado: coincide, o cuánto más (o menos) liquida la AEAT. */
 function resumen(c) {
   if (c.cuadra) return { texto: 'La liquidación de la AEAT coincide al céntimo con la de LUCI.', clase: 'text-green-800' }
+  if (c.diferencia === 0) {
+    return { texto: 'El total de la AEAT es el mismo que el de LUCI, pero hay partidas con bases o cuotas distintas: revisa las marcadas.', clase: 'text-red-700' }
+  }
   const sentido = c.diferencia >= 0 ? 'más' : 'menos'
   return {
     texto: `La AEAT liquida ${formatearImporte(Math.abs(c.diferencia), 'EUR')} ${sentido} que LUCI: revisa las partidas marcadas. Lo que se paga es lo que liquida la AEAT.`,
@@ -48,7 +51,8 @@ export default function LiquidacionAeat({ datos }) {
               </thead>
               <tbody>
                 {comparacion.partidas.flatMap((p) => p.tributos.map((t) => {
-                  const distinto = t.diferencia !== 0 || !t.luci || !t.aeat || t.luci.base !== t.aeat.base
+                  // Un tributo a 0 que la AEAT no devuelve (arancel al 0 %) no es una diferencia.
+                  const distinto = t.diferencia !== 0 || Boolean(t.luci && t.aeat && t.luci.base !== t.aeat.base)
                   return (
                     <tr key={`${p.numero}-${t.tipo}`} className={distinto ? 'bg-red-50 text-red-800' : ''}>
                       <td className="py-1 pr-3">{p.numero}</td>

@@ -100,6 +100,8 @@ const GoodsItemSchema = new mongoose.Schema({
     fechaConsulta: String,
     areaGeografica: String,
     medidaArancel: String,
+    // Grupo de países de la medida («SPGL SPG - Régimen general»); vacío si es del país.
+    grupoMedida: String,
     // Código para el que la AEAT pide unidad suplementaria (medida 109).
     codigoConUnidadSuplementaria: String,
     dutyRate: Number,

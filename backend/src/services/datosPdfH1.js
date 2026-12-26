@@ -36,6 +36,19 @@ function documentosDe(h1Data, goods) {
 }
 
 /**
+ * Casilla 46: valor estadistico de cada partida, siempre en euros. El del H1
+ * generado; sin el, el importe de factura solo si ya esta en euros (antes salian
+ * los dolares de la factura como valor estadistico, H1-18).
+ */
+function valoresEstadisticosDe(h1Data, goods) {
+  return goods.map((g, i) => {
+    const enEuros = String(g.currency || 'EUR').toUpperCase() === 'EUR' ? g.statisticalValue || g.invoiceValue || g.value : null;
+    const valor = Number(primero(h1Data.goodsItems?.[i]?.statisticalValue, enEuros));
+    return valor > 0 ? valor : null;
+  });
+}
+
+/**
  * @param {object} expedition
  * @param {{ companyName?: string, eori?: string }} agencia  representante del tenant
  */
@@ -63,6 +76,7 @@ function datosPdfH1(expedition, agencia = {}) {
     contenedores,
     ubicacion: primero(envio.placeOfUnloading?.location, h1Data.provisional ? undefined : expedition.transport?.warehouseCode, decl.goodsLocation, ''),
     documentos: documentosDe(h1Data, goods),
+    valoresEstadisticos: valoresEstadisticosDe(h1Data, goods),
     tipoArancel: comun(goods, 'dutyRate'),
     tipoIva: comun(goods, 'vatRate'),
     tributos: tributosDe(expedition, goods, valorFactura)

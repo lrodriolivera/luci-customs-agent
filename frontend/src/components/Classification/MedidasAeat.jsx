@@ -30,6 +30,32 @@ const porcentaje = (derecho) => {
 const derechosAdicionales = (datos) => (datos?.medidas || [])
   .filter((m) => /^55[1-4]/.test(m.codigo) || (/^69[56]/.test(m.codigo) && m.derecho))
 
+/**
+ * Tipo de un derecho adicional sin porcentaje propio: los que dependen de un
+ * documento, o el aviso de que hay que consultarlo (H1-54). Null si no hace falta.
+ */
+const tipoCondicionado = (medida, t) => {
+  if (medida.derecho || !/^55[1-4]/.test(medida.codigo)) return null
+  if (!medida.condiciones?.length) return t('classification.aeat.dutyNotPublished')
+  return medida.condiciones.map(({ documento, derecho }) => (documento
+    ? t('classification.aeat.dutyWithDocument', { documento, derecho })
+    : t('classification.aeat.dutyWithoutDocument', { derecho }))).join('; ')
+}
+
+/** Derechos adicionales del aviso; los que no tienen tipo propio, en una sola entrada por medida. */
+const resumenAdicionales = (adicionales, t) => {
+  const conTipo = adicionales.filter((m) => m.derecho).map((m) => `${m.codigo} (${m.derecho})`)
+  const codigos = [...new Set(adicionales.filter((m) => !m.derecho).map((m) => m.codigo))]
+  const sinTipo = codigos.map((codigo) => {
+    const detalles = adicionales.filter((m) => m.codigo === codigo && !m.derecho && m.detalle)
+      .map((m) => m.detalle.replace(/^[^:]*:\s*/, ''))
+    return `${codigo} (${detalles.length > 0
+      ? t('classification.aeat.conditionalCodes', { codigos: [...new Set(detalles)].join(', ') })
+      : t('classification.aeat.conditional')})`
+  })
+  return [...new Set([...conTipo, ...sinTipo])].join(', ')
+}
+
 /** Arancel general (103), preferencias del origen e IVA segun la AEAT. */
 function tiposAeat(datos) {
   const medidas = datos?.medidas || []
@@ -39,7 +65,8 @@ function tiposAeat(datos) {
     general,
     // Derecho por peso o compuesto («124,500 EUR/100 KG»): no cabe en un porcentaje.
     generalNoPorcentual: derechoGeneral && general === null ? derechoGeneral : null,
-    preferencias: medidas
+    // El servidor las da ya resueltas, tambien las de grupos de paises (SPG…).
+    preferencias: datos?.preferencias || medidas
       .filter((m) => /^1\d\d/.test(m.codigo) && !m.codigo.startsWith('103') && datos.areaGeografica && m.areaGeografica?.startsWith(datos.areaGeografica))
       .map((m) => ({ codigo: m.codigo, tipo: porcentaje(m.derecho) }))
       .filter((p) => p.tipo !== null),
@@ -48,10 +75,22 @@ function tiposAeat(datos) {
 }
 
 /**
+ * La agente ha elegido una preferencia para la partida: aplico la medida
+ * preferencial de la AEAT o declara una preferencia (2xx, 3xx o 4xx). Un 0 %
+ * que solo coincide con el tipo preferencial no lo es (H1-17).
+ */
+export const preferenciaElegida = (declaration, good) => {
+  const { medidaArancel, dutyRate } = good?.aeatTariff || {}
+  if (medidaArancel && dutyRate === good.dutyRate) return !medidaArancel.startsWith('103')
+  return /^[234]/.test(String(declaration?.preference || ''))
+}
+
+/**
  * Compara el arancel y el IVA del expediente con los de la AEAT.
  * Arancel general: medida 103. Una preferencia (1xx distinta de 103) solo
  * cuenta si su area es el origen consultado; si el expediente usa ese tipo,
- * no es un error, pero exige prueba de origen.
+ * no es un error, pero exige prueba de origen. Con `preferenciaElegida: false`
+ * (expediente) el tipo coincide por casualidad: se pide que se elija.
  * @returns {{ clave: string, valores: object, aviso: boolean }[]}
  */
 function contrastar(datos, compare) {
@@ -60,15 +99,16 @@ function contrastar(datos, compare) {
   const { general, generalNoPorcentual, preferencias: prefs, iva: ivaAeat } = tiposAeat(datos)
   const preferencias = prefs.map((p) => p.tipo)
   const arancel = typeof compare.dutyRate === 'number' ? compare.dutyRate : null
+  const sinElegir = compare.preferenciaElegida === false
   if (arancel !== null && general !== null) {
     if (preferencias.includes(arancel) && arancel !== general) {
-      resultado.push({ clave: 'dutyPreference', valores: { aeat: arancel, general }, aviso: false })
+      resultado.push({ clave: sinElegir ? 'dutyPreferenceNotChosen' : 'dutyPreference', valores: { aeat: arancel, general: sinElegir ? `${general} %` : general }, aviso: sinElegir })
     } else if (arancel !== general) {
       resultado.push({ clave: 'dutyMismatch', valores: { expediente: arancel, aeat: general }, aviso: true })
     }
   } else if (generalNoPorcentual) {
     resultado.push(preferencias.includes(arancel)
-      ? { clave: 'dutyPreferenceSpecific', valores: { aeat: arancel, general: generalNoPorcentual }, aviso: false }
+      ? { clave: sinElegir ? 'dutyPreferenceNotChosen' : 'dutyPreferenceSpecific', valores: { aeat: arancel, general: generalNoPorcentual }, aviso: sinElegir }
       : { clave: 'dutySpecific', valores: { aeat: generalNoPorcentual }, aviso: true })
   } else if (general !== null) {
     resultado.push({ clave: 'dutyMissing', valores: { aeat: general }, aviso: true })
@@ -93,6 +133,7 @@ function contrastar(datos, compare) {
  * @param {{ medida: object, t: Function }} props
  */
 function Medida({ medida, t }) {
+  const condicionado = tipoCondicionado(medida, t)
   return (
     <li className="py-2 border-t border-gray-100 first:border-t-0">
       <div className="flex items-start justify-between gap-3">
@@ -108,6 +149,7 @@ function Medida({ medida, t }) {
         <p className="text-xs text-gray-500 mt-0.5">{medida.areaGeografica}</p>
       )}
       {medida.detalle && <p className="text-xs text-gray-500 mt-0.5">{medida.detalle}</p>}
+      {condicionado && <p className="text-xs font-medium text-amber-900 mt-0.5">{condicionado}</p>}
       {medida.exclusiones && (
         <p className="text-xs text-gray-600 mt-0.5">
           {t('classification.aeat.exclusions')}: <span>{medida.exclusiones}</span>
@@ -134,7 +176,7 @@ function Medida({ medida, t }) {
  * Con `compare` ({ dutyRate, vatRate } del expediente) avisa si el arancel o
  * el IVA que usa LUCI no coinciden con los de la AEAT.
  *
- * Con `onApply(medida?)` ofrece guardar en la partida el arancel y el IVA de
+ * Con `onApply(medida?, grupo?)` ofrece guardar en la partida el arancel y el IVA de
  * la AEAT (sin medida, el general; con ella, esa preferencia del origen).
  *
  * En una exportacion (`operation="export"`) se consulta el pais de destino y no
@@ -192,8 +234,8 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
       ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate ?? '—' }) }]
       : []),
     ...tipos.preferencias
-      .filter((p) => p.tipo !== compare?.dutyRate)
-      .map((p) => ({ medida: p.codigo, etiqueta: t('classification.aeat.usePreference', { medida: p.codigo, arancel: p.tipo }) }))
+      .filter((p) => p.tipo !== compare?.dutyRate || (compare?.preferenciaElegida === false && p.tipo !== tipos.general))
+      .map((p) => ({ medida: p.codigo, grupo: p.grupo, etiqueta: t('classification.aeat.usePreference', { medida: p.grupo ? `${p.codigo} · ${p.grupo}` : p.codigo, arancel: p.tipo }) }))
   ] : []
   const origenTexto = !datos || datos.areaGeografica === AREA_ERGA_OMNES
     ? t('classification.aeat.ergaOmnes')
@@ -245,7 +287,7 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
           {adicionales.length > 0 && (
             <p role="status" className="mt-2 text-sm rounded px-2 py-1 bg-amber-100 text-amber-900">
               {t('classification.aeat.tradeDefence', {
-                medidas: adicionales.map((m) => (m.derecho ? `${m.codigo} (${m.derecho})` : m.codigo)).join(', ')
+                medidas: resumenAdicionales(adicionales, t)
               })}
             </p>
           )}
@@ -265,11 +307,11 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
 
           {opciones.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {opciones.map(({ medida, etiqueta }) => (
+              {opciones.map(({ medida, grupo, etiqueta }) => (
                 <button
-                  key={medida || 'general'}
+                  key={`${medida || 'general'}-${grupo || ''}`}
                   type="button"
-                  onClick={() => onApply(medida)}
+                  onClick={() => onApply(medida, ...(grupo ? [grupo] : []))}
                   disabled={applying}
                   className="btn-primary text-xs"
                 >

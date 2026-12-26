@@ -166,6 +166,8 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
   proponer('clientAddress', next.client, 'address', cliente.direccion)
   proponer('clientCity', next.client, 'city', cliente.ciudad)
   proponer('clientPostalCode', next.client, 'postalCode', cliente.codigoPostal)
+  // El pais viene puesto por defecto (el de la aduana): manda el del documento.
+  proponer('clientCountry', next.client, 'country', cliente.pais, { porDefecto: formData.country || 'ES' })
   // El telefono se escribe distinto en cada documento: no se avisa si difiere.
   proponer('clientPhone', next.client, 'phone', cliente.telefono, { sinAviso: true })
   proponer('clientEmail', next.client, 'email', cliente.email, { sinAviso: true })

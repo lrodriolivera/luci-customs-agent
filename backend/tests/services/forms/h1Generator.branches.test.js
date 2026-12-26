@@ -3087,7 +3087,16 @@ describe('h1Generator - Cobertura de Ramas', () => {
       const docs = result.data.goodsItems[0].supportingDocuments;
 
       expect(docs.some(d => d.type === 'N380')).toBe(true);
-      expect(docs.find(d => d.type === 'N380').reference).toBe('invoice-001.pdf');
+      // El nombre del fichero no es el numero de la factura (H1-17, H1-19, H1-21, H1-38).
+      expect(docs.find(d => d.type === 'N380').reference).toBe('INV-001');
+      const sinNumero = { ...expedition, invoice: undefined };
+      expect(h1Generator.buildSupportingDocuments(sinNumero, {}).find(d => d.type === 'N380').reference).toBeNull();
+      const conNumero = { ...expedition, invoiceNumber: 'INV-2026-1' };
+      expect(h1Generator.buildSupportingDocuments(conNumero, {}).find(d => d.type === 'N380').reference).toBe('INV-2026-1');
+      const conCertificado = { ...expedition, documents: [{ type: 'certificate_origin', originalName: '05_certificado.pdf' }] };
+      const [certificado] = h1Generator.buildSupportingDocuments(conCertificado, {});
+      expect(certificado.reference).toBeNull();
+      expect(h1Generator.buildSupportingDocuments(conCertificado, { documentosC44: [{ tipo: certificado.type, referencia: 'CO-77' }] })[0].reference).toBe('CO-77');
     });
 
     test('debe incluir documento de transporte marítimo cuando documents contiene bill_of_lading (líneas 670-678)', () => {

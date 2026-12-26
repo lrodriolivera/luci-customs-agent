@@ -68,6 +68,16 @@ describe('prerrellenarAlta', () => {
     expect(rellenados.map((r) => r.campo)).toContain('clientPostalCode')
   })
 
+  test('el país del importador sale del documento y sustituye al que viene por defecto, no al ya leído (H1-19)', () => {
+    const suizo = lectura({ importador: { ...FACTURA.importador, ciudad: 'Gruyères', pais: 'CH' } })
+    const { formData, rellenados } = prerrellenarAlta(formulario(), suizo, {})
+    expect(formData.client.country).toBe('CH')
+
+    const otro = prerrellenarAlta(formData, FACTURA, { fijados: rellenados.map((r) => r.clave) })
+    expect(otro.formData.client.country).toBe('CH')
+    expect(otro.avisos).toContainEqual({ campo: 'clientCountry', valor: 'ES', actual: 'CH' })
+  })
+
   describe('cantidad, telefono y correo (UAT 11/Nov/2026)', () => {
     const conPartida = (partida) => lectura({ partidas: [{ descripcion: 'Portatiles', ...partida }] })
 

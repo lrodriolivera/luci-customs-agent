@@ -146,6 +146,24 @@ describe('extraerMedidas', () => {
     expect(lista[0].detalle).toBeUndefined();
   });
 
+  test('un antidumping cuyo tipo depende de un documento trae los tipos de sus condiciones (H1-54)', () => {
+    const condicion = (codigo, documento, accion) => `<td class=medio width=1%><B>${codigo}</B></td>
+<td class=medio width=10%>Presentación de un certificado/licencia/documento <B>${documento}</B></td>
+<td class=medio width=10%>${accion}</td>
+</tr>`;
+    const conCondiciones = (...filas) => `Derecho antidumping definitivo <br><B>Condiciones:</B>
+<table border=2>${filas.join('')}</table>`;
+    const cabecera = (adicional) => `552-DUMPD</br>A.GEO.: CN&nbsp;China </br>C.Adic.: ${adicional} </br>Reglamento: 1R2515050`;
+    const [conTipos, sinTipos] = extraerMedidas(tablaCon(
+      fila(cabecera('89LO'), conCondiciones(condicion('A001', 'D008', 'Aplicar el derecho mencionado 17,300%'), condicion('A002', '', 'Aplicar el derecho mencionado 33,000%'))),
+      fila(cabecera('89LT'), conCondiciones(condicion('A001', 'D008', 'Aplicar el derecho mencionado')))
+    ));
+
+    expect(conTipos.derecho).toBeUndefined();
+    expect(conTipos.condiciones).toEqual([{ documento: 'D008', derecho: '17,300%' }, { derecho: '33,000%' }]);
+    expect(sinTipos.condiciones).toBeUndefined();
+  });
+
   test('una medida sin reglamento, o con el escrito de otra forma, tampoco toma el titulo de la siguiente', () => {
     const lista = extraerMedidas(tablaCon(
       fila('415-Plant</br>A.GEO.: EC&nbsp;Ecuador </br>', 'Control fitosanitario de las importaciones <br>'),

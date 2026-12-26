@@ -117,6 +117,9 @@ describe('H1Preview', () => {
     expect(within(partida).getByText('h1Preview.packages').nextElementSibling).toHaveTextContent('12, CT, N/M')
     expect(within(partida).getByText('h1Preview.procedure').nextElementSibling).toHaveTextContent('40.00')
     expect(within(partida).getByText('h1Preview.documents').nextElementSibling).toHaveTextContent('N380, INV-2026-001')
+
+    render(<H1Preview h1Data={{ ...h1Data, goodsItems: [{ ...h1Data.goodsItems[0], supportingDocuments: [{ type: 'N271', reference: null }] }] }} />)
+    expect(screen.getByText('N271, h1Preview.documentWithoutNumber')).toBeInTheDocument()
   })
 
   test('el régimen va con su descripción oficial y el adicional con la suya', () => {

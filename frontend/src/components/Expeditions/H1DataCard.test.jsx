@@ -506,6 +506,21 @@ describe('<H1DataCard />', () => {
     expect(screen.getAllByText('+5,81')).toHaveLength(2)
   })
 
+  test('con diferencia total 0 no dice que la AEAT liquida 0,00 EUR más (H1-06, H1-11)', async () => {
+    const conArancelCero = { ...comparacion(false, 1194.19), partidas: [{ numero: 1, tributos: [
+      { tipo: 'A00', luci: { base: 1000, cuota: 0 }, aeat: null, diferencia: 0 },
+      { tipo: 'B00', luci: { base: 1000, cuota: 210 }, aeat: { base: 900, cuota: 210 }, diferencia: 0 }
+    ] }] }
+    getH1Requirements.mockResolvedValue(respuesta({ listo: true, faltan: [], anulacion: { presentada: true, anulable: false },
+      liquidacionAeat: { fuente: 'consulta', comparacion: conArancelCero, certificados: null } }))
+    render(<H1DataCard expedition={presentada} soloEstado />)
+
+    expect(await screen.findByText(/El total de la AEAT es el mismo que el de LUCI/)).toBeInTheDocument()
+    expect(screen.queryByText(/La AEAT liquida/)).not.toBeInTheDocument()
+    expect(screen.getByText('Arancel (A00)').closest('tr')).not.toHaveClass('bg-red-50')
+    expect(screen.getByText('IVA (B00)').closest('tr')).toHaveClass('bg-red-50')
+  })
+
   test('lista los certificados que exige la AEAT por partida y organismo', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ listo: true, faltan: [], anulacion: { presentada: true, anulable: false },
       liquidacionAeat: { fuente: 'presentacion', comparacion: null, certificados: CERT } }))

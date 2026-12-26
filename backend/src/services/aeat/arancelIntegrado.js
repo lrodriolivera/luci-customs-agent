@@ -36,8 +36,8 @@ const TIMEOUT_MS = 20000;
 // Las medidas cambian con el BOE/DOUE, no a diario: un dia de cache basta y
 // evita repetir tres peticiones a la sede por cada clic.
 const CACHE_TTL_SEGUNDOS = 24 * 60 * 60;
-// v2: cabeceras con codigo adicional y pagina sin tabla (26/12/2026).
-const CACHE_PREFIJO = 'aeat_arancel_v2';
+// v3: tipos que dependen de un documento, leidos de las condiciones (26/12/2026).
+const CACHE_PREFIJO = 'aeat_arancel_v3';
 
 class ArancelIntegradoError extends Error {
   constructor(message, codigo) {
@@ -148,6 +148,23 @@ function leerCabecera(html) {
 }
 
 /**
+ * Tipos que dependen de un documento: filas de «Condiciones» con un porcentaje o
+ * un importe. En el TARIC de la Comision el antidumping del 3907300080 (CN) con
+ * codigo adicional 89LO no tiene tipo propio, sino «con D008, 17,3 %; sin el,
+ * 33 %» (Reglamento de Ejecucion (UE) 2025/1505). Si la pagina de la AEAT no
+ * trae el importe en esas filas, no se devuelve nada.
+ */
+function leerTiposCondicionados(cuerpo) {
+  const tabla = (cuerpo.split(/<B>Condiciones:<\/B>/)[1] || '').split(/<\/table>/i)[0];
+  return tabla.split(/<\/tr>/i).flatMap((fila) => {
+    const derecho = texto(fila).match(/\d+(?:[.,]\d+)?\s*(?:%|EUR(?:\s*\/\s*[\d.]*\s*[A-Z]+)?)/)?.[0];
+    if (!derecho) return [];
+    const [, documento] = [...fila.matchAll(/<B>\s*([A-Z0-9]{0,4})\s*<\/B>/g)].map((m) => m[1]);
+    return [{ ...(documento ? { documento } : {}), derecho }];
+  });
+}
+
+/**
  * Interpreta la tabla "Medidas asociadas a una nomenclatura".
  * Cada medida empieza por una celda con su codigo, el area geografica y el
  * reglamento; lo que sigue hasta la siguiente es su informacion.
@@ -181,6 +198,8 @@ function extraerMedidas(html) {
     const derecho = texto((cuerpo.match(/<B>Derechos:<\/B>([\s\S]*?)(?:<br>|<td|<\/td>|\n)/) || [])[1]);
     const exclusiones = texto((cuerpo.match(/<B>Exclusiones:<\/B>([\s\S]*?)(?:<br>|<td|<\/td>)/) || [])[1]);
 
+    const condiciones = derecho ? [] : leerTiposCondicionados(cuerpo);
+
     const documentos = [];
     const indicaciones = cuerpo.split('Indicaciones especiales')[1] || '';
     const docPatron = /<B>([A-Z0-9]{4})<\/B>&nbsp;([^<]*)/g;
@@ -197,6 +216,7 @@ function extraerMedidas(html) {
       ...(medida.detalle ? { detalle: medida.detalle } : {}),
       descripcion,
       ...(derecho ? { derecho } : {}),
+      ...(condiciones.length > 0 ? { condiciones } : {}),
       ...(exclusiones ? { exclusiones } : {}),
       documentos
     };

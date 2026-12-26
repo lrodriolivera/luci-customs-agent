@@ -2,7 +2,7 @@
  * Hallazgos de la revisión en pantalla de dic/2026: el H1 se daba por completo
  * con datos que la AEAT rechaza o que cambian la liquidación.
  */
-const { expeditionToH1CauData } = require('../../../src/services/aeat/h1CauData');
+const { expeditionToH1CauData, avisoUbicacionDistinta } = require('../../../src/services/aeat/h1CauData');
 const { avisosDelH1 } = require('../../../src/services/aeat/h1CauReglas');
 
 const AGENTE = { eori: 'ESB22477020', companyName: 'Agencia SL', contact: { name: 'Ana Ruiz', phone: '+34 910000000', email: 'aduanas@agencia.es' } };
@@ -72,6 +72,61 @@ describe('preferencia (H1-12)', () => {
     expect(codigos(PREFERENCIAL)).toEqual(['SIN_PRUEBA_DE_ORIGEN']);
     expect(codigos({ ...PREFERENCIAL, documentosC44: [{ tipo: 'N954', referencia: 'A1' }] })).toEqual([]);
   });
+});
+
+describe('preferencia del SPG (2xx) coherente con el origen y la medida (H1-12)', () => {
+  const SPGL = 'SPGL SPG - Régimen general';
+  const partida = (originCountry, aeatTariff) => ({ ...PARTIDA, originCountry, dutyRate: 0, aeatTariff: aeatTariff && { medidaArancel: '142-PREF', dutyRate: 0, ...aeatTariff } });
+  const conPreferencia = (preference, good) => faltan({ declaration: { preference }, goods: [good] });
+
+  test('Egipto no es del SPG: 220 y 200 se rechazan, con o sin medida aplicada; 300 vale', () => {
+    expect(conPreferencia('220', partida('EG', {}))).toEqual([expect.stringMatching(/220 es del Sistema de Preferencias Generalizadas.*EG no es país beneficiario/)]);
+    expect(conPreferencia('200', partida('EG'))).toEqual([expect.stringContaining('EG no es país beneficiario')]);
+    expect(conPreferencia('300', partida('EG', {}))).toEqual([]);
+  });
+  test('beneficiario con la medida del SPG: 200 vale y 300 no', () => {
+    expect(conPreferencia('200', partida('IN', { grupoMedida: SPGL }))).toEqual([]);
+    expect(conPreferencia('300', partida('IN', { grupoMedida: SPGL }))).toEqual([expect.stringContaining('debe empezar por 2')]);
+  });
+  test('beneficiario con el tipo de un acuerdo: 200 no vale', () => {
+    expect(conPreferencia('200', partida('BD', {}))).toEqual([expect.stringContaining('es el de un acuerdo con BD')]);
+  });
+
+  const codigos = (preference, good) => avisosDelH1(expediente({ declaration: { preference }, goods: [{ ...good, documentosC44: [{ tipo: 'N954', referencia: 'A1' }] }] })).map((a) => a.codigo);
+  test('avisa si el código es de contingente y la medida no, o al revés', () => {
+    expect(codigos('320', partida('EG', {}))).toEqual(['CONTINGENTE_INCOHERENTE']);
+    expect(codigos('300', partida('EG', { medidaArancel: '143-PRFQ' }))).toEqual(['CONTINGENTE_INCOHERENTE']);
+    expect(codigos('320', partida('EG', { medidaArancel: '143-PRFQ' }))).toEqual([]);
+  });
+  test('sin medida de la AEAT aplicada avisa de que no se ha podido comprobar', () => {
+    expect(codigos('300', partida('EG'))).toEqual(['PREFERENCIA_SIN_CONTRASTAR']);
+    expect(codigos('100', partida('EG'))).toEqual([]);
+  });
+});
+
+describe('número del conocimiento distinto del adjunto (H1-40)', () => {
+  const leido = (transporte, extra = {}) => ({ type: 'bill_of_lading', extractedData: { transporte }, ...extra });
+  const codigos = (documentNumber, documents) => avisosDelH1({ ...expediente({ transport: { documentNumber } }), documents }).map((a) => a.codigo);
+  const BL = leido({ numeroDocumento: 'MSCU20262429328', documentoHijo: 'HBL-77' });
+
+  test.each(['MSCU20262429999', 'XX'])('«%s» avisa y no bloquea', (numero) => {
+    expect(codigos(numero, [BL])).toEqual(['DOCUMENTO_DE_TRANSPORTE_DISTINTO']);
+    expect(faltan({ transport: { documentNumber: numero }, documents: [BL] })).toEqual([]);
+  });
+  test('sin aviso si coincide (con espacios o guiones), si es el hijo, o si no hay nada leído', () => {
+    expect(codigos('mscu 2026-2429328', [BL])).toEqual([]);
+    expect(codigos('HBL77', [BL])).toEqual([]);
+    expect(codigos('XX', [])).toEqual([]);
+    expect(codigos('XX', [leido({ numeroDocumento: null }), { type: 'commercial_invoice', extractedData: { transporte: { numeroDocumento: 'Z' } } }])).toEqual([]);
+  });
+});
+
+test('ubicación distinta de la de la sumaria: avisa (H1-10)', () => {
+  expect(avisoUbicacionDistinta(expediente({ declaration: { goodsLocation: '4611ZZZZZZ' } })))
+    .toMatchObject({ codigo: 'UBICACION_DISTINTA_DE_LA_SUMARIA', texto: expect.stringMatching(/4611ZZZZZZ.*2801AAAAAA/) });
+  expect(avisoUbicacionDistinta(expediente({ declaration: { goodsLocation: 'ES002801aaaaaa' } }))).toBeNull();
+  expect(avisoUbicacionDistinta(expediente())).toBeNull();
+  expect(avisoUbicacionDistinta({ declaration: { goodsLocation: '4611ZZZZZZ' } })).toBeNull();
 });
 
 describe('importador no establecido en la Unión (H1-19)', () => {

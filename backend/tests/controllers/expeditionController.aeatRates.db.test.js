@@ -85,6 +85,20 @@ describe('applyAeatRates', () => {
     expect(guardado.goods[0].aeatTariff.medidaArancel).toBe('142-PREF');
   });
 
+  test('guarda el grupo de países de la preferencia elegida (SPG; 3ce063)', async () => {
+    const user = usuario();
+    const grupo = 'SPGL SPG - Régimen general';
+    const exp = await crearExpediente(user, { originCountry: 'KE' });
+    mockConsultar.mockResolvedValue({ ...AEAT_CN, areaGeografica: 'KE', medidas: [...AEAT_CN.medidas, medida('142-PREF', '0%', 'KE Kenia'), medida('142-PREF', '6,900%', grupo)] });
+
+    expect((await aplicar(user, exp, { medida: '142-PREF', grupo: 7 })).statusCode).toBe(400);
+    expect((await aplicar(user, exp, { medida: '142-PREF', grupo })).statusCode).toBe(200);
+
+    const { dutyRate, aeatTariff } = (await Expedition.findById(exp._id)).goods[0];
+    expect(dutyRate).toBe(6.9);
+    expect(aeatTariff).toMatchObject({ medidaArancel: '142-PREF', grupoMedida: grupo });
+  });
+
   test('una preferencia que no es del origen se rechaza sin tocar la partida', async () => {
     const user = usuario();
     const exp = await crearExpediente(user);

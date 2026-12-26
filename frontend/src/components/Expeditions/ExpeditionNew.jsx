@@ -402,7 +402,7 @@ export default function ExpeditionNew() {
           <div className="card space-y-6">
             {/* Country selector */}
             <div>
-              <label className="label">Pais de destino aduanero *</label>
+              <label className="label">País de destino aduanero *</label>
               <div className="flex gap-4">
                 <button
                   type="button"
@@ -423,7 +423,7 @@ export default function ExpeditionNew() {
                 >
                   <span className="text-2xl">{'\u{1F1EA}\u{1F1F8}'}</span>
                   <div className="text-left">
-                    <span className="font-medium block">Espana (ES)</span>
+                    <span className="font-medium block">España (ES)</span>
                     <span className="text-xs text-gray-500">AEAT</span>
                   </div>
                 </button>
@@ -446,7 +446,7 @@ export default function ExpeditionNew() {
                 >
                   <span className="text-2xl">{'\u{1F1F3}\u{1F1F1}'}</span>
                   <div className="text-left">
-                    <span className="font-medium block">Paises Bajos (NL)</span>
+                    <span className="font-medium block">Países Bajos (NL)</span>
                     <span className="text-xs text-gray-500">DMS 4.0 / DECO</span>
                   </div>
                 </button>
@@ -594,6 +594,20 @@ export default function ExpeditionNew() {
                   value={formData.client.postalCode}
                   onChange={(e) => handleChange('client', 'postalCode', e.target.value)}
                   className="input"
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="client-country">{t('expeditions.parties.country')} *</label>
+                <input
+                  id="client-country"
+                  type="text"
+                  value={formData.client.country}
+                  onChange={(e) => handleChange('client', 'country', e.target.value.toUpperCase())}
+                  className="input"
+                  placeholder={t('expeditions.isoCodePlaceholder')}
+                  pattern="[A-Z]{2}"
+                  maxLength={2}
+                  required
                 />
               </div>
               <div>

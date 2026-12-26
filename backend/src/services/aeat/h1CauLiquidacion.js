@@ -93,8 +93,10 @@ function compararLiquidacion(declarada, aeat) {
 
   const totalAeat = aeat.totalAPagar ?? redondear(partidas.reduce((s, p) => s + p.tributos.reduce((t, x) => t + (x.aeat?.cuota || 0), 0), 0));
   const diferencia = redondear(totalAeat - declarada.total);
+  // Un tributo a 0 que solo esta en un lado no es una diferencia: la AEAT no
+  // devuelve el arancel al 0 % (MRN 26ES002801I01CXNR2, H1-06).
   const cuadra = Math.abs(diferencia) < CENTIMO && partidas.every((p) => p.tributos.every((t) =>
-    Math.abs(t.diferencia) < CENTIMO && t.luci && t.aeat && Math.abs(t.luci.base - t.aeat.base) < CENTIMO));
+    Math.abs(t.diferencia) < CENTIMO && (!t.luci || !t.aeat || Math.abs(t.luci.base - t.aeat.base) < CENTIMO)));
   return { cuadra, totalLuci: declarada.total, totalAeat, diferencia, partidas };
 }
 
