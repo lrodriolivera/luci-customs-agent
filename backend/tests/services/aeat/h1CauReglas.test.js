@@ -114,3 +114,10 @@ test('sin medio de transporte avisa, sin bloquear (H1-29, H1-43)', () => {
   expect(avisosDelH1(expediente({ transport: { vehicleId: '' } })).map((a) => a.codigo)).toEqual(['SIN_MEDIO_DE_TRANSPORTE']);
   expect(faltan({ transport: { vehicleId: '' } })).toEqual([]);
 });
+
+test('unidades suplementarias que exige la AEAT (medida 109): se piden aunque el catálogo no lo diga (H1-04, H1-39)', () => {
+  const con = (extra) => ({ goods: [{ ...PARTIDA, aeatTariff: { codigoConUnidadSuplementaria: '6302100000' }, ...extra }] });
+  expect(faltan(con({}))).toEqual([expect.stringContaining('unidades suplementarias de la partida 1')]);
+  expect(faltan(con({ supplementaryUnits: 25 }))).toEqual([]);
+  expect(faltan(con({ taricCode: '6302210089' }))).toEqual([]);
+});

@@ -245,6 +245,10 @@ function avisosDelRegimen(regimen, adicional, n, faltan) {
   }
 }
 
+/** La medida 109 del Arancel Integrado, anotada al aplicar los datos de la AEAT (error 50928 si no se declaran). */
+const exigenciaDeLaAeat = (good, codigo) => (good.aeatTariff?.codigoConUnidadSuplementaria === codigo
+  ? { tipo: '', descripcion: 'la unidad de la medida 109 del Arancel Integrado de la AEAT' } : undefined);
+
 function partidaDe(expedition, good, indice, contexto, faltan) {
   const n = indice + 1;
   const codigo = String(good.taricCode || '').replace(/\D/g, '');
@@ -316,7 +320,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ...(ie.adicionalesNacionales.length > 0 ? { adicionalesNacionales: ie.adicionalesNacionales } : {})
     },
     masaBruta: good.grossWeight, masaNeta: good.netWeight,
-    unidadesSuplementarias: unidadesDeLaPartida(good, contexto.unidadesExigidas?.[codigo], n, faltan),
+    unidadesSuplementarias: unidadesDeLaPartida(good, contexto.unidadesExigidas?.[codigo] || exigenciaDeLaAeat(good, codigo), n, faltan),
     // El importe de factura va en la divisa de la factura; las bases, en euros.
     // Una divisa sin tipo del BCE se declara en euros (el contravalor).
     importeFactura: contexto.cambio.sinTipoBce ? valorEuros : valor,

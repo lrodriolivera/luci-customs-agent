@@ -99,6 +99,8 @@ const GoodsItemSchema = new mongoose.Schema({
     fechaConsulta: String,
     areaGeografica: String,
     medidaArancel: String,
+    // Código para el que la AEAT pide unidad suplementaria (medida 109).
+    codigoConUnidadSuplementaria: String,
     dutyRate: Number,
     vatRate: Number,
     appliedAt: Date,

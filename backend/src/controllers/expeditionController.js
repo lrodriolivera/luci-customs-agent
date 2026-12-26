@@ -1193,6 +1193,7 @@ const applyAeatRates = async (req, res) => {
       fechaConsulta: resultado.fechaConsulta,
       areaGeografica: resultado.areaGeografica,
       medidaArancel: tipos.medidaArancel,
+      codigoConUnidadSuplementaria: resultado.medidas.some((m) => m.codigo.startsWith('109')) ? partida.taricCode : undefined,
       dutyRate: tipos.dutyRate,
       vatRate: tipos.vatRate ?? undefined,
       appliedAt: new Date(),
