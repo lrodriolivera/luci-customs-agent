@@ -871,11 +871,10 @@ export default function PreferencesCalculator() {
                             <ExclamationTriangleIcon className="h-5 w-5 text-red-500 mr-2 flex-shrink-0" />
                             {/* `field` es el nombre interno del campo (issuedDate,
                                 certificateNumber...), no texto de interfaz: iba en
-                                NEGRITA como titular del problema. El mensaje ya es
-                                autoexplicativo; el campo queda como referencia. */}
+                                NEGRITA como titular del problema, y luego como
+                                referencia («type»). El mensaje ya lo explica. */}
                             <span className="text-sm text-red-700">
                               {issue.message}
-                              {issue.field && <span className="block text-xs opacity-70">{issue.field}</span>}
                             </span>
                           </li>
                         ))}
@@ -892,7 +891,6 @@ export default function PreferencesCalculator() {
                             <InformationCircleIcon className="h-5 w-5 text-yellow-500 mr-2 flex-shrink-0" />
                             <span className="text-sm text-yellow-700">
                               {warning.message}
-                              {warning.field && <span className="block text-xs opacity-70">{warning.field}</span>}
                             </span>
                           </li>
                         ))}
