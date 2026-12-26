@@ -2574,6 +2574,10 @@
     "nctsDesc": "Sistema informatizado para gestión de tránsitos comunitarios (T1, T2), tránsitos TIR y cuadernos ATA en la Unión Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranceles + IVA suspendidos",
+    "withoutVat": "(sin IVA)",
+    "pendingDuty": "Falta calcular el arancel de alguna mercancía",
+    "detail": {"back": "Volver a Regímenes Especiales", "loading": "Cargando…", "loadError": "No se ha podido abrir el régimen.", "status": "Estado", "authorization": "Autorización", "start": "Inicio", "deadline": "Vencimiento", "goods": "Mercancía", "customsValue": "Valor en aduana", "duty": "Aranceles", "vat": "IVA"},
     "title": "Regímenes Especiales",
     "subtitle": "Gestión de regímenes aduaneros especiales (CAU Art. 210-262)",
     "aiAssistant": "Asistente IA",

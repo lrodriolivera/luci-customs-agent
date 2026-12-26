@@ -25,6 +25,9 @@ require('../../src/models/Expedition');
 
 usarBaseDeDatosEnMemoria();
 
+const TaricCode = require('../../src/models/TaricCode');
+beforeEach(() => TaricCode.create({ code: '8534001100', level: 10, description: { es: 'Circuitos impresos' }, duties: { thirdCountry: 3 } }));
+
 const OWNER = new mongoose.Types.ObjectId();
 
 // Mercancia valida (cumple los required del RegimeGoodsSchema).
@@ -88,7 +91,7 @@ describe('create', () => {
     expect(r.reference).toMatch(/^IP-\d{4}-\d{5}$/);
     expect(r.status).toBe('draft');
     expect(String(r.owner)).toBe(String(OWNER));
-    // 85 -> electronics 3%: 10000*0.03=300 tariff; vat=(10300)*0.21=2163
+    // Tipo del catalogo, 3%: 10000*0.03=300 tariff; vat=(10300)*0.21=2163
     expect(r.goods[0].suspendedDuties.tariff).toBe(300);
     expect(r.goods[0].suspendedDuties.vat).toBeCloseTo(2163, 2);
     expect(r.totals.totalGuaranteed).toBeCloseTo(2463, 2);
@@ -108,21 +111,19 @@ describe('create', () => {
   });
 });
 
-// ===================== calculateSuspendedDuties (todas las tasas) =====================
+describe('duración y arancel sin calcular (HUMO-10)', () => {
+  const meses = (r) => (r.deadlineDate.getFullYear() - r.startDate.getFullYear()) * 12 + r.deadlineDate.getMonth() - r.startDate.getMonth();
 
-describe('calculateSuspendedDuties', () => {
-  const svc = specialRegimeService;
-  test('agricola 15%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '08010000' }, '51').tariff).toBe(150);
+  test.each([['51', 6], ['53', 9], ['71', 18]])('el régimen %s vence a los %d meses escritos', async (codigo, durationMonths) => {
+    const r = await specialRegimeService.create(datos(codigo, { durationMonths, startDate: '2026-12-10' }), OWNER);
+    expect(meses(r)).toBe(durationMonths);
   });
-  test('textil 12%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '61091000' }, '51').tariff).toBe(120);
-  });
-  test('vehiculos 10%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '87032000' }, '51').tariff).toBe(100);
-  });
-  test('default 5% cuando no hay taricCode', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000 }, '51').tariff).toBe(50);
+
+  test('un código fuera del catálogo queda pendiente y no deja activar', async () => {
+    const r = await specialRegimeService.create(datos('51', { goods: [good({ taricCode: '99999999' })] }), OWNER);
+    expect(r.goods[0].suspendedDuties.pending).toBe(true);
+    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await expect(specialRegimeService.activate(r._id, OWNER)).rejects.toThrow(/falta el arancel/);
   });
 });
 

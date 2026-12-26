@@ -2567,6 +2567,10 @@
     "nctsDesc": "Sistema informatizzato per la gestione dei transiti comunitari (T1, T2), transiti TIR e carnet ATA nell'Unione Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Dazi + IVA sospesi",
+    "withoutVat": "(senza IVA)",
+    "pendingDuty": "Dazio da calcolare per alcune merci",
+    "detail": {"back": "Torna ai regimi speciali", "loading": "Caricamento…", "loadError": "Impossibile aprire il regime.", "status": "Stato", "authorization": "Autorizzazione", "start": "Inizio", "deadline": "Scadenza", "goods": "Merce", "customsValue": "Valore in dogana", "duty": "Dazi doganali", "vat": "IVA"},
     "title": "Regimi Speciali",
     "subtitle": "Gestione dei regimi doganali speciali (CAU Art. 210-262)",
     "aiAssistant": "Assistente IA",

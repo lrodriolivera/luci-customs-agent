@@ -2567,6 +2567,10 @@
     "nctsDesc": "Sistema informatitzat per a gestio de transits comunitaris (T1, T2), transits TIR i quaderns ATA en la Unio Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranzels + IVA suspesos",
+    "withoutVat": "(sense IVA)",
+    "pendingDuty": "Falta calcular l'aranzel d'alguna mercaderia",
+    "detail": {"back": "Torna a Règims Especials", "loading": "Carregant…", "loadError": "No s'ha pogut obrir el règim.", "status": "Estat", "authorization": "Autorització", "start": "Inici", "deadline": "Venciment", "goods": "Mercaderia", "customsValue": "Valor en duana", "duty": "Aranzels", "vat": "IVA"},
     "title": "Regims Especials",
     "subtitle": "Gestio de regims duaners especials (CAU Art. 210-262)",
     "aiAssistant": "Assistent IA",

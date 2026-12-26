@@ -729,10 +729,8 @@ export const specialRegimesAPI = {
   partialExit: (id, data) => api.post(`/api/special-regimes/${seg(id)}/partial-exit`, data),
   updateTransitStatus: (id, data) => api.put(`/api/special-regimes/${seg(id)}/transit-status`, data),
   // AI-powered features
-  aiAdvise: (data) => api.post('/ai/special-regimes/advise', data),
-  aiValidateYield: (data) => api.post('/ai/special-regimes/validate-yield', data),
-  aiAnalyzeDeadline: (data) => api.post('/ai/special-regimes/analyze-deadline', data),
-  aiAsk: (question, context) => api.post('/ai/special-regimes/ask', null, { params: { question }, data: context })
+  aiAdvise: (data) => api.post('/api/special-regimes/ai/advise', data, { timeout: 90000 }),
+  aiValidateYield: (data) => api.post('/api/special-regimes/ai/validate-yield', data, { timeout: 90000 })
 }
 
 // Deadlines (Gestor de Plazos)

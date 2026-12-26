@@ -2568,6 +2568,10 @@
     "nctsDesc": "Computerized system for managing community transits (T1, T2), TIR transits and ATA carnets in the European Union."
   },
   "specialRegimes": {
+    "totalWithVat": "Suspended duties + VAT",
+    "withoutVat": "(excl. VAT)",
+    "pendingDuty": "Duty still to be calculated for some goods",
+    "detail": {"back": "Back to Special Regimes", "loading": "Loading…", "loadError": "The regime could not be opened.", "status": "Status", "authorization": "Authorisation", "start": "Start", "deadline": "Deadline", "goods": "Goods", "customsValue": "Customs value", "duty": "Customs duties", "vat": "VAT"},
     "title": "Special Regimes",
     "subtitle": "Special customs regime management (UCC Art. 210-262)",
     "aiAssistant": "AI Assistant",

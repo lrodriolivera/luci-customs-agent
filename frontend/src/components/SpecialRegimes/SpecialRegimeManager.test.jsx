@@ -317,7 +317,7 @@ describe('SpecialRegimeManager', () => {
     expect(screen.getByText('Tipo')).toBeInTheDocument()
     expect(screen.getByText('Titular')).toBeInTheDocument()
     expect(screen.getByText('Estado')).toBeInTheDocument()
-    expect(screen.getByText('Derechos Susp.')).toBeInTheDocument()
+    expect(screen.getByText('specialRegimes.totalWithVat')).toBeInTheDocument()
     expect(screen.getByText('Vencimiento')).toBeInTheDocument()
     expect(screen.getByText('Acciones')).toBeInTheDocument()
   })

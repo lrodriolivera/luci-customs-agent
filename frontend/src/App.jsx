@@ -35,6 +35,7 @@ const H7DeclarationDetail = lazy(() => import('./components/H7/H7DeclarationDeta
 const H7DirectForm = lazy(() => import('./components/H7/H7DirectForm'))
 const GuaranteeManager = lazy(() => import('./components/Guarantees/GuaranteeManager'))
 const SpecialRegimeManager = lazy(() => import('./components/SpecialRegimes/SpecialRegimeManager'))
+const SpecialRegimeDetail = lazy(() => import('./components/SpecialRegimes/SpecialRegimeDetail'))
 const TransitManager = lazy(() => import('./components/Transit/TransitManager'))
 const RulesEngineAnalyzer = lazy(() => import('./components/RulesEngine/RulesEngineAnalyzer'))
 const PreferencesCalculator = lazy(() => import('./components/RulesEngine/PreferencesCalculator'))
@@ -144,6 +145,7 @@ function App() {
             <Route path="h7/:id" element={<H7DeclarationDetail />} />
             <Route path="guarantees" element={<GuaranteeManager />} />
             <Route path="special-regimes" element={<SpecialRegimeManager />} />
+            <Route path="special-regimes/:id" element={<SpecialRegimeDetail />} />
             <Route path="transit" element={<TransitManager />} />
             <Route path="rules-engine" element={<RulesEngineAnalyzer />} />
             <Route path="preferences" element={<PreferencesCalculator />} />

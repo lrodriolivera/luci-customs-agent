@@ -932,5 +932,6 @@ module.exports = {
   validateDutyRate,
   getArancelesFromAI,
   resolverSancion,
+  getVATRateByChapter,
   clearMemoryCache
 };

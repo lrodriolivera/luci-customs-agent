@@ -72,7 +72,13 @@ const RegimeGoodsSchema = new mongoose.Schema({
     tariff: { type: Number, default: 0 },
     vat: { type: Number, default: 0 },
     excise: { type: Number, default: 0 },
-    total: { type: Number, default: 0 }
+    total: { type: Number, default: 0 },
+    // Tipos con los que se ha calculado (null: derecho por peso o sin calcular)
+    tariffRate: Number,
+    vatRate: Number,
+    // Arancel que no se ha podido calcular, y por que
+    pending: { type: Boolean, default: false },
+    note: String
   },
 
   // Para regimen 51: productos obtenidos
