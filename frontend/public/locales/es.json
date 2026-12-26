@@ -263,6 +263,9 @@
     "user": "Usuario"
   },
   "expeditions": {
+    "aesGenerated": "Declaración AES generada",
+    "permanentExport": "Exportación definitiva",
+    "seals": "Precintos",
     "title": "Expedientes",
     "subtitle": "Gestiona expedientes de importación/exportación",
     "new": "Nuevo Expediente",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Presentación cancelada: revisa las partidas y usa los datos de la AEAT si corresponde",
     "c44": {
       "title": "Casilla 44 · documentos de la partida",
-      "help": "Certificados, licencias y declaraciones que exige la AEAT. Van en el H1 de esta partida. Los códigos Y no llevan número; el número de los certificados SOIVRE/PUE lo comprueba la AEAT.",
+      "help": "Certificados, licencias y declaraciones que exige la AEAT. Van en la declaración de esta partida (H1 o AES). Los códigos Y no llevan número; el número de los certificados SOIVRE/PUE lo comprueba la AEAT.",
       "current": "Documentos de la casilla 44",
       "suggested": "Propuestos por la AEAT (elige los que apliquen):",
       "code": "Código",
@@ -664,6 +667,11 @@
       "error": "No se pudo guardar el impuesto especial"
     },
     "parties": {
+      "consignee": "Destinatario",
+      "destinationCountry": "País de destino (2 letras)",
+      "requiredExporter": "El exportador necesita razón social y NIF.",
+      "destinationInvalid": "El país de destino es un código de dos letras (p. ej. US).",
+      "regenerateHintAes": "Si ya generaste el AES, guarda sus datos o vuelve a generarlo para actualizar la vista previa.",
       "title": "Partes del expediente",
       "supplier": "Exportador (proveedor)",
       "address": "Dirección",
@@ -4005,6 +4013,11 @@
     "summaryWarnings": "{{count}} aviso(s) en el paso 1."
   },
   "representation": {
+    "indirectHintExport": "Código 3: el representante actúa en nombre propio y por cuenta del exportador.",
+    "directHintExport": "Código 2: el representante actúa en nombre y por cuenta del exportador.",
+    "selfNoteExport": "Si el exportador es el titular del certificado digital con el que LUCI presenta (mismo NIF/EORI), LUCI declara autodespacho: no hay que elegirlo. Si el AES ya está generado, vuelve a generarlo para que recoja el cambio.",
+    "declarantNoteDirectExport": "El declarante es el exportador; la agencia lo representa y presenta con el certificado digital asociado en LUCI.",
+    "declarantNoteSelfExport": "El exportador declara por sí mismo con el certificado digital asociado en LUCI.",
     "title": "Declarante y representación",
     "intro": "Forma en la que la agencia presenta esta declaración (casilla 14 del DUA).",
     "type": "Forma de representación",

@@ -429,6 +429,21 @@ describe('<ExpeditionDetail />', () => {
     expect(screen.getByLabelText('Aduana de salida')).toBeInTheDocument()
   })
 
+  test('la tarjeta de una exportación habla del AES, no del H1, y enseña los contenedores con sus precintos', async () => {
+    expeditionsAPI.get.mockResolvedValue({
+      data: { data: {
+        ...mockExpedition, operationType: 'export', transport: { containers: [{ number: 'MSCU1234565', sealNumber: 'ES001' }] },
+        declaration: { type: 'AES', lrn: 'L1', status: 'draft', xmlContent: '<AES/>', customsOffice: 'ES002801', regime: '10' }
+      } }
+    })
+    renderExpeditionDetail()
+    expect(await screen.findByText('expeditions.aesGenerated')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.h1Import')).toBeNull()
+    expect(screen.queryByText('expeditions.preference')).toBeNull()
+    expect(screen.getByText('10 - expeditions.permanentExport')).toBeInTheDocument()
+    expect(screen.getByText(/MSCU1234565 · expeditions.seals: ES001/)).toBeInTheDocument()
+  })
+
   test('downloadPDF descarga blob correctamente', async () => {
     const mockBlob = new Blob(['pdf content'], { type: 'application/pdf' })
     declarationsAPI.downloadPDF.mockResolvedValue({ data: mockBlob })

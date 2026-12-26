@@ -35,6 +35,19 @@ describe('PartiesCard', () => {
     expect(screen.queryByRole('button', { name: 'common.save' })).not.toBeInTheDocument()
   })
 
+  test('exportación: muestra y deja cambiar el destinatario y el país de destino', async () => {
+    const onSave = vi.fn().mockResolvedValue()
+    const exp = { ...EXP, operationType: 'export', consignee: { companyName: 'US Corp', address: { street: '1 Main St', city: 'New York', country: 'US' } } }
+    render(<PartiesCard expedition={exp} onSave={onSave} />)
+    expect(screen.getByText('US Corp')).toBeInTheDocument()
+    expect(screen.getByText('US')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'common.edit' }))
+    fireEvent.change(screen.getByLabelText('expeditions.parties.destinationCountry'), { target: { value: 'ca' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(onSave.mock.calls[0][0].consignee).toMatchObject({ companyName: 'US Corp', address: { street: '1 Main St', country: 'CA' } })
+  })
+
   test('sin razón social o NIF no guarda', () => {
     const onSave = vi.fn()
     render(<PartiesCard expedition={EXP} onSave={onSave} />)

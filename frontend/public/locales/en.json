@@ -263,6 +263,9 @@
     "user": "User"
   },
   "expeditions": {
+    "aesGenerated": "AES declaration generated",
+    "permanentExport": "Permanent export",
+    "seals": "Seals",
     "title": "Expeditions",
     "subtitle": "Manage import/export expeditions",
     "new": "New Expedition",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Submission cancelled: review the items and use the AEAT data if appropriate",
     "c44": {
       "title": "Box 44 · item documents",
-      "help": "Certificates, licences and declarations required by the AEAT. They go in this item's H1. Y codes have no number; the AEAT checks SOIVRE/PUE certificate numbers.",
+      "help": "Certificates, licences and declarations required by the AEAT. They go in this item's declaration (H1 or AES). Y codes have no number; the AEAT checks SOIVRE/PUE certificate numbers.",
       "current": "Box 44 documents",
       "suggested": "Suggested by the AEAT (pick the ones that apply):",
       "code": "Code",
@@ -664,6 +667,11 @@
       "error": "Could not save the excise duty"
     },
     "parties": {
+      "consignee": "Consignee",
+      "destinationCountry": "Country of destination (2 letters)",
+      "requiredExporter": "The exporter needs a company name and tax ID.",
+      "destinationInvalid": "The country of destination is a two-letter code (e.g. US).",
+      "regenerateHintAes": "If you already generated the AES, save its details or generate it again to refresh the preview.",
       "title": "Parties to the file",
       "supplier": "Exporter (supplier)",
       "address": "Address",
@@ -4005,6 +4013,11 @@
     "summaryWarnings": "{{count}} warning(s) in step 1."
   },
   "representation": {
+    "indirectHintExport": "Code 3: the representative acts in its own name and on behalf of the exporter.",
+    "directHintExport": "Code 2: the representative acts in the name and on behalf of the exporter.",
+    "selfNoteExport": "If the exporter is the holder of the digital certificate LUCI uses to lodge the declaration (same tax ID/EORI), LUCI declares self-clearance: there is nothing to choose. If the AES has already been generated, generate it again to pick up the change.",
+    "declarantNoteDirectExport": "The declarant is the exporter; the agency represents it and lodges the declaration with the digital certificate linked in LUCI.",
+    "declarantNoteSelfExport": "The exporter declares on its own with the digital certificate linked in LUCI.",
     "title": "Declarant and representation",
     "intro": "How the agency lodges this declaration (box 14 of the SAD).",
     "type": "Form of representation",

@@ -263,6 +263,9 @@
     "user": "Usuario"
   },
   "expeditions": {
+    "aesGenerated": "Déclaration AES générée",
+    "permanentExport": "Exportation définitive",
+    "seals": "Scellés",
     "title": "Dossiers",
     "subtitle": "Gerez les dossiers d'importation/exportation",
     "new": "Nouveau Dossier",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Dépôt annulé : vérifiez les articles et utilisez les données de l'AEAT si nécessaire",
     "c44": {
       "title": "Case 44 · documents de l'article",
-      "help": "Certificats, licences et déclarations exigés par l'AEAT. Ils figurent dans le H1 de cet article. Les codes Y n'ont pas de numéro ; l'AEAT vérifie les numéros des certificats SOIVRE/PUE.",
+      "help": "Certificats, licences et déclarations exigés par l'AEAT. Ils figurent dans la déclaration de cet article (H1 ou AES). Les codes Y n'ont pas de numéro ; l'AEAT vérifie les numéros des certificats SOIVRE/PUE.",
       "current": "Documents de la case 44",
       "suggested": "Proposés par l'AEAT (choisissez ceux qui s'appliquent) :",
       "code": "Code",
@@ -664,6 +667,11 @@
       "error": "Impossible d'enregistrer l'accise"
     },
     "parties": {
+      "consignee": "Destinataire",
+      "destinationCountry": "Pays de destination (2 lettres)",
+      "requiredExporter": "L'exportateur doit avoir une raison sociale et un NIF.",
+      "destinationInvalid": "Le pays de destination est un code à deux lettres (p. ex. US).",
+      "regenerateHintAes": "Si vous avez déjà généré l'AES, enregistrez ses données ou générez-le à nouveau pour actualiser l'aperçu.",
       "title": "Parties du dossier",
       "supplier": "Exportateur (fournisseur)",
       "address": "Adresse",
@@ -3989,6 +3997,11 @@
     "summaryWarnings": "{{count}} avertissement(s) à l'étape 1."
   },
   "representation": {
+    "indirectHintExport": "Code 3 : le représentant agit en son nom propre et pour le compte de l'exportateur.",
+    "directHintExport": "Code 2 : le représentant agit au nom et pour le compte de l'exportateur.",
+    "selfNoteExport": "Si l'exportateur est le titulaire du certificat numérique avec lequel LUCI dépose la déclaration (même NIF/EORI), LUCI déclare un dédouanement en nom propre : il n'y a rien à choisir. Si l'AES est déjà généré, générez-le à nouveau pour prendre en compte le changement.",
+    "declarantNoteDirectExport": "Le déclarant est l'exportateur ; l'agence le représente et dépose la déclaration avec le certificat numérique associé dans LUCI.",
+    "declarantNoteSelfExport": "L'exportateur déclare lui-même avec le certificat numérique associé dans LUCI.",
     "title": "Déclarant et représentation",
     "intro": "Manière dont l'agence dépose cette déclaration (case 14 du DAU).",
     "type": "Forme de représentation",

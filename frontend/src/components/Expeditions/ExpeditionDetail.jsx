@@ -727,13 +727,14 @@ export default function ExpeditionDetail() {
   }
 
   // Se parte del expediente recien leido para no pisar cambios de otras tarjetas.
-  const handleSaveParties = async ({ client, exporter }) => {
+  const handleSaveParties = async ({ client, exporter, consignee }) => {
     setSavingParties(true)
     try {
       const actual = await expeditionsAPI.get(id).then((r) => r.data?.data || r.data).catch(() => expedition)
       const response = await expeditionsAPI.update(id, {
         client: { ...(actual?.client || {}), ...client },
-        exporter: { ...(actual?.exporter || {}), ...exporter }
+        exporter: { ...(actual?.exporter || {}), ...exporter },
+        ...(consignee ? { consignee: { ...(actual?.consignee || {}), ...consignee } } : {})
       })
       setExpedition(response.data?.data || response.data)
       toast.success(t('expeditions.parties.saved'))
@@ -964,6 +965,9 @@ export default function ExpeditionDetail() {
     )
   }
 
+  // La tarjeta de la declaracion servia solo para el H1: en exportacion decia
+  // «H1», «despacho a libre practica» y preferencia arancelaria.
+  const esAes = expedition?.operationType === 'export' || expedition?.declaration?.type === 'AES'
   const canEditGoods = !STATUSES_GOODS_LOCKED.includes(expedition?.status)
 
   // Nombre del tipo de documento; si no hay traduccion se muestra el codigo.
@@ -1270,6 +1274,16 @@ export default function ExpeditionDetail() {
                   <p className="font-medium">{expedition.transport.documentNumber}</p>
                 </div>
               )}
+              {expedition.transport?.containers?.length > 0 && (
+                <div>
+                  <p className="text-sm text-gray-500">{t('docReading.field.containers')}</p>
+                  <ul className="font-medium">
+                    {expedition.transport.containers.map((c, i) => (
+                      <li key={i}>{c.number || '—'}{c.sealNumber ? ` · ${t('expeditions.seals')}: ${c.sealNumber}` : ''}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {expedition.transport?.carrier && (
                 <div>
                   <p className="text-sm text-gray-500">{t('expeditions.carrier')}</p>
@@ -1282,7 +1296,7 @@ export default function ExpeditionDetail() {
           {/* H1 Generation Result */}
           {(h1Result || expedition.declaration?.xmlContent) && (
             <div className="card border-2 border-green-200 bg-green-50">
-              <h2 className="text-lg font-semibold mb-4 text-green-800">{t('expeditions.h1Generated')}</h2>
+              <h2 className="text-lg font-semibold mb-4 text-green-800">{t(esAes ? 'expeditions.aesGenerated' : 'expeditions.h1Generated')}</h2>
 
               <div className="space-y-3 text-sm">
                 <div>
@@ -1291,7 +1305,7 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.declarationType')}</p>
-                  <p className="font-medium">{t('expeditions.h1Import')}</p>
+                  <p className="font-medium">{t(esAes ? 'declarations.aesExport' : 'expeditions.h1Import')}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.customsOffice')}</p>
@@ -1299,12 +1313,14 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.regime')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - {t('expeditions.freeCirculation')}</p>
+                  <p className="font-medium">{h1Result?.declaration?.regime || expedition.declaration?.regime || (esAes ? '10' : '40')} - {t(esAes ? 'expeditions.permanentExport' : 'expeditions.freeCirculation')}</p>
                 </div>
-                <div>
-                  <p className="text-gray-500">{t('expeditions.preference')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.preference || expedition.declaration?.preference || '100'}</p>
-                </div>
+                {!esAes && (
+                  <div>
+                    <p className="text-gray-500">{t('expeditions.preference')}</p>
+                    <p className="font-medium">{h1Result?.declaration?.preference || expedition.declaration?.preference || '100'}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
                   <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
@@ -1366,7 +1382,7 @@ export default function ExpeditionDetail() {
                     const url = window.URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = `H1_${expedition.expeditionId}_${expedition.declaration?.lrn || 'draft'}.xml`
+                    a.download = `${esAes ? 'AES' : 'H1'}_${expedition.expeditionId}_${expedition.declaration?.lrn || 'draft'}.xml`
                     a.click()
                     window.URL.revokeObjectURL(url)
                     toast.success(t('expeditions.xmlDownloaded'))
@@ -1376,7 +1392,7 @@ export default function ExpeditionDetail() {
                   <DocumentTextIcon className="w-4 h-4" />
                   {t('expeditions.downloadXml')}
                 </button>
-                <button
+                {!esAes && <button
                   onClick={() => {
                     const dataStr = JSON.stringify(h1Result?.h1Data || expedition.declaration?.h1Data, null, 2)
                     const blob = new Blob([dataStr], { type: 'application/json' })
@@ -1390,7 +1406,7 @@ export default function ExpeditionDetail() {
                   className="btn-secondary text-sm"
                 >
                   {t('expeditions.downloadJson')}
-                </button>
+                </button>}
               </div>
 
               {/* Boton Enviar a AEAT */}

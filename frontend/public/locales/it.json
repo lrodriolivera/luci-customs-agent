@@ -263,6 +263,9 @@
     "user": "Utente"
   },
   "expeditions": {
+    "aesGenerated": "Dichiarazione AES generata",
+    "permanentExport": "Esportazione definitiva",
+    "seals": "Sigilli",
     "title": "Pratiche",
     "subtitle": "Gestisci le pratiche di importazione/esportazione",
     "new": "Nuova Pratica",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Presentazione annullata: controlla le voci e usa i dati dell'AEAT se opportuno",
     "c44": {
       "title": "Casella 44 · documenti della voce",
-      "help": "Certificati, licenze e dichiarazioni richiesti dall'AEAT. Vanno nell'H1 di questa voce. I codici Y non hanno numero; l'AEAT verifica il numero dei certificati SOIVRE/PUE.",
+      "help": "Certificati, licenze e dichiarazioni richiesti dall'AEAT. Vanno nella dichiarazione di questa voce (H1 o AES). I codici Y non hanno numero; l'AEAT verifica il numero dei certificati SOIVRE/PUE.",
       "current": "Documenti della casella 44",
       "suggested": "Proposti dall'AEAT (scegli quelli applicabili):",
       "code": "Codice",
@@ -664,6 +667,11 @@
       "error": "Impossibile salvare l'accisa"
     },
     "parties": {
+      "consignee": "Destinatario",
+      "destinationCountry": "Paese di destinazione (2 lettere)",
+      "requiredExporter": "L'esportatore deve avere ragione sociale e NIF.",
+      "destinationInvalid": "Il paese di destinazione è un codice di due lettere (es. US).",
+      "regenerateHintAes": "Se hai già generato l'AES, salva i suoi dati o generalo di nuovo per aggiornare l'anteprima.",
       "title": "Parti della pratica",
       "supplier": "Esportatore (fornitore)",
       "address": "Indirizzo",
@@ -3989,6 +3997,11 @@
     "summaryWarnings": "{{count}} avviso/i nel passaggio 1."
   },
   "representation": {
+    "indirectHintExport": "Codice 3: il rappresentante agisce in nome proprio e per conto dell'esportatore.",
+    "directHintExport": "Codice 2: il rappresentante agisce in nome e per conto dell'esportatore.",
+    "selfNoteExport": "Se l'esportatore è il titolare del certificato digitale con cui LUCI presenta la dichiarazione (stesso NIF/EORI), LUCI dichiara lo sdoganamento in proprio: non c'è nulla da scegliere. Se l'AES è già stato generato, generalo di nuovo per recepire la modifica.",
+    "declarantNoteDirectExport": "Il dichiarante è l'esportatore; l'agenzia lo rappresenta e presenta con il certificato digitale associato in LUCI.",
+    "declarantNoteSelfExport": "L'esportatore dichiara da solo con il certificato digitale associato in LUCI.",
     "title": "Dichiarante e rappresentanza",
     "intro": "Modo in cui l'agenzia presenta questa dichiarazione (casella 14 del DAU).",
     "type": "Forma di rappresentanza",

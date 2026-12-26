@@ -72,7 +72,11 @@ export default function RepresentationCard({ expedition, onSaved }) {
     return () => { vivo = false }
   }, [expedition._id, expedition.representative?.representationType])
 
-  const notaDeclaranteKey = NOTA_DECLARANTE_POR_FORMA[forma] || null
+  // En exportacion la parte es el exportador y la declaracion es el AES.
+  const sufijo = expedition.operationType === 'export' ? 'Export' : ''
+  const notaBase = NOTA_DECLARANTE_POR_FORMA[forma] || null
+  // La nota de la forma indirecta solo habla de la agencia: vale para las dos.
+  const notaDeclaranteKey = notaBase && String(forma) !== '3' ? `${notaBase}${sufijo}` : notaBase
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -112,7 +116,7 @@ export default function RepresentationCard({ expedition, onSaved }) {
           {isSaving ? t('common.saving') : t('common.save')}
         </button>
       </form>
-      <p className="mt-2 text-sm text-gray-700">{t(`representation.${type}Hint`)}</p>
+      <p className="mt-2 text-sm text-gray-700">{t(`representation.${type}Hint${sufijo}`)}</p>
 
       <div className="mt-4 rounded border border-gray-200 bg-gray-50 p-3">
         <p className="text-xs font-semibold uppercase text-gray-600">{t('representation.declarant')}</p>
@@ -134,7 +138,7 @@ export default function RepresentationCard({ expedition, onSaved }) {
         {notaDeclaranteKey && <p className="mt-1 text-xs text-gray-500">{t(notaDeclaranteKey)}</p>}
       </div>
 
-      <p className="mt-3 text-xs text-gray-500">{t('representation.selfNote')}</p>
+      <p className="mt-3 text-xs text-gray-500">{t(`representation.selfNote${sufijo}`)}</p>
     </div>
   )
 }
