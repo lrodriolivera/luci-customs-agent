@@ -5,6 +5,7 @@
  */
 
 const logger = require('../../config/logger');
+const { repartirEnPorcentajes } = require('../../utils/porcentajes');
 const { crearEstadoPorTenant } = require('./estadoPorTenant');
 
 // ==================== Risk Factors Configuration ====================
@@ -245,15 +246,12 @@ function calculateChannelProbabilities(features) {
     greenProb -= 0.1;
   }
 
-  // Normalize probabilities
-  const total = greenProb + yellowProb + orangeProb + redProb;
+  // Los ajustes pueden dejar un canal en negativo: se recorta ANTES de repartir,
+  // si no los demas suman mas del 100 %.
+  const [green, yellow, orange, red] = [greenProb, yellowProb, orangeProb, redProb].map(p => Math.max(0, p));
+  const total = green + yellow + orange + red;
 
-  return {
-    green: Math.max(0, greenProb / total),
-    yellow: Math.max(0, yellowProb / total),
-    orange: Math.max(0, orangeProb / total),
-    red: Math.max(0, redProb / total)
-  };
+  return { green: green / total, yellow: yellow / total, orange: orange / total, red: red / total };
 }
 
 /**
@@ -295,12 +293,7 @@ function predictChannel(operationData, tenantId) {
     const prediction = {
       predictedChannel,
       confidence: probabilities[predictedChannel],
-      probabilities: {
-        green: Math.round(probabilities.green * 100),
-        yellow: Math.round(probabilities.yellow * 100),
-        orange: Math.round(probabilities.orange * 100),
-        red: Math.round(probabilities.red * 100)
-      },
+      probabilities: repartirEnPorcentajes(probabilities),
       riskScore: Math.round(riskScore * 100),
       riskLevel: riskScore < 0.2 ? 'low' : riskScore < 0.4 ? 'medium' : riskScore < 0.6 ? 'high' : 'very_high',
       riskFactors,

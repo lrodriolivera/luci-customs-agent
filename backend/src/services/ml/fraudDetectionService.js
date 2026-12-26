@@ -95,12 +95,10 @@ function detectUndervaluation(data) {
   const alerts = [];
   const { taricCode, customsValue, weight, quantity, unitPrice } = data;
 
-  if (!taricCode || !customsValue || !weight) {
-    return { detected: false, alerts };
-  }
-
-  const chapter = taricCode.substring(0, 2);
-  const referenceValues = MARKET_REFERENCE_VALUES[chapter];
+  // Sin peso no hay valor por kg que comparar, pero el precio unitario si se mira.
+  const referenceValues = taricCode && customsValue && weight
+    ? MARKET_REFERENCE_VALUES[taricCode.substring(0, 2)]
+    : null;
 
   if (referenceValues) {
     const declaredValuePerKg = customsValue / weight;

@@ -17,6 +17,19 @@ import {
 import { mlAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
 
+const CIRCUITO = { green: 'verde', yellow: 'amarillo', orange: 'naranja', red: 'rojo' }
+const COLOR_BARRA = { verde: 'bg-green-500', amarillo: 'bg-yellow-400', naranja: 'bg-orange-500', rojo: 'bg-red-500' }
+const NOMBRE_SERVICIO = {
+  classification: 'Clasificación',
+  fraudDetection: 'Detección de fraude',
+  channelPrediction: 'Predicción de circuito',
+  recommendations: 'Recomendaciones',
+  autoResponse: 'Respuestas automáticas'
+}
+
+/** Acierto medido con las respuestas de los usuarios; sin ellas no hay cifra. */
+const acierto = (valor) => (valor == null ? 'sin medir' : `${valor}%`)
+
 export default function MLInsights() {
   const { t } = useTranslation()
 
@@ -43,7 +56,7 @@ export default function MLInsights() {
   // Fraud state
   const [fraudInput, setFraudInput] = useState({
     originCountry: 'CN',
-    goods: [{ taricCode: '', customsValue: '', quantity: '' }]
+    goods: [{ taricCode: '', customsValue: '', quantity: '', weight: '' }]
   })
   const [fraudResult, setFraudResult] = useState(null)
 
@@ -151,9 +164,8 @@ export default function MLInsights() {
       const response = await mlAPI.channel.predict(channelInput)
       if (response.data.success) {
         const raw = response.data?.prediction || response.data?.data || response.data
-        const channelMap = { green: 'verde', yellow: 'naranja', orange: 'naranja', red: 'rojo' }
         const rawChannel = raw.predictedChannel || raw.channel || ''
-        const predictedChannel = channelMap[rawChannel] || rawChannel
+        const predictedChannel = CIRCUITO[rawChannel] || rawChannel
         const rawConfidence = raw.confidence ?? raw.confidenceScore ?? 0
         const confidence = rawConfidence <= 1 ? Math.round(rawConfidence * 100) : rawConfidence
         setChannelResult({ ...raw, predictedChannel, confidence })
@@ -199,6 +211,7 @@ export default function MLInsights() {
   const getChannelColor = (channel) => {
     switch (channel) {
       case 'verde': return 'text-green-600 bg-green-100'
+      case 'amarillo': return 'text-yellow-600 bg-yellow-100'
       case 'naranja': return 'text-orange-600 bg-orange-100'
       case 'rojo': return 'text-red-600 bg-red-100'
       default: return 'text-gray-600 bg-gray-100'
@@ -228,7 +241,7 @@ export default function MLInsights() {
               <p className="text-sm text-gray-500">Clasificaciones</p>
               <p className="text-xl font-bold">{stats?.classification?.totalClassifications || 0}</p>
               <p className="text-xs text-gray-400">
-                Precision: {stats?.classification?.accuracy || 'N/A'}%
+                Aciertos: {acierto(stats?.classification?.accuracy)}
               </p>
             </div>
           </div>
@@ -258,7 +271,7 @@ export default function MLInsights() {
               <p className="text-sm text-gray-500">Predicciones</p>
               <p className="text-xl font-bold">{stats?.channelPrediction?.totalPredictions || 0}</p>
               <p className="text-xs text-gray-400">
-                Precision: {stats?.channelPrediction?.accuracy || 'N/A'}%
+                Aciertos: {acierto(stats?.channelPrediction?.accuracy)}
               </p>
             </div>
           </div>
@@ -305,7 +318,7 @@ export default function MLInsights() {
           {['classification', 'fraudDetection', 'channelPrediction', 'recommendations', 'autoResponse'].map((service) => (
             <div key={service} className="text-center p-3 bg-gray-50 rounded-lg">
               <CheckCircleIcon className="h-8 w-8 text-green-500 mx-auto mb-2" />
-              <p className="text-sm font-medium capitalize">{service.replace(/([A-Z])/g, ' $1').trim()}</p>
+              <p className="text-sm font-medium">{NOMBRE_SERVICIO[service]}</p>
               <p className="text-xs text-gray-500">Operativo</p>
             </div>
           ))}
@@ -314,41 +327,41 @@ export default function MLInsights() {
 
       {/* Model Confidence */}
       <div className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold mb-4">Confianza de Modelos</h3>
+        <h3 className="text-lg font-semibold mb-4">Aciertos medidos</h3>
         <div className="space-y-4">
           <div>
             <div className="flex justify-between mb-1">
               <span className="text-sm">Clasificacion TARIC</span>
-              <span className="text-sm font-medium">{stats?.classification?.modelConfidence || 85}%</span>
+              <span className="text-sm font-medium">{acierto(stats?.classification?.accuracy)}</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
                 className="bg-blue-600 h-2 rounded-full"
-                style={{ width: `${stats?.classification?.modelConfidence || 85}%` }}
+                style={{ width: `${stats?.classification?.accuracy ?? 0}%` }}
               />
             </div>
           </div>
           <div>
             <div className="flex justify-between mb-1">
               <span className="text-sm">Prediccion de Circuito</span>
-              <span className="text-sm font-medium">{stats?.channelPrediction?.modelAccuracy || 78}%</span>
+              <span className="text-sm font-medium">{acierto(stats?.channelPrediction?.accuracy)}</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
                 className="bg-purple-600 h-2 rounded-full"
-                style={{ width: `${stats?.channelPrediction?.modelAccuracy || 78}%` }}
+                style={{ width: `${stats?.channelPrediction?.accuracy ?? 0}%` }}
               />
             </div>
           </div>
           <div>
             <div className="flex justify-between mb-1">
               <span className="text-sm">Deteccion de Fraude</span>
-              <span className="text-sm font-medium">{stats?.fraudDetection?.modelAccuracy || 92}%</span>
+              <span className="text-sm font-medium">{acierto(stats?.fraudDetection?.accuracy)}</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
                 className="bg-red-600 h-2 rounded-full"
-                style={{ width: `${stats?.fraudDetection?.modelAccuracy || 92}%` }}
+                style={{ width: `${stats?.fraudDetection?.accuracy ?? 0}%` }}
               />
             </div>
           </div>
@@ -587,6 +600,29 @@ export default function MLInsights() {
             />
           </div>
 
+          <div>
+            <label htmlFor="fraude-peso" className="block text-sm font-medium text-gray-700 mb-1">
+              Peso neto (kg)
+            </label>
+            <input
+              id="fraude-peso"
+              type="number"
+              min="0"
+              value={fraudInput.goods[0].weight}
+              onChange={(e) => setFraudInput({
+                ...fraudInput,
+                goods: [{ ...fraudInput.goods[0], weight: parseFloat(e.target.value) }]
+              })}
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500"
+              placeholder="Ej: 1500"
+            />
+            {!fraudInput.goods[0].weight && (
+              <p className="mt-1 text-xs text-gray-500">
+                Sin peso no se compara el valor por kilo con el de mercado.
+              </p>
+            )}
+          </div>
+
           <button
             onClick={handleFraudAnalysis}
             disabled={loading}
@@ -778,13 +814,10 @@ export default function MLInsights() {
                 <div className="space-y-2">
                   {Object.entries(channelResult.probabilities).map(([channel, prob]) => (
                     <div key={channel} className="flex items-center">
-                      <span className="w-20 text-sm capitalize">{channel}</span>
+                      <span className="w-20 text-sm capitalize">{CIRCUITO[channel] || channel}</span>
                       <div className="flex-1 bg-gray-200 rounded-full h-2 mx-2">
                         <div
-                          className={`h-2 rounded-full ${
-                            channel === 'verde' ? 'bg-green-500' :
-                            channel === 'naranja' ? 'bg-orange-500' : 'bg-red-500'
-                          }`}
+                          className={`h-2 rounded-full ${COLOR_BARRA[CIRCUITO[channel] || channel] || 'bg-gray-400'}`}
                           style={{ width: `${prob}%` }}
                         />
                       </div>
@@ -801,8 +834,10 @@ export default function MLInsights() {
                 <div className="space-y-2">
                   {channelResult.riskFactors.map((factor, idx) => (
                     <div key={idx} className="p-2 bg-gray-50 rounded text-sm">
-                      <span className="font-medium">{factor.factor}</span>
-                      <span className="text-gray-500 ml-2">+{factor.weight} puntos</span>
+                      <span className="font-medium">{factor.description || factor.factor}</span>
+                      {(factor.impact || factor.weight != null) && (
+                        <span className="text-gray-500 ml-2">{factor.impact || `+${factor.weight} puntos`}</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -951,7 +986,7 @@ export default function MLInsights() {
                     'border-gray-200 bg-gray-50'
                   }`}>
                     <div className="flex justify-between items-start mb-2">
-                      <span className="font-medium text-sm">{rec.type}</span>
+                      <span className="font-medium text-sm">{rec.title || rec.type}</span>
                       {rec.potentialSavings > 0 && (
                         <span className="text-green-600 font-semibold text-sm">
                           Ahorro: {new Intl.NumberFormat('es-ES', {
@@ -961,7 +996,8 @@ export default function MLInsights() {
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-gray-700">{rec.recommendation}</p>
+                    <p className="text-sm text-gray-700">{rec.description || rec.recommendation}</p>
+                    {rec.action && <p className="text-sm text-gray-700 mt-1">Qué hacer: {rec.action}</p>}
                     {rec.actions && rec.actions.length > 0 && (
                       <div className="mt-2">
                         <p className="text-xs text-gray-500 mb-1">Acciones:</p>

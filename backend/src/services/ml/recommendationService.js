@@ -396,6 +396,19 @@ function analyzeCostOptimization(operationData) {
 function analyzeCompliance(operationData) {
   const { taricCode, originCountry, hasInvoice, hasPackingList, hasBL } = operationData;
 
+  // Sin noticias de los documentos no se puede afirmar que falten.
+  if ([hasInvoice, hasPackingList, hasBL].every(d => d === undefined)) {
+    return {
+      category: 'compliance',
+      type: 'documents_check',
+      priority: 'medium',
+      title: 'Compruebe la Documentacion',
+      description: 'Asegurese de tener la factura comercial, el packing list y el documento de transporte',
+      action: 'Reunir la documentacion antes del despacho',
+      potentialSaving: 0
+    };
+  }
+
   const missingDocs = [];
   if (!hasInvoice) missingDocs.push('Factura comercial');
   if (!hasPackingList) missingDocs.push('Packing list');
