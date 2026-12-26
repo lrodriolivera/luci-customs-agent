@@ -129,6 +129,7 @@ router.post('/:id/ai/apply-suggestion', puedeEscribir, transitController.aiApply
 const { isValidObjectId } = require('mongoose');
 const pdfGenerator = require('../services/pdfGenerator');
 const { Transit } = require('../models');
+const { ensureSameTenant } = require('../utils/tenantGuard');
 
 router.get('/:id/pdf', async (req, res) => {
   try {
@@ -136,7 +137,7 @@ router.get('/:id/pdf', async (req, res) => {
     const transit = isValidObjectId(req.params.id)
       ? await Transit.findOne({ _id: req.params.id, owner: req.user._id }).lean()
       : null;
-    if (!transit) return res.status(404).json({ success: false, error: 'Tránsito no encontrado' });
+    if (!ensureSameTenant(transit, req, res, { resource: 'Tránsito' })) return;
     const isDraft = req.query.preview === 'true';
     const pdfBuffer = await pdfGenerator.generateNCTSPDF(transit, { draft: isDraft });
     res.setHeader('Content-Type', 'application/pdf');
