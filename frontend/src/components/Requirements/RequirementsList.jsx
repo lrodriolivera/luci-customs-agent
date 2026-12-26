@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { requirementsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import { estadoRequerimiento } from '../../constants/estadosExpediente'
 import {
   ExclamationTriangleIcon,
   ClockIcon,
@@ -14,17 +15,18 @@ import {
   ArrowPathIcon
 } from '@heroicons/react/24/outline'
 
-// Mapeo de estados a colores y textos
+// Colores de cada estado; el texto sale de estadoRequerimiento
 const STATUS_CONFIG = {
-  pending: { color: 'bg-yellow-100 text-yellow-800', label: 'Pendiente' },
-  in_progress: { color: 'bg-blue-100 text-blue-800', label: 'En Proceso' },
-  awaiting_client: { color: 'bg-purple-100 text-purple-800', label: 'Esperando Cliente' },
-  response_ready: { color: 'bg-indigo-100 text-indigo-800', label: 'Respuesta Lista' },
-  submitted: { color: 'bg-cyan-100 text-cyan-800', label: 'Enviado' },
-  under_review: { color: 'bg-orange-100 text-orange-800', label: 'En Revision' },
-  resolved: { color: 'bg-green-100 text-green-800', label: 'Resuelto' },
-  rejected: { color: 'bg-red-100 text-red-800', label: 'Rechazado' },
-  closed: { color: 'bg-gray-100 text-gray-800', label: 'Cerrado' }
+  pending: { color: 'bg-yellow-100 text-yellow-800' },
+  in_progress: { color: 'bg-blue-100 text-blue-800' },
+  awaiting_client: { color: 'bg-purple-100 text-purple-800' },
+  response_ready: { color: 'bg-indigo-100 text-indigo-800' },
+  submitted: { color: 'bg-cyan-100 text-cyan-800' },
+  under_review: { color: 'bg-orange-100 text-orange-800' },
+  resolved: { color: 'bg-green-100 text-green-800' },
+  rejected: { color: 'bg-red-100 text-red-800' },
+  closed: { color: 'bg-gray-100 text-gray-800' },
+  appealed: { color: 'bg-purple-100 text-purple-800' }
 }
 
 // Mapeo de canales a colores
@@ -37,16 +39,18 @@ const CHANNEL_CONFIG = {
 
 // Mapeo de tipos de requerimiento
 const TYPE_LABELS = {
-  documentary: 'Revision Documental',
-  physical: 'Inspeccion Fisica',
-  valuation: 'Valoracion',
-  classification: 'Clasificacion',
+  documentary: 'Revisión Documental',
+  physical: 'Inspección Física',
+  valuation: 'Valoración',
+  classification: 'Clasificación',
   origin: 'Origen',
   license: 'Licencia',
   certificate: 'Certificado',
   paraduanero: 'Paraduanero',
   other: 'Otro'
 }
+
+const POR_PAGINA = 20
 
 export default function RequirementsList() {
   const { t } = useTranslation()
@@ -59,15 +63,18 @@ export default function RequirementsList() {
     requirementType: ''
   })
 
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ total: 0, pages: 1 })
+
   useEffect(() => {
     loadData()
-  }, [filters])
+  }, [filters, page])
 
   const loadData = async () => {
     try {
       setLoading(true)
       const [reqResponse, statsResponse] = await Promise.all([
-        requirementsAPI.list(filters),
+        requirementsAPI.list({ ...filters, page, limit: POR_PAGINA }),
         requirementsAPI.getStats()
       ])
 
@@ -75,6 +82,10 @@ export default function RequirementsList() {
       const statsData = statsResponse.data?.data || statsResponse.data
 
       setRequirements(reqData)
+      const { total = reqData.length, pages = 1 } = reqResponse.data?.pagination || {}
+      setPagination({ total, pages })
+      // Se resolvió el último de la página: se vuelve a la anterior.
+      if (pages > 0 && page > pages) setPage(pages)
       setStats(statsData)
     } catch (error) {
       console.error('Error loading requirements:', error)
@@ -93,10 +104,12 @@ export default function RequirementsList() {
   }
 
   const handleFilterChange = (key, value) => {
+    setPage(1)
     setFilters(prev => ({ ...prev, [key]: value }))
   }
 
   const clearFilters = () => {
+    setPage(1)
     setFilters({ status: '', channel: '', requirementType: '' })
   }
 
@@ -150,8 +163,8 @@ export default function RequirementsList() {
             className="px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
           >
             <option value="">{t('requirements.allStatuses')}</option>
-            {Object.entries(STATUS_CONFIG).map(([value, { label }]) => (
-              <option key={value} value={value}>{label}</option>
+            {Object.keys(STATUS_CONFIG).map((value) => (
+              <option key={value} value={value}>{estadoRequerimiento(value, t)}</option>
             ))}
           </select>
 
@@ -262,7 +275,7 @@ export default function RequirementsList() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 text-xs rounded-full ${statusConfig.color}`}>
-                        {statusConfig.label}
+                        {estadoRequerimiento(req.status, t)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -296,6 +309,21 @@ export default function RequirementsList() {
               })}
             </tbody>
           </table>
+          {pagination.pages > 1 && (
+            <nav aria-label={t('requirements.title')} className="flex items-center justify-between gap-3 px-6 py-3 border-t text-sm text-gray-600">
+              <span>
+                {t('common.paginationSummary', {
+                  desde: (page - 1) * POR_PAGINA + 1,
+                  hasta: (page - 1) * POR_PAGINA + requirements.length,
+                  total: pagination.total
+                })}
+              </span>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1} className="btn-secondary">{t('common.previous')}</button>
+                <button type="button" onClick={() => setPage(page + 1)} disabled={page >= pagination.pages} className="btn-secondary">{t('common.next')}</button>
+              </div>
+            </nav>
+          )}
         </div>
       )}
     </div>

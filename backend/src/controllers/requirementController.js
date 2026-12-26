@@ -91,7 +91,8 @@ exports.getRequirements = async (req, res) => {
       Requirement.find(filter)
         .populate('expeditionId', 'expeditionId client.companyName operationType')
         .populate('assignedTo', 'name email')
-        .sort({ deadline: 1, priority: -1 })
+        // _id desempata: sin el, un requerimiento podia repetirse o faltar entre paginas.
+        .sort({ deadline: 1, priority: -1, _id: 1 })
         .skip(skip)
         .limit(parseInt(limit)),
       Requirement.countDocuments(filter)
