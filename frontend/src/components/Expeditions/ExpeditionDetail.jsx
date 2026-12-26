@@ -35,7 +35,7 @@ import EnviarPago031 from './EnviarPago031'
 import MedidasAeat from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
-import { propuestasC44 } from './propuestasC44'
+import { propuestasC44, esDeOtraOperacion } from './propuestasC44'
 import H1Preview from './H1Preview'
 import GroupageCard, { isMaritime } from './GroupageCard'
 import AeatSumariaLinks from './AeatSumariaLinks'
@@ -721,7 +721,8 @@ export default function ExpeditionDetail() {
       .filter((p) => Number(p.numero) === Number(item.itemNumber))
       .flatMap((p) => (p.organismos || []).flatMap((o) => (o.medidas || []).flatMap((m) =>
         (m.documentos || []).map((codigo) => ({ tipo: codigo, descripcion: `${o.nombre || o.organismo} (${m.medida})`, fuente: 'aeat' })))))
-    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).flatMap((m) =>
+    const esExportacion = expedition?.operationType === 'export'
+    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).filter((m) => !esDeOtraOperacion(m, esExportacion)).flatMap((m) =>
       (m.documentos || []).map((d) => ({ tipo: d.codigo, descripcion: d.descripcion, medida: m.codigo, fuente: 'arancel' })))
     return [...deLaAeat, ...delArancel]
   }
@@ -1145,7 +1146,8 @@ export default function ExpeditionDetail() {
                     <DocumentosC44
                       documentos={item.documentosC44 || []}
                       sugerencias={sugerenciasC44(item)}
-                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat)}
+                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat, expedition.operationType === 'export')}
+                      esExportacion={expedition.operationType === 'export'}
                       onSave={canEditGoods && item._id ? (documentos) => handleSaveDocumentosC44(item._id, documentos) : undefined}
                       saving={savingC44 === item._id}
                     />

@@ -637,17 +637,20 @@
       "isAuthorisation": "És una autorització, no un document de la partida: l'AEAT el rebutja aquí.",
       "saved": "Documents de la casella 44 desats",
       "error": "No s'han pogut desar els documents de la casella 44",
-      "required": "L'AEAT exigeix {{count}} document(s) per a aquesta partida: escriu el número i afegeix-lo.",
+      "required": "L'AEAT demana documents per {{count}} mesura(es) d'aquesta partida: afegeix el que correspongui a la teva mercaderia.",
       "requiredList": "Documents que exigeix l'AEAT",
       "numberFor": "Número del {{tipo}}",
       "addRequired": "Afegir {{tipo}}",
-      "conditional": "Altres {{count}} document(s) possibles que no s'apliquen a un H1 normal",
+      "conditional": "Altres {{count}} document(s) possibles, segons el cas",
       "reason_soloH7": "només en enviaments de poc valor o vendes a distància (H7)",
       "reason_siSeSolicita": "només si se sol·licita la suspensió o la destinació especial",
       "reason_siPreferencia": "només si s'aplica la preferència d'aquest origen",
       "reason_aeatExige": "ho exigeix l'AEAT",
       "reason_medida": "ho demana la mesura",
-      "reason_preferenciaElegida": "prova de la preferència aplicada"
+      "reason_preferenciaElegida": "prova de la preferència aplicada",
+      "helpExport": "Certificats, llicències i declaracions d'aquesta partida. Van a la seva declaració d'exportació (AES). Els codis Y no porten número.",
+      "chooseOne": "{{medida}}: solen ser alternatives, tria la que correspongui.",
+      "reason_alternativa": "una altra opció d'una mesura que ja té document"
     },
     "excise": {
       "title": "Impost especial",

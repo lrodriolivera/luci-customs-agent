@@ -52,7 +52,7 @@ function Exigido({ doc, onAdd, saving, t }) {
   )
 }
 
-export default function DocumentosC44({ documentos = [], sugerencias = [], exigidos = [], condicionales = [], onSave, saving = false }) {
+export default function DocumentosC44({ documentos = [], sugerencias = [], exigidos = [], condicionales = [], esExportacion = false, onSave, saving = false }) {
   const { t } = useTranslation()
   const [tipo, setTipo] = useState('')
   const [referencia, setReferencia] = useState('')
@@ -64,6 +64,12 @@ export default function DocumentosC44({ documentos = [], sugerencias = [], exigi
   const ofrecidas = sugerencias
     .filter((s) => !AUTORIZACIONES.has(s.tipo) && !yaEstan.has(s.tipo))
     .filter((s, i, todas) => todas.findIndex((o) => o.tipo === s.tipo) === i)
+
+  // Por medida: dentro de cada una suelen ser alternativas.
+  const gruposExigidos = Object.entries(exigidos.reduce((grupos, doc) => {
+    const clave = doc.grupo || doc.medida || doc.descripcion || doc.tipo
+    return { ...grupos, [clave]: [...(grupos[clave] || []), doc] }
+  }, {}))
 
   const elegir = (sugerencia) => {
     setTipo(sugerencia.tipo)
@@ -90,7 +96,7 @@ export default function DocumentosC44({ documentos = [], sugerencias = [], exigi
   return (
     <section className="mt-3 rounded-lg border border-gray-200 bg-white p-3" aria-labelledby={tituloId}>
       <h4 id={tituloId} className="text-sm font-semibold text-gray-900">{t('expeditions.c44.title')}</h4>
-      <p className="text-xs text-gray-500 mt-0.5">{t('expeditions.c44.help')}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{t(esExportacion ? 'expeditions.c44.helpExport' : 'expeditions.c44.help')}</p>
 
       {documentos.length > 0 && (
         <ul aria-label={t('expeditions.c44.current')} className="mt-2 space-y-1">
@@ -121,9 +127,16 @@ export default function DocumentosC44({ documentos = [], sugerencias = [], exigi
         <>
           {exigidos.length > 0 && (
             <div className="mt-2 rounded border border-amber-200 bg-amber-50 p-2">
-              <p role="status" className="text-xs font-medium text-amber-900">{t('expeditions.c44.required', { count: exigidos.length })}</p>
+              <p role="status" className="text-xs font-medium text-amber-900">{t('expeditions.c44.required', { count: gruposExigidos.length })}</p>
               <ul aria-label={t('expeditions.c44.requiredList')} className="mt-1 space-y-1">
-                {exigidos.map((doc) => <Exigido key={doc.tipo} doc={doc} onAdd={anadirExigido} saving={saving} t={t} />)}
+                {gruposExigidos.map(([grupo, docs]) => (
+                  <li key={grupo}>
+                    {docs.length > 1 && <p className="text-xs text-amber-900">{t('expeditions.c44.chooseOne', { medida: grupo })}</p>}
+                    <ul className="space-y-1">
+                      {docs.map((doc) => <Exigido key={doc.tipo} doc={doc} onAdd={anadirExigido} saving={saving} t={t} />)}
+                    </ul>
+                  </li>
+                ))}
               </ul>
             </div>
           )}

@@ -637,17 +637,20 @@
       "isAuthorisation": "È un'autorizzazione, non un documento della voce: l'AEAT la rifiuta qui.",
       "saved": "Documenti della casella 44 salvati",
       "error": "Impossibile salvare i documenti della casella 44",
-      "required": "L'AEAT richiede {{count}} documento/i per questa voce: scrivi il numero e aggiungilo.",
+      "required": "L'AEAT chiede documenti per {{count}} misura/e di questa voce: aggiungi quello che corrisponde alla tua merce.",
       "requiredList": "Documenti richiesti dall'AEAT",
       "numberFor": "Numero del {{tipo}}",
       "addRequired": "Aggiungi {{tipo}}",
-      "conditional": "Altri {{count}} documento/i possibili che non si applicano a un H1 normale",
+      "conditional": "Altri {{count}} documento/i possibili, secondo il caso",
       "reason_soloH7": "solo per spedizioni di modico valore o vendite a distanza (H7)",
       "reason_siSeSolicita": "solo se si richiede la sospensione o la destinazione particolare",
       "reason_siPreferencia": "solo se si applica la preferenza di questa origine",
       "reason_aeatExige": "richiesto dall'AEAT",
       "reason_medida": "richiesto dalla misura",
-      "reason_preferenciaElegida": "prova della preferenza applicata"
+      "reason_preferenciaElegida": "prova della preferenza applicata",
+      "helpExport": "Certificati, licenze e dichiarazioni di questa voce. Vanno nella sua dichiarazione di esportazione (AES). I codici Y non hanno numero.",
+      "chooseOne": "{{medida}}: di solito sono alternative, scegli quella che corrisponde.",
+      "reason_alternativa": "altra opzione di una misura che ha già un documento"
     },
     "excise": {
       "title": "Accisa",

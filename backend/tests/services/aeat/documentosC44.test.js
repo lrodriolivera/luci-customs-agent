@@ -14,6 +14,9 @@ describe('normalizarDocumentosC44', () => {
     ['no', /lista/],
     [[{ tipo: 'C990', referencia: 'X' }], /es una autorización/],
     [[{ tipo: '1235', referencia: 'X' }], /V o Z/],
+    [[{ tipo: '7008', referencia: 'X' }], /tipo de cambio/],
+    [[{ tipo: '7010', referencia: '1.12' }], /tipo de cambio/],
+    [[{ tipo: '9018', referencia: '26ESAGL2800000054' }], /garantía no va en la partida/],
     [Array.from({ length: 21 }, (_, i) => ({ tipo: 'N003', referencia: `R${i}` })), /Como máximo 20/]
   ])('rechaza %#', (entrada, mensaje) => {
     expect(() => normalizarDocumentosC44(entrada)).toThrow(ErrorDocumentosC44);

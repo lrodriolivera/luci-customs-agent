@@ -637,17 +637,20 @@
       "isAuthorisation": "É uma autorização, não um documento da adição: a AEAT rejeita-a aqui.",
       "saved": "Documentos da casa 44 guardados",
       "error": "Não foi possível guardar os documentos da casa 44",
-      "required": "A AEAT exige {{count}} documento(s) para esta adição: escreva o número e adicione-o.",
+      "required": "A AEAT pede documentos por {{count}} medida(s) desta adição: adicione o que corresponder à sua mercadoria.",
       "requiredList": "Documentos exigidos pela AEAT",
       "numberFor": "Número do {{tipo}}",
       "addRequired": "Adicionar {{tipo}}",
-      "conditional": "Outros {{count}} documento(s) possíveis que não se aplicam a um H1 normal",
+      "conditional": "Outros {{count}} documento(s) possíveis, conforme o caso",
       "reason_soloH7": "só em remessas de baixo valor ou vendas à distância (H7)",
       "reason_siSeSolicita": "só se for pedida a suspensão ou o destino especial",
       "reason_siPreferencia": "só se for aplicada a preferência desta origem",
       "reason_aeatExige": "exigido pela AEAT",
       "reason_medida": "exigido pela medida",
-      "reason_preferenciaElegida": "prova da preferência aplicada"
+      "reason_preferenciaElegida": "prova da preferência aplicada",
+      "helpExport": "Certificados, licenças e declarações desta adição. Vão na sua declaração de exportação (AES). Os códigos Y não têm número.",
+      "chooseOne": "{{medida}}: costumam ser alternativas, escolha a que corresponder.",
+      "reason_alternativa": "outra opção de uma medida que já tem documento"
     },
     "excise": {
       "title": "Imposto especial",
