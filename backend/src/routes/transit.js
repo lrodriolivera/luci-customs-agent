@@ -126,14 +126,17 @@ router.post('/:id/ai/full-analysis', transitController.aiFullAnalysis);
 router.post('/:id/ai/apply-suggestion', puedeEscribir, transitController.aiApplySuggestion);
 
 // === PDF ===
+const { isValidObjectId } = require('mongoose');
 const pdfGenerator = require('../services/pdfGenerator');
 const { Transit } = require('../models');
-const { ensureSameTenant } = require('../utils/tenantGuard');
 
 router.get('/:id/pdf', async (req, res) => {
   try {
-    const transit = await Transit.findById(req.params.id).lean();
-    if (!ensureSameTenant(transit, req, res)) return;
+    // Solo su propietario, como el resto de rutas de transito.
+    const transit = isValidObjectId(req.params.id)
+      ? await Transit.findOne({ _id: req.params.id, owner: req.user._id }).lean()
+      : null;
+    if (!transit) return res.status(404).json({ success: false, error: 'Tránsito no encontrado' });
     const isDraft = req.query.preview === 'true';
     const pdfBuffer = await pdfGenerator.generateNCTSPDF(transit, { draft: isDraft });
     res.setHeader('Content-Type', 'application/pdf');
