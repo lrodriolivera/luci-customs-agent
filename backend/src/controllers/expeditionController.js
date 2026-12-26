@@ -17,6 +17,25 @@ const { tiposParaAplicar } = require('../services/aeat/contrasteArancel');
 const { normalizarDocumentosC44, ErrorDocumentosC44 } = require('../services/aeat/documentosC44');
 const { impuestoEspecialPara, ErrorImpuestoEspecial } = require('../services/aeat/impuestoEspecial');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
+const { soloCampos } = require('../utils/soloCampos');
+const { yaPresentada, responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
+
+// Viajan en la declaracion: con ella en la aduana ya no se cambian.
+const CAMPOS_DECLARADOS = ['client', 'exporter', 'importer', 'consignee', 'representative', 'goods', 'transport', 'incoterm'];
+// No se declaran: se usan tambien despues de presentar.
+const CAMPOS_INTERNOS = [
+  'priority', 'status', 'clientReference', 'supplierReference',
+  'internalNotes', 'clientNotes', 'estimatedArrival', 'assignedTo'
+];
+
+// Estados que se pueden fijar a mano. Los de la declaracion y los del canal los
+// pone LUCI al generar, presentar y recibir la respuesta de la aduana.
+const ESTADOS_DE_PREPARACION = [
+  'draft', 'pending_documents', 'documents_received', 'validating_documents', 'documents_incomplete',
+  'documents_validated', 'classification_pending', 'classification_done', 'ready_for_declaration',
+  'on_hold', 'cancelled'
+];
+const ESTADOS_TRAS_PRESENTAR = ['completed'];
 
 const TARIC_10 = /^\d{10}$/;
 
@@ -387,20 +406,21 @@ const update = async (req, res) => {
 
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
 
-    // Campos actualizables
-    const allowedUpdates = [
-      'client', 'exporter', 'importer', 'consignee', 'representative',
-      'goods', 'transport', 'incoterm', 'priority', 'status',
-      'clientReference', 'supplierReference', 'internalNotes', 'clientNotes',
-      'estimatedArrival', 'assignedTo'
-    ];
+    const updates = soloCampos(req.body, [...CAMPOS_DECLARADOS, ...CAMPOS_INTERNOS]);
 
-    const updates = {};
-    allowedUpdates.forEach(field => {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+    const tocaLoDeclarado = CAMPOS_DECLARADOS.some((campo) => updates[campo] !== undefined);
+    if (tocaLoDeclarado && responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
+
+    if (updates.status && updates.status !== expedition.status) {
+      const permitidos = yaPresentada(expedition) ? ESTADOS_TRAS_PRESENTAR : ESTADOS_DE_PREPARACION;
+      if (!permitidos.includes(updates.status)) {
+        return res.status(409).json({
+          success: false,
+          code: 'ESTADO_NO_PERMITIDO',
+          error: 'Ese estado no se puede fijar a mano: lo pone LUCI al generar, presentar o recibir la respuesta de la aduana.'
+        });
       }
-    });
+    }
 
     // Importador editado desde el detalle (UAT 16/Nov/2026: habia que rehacer
     // el expediente para cambiar el NIF). Se normaliza como al crearlo: NIF en
@@ -1074,6 +1094,7 @@ const applyTaricSuggestion = async (req, res) => {
     const expedition = await Expedition.findById(id);
 
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     const index = parseInt(itemIndex);
     if (index < 0 || index >= expedition.goods.length) {
@@ -1142,6 +1163,7 @@ const applyAeatRates = async (req, res) => {
   try {
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     if (!/^[a-f0-9]{24}$/i.test(String(req.params.goodId || ''))) {
       return res.status(400).json({ success: false, error: 'Identificador de partida no válido' });
@@ -1228,6 +1250,7 @@ const setDocumentosC44 = async (req, res) => {
 
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
     const partida = expedition.goods.id(req.params.goodId);
     if (!partida) {
       return res.status(404).json({ success: false, error: 'Partida no encontrada' });
@@ -1263,6 +1286,7 @@ const setImpuestoEspecial = async (req, res) => {
     }
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
     const partida = expedition.goods.id(req.params.goodId);
     if (!partida) return res.status(404).json({ success: false, error: 'Partida no encontrada' });
 

@@ -2470,6 +2470,9 @@ const verifySummaryDeclaration = async (req, res) => {
 };
 
 module.exports = {
+  yaPresentada,
+  responderSiYaPresentada,
+  NO_MODIFICAR,
   activateH1,
   verifySummaryDeclaration,
   generateH1,
