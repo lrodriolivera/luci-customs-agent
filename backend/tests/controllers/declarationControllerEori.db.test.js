@@ -147,7 +147,8 @@ describe('generateAES y generateH7: declarante', () => {
     await ctrl.generateAES({ body: { expeditionId: exp._id }, user }, res);
 
     expect(res.statusCode).toBe(200);
-    expect((await Expedition.findById(exp._id)).declaration.xmlContent).toContain('ESA11111111');
+    // Con el EORI resuelto ya solo faltan datos del envio, no el declarante.
+    expect((await Expedition.findById(exp._id)).declaration.xmlContent).not.toMatch(/EORI del (declarante|representante|cliente)/);
   });
 
   test('H7 sin EORI de declarante: 422; con tenant, 200', async () => {

@@ -390,7 +390,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null }
   if (!destino) faltan.push(falta('país de destino', DONDE.destinatario));
 
   const entrega = entregaDe(exp, destino, faltan);
-  const transporte = transporteDe(exp, directa, faltan);
+  const transporte = transporteDe(exp, directa || !oficinaSalida, faltan); // sin aduana de salida aun no se sabe
   const equipos = equiposDe(exp, faltan);
   const paisesRuta = rutaDe(exp, destino, faltan);
   const transportista = eoriOpcional(decl.aes?.carrierEori, 'transportista', faltan);

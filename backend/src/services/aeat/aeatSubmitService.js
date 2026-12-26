@@ -9,6 +9,7 @@ const aeatRealService = require('./aeatRealService');
 const aeatTransport = require('./aeatTransport');
 const { buildH1ImportXML, expeditionToH1Data } = require('./h1XmlBuilder');
 const { cambioDelExpediente } = require('../divisas/cambioDelExpediente');
+const { cambioParaAes } = require('./vistaPreviaAes');
 const { cambiosDeLosGastos } = require('../forms/gastosHastaLaFrontera');
 const { expeditionToH1CauData, partes: partesH1Cau } = require('./h1CauData');
 const { exigenciasDeUnidades } = require('./unidadesSuplementariasH1');
@@ -599,7 +600,7 @@ async function submitH7(h7Declaration, tenant) {
 async function submitAES(expedition, ctx = {}) {
   const tenant = await _tenantDe(expedition, ctx);
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
-  const datos = expeditionToAesData(expedition, { tenant, isPRE });
+  const datos = expeditionToAesData(expedition, { tenant, isPRE, cambio: await cambioParaAes(expedition) });
   const soapXML = buildAESExportXML(datos);
   return _sendToAEAT(soapXML, '/wlpl/ADEX-JDIT/ws/aes/CC515CV1SOAP');
 }
