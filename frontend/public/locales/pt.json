@@ -706,7 +706,10 @@
       "lastSent": "Último envio: {{date}}"
     },
     "supplementaryUnits": "Unidades suplementares",
-    "supplementaryUnitsHelp": "Só se o código TARIC as exigir (p. ex. número de artigos). Se ficar vazio e a quantidade estiver em peças, a LUCI usa a quantidade."
+    "supplementaryUnitsHelp": "Só se o código TARIC as exigir (p. ex. número de artigos). Se ficar vazio e a quantidade estiver em peças, a LUCI usa a quantidade.",
+    "alreadySubmitted": "Já está apresentada com o MRN {{mrn}}: para a gerar de novo é preciso anulá-la antes.",
+    "aesGenerated": "Declaração de exportação (AES) gerada",
+    "aesExport": "AES - Exportação"
   },
   "classification": {
     "title": "Classificacao TARIC",
@@ -887,7 +890,9 @@
       "dutyPreference": "O direito do processo ({{aeat}} %) é uma preferência desta origem; o geral é {{general}} %. Exige prova de origem.",
       "ratesMatch": "O direito e o IVA do processo coincidem com os da AEAT.",
       "useAeat": "Usar os dados da AEAT (direito {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem"
+      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem",
+      "dutyMissing": "O direito desta adição não está calculado. O direito da AEAT para países terceiros é {{aeat}} %: aplique-o ou escolha uma preferência.",
+      "dutyNotPercent": "O direito desta adição não está calculado e a AEAT não o indica em percentagem ({{derecho}}): a LUCI ainda não liquida este tipo de direito."
     },
     "thirdCountryDuty": "Direito países terceiros",
     "fullRoute": "Ver o caminho completo do código"
@@ -3841,7 +3846,9 @@
     "modePost": "postal",
     "modeFixed": "instalação fixa",
     "modeInlandWater": "navegação interior",
-    "modeOwn": "propulsão própria"
+    "modeOwn": "propulsão própria",
+    "provisional": "Pré-visualização provisória: faltam dados e não é o que seria apresentado à AEAT.",
+    "notCalculated": "Não calculado"
   },
   "groupage": {
     "title": "Carga marítima e declaração sumária",
@@ -3871,7 +3878,8 @@
     "aeatDiffers": "Não coincide com o processo ({{packages}} volumes e {{weight}} kg). Não impede gerar nem apresentar o H1: verifique e, se necessário, corrija o processo ou a documentação.",
     "aeatBillOfLading": "Conhecimento: {{value}}",
     "aeatLocation": "Localização: {{value}}",
-    "verifyHelp": "Consulta a declaração sumária na AEAT com o certificado da empresa e preenche volumes, quilos, saldo e localização. Não é preciso entrar na Sede."
+    "verifyHelp": "Consulta a declaração sumária na AEAT com o certificado da empresa e preenche volumes, quilos, saldo e localização. Não é preciso entrar na Sede.",
+    "titleSummary": "Declaração sumária das mercadorias"
   },
   "aeatSumariaLinks": {
     "title": "Consultar você mesmo a declaração sumária na Sede da AEAT",

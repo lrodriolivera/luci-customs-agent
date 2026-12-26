@@ -706,7 +706,10 @@
       "lastSent": "Último envío: {{date}}"
     },
     "supplementaryUnits": "Unidades suplementarias",
-    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad."
+    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad.",
+    "alreadySubmitted": "Ya está presentada con el MRN {{mrn}}: para volver a generarla hay que anularla antes.",
+    "aesGenerated": "Declaración de exportación (AES) generada",
+    "aesExport": "AES - Exportación"
   },
   "classification": {
     "title": "Clasificación TARIC",
@@ -887,7 +890,9 @@
       "dutyPreference": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}} %. Exige prueba de origen.",
       "ratesMatch": "El arancel y el IVA del expediente coinciden con los de la AEAT.",
       "useAeat": "Usar los datos de la AEAT (arancel {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Usar la preferencia {{medida}} ({{arancel}} %): exige prueba de origen"
+      "usePreference": "Usar la preferencia {{medida}} ({{arancel}} %): exige prueba de origen",
+      "dutyMissing": "El arancel de esta partida no está calculado. El derecho de la AEAT para terceros países es {{aeat}} %: aplícalo o elige una preferencia.",
+      "dutyNotPercent": "El arancel de esta partida no está calculado y la AEAT no lo da en porcentaje ({{derecho}}): LUCI aún no liquida este tipo de derecho."
     },
     "thirdCountryDuty": "Arancel terceros países",
     "fullRoute": "Ver la ruta completa del código"
@@ -3857,7 +3862,9 @@
     "modePost": "postal",
     "modeFixed": "instalación fija",
     "modeInlandWater": "navegación interior",
-    "modeOwn": "propulsión propia"
+    "modeOwn": "propulsión propia",
+    "provisional": "Vista previa provisional: faltan datos y no es lo que se presentaría a la AEAT.",
+    "notCalculated": "Sin calcular"
   },
   "groupage": {
     "title": "Carga marítima y declaración sumaria",
@@ -3887,7 +3894,8 @@
     "aeatDiffers": "No coincide con el expediente ({{packages}} bultos y {{weight}} kg). No impide generar ni presentar el H1: compruébalo y, si hace falta, corrige el expediente o la documentación.",
     "aeatBillOfLading": "Conocimiento: {{value}}",
     "aeatLocation": "Ubicación: {{value}}",
-    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede."
+    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede.",
+    "titleSummary": "Declaración sumaria de las mercancías"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumaria tú mismo en la Sede de la AEAT",

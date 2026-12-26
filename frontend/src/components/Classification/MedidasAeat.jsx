@@ -46,6 +46,13 @@ function contrastar(datos, compare) {
   const { general, preferencias: prefs, iva: ivaAeat } = tiposAeat(datos)
   const preferencias = prefs.map((p) => p.tipo)
   const arancel = typeof compare.dutyRate === 'number' ? compare.dutyRate : null
+  // Sin arancel en el expediente no hay nada que coincida: hay que decirlo.
+  if (arancel === null) {
+    const derecho = (datos.medidas || []).find((m) => m.codigo.startsWith('103'))?.derecho
+    resultado.push(general !== null
+      ? { clave: 'dutyMissing', valores: { aeat: general }, aviso: true }
+      : { clave: 'dutyNotPercent', valores: { derecho: derecho || '—' }, aviso: true })
+  }
   if (arancel !== null && general !== null) {
     if (preferencias.includes(arancel) && arancel !== general) {
       resultado.push({ clave: 'dutyPreference', valores: { aeat: arancel, general }, aviso: false })
@@ -150,7 +157,8 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
   const tipos = datos?.existe ? tiposAeat(datos) : null
   const hayDiferencias = contraste.some((c) => c.aviso)
   const opciones = onApply && tipos ? [
-    ...(hayDiferencias && tipos.general !== null
+    // Tambien con una preferencia aplicada, para poder volver al arancel general.
+    ...((hayDiferencias || compare?.dutyRate !== tipos.general) && tipos.general !== null
       ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate }) }]
       : []),
     ...tipos.preferencias

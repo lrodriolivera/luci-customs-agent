@@ -706,7 +706,10 @@
       "lastSent": "Últim enviament: {{date}}"
     },
     "supplementaryUnits": "Unitats suplementàries",
-    "supplementaryUnitsHelp": "Només si el codi TARIC les exigix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI usa la quantitat."
+    "supplementaryUnitsHelp": "Només si el codi TARIC les exigix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI usa la quantitat.",
+    "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per a tornar-la a generar cal anul·lar-la abans.",
+    "aesGenerated": "Declaració d'exportació (AES) generada",
+    "aesExport": "AES - Exportació"
   },
   "classification": {
     "title": "Classificacio TARIC",
@@ -887,7 +890,9 @@
       "dutyPreference": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'este origen; el general és {{general}} %. Cal prova d'origen.",
       "ratesMatch": "L'aranzel i l'IVA de l'expedient coincidixen amb els de l'AEAT.",
       "useAeat": "Utilitzar les dades de l'AEAT (aranzel {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Utilitzar la preferència {{medida}} ({{arancel}} %): cal prova d'origen"
+      "usePreference": "Utilitzar la preferència {{medida}} ({{arancel}} %): cal prova d'origen",
+      "dutyMissing": "L'aranzel d'esta partida no està calculat. El dret de l'AEAT per a tercers països és {{aeat}} %: aplica'l o tria una preferència.",
+      "dutyNotPercent": "L'aranzel d'esta partida no està calculat i l'AEAT no el dona en percentatge ({{derecho}}): LUCI encara no liquida este tipus de dret."
     },
     "thirdCountryDuty": "Aranzel tercers països",
     "fullRoute": "Vore la ruta completa del codi"
@@ -3841,7 +3846,9 @@
     "modePost": "postal",
     "modeFixed": "instal·lació fixa",
     "modeInlandWater": "navegació interior",
-    "modeOwn": "propulsió pròpia"
+    "modeOwn": "propulsió pròpia",
+    "provisional": "Vista prèvia provisional: falten dades i no és el que es presentaria a l'AEAT.",
+    "notCalculated": "Sense calcular"
   },
   "groupage": {
     "title": "Càrrega marítima i declaració sumària",
@@ -3871,7 +3878,8 @@
     "aeatDiffers": "No coincidix amb l'expedient ({{packages}} embalums i {{weight}} kg). No impedix generar ni presentar l'H1: comprova-ho i, si cal, corregix l'expedient o la documentació.",
     "aeatBillOfLading": "Coneixement: {{value}}",
     "aeatLocation": "Ubicació: {{value}}",
-    "verifyHelp": "Consulta la sumària en l'AEAT amb el certificat de l'empresa i ompli bultos, quilos, saldo i ubicació. No cal entrar en la Seu."
+    "verifyHelp": "Consulta la sumària en l'AEAT amb el certificat de l'empresa i ompli bultos, quilos, saldo i ubicació. No cal entrar en la Seu.",
+    "titleSummary": "Declaració sumària de les mercaderies"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumària tu mateix en la Seu de l'AEAT",

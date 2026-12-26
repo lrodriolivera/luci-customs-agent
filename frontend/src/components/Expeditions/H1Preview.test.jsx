@@ -232,4 +232,10 @@ describe('H1Preview', () => {
     render(<H1Preview h1Data={h1Data} />)
     expect(screen.queryByText('h1Preview.valuationAdjustments')).not.toBeInTheDocument()
   })
+
+  test('provisional: lo dice, enumera lo que falta y no da una liquidación sin arancel', () => {
+    render(<H1Preview h1Data={{ provisional: true, faltan: ['tipo de arancel de la partida 1'], dutyTaxFee: { pendiente: true, importDuty: null, vat: null, totalDuty: null } }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('tipo de arancel de la partida 1')
+    expect(screen.getAllByText('h1Preview.notCalculated')).toHaveLength(3)
+  })
 })

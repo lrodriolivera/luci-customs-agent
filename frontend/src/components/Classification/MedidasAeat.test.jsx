@@ -180,5 +180,35 @@ describe('MedidasAeat', () => {
     expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6302210089', 'CN')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  test('sin arancel en la partida no dice que coincide: avisa y ofrece aplicar el general (H1-01)', async () => {
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: RESPUESTA } })
+    const onApply = vi.fn()
+    render(<MedidasAeat code="6302210089" origin="CN" compare={{ vatRate: 21 }} onApply={onApply} />)
+    consultar()
+
+    expect(await screen.findByText('classification.aeat.dutyMissing:{"aeat":12}')).toBeInTheDocument()
+    expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /classification.aeat.useAeat/ }))
+    expect(onApply).toHaveBeenCalledWith(undefined)
+  })
+
+  test('un derecho que no es un porcentaje se dice (H1-17)', async () => {
+    const medidas = RESPUESTA.medidas.map((m) => (m.codigo === '103-APPL' ? { ...m, derecho: '75,000 EUR/100 kg' } : m))
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...RESPUESTA, medidas } } })
+    render(<MedidasAeat code="0808108010" origin="CN" compare={{ vatRate: 21 }} />)
+    consultar()
+
+    expect(await screen.findByText(/classification.aeat.dutyNotPercent:.*75,000 EUR\/100 kg/)).toBeInTheDocument()
+  })
+
+  test('con una preferencia aplicada se puede volver al arancel general (H1-12)', async () => {
+    const medidas = [...RESPUESTA.medidas, { codigo: '142-PREF', tipo: 'ue', areaGeografica: 'CN China', descripcion: 'Preferencia', derecho: '0,000%', documentos: [] }]
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...RESPUESTA, medidas } } })
+    render(<MedidasAeat code="6302210089" origin="CN" compare={{ dutyRate: 0, vatRate: 21 }} onApply={vi.fn()} />)
+    consultar()
+
+    expect(await screen.findByRole('button', { name: /classification.aeat.useAeat/ })).toBeInTheDocument()
+  })
 })
 

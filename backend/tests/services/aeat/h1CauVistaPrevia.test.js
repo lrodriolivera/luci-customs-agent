@@ -1,4 +1,4 @@
-const { aplicarCauAVistaPrevia } = require('../../../src/services/aeat/h1CauVistaPrevia');
+const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../../../src/services/aeat/h1CauVistaPrevia');
 
 const VISTA = {
   lrn: 'L1',
@@ -185,5 +185,30 @@ describe('vista previa: incoterm y valor en aduana iguales a los del mensaje', (
     expect(vista.dutyTaxFee.vat).toMatchObject({ baseAmount: 336, payableAmount: 70.56 });
     expect(vista.dutyTaxFee.totalDuty).toBe(106.56);
     expect(vista.goodsItems.map((i) => i.valuationAdjustments)).toEqual([[], [{ code: 'AK', amount: 5 }]]);
+  });
+});
+
+describe('vista previa provisional, con datos que faltan (H1-04, H1-10, H1-19)', () => {
+  const expedition = {
+    client: { eori: 'ESB12345674', address: { postalCode: '46001', country: 'ES' } }, goods: [{ dutyRate: undefined }], declaration: {}
+  };
+  const declarante = { eori: 'ESB22477020', representationType: 'direct' };
+  const vista = vistaPreviaProvisional(VISTA, { expedition, declarante, faltan: ['incoterm'] });
+
+  test('se marca y no enseña aduana ni ubicación deducidas del puerto', () => {
+    expect(vista).toMatchObject({ provisional: true, faltan: ['incoterm'] });
+    expect(vista.declarationHeader).toMatchObject({ customsOfficeLodgement: null, customsOfficePresentation: null });
+    expect(vista.goodsShipment).toMatchObject({ goodsLocation: null, placeOfUnloading: null, regionOfDestination: '46' });
+  });
+
+  test('en representación directa el declarante es el importador', () => {
+    expect(vista.declarationHeader.declarant).toMatchObject({ name: 'Importadora SL', identificationNumber: 'ESB12345674' });
+    expect(vista.declarationHeader.representative).toEqual({ name: 'Agencia SL', identificationNumber: 'ESB22477020' });
+  });
+
+  test('sin arancel calculado no da liquidación; con él, la conserva', () => {
+    expect(vista.dutyTaxFee).toMatchObject({ pendiente: true, importDuty: null, vat: null, totalDuty: null });
+    const con = vistaPreviaProvisional(VISTA, { expedition: { ...expedition, goods: [{ dutyRate: 0 }] }, declarante, faltan: [] });
+    expect(con.dutyTaxFee.totalDuty).toBe(3161.84);
   });
 });

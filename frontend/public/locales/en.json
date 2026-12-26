@@ -706,7 +706,10 @@
       "lastSent": "Last sent: {{date}}"
     },
     "supplementaryUnits": "Supplementary units",
-    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity."
+    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity.",
+    "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again.",
+    "aesGenerated": "Export declaration (AES) generated",
+    "aesExport": "AES - Export"
   },
   "classification": {
     "title": "TARIC Classification",
@@ -887,7 +890,9 @@
       "dutyPreference": "The file's duty ({{aeat}}%) is a preference for this origin; the general rate is {{general}}%. Proof of origin is required.",
       "ratesMatch": "The file's duty and VAT match the AEAT.",
       "useAeat": "Use the AEAT data (duty {{arancel}}%, VAT {{iva}}%)",
-      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required"
+      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required",
+      "dutyMissing": "The duty for this item has not been calculated. The AEAT third-country duty is {{aeat}}%: apply it or choose a preference.",
+      "dutyNotPercent": "The duty for this item has not been calculated and the AEAT does not give it as a percentage ({{derecho}}): LUCI cannot assess this type of duty yet."
     },
     "thirdCountryDuty": "Third-country duty",
     "fullRoute": "View the full code path"
@@ -3857,7 +3862,9 @@
     "modePost": "post",
     "modeFixed": "fixed installation",
     "modeInlandWater": "inland waterway",
-    "modeOwn": "own propulsion"
+    "modeOwn": "own propulsion",
+    "provisional": "Provisional preview: data is missing and this is not what would be submitted to the AEAT.",
+    "notCalculated": "Not calculated"
   },
   "groupage": {
     "title": "Sea cargo and summary declaration",
@@ -3887,7 +3894,8 @@
     "aeatDiffers": "It does not match the file ({{packages}} packages and {{weight}} kg). This does not prevent generating or lodging the H1: check it and, if needed, correct the file or the documents.",
     "aeatBillOfLading": "Bill of lading: {{value}}",
     "aeatLocation": "Location: {{value}}",
-    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website."
+    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website.",
+    "titleSummary": "Summary declaration for the goods"
   },
   "aeatSumariaLinks": {
     "title": "Check the summary declaration yourself on the AEAT website",

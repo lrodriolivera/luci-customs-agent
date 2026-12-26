@@ -10,7 +10,7 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
-const { aplicarCauAVistaPrevia } = require('../services/aeat/h1CauVistaPrevia');
+const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
 const { avisoAduanaDistinta, ubicacionDe } = require('../services/aeat/h1CauData');
 const { PREFERENCIAS_H1, avisosDelH1 } = require('../services/aeat/h1CauReglas');
@@ -89,7 +89,7 @@ const responderSiFaltaIdentificacion = (res, error) => {
  * mensaje CC415A). Si aun faltan datos para presentar, se deja la vista previa
  * del generador: la tarjeta de datos del H1 ya dice que falta.
  */
-async function ajustarVistaPreviaAlServicio(expedition, tenant) {
+async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   if (aeatSubmitService.servicioH1(tenant) !== 'cau' || !expedition.declaration?.h1Data) return;
   try {
     const preparado = await aeatSubmitService.prepararH1Cau(expedition, { tenant });
@@ -99,6 +99,11 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant) {
     expedition.declaration.xmlContent = preparado.requestXML;
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;
+    expedition.declaration.h1Data = vistaPreviaProvisional(expedition.declaration.h1Data, {
+      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message]
+    });
+    // La aduana que deduce el generador no la ha elegido nadie: se deja la del expediente.
+    expedition.declaration.customsOffice = expedition.declaration.h1Data.declarationHeader.customsOfficePresentation || aduanaElegida || undefined;
   }
 }
 
@@ -1593,6 +1598,8 @@ const generateH1Direct = async (req, res) => {
       preference
     }, { tenant, cambio: await cambioDelExpediente(expedition), cambiosGastos: await cambiosDeLosGastos(expedition) });
 
+    const aduanaElegida = body.customsOffice || expedition.declaration?.customsOffice;
+
     // Actualizar expediente
     expedition.declaration = {
       // Lo que la agente eligio para este expediente (forma de pago, GRN) no
@@ -1611,7 +1618,7 @@ const generateH1Direct = async (req, res) => {
       xmlContent: h1Declaration.xml,
       h1Data: h1Declaration.data
     };
-    await ajustarVistaPreviaAlServicio(expedition, tenant);
+    await ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida);
 
     expedition.status = 'ready_for_declaration';
 

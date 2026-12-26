@@ -85,7 +85,9 @@ export default function H1Preview({ h1Data }) {
   const address = (p) => (p?.address
     ? joinParts(p.address.streetAndNumber, p.address.postcode, p.address.city, p.address.country)
     : undefined)
-  const duty = (d) => (d
+  // Provisional y sin arancel calculado: no se da una liquidación que no existe.
+  const sinCalcular = duties.pendiente ? t('h1Preview.notCalculated') : undefined
+  const duty = (d) => (sinCalcular ? sinCalcular : d
     ? `${isEmpty(d.rate) ? '?' : d.rate} % × ${formatearImporte(d.baseAmount, 'EUR')} = ${formatearImporte(d.payableAmount, 'EUR')}`
     : undefined)
 
@@ -111,6 +113,12 @@ export default function H1Preview({ h1Data }) {
       {isOpen && (
         <div className="mt-4 space-y-4">
           <p className="text-xs text-gray-500">{t('h1Preview.hint')}</p>
+          {h1Data.provisional && (
+            <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-medium">{t('h1Preview.provisional')}</p>
+              {h1Data.faltan?.length > 0 && <ul className="mt-1 list-disc pl-5">{h1Data.faltan.map((f) => <li key={f}>{f}</li>)}</ul>}
+            </div>
+          )}
 
           <Section title={t('h1Preview.sectionDeclaration')}>
             <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -201,7 +209,7 @@ export default function H1Preview({ h1Data }) {
               {field('totalCustomsValue', formatearImporte(valuation.customsValue, 'EUR'))}
               {field('importDuty', duty(duties.importDuty))}
               {field('vat', duty(duties.vat))}
-              {field('totalDuty', formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
+              {field('totalDuty', sinCalcular || formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
               {field('paymentMethod', joinParts(duties.paymentMethod, duties.paymentMethodDescription))}
               {field('guarantee', h1Data.guarantee
                 ? joinParts(h1Data.guarantee.guaranteeType, h1Data.guarantee.grn)

@@ -706,7 +706,10 @@
       "lastSent": "Ultimo invio: {{date}}"
     },
     "supplementaryUnits": "Unità supplementari",
-    "supplementaryUnitsHelp": "Solo se il codice TARIC le richiede (es. numero di articoli). Se vuoto e la quantità è in pezzi, LUCI usa la quantità."
+    "supplementaryUnitsHelp": "Solo se il codice TARIC le richiede (es. numero di articoli). Se vuoto e la quantità è in pezzi, LUCI usa la quantità.",
+    "alreadySubmitted": "Già presentata con l'MRN {{mrn}}: per generarla di nuovo bisogna prima annullarla.",
+    "aesGenerated": "Dichiarazione di esportazione (AES) generata",
+    "aesExport": "AES - Esportazione"
   },
   "classification": {
     "title": "Classificazione TARIC",
@@ -887,7 +890,9 @@
       "dutyPreference": "Il dazio della pratica ({{aeat}}%) è una preferenza per questa origine; quello generale è {{general}}%. Serve la prova dell'origine.",
       "ratesMatch": "Il dazio e l'IVA della pratica coincidono con quelli dell'AEAT.",
       "useAeat": "Usa i dati dell'AEAT (dazio {{arancel}}%, IVA {{iva}}%)",
-      "usePreference": "Usa la preferenza {{medida}} ({{arancel}}%): serve la prova dell'origine"
+      "usePreference": "Usa la preferenza {{medida}} ({{arancel}}%): serve la prova dell'origine",
+      "dutyMissing": "Il dazio di questo articolo non è calcolato. Il dazio dell'AEAT per i paesi terzi è {{aeat}}%: applicalo o scegli una preferenza.",
+      "dutyNotPercent": "Il dazio di questo articolo non è calcolato e l'AEAT non lo indica in percentuale ({{derecho}}): LUCI non liquida ancora questo tipo di dazio."
     },
     "thirdCountryDuty": "Dazio paesi terzi",
     "fullRoute": "Vedi il percorso completo del codice"
@@ -3841,7 +3846,9 @@
     "modePost": "postale",
     "modeFixed": "installazione fissa",
     "modeInlandWater": "navigazione interna",
-    "modeOwn": "propulsione propria"
+    "modeOwn": "propulsione propria",
+    "provisional": "Anteprima provvisoria: mancano dati e non è ciò che verrebbe presentato all'AEAT.",
+    "notCalculated": "Non calcolato"
   },
   "groupage": {
     "title": "Carico marittimo e dichiarazione sommaria",
@@ -3871,7 +3878,8 @@
     "aeatDiffers": "Non coincide con la pratica ({{packages}} colli e {{weight}} kg). Non impedisce di generare né di presentare l'H1: verificalo e, se necessario, correggi la pratica o i documenti.",
     "aeatBillOfLading": "Polizza di carico: {{value}}",
     "aeatLocation": "Ubicazione: {{value}}",
-    "verifyHelp": "Consulta la dichiarazione sommaria presso l'AEAT con il certificato dell'azienda e compila colli, chili, saldo e ubicazione. Non serve entrare nella sede dell'AEAT."
+    "verifyHelp": "Consulta la dichiarazione sommaria presso l'AEAT con il certificato dell'azienda e compila colli, chili, saldo e ubicazione. Non serve entrare nella sede dell'AEAT.",
+    "titleSummary": "Dichiarazione sommaria delle merci"
   },
   "aeatSumariaLinks": {
     "title": "Consultare tu stesso la dichiarazione sommaria sulla sede dell'AEAT",
