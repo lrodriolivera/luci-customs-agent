@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ParaduaneroManager from './ParaduaneroManager'
 import { paraduaneroAPI } from '../../services/api'
@@ -319,14 +321,14 @@ describe('ParaduaneroManager', () => {
           controlType: 'SOIVRE',
           status: 'pending',
           controlNumber: 'C001',
-          subType: 'INDUSTRIAL_PRODUCTS'
+          subType: 'industrial_products'
         }
       ]
       paraduaneroAPI.getByExpedition.mockResolvedValue({ data: { data: mockControls } })
       render(<ParaduaneroManager expeditionId={mockExpeditionId} onControlsChange={mockOnControlsChange} />)
 
       await screen.findByText('C001')
-      expect(screen.getByText('INDUSTRIAL PRODUCTS')).toBeInTheDocument()
+      expect(screen.getByText('Productos industriales')).toBeInTheDocument()
       expect(screen.getByText('Pendiente')).toBeInTheDocument()
     })
 
@@ -453,7 +455,7 @@ describe('ParaduaneroManager', () => {
       const header = screen.getByText('C001').closest('.cursor-pointer')
       fireEvent.click(header)
 
-      await screen.findByText('Mercancias afectadas:')
+      await screen.findByText('Mercancías afectadas:')
       expect(screen.getByText('9503001000')).toBeInTheDocument()
       expect(screen.getByText('Juguetes electricos')).toBeInTheDocument()
       expect(screen.getByText('6109100010')).toBeInTheDocument()
@@ -478,7 +480,7 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(header)
 
       await waitFor(() => {
-        expect(screen.queryByText('Mercancias afectadas:')).not.toBeInTheDocument()
+        expect(screen.queryByText('Mercancías afectadas:')).not.toBeInTheDocument()
       })
     })
   })
@@ -640,7 +642,7 @@ describe('ParaduaneroManager', () => {
       const header = screen.getByText('C001').closest('.cursor-pointer')
       fireEvent.click(header)
 
-      await screen.findByText('Inspeccion requerida')
+      await screen.findByText('Inspección requerida')
       expect(screen.getByText('Pendiente de programar')).toBeInTheDocument()
     })
 
@@ -667,7 +669,7 @@ describe('ParaduaneroManager', () => {
       const header = screen.getByText('C001').closest('.cursor-pointer')
       fireEvent.click(header)
 
-      await screen.findByText('Inspeccion requerida')
+      await screen.findByText('Inspección requerida')
       expect(screen.getByText(/Fecha:/)).toBeInTheDocument()
       expect(screen.getByText(/Hora: 10:00/)).toBeInTheDocument()
       expect(screen.getByText(/Lugar: Puerto de Valencia/)).toBeInTheDocument()
@@ -691,7 +693,7 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(header)
 
       await waitFor(() => {
-        expect(screen.queryByText('Inspeccion requerida')).not.toBeInTheDocument()
+        expect(screen.queryByText('Inspección requerida')).not.toBeInTheDocument()
       })
     })
   })
@@ -717,7 +719,7 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(header)
 
       await screen.findByText(/Vence:/)
-      expect(screen.getByText(/\(10 dias\)/)).toBeInTheDocument()
+      expect(screen.getByText(/\(10 días\)/)).toBeInTheDocument()
     })
 
     it('renders overdue deadline in red', async () => {
@@ -813,7 +815,7 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(header)
 
       await screen.findByText(/Certificado emitido: CERT-2026-001/)
-      expect(screen.getByText(/Valido hasta:/)).toBeInTheDocument()
+      expect(screen.getByText(/Válido hasta:/)).toBeInTheDocument()
     })
 
     it('does not render certificate section when not issued', async () => {
@@ -1118,7 +1120,7 @@ describe('ParaduaneroManager', () => {
 
       await screen.findByText(/Vence:/)
       // Should not render days until deadline
-      expect(screen.queryByText(/\(\d+ dias\)/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/\(\d+ días\)/)).not.toBeInTheDocument()
       expect(screen.queryByText(/\(Vencido\)/)).not.toBeInTheDocument()
     })
 
@@ -1142,5 +1144,55 @@ describe('ParaduaneroManager', () => {
       expect(screen.getByText('C006')).toBeInTheDocument()
       expect(screen.getByText('6')).toBeInTheDocument() // count badge
     })
+  })
+
+  describe('Lo que dice el análisis se conserva en el control creado', () => {
+    const abrir = async (control) => {
+      paraduaneroAPI.getByExpedition.mockResolvedValue({ data: { data: [{ _id: 'c1', controlNumber: 'MAP-1', controlType: 'MAPA', status: 'pending', ...control }] } })
+      render(<ParaduaneroManager expeditionId={mockExpeditionId} />)
+      fireEvent.click(await screen.findByText('MAP-1'))
+    }
+
+    it('una mercancía prohibida se ve prohibida y no se puede aprobar (44c9b5)', async () => {
+      await abrir({ subType: 'phytosanitary', prohibited: true, reason: 'PROHIBIDO: patatas de siembra', notes: 'No se salva con un certificado.' })
+      expect(screen.getByText('Prohibido')).toBeInTheDocument()
+      expect(screen.queryByText('Pendiente')).not.toBeInTheDocument()
+      expect(screen.getByText('PROHIBIDO: patatas de siembra')).toBeInTheDocument()
+      expect(screen.getByText('No se salva con un certificado.')).toBeInTheDocument()
+      expect(screen.queryByText('Aprobar')).not.toBeInTheDocument()
+      expect(screen.getByText('Rechazar')).toBeInTheDocument()
+    })
+
+    it('los controles anteriores recuperan el motivo de su primer evento', async () => {
+      await abrir({ subType: 'phytosanitary', timeline: [{ action: 'control_created', description: 'Control MAPA creado - PROHIBIDO: patatas de siembra' }] })
+      expect(screen.getByText('PROHIBIDO: patatas de siembra')).toBeInTheDocument()
+      expect(screen.queryByText('Aprobar')).not.toBeInTheDocument()
+    })
+
+    it('la nota «este control no procede» se sigue viendo, y se puede aprobar (3c1e23)', async () => {
+      await abrir({ controlType: 'AEMPS', subType: 'medical_devices', notes: 'Si es de laboratorio o industrial, este control no procede.' })
+      expect(screen.getByText(/este control no procede/)).toBeInTheDocument()
+      expect(screen.getByText('Aprobar')).toBeInTheDocument()
+    })
+  })
+
+  it('todos los organismos y subtipos que admite el servidor tienen nombre en español', async () => {
+    const modelo = readFileSync(resolve(process.cwd(), '../backend/src/models/ParaduaneroControl.js'), 'utf8')
+    const valores = (campo) => [...modelo.match(new RegExp(`\\b${campo}: \\{\\s*type: String,\\s*enum: \\[([^\\]]*)\\]`))[1].matchAll(/'([A-Za-z_]+)'/g)].map((m) => m[1])
+    const subtipos = valores('subType')
+    expect(subtipos).toContain('chemicals_reach')
+    paraduaneroAPI.getByExpedition.mockResolvedValue({
+      data: { data: subtipos.map((subType) => ({ _id: subType, controlNumber: subType, controlType: 'MAPA', subType, status: 'pending' })) }
+    })
+    render(<ParaduaneroManager expeditionId={mockExpeditionId} />)
+    for (const subType of subtipos) {
+      const nombre = (await screen.findByText(subType)).closest('div').parentElement.querySelector('p').textContent
+      expect(nombre, subType).not.toBe('')
+      expect(nombre, subType).not.toMatch(/_/)
+      expect(nombre.toLowerCase(), subType).not.toBe(subType.replace(/_/g, ' '))
+      if (subType !== 'other') expect(nombre, `falta el nombre de ${subType}`).not.toBe('Otros controles')
+    }
+    const leyenda = screen.getByText('Tipos de control:').parentElement.textContent
+    for (const tipo of valores('controlType')) expect(leyenda).toContain(tipo)
   })
 })

@@ -13,12 +13,12 @@ jest.mock('../../src/models', () => {
   function ParaduaneroControl(datos) {
     Object.assign(this, datos, { save: async () => this });
   }
-  ParaduaneroControl.findOne = async () => null;
+  ParaduaneroControl.find = jest.fn();
   return { ParaduaneroControl, Expedition: { findById: jest.fn() }, Document: {} };
 });
 
 const mongoose = require('mongoose');
-const { Expedition } = require('../../src/models');
+const { Expedition, ParaduaneroControl } = require('../../src/models');
 const { controlesPara } = require('../../src/services/taric/controles/controlesOficiales');
 const servicio = require('../../src/services/paraduaneroService');
 
@@ -45,7 +45,10 @@ const conTaric = (medidas) => {
   });
 };
 
-beforeEach(() => { mongoose.connection.readyState = 0; });
+beforeEach(() => {
+  mongoose.connection.readyState = 0;
+  ParaduaneroControl.find.mockResolvedValue([]);
+});
 
 describe('códigos de certificado', () => {
   test('ningún control pide códigos que significan otra cosa (C620 es el T2LF, C057 gases fluorados...)', async () => {
@@ -167,15 +170,37 @@ describe('importación', () => {
     expect(de(await importar('8471300000', 'US', 'Portátiles nuevos'), 'waste')).toBeUndefined();
   });
 
-  test('el mismo control de dos partidas reúne los documentos y motivos de las dos (c432c5)', async () => {
+  test('dos partidas con documentos distintos van en controles separados (c432c5)', async () => {
     const controles = await servicio.analyzeExpedition({
       expeditionId: 'MIX',
       operationType: 'import',
-      goods: [{ ...partida('0102211000', 'AR'), itemNumber: 1 }, { ...partida('0201300090', 'AR'), itemNumber: 2 }]
+      goods: [
+        { ...partida('0102211000', 'AR'), itemNumber: 1 },
+        { ...partida('0201300090', 'AR'), itemNumber: 2 },
+        { ...partida('0202309000', 'AR'), itemNumber: 3 }
+      ]
     });
-    const control = de(controles, 'veterinary');
-    expect(codigos(control)).toEqual(['C640', 'CERT-SANITARIO', 'N853']);
-    expect(control.affectedGoods.map((g) => g.itemNumber)).toEqual([1, 2]);
+    const veterinarios = controles.filter((c) => c.subType === 'veterinary')
+      .map((c) => [codigos(c), c.affectedGoods.map((g) => g.itemNumber)]);
+    expect(veterinarios).toEqual([
+      [['C640', 'CERT-SANITARIO'], [1]],
+      [['N853', 'CERT-SANITARIO'], [2, 3]]
+    ]);
+  });
+
+  test('una mercancía prohibida no comparte control con las que pueden entrar', async () => {
+    const controles = await servicio.analyzeExpedition({
+      expeditionId: 'MIX2',
+      operationType: 'import',
+      goods: [{ ...partida('0701100000', 'MA'), itemNumber: 1 }, { ...partida('0702000099', 'MA'), itemNumber: 2 }]
+    });
+    const fitosanitarios = controles.filter((c) => c.subType === 'phytosanitary');
+    expect(fitosanitarios.map((c) => [c.prohibited, c.affectedGoods.map((g) => g.itemNumber)])).toEqual([[true, [1]], [false, [2]]]);
+  });
+
+  test('una vacuna veterinaria no pide el DOIFE, que es de medicamentos de uso humano', async () => {
+    expect(codigos(de(await importar('3002420000', 'US'), 'pharmaceuticals'))).toEqual(['AUT-AEMPS']);
+    expect(codigos(de(await importar('3002411000', 'US'), 'pharmaceuticals'))).toEqual(['AUT-AEMPS', 'DOIFE-IMPORT']);
   });
 
   test('la segunda partida CITES también queda afectada', async () => {
@@ -209,6 +234,61 @@ describe('exportación: solo controles de salida', () => {
     expect(codigos(control)).toEqual(['EXP-AEMPS', 'DOIFE-EXPORT']);
   });
 
+  test('vacunas veterinarias: control del MAPA y, si no están registradas, autorización de la AEMPS (AES-33)', async () => {
+    const controles = await exportar('3002420000', 'MA');
+    expect(claves(controles)).toEqual(['AEMPS/pharmaceuticals', 'MAPA/veterinary']);
+    expect(de(controles, 'veterinary').documents).toEqual([expect.objectContaining({ code: 'CEXGAN-MED-VET', mandatory: true })]);
+    expect(de(controles, 'pharmaceuticals').documents).toEqual([expect.objectContaining({ code: 'EXP-AEMPS-VET', mandatory: false })]);
+    // La AEAT excluye a Suiza, Noruega, Andorra... del control veterinario a la exportacion.
+    expect(claves(await exportar('3002420000', 'CH'))).toEqual(['AEMPS/pharmaceuticals']);
+  });
+
+  test('vacunas humanas y demás códigos nuevos de la 3002: inspección farmacéutica, sin MAPA', async () => {
+    for (const codigo of ['3002411000', '3002490000', '3002510000', '3002590000', '3002150000']) {
+      const controles = await exportar(codigo, 'MA');
+      expect(claves(controles)).toEqual(['AEMPS/pharmaceuticals']);
+      expect(codigos(controles[0])).toEqual(['EXP-AEMPS', 'DOIFE-EXPORT']);
+    }
+  });
+
+  test('un medicamento de la 3004 declarado de uso veterinario sigue el circuito veterinario', async () => {
+    expect(claves(await exportar('3004200000', 'MA', 'Antibiótico de uso veterinario'))).toEqual(['AEMPS/pharmaceuticals', 'MAPA/veterinary']);
+  });
+
+  describe('Sanidad Exterior: solo lo que pide el destino, según su lista oficial (AES-27)', () => {
+    const sanidad = async (codigo, destino) => (await exportar(codigo, destino)).find((c) => c.controlType === 'SANIDAD');
+
+    test('aceite de oliva a China: registro CIFER y certificado provisional, nada obligatorio', async () => {
+      const control = await sanidad('1509200010', 'CN');
+      expect(codigos(control)).toEqual(['CIFER', 'CSE-SANIDAD']);
+      expect(control.documents.every((d) => !d.mandatory)).toBe(true);
+      expect(control.notes).toMatch(/China figura de forma provisional/);
+    });
+
+    test.each([
+      ['1509200010', 'MA', ['CSE-SANIDAD']], // todos los alimentos
+      ['1509200010', 'PE', ['CSE-SANIDAD']], // por codigo
+      ['1701990000', 'PE', undefined], // el azucar no esta en la lista de Peru
+      ['1509200010', 'AR', ['CLV']], // solo libre venta
+      ['1509200010', 'US', undefined], // no se requiere
+      ['1509200010', 'BY', undefined], // «No tenemos evidencias»
+      ['2204210000', 'PH', undefined], // todos salvo bebidas alcoholicas
+      ['1509200010', 'GB', ['CSE-SANIDAD']], // consultar
+      ['1509200010', undefined, ['CSE-SANIDAD']], // sin destino
+      ['1509200010', 'CH', undefined], // no figura en la lista
+      ['2106909800', 'US', ['EXENCION-SANIDAD']], // la aduana controla la 2106
+      ['8471300000', 'MA', undefined],
+      ['0201300000', 'MA', undefined] // origen animal: MAPA
+    ])('%s a %s', async (codigo, destino, esperado) => {
+      const control = await sanidad(codigo, destino);
+      expect(control && codigos(control)).toEqual(esperado);
+    });
+
+    test('sin país de destino se pide que se indique', async () => {
+      expect((await sanidad('1509200010', undefined)).notes).toContain('falta en el expediente');
+    });
+  });
+
   test('ácido sulfúrico: la autorización X035 depende del destino (AES-28)', async () => {
     const docs = async (destino) => de(await exportar('2807000000', destino), 'drug_precursors').documents;
     expect(await docs('CO')).toEqual([expect.objectContaining({ code: 'X035', mandatory: true })]);
@@ -236,6 +316,29 @@ describe('creación de los controles', () => {
     const creados = await servicio.createControlsForExpedition('e1', { _id: 'u1' });
     const estado = Object.fromEntries(creados.map((c) => [c.subType, c.status]));
     expect(estado).toMatchObject({ food_safety: 'pending', phytosanitary: 'documents_required' });
+  });
+
+  test('el control conserva el motivo, la nota y la prohibición del análisis (44c9b5 y 3c1e23)', async () => {
+    Expedition.findById.mockResolvedValue({
+      _id: 'e1', operationType: 'import', timeline: [], save: async () => {},
+      goods: [{ ...partida('0701100000', 'MA'), itemNumber: 1 }, { ...partida('9027300000', 'US'), itemNumber: 2 }]
+    });
+    const creados = await servicio.createControlsForExpedition('e1', { _id: 'u1' });
+    const patata = de(creados, 'phytosanitary');
+    expect(patata).toMatchObject({ prohibited: true, reason: expect.stringMatching(/^PROHIBIDO/), notes: expect.stringContaining('Sanidad Vegetal') });
+    expect(de(creados, 'medical_devices')).toMatchObject({ prohibited: false, reason: expect.stringContaining('uso médico'), notes: expect.stringContaining('este control no procede') });
+    const { schema } = jest.requireActual('../../src/models/ParaduaneroControl');
+    expect(schema.path('reason') && schema.path('prohibited')).toBeTruthy();
+  });
+
+  test('al repetir la creación solo entran las partidas que no tenían ese control', async () => {
+    Expedition.findById.mockResolvedValue({
+      _id: 'e1', operationType: 'import', timeline: [], save: async () => {},
+      goods: [{ ...partida('0201300090', 'AR'), itemNumber: 1 }, { ...partida('0202309000', 'AR'), itemNumber: 2 }]
+    });
+    ParaduaneroControl.find.mockResolvedValue([{ affectedGoods: [{ itemNumber: 1, taricCode: '0201300090' }] }]);
+    const creados = await servicio.createControlsForExpedition('e1', { _id: 'u1' });
+    expect(de(creados, 'veterinary').affectedGoods.map((g) => g.itemNumber)).toEqual([2]);
   });
 
   test('el modelo admite todos los tipos y subtipos que se proponen', () => {

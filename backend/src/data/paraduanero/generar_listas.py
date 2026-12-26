@@ -17,6 +17,10 @@ descargar alli los Excel y volver a ejecutar:
 
     python3 -I generar_listas.py <rohs_raee.xlsx> <soivre.xlsx>
     python3 -I generar_listas.py --rohs <rohs_raee.xlsx>      # solo RoHS/RAEE
+    python3 -I generar_listas.py --sanidad <lista_cse.xlsx>   # certificadoSanidadExportacion.json
+
+La lista de Sanidad Exterior (paises y productos que exigen certificado sanitario
+de exportacion) se descarga de URL_LISTA_CSE.
 
 Las filas tachadas del Excel son bajas (SOIVRE no borra la fila) y se omiten.
 
@@ -182,6 +186,86 @@ def generar_soivre(path):
     }
 
 
+URL_LISTA_CSE = 'https://www.sanidad.gob.es/areas/sanidadExterior/exportacion/operadores/listapaises/home.htm'
+# Nombre del pais en el Excel de Sanidad Exterior -> codigo ISO. Un nombre nuevo
+# detiene la generacion: no se adivina. «Misiones ONU» no es un pais.
+PAISES_CSE = {
+    'Afganistán': 'AF', 'Albania': 'AL', 'Angola': 'AO', 'Arabia Saudí': 'SA', 'Argelia': 'DZ', 'Argentina': 'AR',
+    'Armenia': 'AM', 'Australia': 'AU', 'Azerbaiyán': 'AZ', 'Bahrein': 'BH', 'Bangladesh': 'BD', 'Barbados': 'BB',
+    'Benin': 'BJ', 'Bielorrusia': 'BY', 'Bolivia': 'BO', 'Bosnia-Herzegovina': 'BA', 'Brasil': 'BR', 'Brunei': 'BN',
+    'Burkina Faso': 'BF', 'Cabo Verde': 'CV', 'Camboya': 'KH', 'Camerún': 'CM', 'Canadá': 'CA', 'Chad': 'TD',
+    'Chile': 'CL', 'China': 'CN', 'Colombia': 'CO', 'Comoras': 'KM', 'Congo': 'CG', 'Corea del Sur': 'KR',
+    'Costa de Marfil': 'CI', 'Costa Rica': 'CR', 'Cuba': 'CU', 'Curaçao': 'CW', 'Ecuador': 'EC', 'EEUU': 'US',
+    'Egipto': 'EG', 'El Salvador': 'SV', 'Emiratos Árabes Unidos': 'AE', 'Etiopía': 'ET', 'Filipinas': 'PH',
+    'Gabón': 'GA', 'Gambia': 'GM', 'Georgia': 'GE', 'Ghana': 'GH', 'Guatemala': 'GT', 'Guinea': 'GN',
+    'Guinea Ecuatorial': 'GQ', 'Guinea-Bissau': 'GW', 'Guyana': 'GY', 'Haití': 'HT', 'Honduras': 'HN',
+    'Hong Kong': 'HK', 'India': 'IN', 'Indonesia': 'ID', 'Irak': 'IQ', 'Irán': 'IR', 'Islas Caimán': 'KY',
+    'Islas Salomón': 'SB', 'Israel': 'IL', 'Jamaica': 'JM', 'Japón': 'JP', 'Jordania': 'JO', 'Kazajistán': 'KZ',
+    'Kenia': 'KE', 'Kirguistán': 'KG', 'Kosovo': 'XK', 'Kuwait': 'KW', 'La Reunión': 'RE', 'Laos': 'LA',
+    'Líbano': 'LB', 'Liberia': 'LR', 'Libia': 'LY', 'Macao': 'MO', 'Macedonia del Norte': 'MK', 'Madagascar': 'MG',
+    'Malasia': 'MY', 'Maldivas': 'MV', 'Mali': 'ML', 'Marruecos': 'MA', 'Mauricio': 'MU', 'Mauritania': 'MR',
+    'México': 'MX', 'Misiones ONU': None, 'Moldavia': 'MD', 'Mongolia': 'MN', 'Montenegro': 'ME', 'Mozambique': 'MZ',
+    'Myanmar': 'MM', 'Nepal': 'NP', 'Nicaragua': 'NI', 'Nigeria': 'NG', 'Nueva Caledonia': 'NC', 'Nueva Zelanda': 'NZ',
+    'Omán': 'OM', 'Pakistán': 'PK', 'Palestina': 'PS', 'Panamá': 'PA', 'Papúa Nueva Guinea': 'PG', 'Paraguay': 'PY',
+    'Perú': 'PE', 'Polinesia Francesa': 'PF', 'Puerto Rico': 'PR', 'Qatar': 'QA', 'Reino Unido': 'GB',
+    'República Centroafricana': 'CF', 'República Democrática del Congo': 'CD', 'República Dominicana': 'DO',
+    'Ruanda': 'RW', 'Rusia': 'RU', 'San Vicente y las Granadinas': 'VC', 'Santa Lucía': 'LC',
+    'Santo Tomé y Príncipe': 'ST', 'Senegal': 'SN', 'Serbia': 'RS', 'Sierra Leona': 'SL', 'Singapur': 'SG',
+    'Siria': 'SY', 'Somalia': 'SO', 'Sri Lanka': 'LK', 'Sudáfrica': 'ZA', 'Sudán': 'SD', 'Sudán del Sur': 'SS',
+    'Suriname': 'SR', 'Tailandia': 'TH', 'Taiwán': 'TW', 'Tanzania': 'TZ', 'Togo': 'TG', 'Trinidad y Tobago': 'TT',
+    'Túnez': 'TN', 'Turkmenistán': 'TM', 'Turquía': 'TR', 'Ucrania': 'UA', 'Uruguay': 'UY', 'Uzbekistán': 'UZ',
+    'Venezuela': 'VE', 'Vietnam': 'VN', 'Yemen': 'YE', 'Yibuti': 'DJ', 'Zambia': 'ZM', 'Zimbawe': 'ZW',
+}
+
+
+def _exigencia_cse(texto):
+    """Que dice Sanidad de todo el pais (filas 0000). Un texto nuevo detiene la generacion."""
+    if texto.startswith('Se requiere certificado sanitario para todos'):
+        return 'todos_salvo_alcohol' if 'excepto para las bebidas alcohólicas' in texto else 'todos'
+    if 'Certificados de Libre Venta' in texto or 'acompañadas por CLV' in texto:
+        return 'libre_venta'
+    if texto.startswith(('No se requiere', 'No tenemos evidencias')):
+        return 'no'
+    if texto.startswith(('Se deben consultar', 'Debe consultar', 'Para realizar exportaciones a Reino Unido', 'Las empresas con certificaciones')):
+        return 'consultar'
+    sys.exit('Texto de la lista de Sanidad sin clasificar: %s' % texto)
+
+
+def generar_sanidad(path):
+    filas = leer_hojas(path)['Lista']
+    version = next(m.group(1) for f in filas for m in [re.search(r'Versión (\d{4}\.\d{2}\.\d{2})', f.get('D', ''))] if m)
+    paises, partidas = {}, set()
+    for fila in filas:
+        codigo, nombre = re.sub(r'\D', '', fila.get('A', '')), limpiar(fila.get('C'))
+        if not codigo or not nombre:
+            continue  # cabeceras
+        iso = PAISES_CSE[nombre]
+        if not iso:
+            continue
+        provisional = '(p)' in fila.get('D', '')
+        if codigo == '0000':
+            paises[iso] = {'exigencia': _exigencia_cse(limpiar(fila.get('B')))}
+            if provisional:
+                paises[iso]['provisional'] = True
+            continue
+        pais = paises.setdefault(iso, {'exigencia': 'codigos', 'codigos': [], 'provisionales': []})
+        destino = pais['provisionales' if provisional else 'codigos']
+        if codigo not in destino:
+            destino.append(codigo)
+        partidas.add(codigo[:4])
+    with open(path, 'rb') as f:
+        sha256 = hashlib.sha256(f.read()).hexdigest()
+    return {
+        'fuente': 'Lista orientativa de países y productos para los que se requiere Certificado Sanitario de Exportación (Ministerio de Sanidad, Sanidad Exterior)',
+        'version': version.replace('.', '-'),
+        'url': URL_LISTA_CSE,
+        'sha256': sha256,
+        # Partidas que nombra la propia lista: alimentos (capitulos 7 a 22 y sal).
+        'partidas': sorted(p for p in partidas if '07' <= p[:2] <= '22' or p == '2501'),
+        'entradas': {k: paises[k] for k in sorted(paises)},
+    }
+
+
 def _escribir(nombre, datos):
     destino = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(destino, nombre), 'w', encoding='utf8') as f:
@@ -193,6 +277,8 @@ def _escribir(nombre, datos):
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == '--rohs':
         _escribir('rohsRaee.json', generar_rohs_raee(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == '--sanidad':
+        _escribir('certificadoSanidadExportacion.json', generar_sanidad(sys.argv[2]))
     elif len(sys.argv) == 3:
         _escribir('rohsRaee.json', generar_rohs_raee(sys.argv[1]))
         _escribir('soivreSeguridad.json', generar_soivre(sys.argv[2]))

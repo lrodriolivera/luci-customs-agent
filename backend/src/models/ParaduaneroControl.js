@@ -268,6 +268,11 @@ const ParaduaneroControlSchema = new mongoose.Schema({
     appealed: { type: Boolean, default: false }
   },
 
+  // Por que procede el control, con su norma, y si la mercancia esta prohibida:
+  // sin esto, el aviso del analisis se perdia al crear el control.
+  reason: String,
+  prohibited: { type: Boolean, default: false },
+
   // Notas y comentarios
   notes: String,
   internalNotes: String,

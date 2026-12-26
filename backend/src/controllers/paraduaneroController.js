@@ -448,6 +448,11 @@ exports.changeStatus = async (req, res) => {
     const control = await ParaduaneroControl.findById(id);
     if (!ensureSameTenant(control, req, res, { resource: 'Control' })) return;
 
+    // Una prohibicion no se aprueba: ni un certificado ni la agente la levantan.
+    if (control.prohibited && ['approved', 'conditional'].includes(status)) {
+      return res.status(409).json({ success: false, error: 'Mercancía prohibida: este control no se puede aprobar' });
+    }
+
     const oldStatus = control.status;
     control.status = status;
 

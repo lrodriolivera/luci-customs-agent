@@ -13,7 +13,7 @@ jest.mock('../../src/models', () => {
     this.save = jest.fn().mockResolvedValue(this);
     this.controlNumber = `CTRL-${Date.now()}`;
   }
-  ParaduaneroControlMock.findOne = jest.fn();
+  ParaduaneroControlMock.find = jest.fn();
   ParaduaneroControlMock.find = jest.fn();
   ParaduaneroControlMock.findById = jest.fn();
   ParaduaneroControlMock.countDocuments = jest.fn();
@@ -262,7 +262,7 @@ describe('Paraduanero Service', () => {
       };
 
       Expedition.findById.mockResolvedValue(mockExpedition);
-      ParaduaneroControl.findOne.mockResolvedValue(null);
+      ParaduaneroControl.find.mockResolvedValue([]);
 
       const user = { _id: 'user123', name: 'Test User' };
 
@@ -289,11 +289,12 @@ describe('Paraduanero Service', () => {
       const existingControl = {
         _id: 'ctrl123',
         controlType: 'MAPA',
-        subType: 'phytosanitary'
+        subType: 'phytosanitary',
+        affectedGoods: [{ taricCode: '0701000000' }]
       };
 
       Expedition.findById.mockResolvedValue(mockExpedition);
-      ParaduaneroControl.findOne.mockResolvedValue(existingControl);
+      ParaduaneroControl.find.mockResolvedValue([existingControl]);
 
       const user = { _id: 'user123', name: 'Test User' };
       const controls = await paraduaneroService.createControlsForExpedition('exp123', user);
