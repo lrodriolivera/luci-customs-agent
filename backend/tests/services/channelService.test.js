@@ -306,3 +306,27 @@ describe('helpers de configuracion y documentos', () => {
     expect(channelService._hasDocument({ documents: [] }, 'commercial_invoice')).toBe(false);
   });
 });
+
+describe('empresa del requerimiento automático', () => {
+  const Deadline = require('../../src/models/Deadline');
+  const deadlineService = require('../../src/services/deadlineService');
+  const TENANT = new mongoose.Types.ObjectId();
+  const plazosDe = (id) => Deadline.countDocuments({ tenantId: { $exists: true }, 'references.requirementId': id });
+
+  test.each(['orange', 'red'])('canal %s: lleva la del expediente y su plazo no se duplica', async (canal) => {
+    const exp = await crearExpediente({ tenantId: TENANT });
+    const { requirementId } = await channelService.processChannelAssignment(exp._id, canal, {}, usuario);
+    const req = await Requirement.findById(requirementId);
+    expect(String(req.tenantId)).toBe(String(TENANT));
+    await deadlineService.syncRequirement(req);
+    expect(await plazosDe(requirementId)).toBe(1);
+  });
+
+  test('un requerimiento antiguo sin empresa encuentra su plazo en vez de crear otro', async () => {
+    const exp = await crearExpediente({ tenantId: TENANT });
+    const { requirementId } = await channelService.processChannelAssignment(exp._id, 'orange', {}, usuario);
+    await Requirement.updateOne({ _id: requirementId }, { $unset: { tenantId: 1 } });
+    await deadlineService.syncRequirement(await Requirement.findById(requirementId));
+    expect(await plazosDe(requirementId)).toBe(1);
+  });
+});

@@ -259,6 +259,8 @@ class ChannelService {
 
     const requirement = new Requirement({
       expeditionId: expedition._id,
+      // Sin empresa no sale en ningun listado: todos filtran por ella.
+      tenantId: expedition.tenantId,
       mrn: expedition.declaration.mrn,
       requirementType: 'documentary',
       issuingAuthority: 'AEAT',
@@ -303,6 +305,8 @@ class ChannelService {
 
     const requirement = new Requirement({
       expeditionId: expedition._id,
+      // Sin empresa no sale en ningun listado: todos filtran por ella.
+      tenantId: expedition.tenantId,
       mrn: expedition.declaration.mrn,
       requirementType: 'physical',
       issuingAuthority: 'AEAT',

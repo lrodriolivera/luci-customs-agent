@@ -328,9 +328,14 @@ class DeadlineService {
    */
   async syncRequirement(requirement, userId = null) {
     const contestado = ['submitted', 'under_review', 'resolved', 'closed'].includes(requirement.status);
+    // Los requerimientos antiguos se guardaron sin empresa y su plazo con la del
+    // expediente: buscando por la del requerimiento no se encontraba y se creaba
+    // otro cada vez. `null` cubre los plazos antiguos que tampoco la tienen.
+    const tenantId = requirement.tenantId
+      || await resolverTenantAlta({ expeditionId: requirement.expeditionId, userId });
     const plazo = await Deadline.findOne({
       'references.requirementId': requirement._id, deadlineType: 'requirement_response',
-      tenantId: requirement.tenantId, active: { $ne: false }
+      tenantId: { $in: [tenantId || null, null] }, active: { $ne: false }
     });
     if (!plazo) return contestado ? null : this.createFromRequirement(requirement, userId);
     if (['completed', 'cancelled'].includes(plazo.status)) return plazo;
