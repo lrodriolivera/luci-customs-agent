@@ -870,6 +870,12 @@
     "codeNotVerified": "Questo codice non esiste nel TARIC come codice dichiarabile: non può essere dichiarato. Usa uno dei codici reali della sottovoce.",
     "codeAlternatives": "Codici dichiarabili della stessa sottovoce:",
     "aeat": {
+      "dutySpecific": "Il dazio AEAT per i paesi terzi è {{aeat}}, non una percentuale. LUCI non può salvarlo nella partita né dichiararlo nell'H1: non accettare un dazio pari a 0.",
+      "dutyPreferenceSpecific": "Il dazio della pratica ({{aeat}} %) è una preferenza di questa origine; quello generale è {{general}}. Richiede la prova di origine.",
+      "dutyMissing": "La partita non ha un dazio salvato; l'AEAT indica {{aeat}} % per i paesi terzi.",
+      "dutyUnknown": "L'AEAT non ha fornito un dazio generale per questo codice: il dazio non è stato verificato.",
+      "vatMissing": "La partita non ha IVA salvata e l'H1 userebbe il 21 %; l'AEAT indica {{aeat}} %.",
+      "dutyMatch": "Il dazio della pratica coincide con quello dell'AEAT.",
       "consult": "Consulta l'AEAT",
       "loading": "Consultazione dell'AEAT…",
       "title": "Tariffa integrata dell'AEAT",

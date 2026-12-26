@@ -630,16 +630,20 @@ const applyClassification = async (req, res) => {
     // Obtener info del TARIC para aranceles
     const taricInfo = await TaricCode.findOne({ code: taricCode });
     if (taricInfo) {
-      expedition.goods[itemIndex].dutyRate = taricInfo.duties?.thirdCountry || 0;
+      // Sin arancel en el catalogo se deja sin tipo: un 0 seria inventarlo.
+      const arancel = taricInfo.duties?.thirdCountry;
+      expedition.goods[itemIndex].dutyRate = typeof arancel === 'number' ? arancel : undefined;
       expedition.goods[itemIndex].vatRate = taricInfo.vat?.applicable || 21;
 
       // Calcular montos si hay valor
       // Los tributos se liquidan en euros: la factura en otra divisa se
       // convierte con el tipo oficial del mes (antes se trataba como euros).
       const value = await valorEnEurosDe(expedition.goods[itemIndex]);
-      expedition.goods[itemIndex].dutyAmount = value * (expedition.goods[itemIndex].dutyRate / 100);
-      expedition.goods[itemIndex].vatAmount = (value + expedition.goods[itemIndex].dutyAmount) *
-        (expedition.goods[itemIndex].vatRate / 100);
+      const conArancel = typeof arancel === 'number';
+      expedition.goods[itemIndex].dutyAmount = conArancel ? value * (arancel / 100) : undefined;
+      expedition.goods[itemIndex].vatAmount = conArancel
+        ? (value + expedition.goods[itemIndex].dutyAmount) * (expedition.goods[itemIndex].vatRate / 100)
+        : undefined;
     }
 
     // Timeline

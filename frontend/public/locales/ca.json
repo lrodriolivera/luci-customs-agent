@@ -870,6 +870,12 @@
     "codeNotVerified": "Aquest codi no existeix al TARIC com a codi declarable: no es pot declarar. Fes servir un dels codis reals de la subpartida.",
     "codeAlternatives": "Codis declarables de la mateixa subpartida:",
     "aeat": {
+      "dutySpecific": "El dret de l'AEAT per a tercers països és {{aeat}}, no un percentatge. LUCI no el pot desar a la partida ni declarar-lo a l'H1: no donis per bo un aranzel de 0.",
+      "dutyPreferenceSpecific": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}}. Exigeix prova d'origen.",
+      "dutyMissing": "La partida no té aranzel desat; l'AEAT dona {{aeat}} % per a tercers països.",
+      "dutyUnknown": "L'AEAT no ha donat un dret general per a aquest codi: no s'ha pogut contrastar l'aranzel.",
+      "vatMissing": "La partida no té IVA desat i l'H1 faria servir el 21 %; l'AEAT dona {{aeat}} %.",
+      "dutyMatch": "L'aranzel de l'expedient coincideix amb el de l'AEAT.",
       "consult": "Consultar a l'AEAT",
       "loading": "Consultant l'AEAT…",
       "title": "Aranzel Integrat de l'AEAT",

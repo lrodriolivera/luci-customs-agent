@@ -5,6 +5,8 @@ import { classificationAPI } from '../../services/api'
 
 // Codigo de la AEAT para "todos los terceros paises" (erga omnes).
 const AREA_ERGA_OMNES = '1011'
+// IVA que aplica el H1 a una partida sin tipo guardado.
+const IVA_GENERAL = 21
 
 // Orden en que se presentan: lo que mas pesa en la liquidacion y en el
 // despacho (IVA, controles nacionales) antes que el detalle de la UE.
@@ -30,8 +32,12 @@ const porcentaje = (derecho) => {
 /** Arancel general (103), preferencias del origen e IVA segun la AEAT. */
 function tiposAeat(datos) {
   const medidas = datos?.medidas || []
+  const derechoGeneral = medidas.find((m) => m.codigo.startsWith('103'))?.derecho
+  const general = porcentaje(derechoGeneral)
   return {
-    general: porcentaje(medidas.find((m) => m.codigo.startsWith('103'))?.derecho),
+    general,
+    // Derecho por peso o compuesto («124,500 EUR/100 KG»): no cabe en un porcentaje.
+    generalNoPorcentual: derechoGeneral && general === null ? derechoGeneral : null,
     preferencias: medidas
       .filter((m) => /^1\d\d/.test(m.codigo) && !m.codigo.startsWith('103') && datos.areaGeografica && m.areaGeografica?.startsWith(datos.areaGeografica))
       .map((m) => ({ codigo: m.codigo, tipo: porcentaje(m.derecho) }))
@@ -43,7 +49,7 @@ function tiposAeat(datos) {
 function contrastar(datos, compare) {
   if (!compare || !datos?.existe) return []
   const resultado = []
-  const { general, preferencias: prefs, iva: ivaAeat } = tiposAeat(datos)
+  const { general, generalNoPorcentual, preferencias: prefs, iva: ivaAeat } = tiposAeat(datos)
   const preferencias = prefs.map((p) => p.tipo)
   const arancel = typeof compare.dutyRate === 'number' ? compare.dutyRate : null
   if (arancel !== null && general !== null) {
@@ -52,11 +58,23 @@ function contrastar(datos, compare) {
     } else if (arancel !== general) {
       resultado.push({ clave: 'dutyMismatch', valores: { expediente: arancel, aeat: general }, aviso: true })
     }
+  } else if (generalNoPorcentual) {
+    resultado.push(preferencias.includes(arancel)
+      ? { clave: 'dutyPreferenceSpecific', valores: { aeat: arancel, general: generalNoPorcentual }, aviso: false }
+      : { clave: 'dutySpecific', valores: { aeat: generalNoPorcentual }, aviso: true })
+  } else if (general !== null) {
+    resultado.push({ clave: 'dutyMissing', valores: { aeat: general }, aviso: true })
+  } else {
+    // Sin derecho general en la respuesta no se puede decir que coincide.
+    resultado.push({ clave: 'dutyUnknown', valores: {}, aviso: true })
   }
 
   const iva = typeof compare.vatRate === 'number' ? compare.vatRate : null
   if (iva !== null && ivaAeat !== null && iva !== ivaAeat) {
     resultado.push({ clave: 'vatMismatch', valores: { expediente: iva, aeat: ivaAeat }, aviso: true })
+  } else if ('vatRate' in compare && iva === null && ivaAeat !== null && ivaAeat !== IVA_GENERAL) {
+    // Sin IVA en la partida el H1 usa el general.
+    resultado.push({ clave: 'vatMissing', valores: { aeat: ivaAeat }, aviso: true })
   }
   return resultado
 }
@@ -151,7 +169,7 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
   const hayDiferencias = contraste.some((c) => c.aviso)
   const opciones = onApply && tipos ? [
     ...(hayDiferencias && tipos.general !== null
-      ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate }) }]
+      ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate ?? '—' }) }]
       : []),
     ...tipos.preferencias
       .filter((p) => p.tipo !== compare?.dutyRate)
@@ -207,7 +225,7 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
             </p>
           ))}
           {compare && datos.existe && contraste.length === 0 && (
-            <p className="mt-2 text-sm text-green-700">{t('classification.aeat.ratesMatch')}</p>
+            <p className="mt-2 text-sm text-green-700">{t('vatRate' in compare ? 'classification.aeat.ratesMatch' : 'classification.aeat.dutyMatch')}</p>
           )}
 
           {opciones.length > 0 && (

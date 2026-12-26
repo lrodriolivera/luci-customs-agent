@@ -870,6 +870,12 @@
     "codeNotVerified": "This code does not exist in TARIC as a declarable code and cannot be declared. Use one of the real codes under the subheading.",
     "codeAlternatives": "Declarable codes under the same subheading:",
     "aeat": {
+      "dutySpecific": "The AEAT third-country duty is {{aeat}}, not a percentage. LUCI cannot store it on the item or declare it in the H1: do not accept a zero duty.",
+      "dutyPreferenceSpecific": "The file duty ({{aeat}}%) is a preference for this origin; the general duty is {{general}}. Proof of origin is required.",
+      "dutyMissing": "The item has no saved duty; the AEAT gives {{aeat}}% for third countries.",
+      "dutyUnknown": "The AEAT gave no general duty for this code: the duty could not be checked.",
+      "vatMissing": "The item has no saved VAT and the H1 would use 21%; the AEAT gives {{aeat}}%.",
+      "dutyMatch": "The file duty matches the AEAT duty.",
       "consult": "Check with the AEAT",
       "loading": "Checking with the AEAT…",
       "title": "AEAT Integrated Tariff",

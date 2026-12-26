@@ -870,6 +870,12 @@
     "codeNotVerified": "Este código no existe en el TARIC como código declarable: no se puede declarar. Usa uno de los códigos reales de la subpartida.",
     "codeAlternatives": "Códigos declarables de la misma subpartida:",
     "aeat": {
+      "dutySpecific": "El derecho de la AEAT para terceros países es {{aeat}}, no un porcentaje. LUCI no puede guardarlo en la partida ni declararlo en el H1: no des por bueno un arancel de 0.",
+      "dutyPreferenceSpecific": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}}. Exige prueba de origen.",
+      "dutyMissing": "La partida no tiene arancel guardado; la AEAT da {{aeat}} % para terceros países.",
+      "dutyUnknown": "La AEAT no ha dado un derecho general para este código: no se ha podido contrastar el arancel.",
+      "vatMissing": "La partida no tiene IVA guardado y el H1 usaría el 21 %; la AEAT da {{aeat}} %.",
+      "dutyMatch": "El arancel del expediente coincide con el de la AEAT.",
       "consult": "Consultar en la AEAT",
       "loading": "Consultando la AEAT…",
       "title": "Arancel Integrado de la AEAT",

@@ -180,5 +180,29 @@ describe('MedidasAeat', () => {
     expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6302210089', 'CN')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
-})
 
+  describe('no dice que coincide sin comprobarlo (H1-17, H1-01)', () => {
+    const con = (medidas) => classificationAPI.aeatTariff.mockResolvedValue({ data: { data: { ...RESPUESTA, medidas } } })
+    const general = (derecho) => ({ codigo: '103-APPL', tipo: 'ue', areaGeografica: 'TODOS ERGA OMNES', descripcion: 'x', derecho, documentos: [] })
+    const iva = (derecho) => ({ codigo: 'IVA-IVA', tipo: 'iva', areaGeografica: 'TODOS ERGA OMNES', descripcion: 'IVA', derecho, documentos: [] })
+
+    test('derecho por peso: avisa y no ofrece usarlo', async () => {
+      con([general('124,500 EUR/100 KG'), iva('4,000%')])
+      render(<MedidasAeat code="1509200010" compare={{ dutyRate: 0, vatRate: 4 }} onApply={vi.fn()} />)
+      consultar()
+      expect(await screen.findByText(/dutySpecific.*124,500 EUR\/100 KG/)).toBeInTheDocument()
+      expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /useAeat/ })).not.toBeInTheDocument()
+    })
+
+    test('partida sin arancel ni IVA: avisa y ofrece los de la AEAT', async () => {
+      con([general('12,000%'), iva('10,000%')])
+      render(<MedidasAeat code="6302100000" compare={{ dutyRate: undefined, vatRate: undefined }} onApply={vi.fn()} />)
+      consultar()
+      expect(await screen.findByText(/dutyMissing.*12/)).toBeInTheDocument()
+      expect(screen.getByText(/vatMissing.*10/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /useAeat/ })).toBeInTheDocument()
+      expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+    })
+  })
+})

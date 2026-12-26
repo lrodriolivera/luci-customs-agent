@@ -18,6 +18,7 @@ const { CODIGO_AJUSTE } = require('../forms/gastosHastaLaFrontera');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
 const { unidadesDeLaPartida } = require('./unidadesSuplementariasH1');
@@ -279,6 +280,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   const plastico = plasticoEnH1(good, contexto.medioDePago, n, faltan);
   // Gastos a añadir a la base del IVA (THC, T3…; codigo CA): no son valor en aduana.
   const baseIva = redondear(valorAduana + arancel + ie.cuota + plastico.cuota + importeDe(CODIGO_BASE_IVA));
+  comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
   const tipoBulto = String(good.packages?.type || '').toUpperCase();
   if (!/^[A-Z0-9]{2}$/.test(tipoBulto)) faltan.push(`tipo de bulto (código de dos letras) de la partida ${n}`);
   if (!(good.packages?.quantity > 0)) faltan.push(`número de bultos de la partida ${n}`);
@@ -345,7 +347,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
  * @returns {object} datos para `buildH1CauXML`
  * @throws {ErrorValidacion} 422 con `faltan`: lo que hay que completar
  */
-function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {} } = {}) {
+function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {} } = {}) {
   // Predeclaracion (tipo D): la activa la aduana cuando la sumaria este activa, o el operador con CC432A.
   if (predeclaracion && !MODOS_ACTIVACION.includes(predeclaracion)) {
     throw new ErrorValidacion(`El modo de activación de la predeclaración debe ser ${MODOS_ACTIVACION.join(' u ')}`, { code: 'MODO_ACTIVACION_NO_VALIDO' });
@@ -387,7 +389,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',

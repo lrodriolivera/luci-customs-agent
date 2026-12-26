@@ -870,6 +870,12 @@
     "codeNotVerified": "Ce code n'existe pas dans le TARIC comme code déclarable : il ne peut pas être déclaré. Utilisez l'un des codes réels de la sous-position.",
     "codeAlternatives": "Codes déclarables de la même sous-position :",
     "aeat": {
+      "dutySpecific": "Le droit pays tiers de l'AEAT est de {{aeat}}, et non un pourcentage. LUCI ne peut ni l'enregistrer sur l'article ni le déclarer dans le H1 : n'acceptez pas un droit nul.",
+      "dutyPreferenceSpecific": "Le droit du dossier ({{aeat}} %) est une préférence de cette origine ; le droit général est de {{general}}. Preuve d'origine exigée.",
+      "dutyMissing": "L'article n'a pas de droit enregistré ; l'AEAT indique {{aeat}} % pour les pays tiers.",
+      "dutyUnknown": "L'AEAT n'a pas donné de droit général pour ce code : le droit n'a pas pu être vérifié.",
+      "vatMissing": "L'article n'a pas de TVA enregistrée et le H1 utiliserait 21 % ; l'AEAT indique {{aeat}} %.",
+      "dutyMatch": "Le droit du dossier correspond à celui de l'AEAT.",
       "consult": "Consulter l'AEAT",
       "loading": "Consultation de l'AEAT…",
       "title": "Tarif intégré de l'AEAT",

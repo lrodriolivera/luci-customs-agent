@@ -14,7 +14,7 @@ const Guarantee = require('../models/Guarantee');
 
 const TaricCode = require('../models/TaricCode');
 const { escapeRegex } = require('../utils/escapeRegex');
-const { importeDeDerecho, liquidarFormula } = require('./taric/liquidacionDerecho');
+const { derechoDelCatalogo } = require('./taric/derechoDelCatalogo');
 const { getVATRateByChapter } = require('./dutyCalculationService');
 /**
  * Carga el documento comprobando que pertenece a quien lo pide.
@@ -47,37 +47,6 @@ const DEFAULT_DEADLINES = {
 /** Duracion en meses escrita por la agente, o null si no es un numero de meses valido. */
 const mesesEscritos = (valor) => (Number.isInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null);
 const redondear = (v) => Math.round(v * 100) / 100;
-
-/**
- * Derecho de terceros paises de la mercancia segun los `duties` del catalogo TARIC.
- * @returns {{ importe: number|null, tipo: number|null, nota?: string }} importe null si no se puede calcular
- */
-function derechoDelCatalogo(good, duties) {
-  const codigo = good.taricCode || 'sin código';
-  if (!duties) return { importe: null, tipo: null, nota: `El código ${codigo} no está en el catálogo TARIC: corrígelo para calcular el arancel.` };
-  if (duties.origen?.fuente === 'no_calculable' || duties.variantes?.length) {
-    return { importe: null, tipo: null, nota: `El derecho del código ${codigo} no es un tipo único: consúltalo en el TARIC.` };
-  }
-  const mercancia = { customsValue: good.customsValue, netWeight: good.netWeight, grossWeight: good.grossWeight, quantity: good.quantity };
-  const tieneEspecifico = Boolean(duties.specific?.amount);
-  let liquidacion;
-  if (duties.formula?.sumandos?.length) {
-    liquidacion = liquidarFormula(duties.formula, mercancia);
-  } else if (typeof duties.thirdCountry === 'number' || tieneEspecifico) {
-    const combinado = duties.combinacion === 'suma' ? 'compound' : (duties.thirdCountry ? 'mixed' : 'specific');
-    liquidacion = importeDeDerecho({
-      dutyRate: duties.thirdCountry || 0,
-      dutyType: tieneEspecifico ? combinado : 'ad_valorem',
-      specificDuty: tieneEspecifico ? duties.specific : null,
-      minimumDuty: duties.minimo?.amount ? duties.minimo : null,
-      maximumDuty: duties.maximo?.amount ? duties.maximo : null
-    }, mercancia);
-  } else {
-    return { importe: null, tipo: null, nota: `El catálogo no tiene el arancel del código ${codigo}: consúltalo en el TARIC.` };
-  }
-  if (liquidacion.avisos.length > 0) return { importe: null, tipo: null, nota: `Falta el peso neto o la cantidad para calcular el arancel del código ${codigo}.` };
-  return { importe: liquidacion.totalDuty, tipo: tieneEspecifico || duties.formula?.sumandos?.length ? null : duties.thirdCountry };
-}
 
 const specialRegimeService = {
   /**
