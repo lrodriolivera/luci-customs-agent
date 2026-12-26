@@ -211,6 +211,20 @@ describe('create: transformaciones de datos', () => {
     expect(res.body.data.consignee.address.city).toBe('Sevilla');
   });
 
+  test('consignee sin calle: se guardan la ciudad y el pais de destino', async () => {
+    const res = crearRes();
+    await ctrl.create({
+      body: {
+        operationType: 'export', transportMode: 'road', client: { companyName: 'Test', nif: 'b12345678' },
+        consignee: { companyName: 'US Corp', address: '', city: 'Miami', country: 'US' },
+        goods: [{ description: 'Item', quantity: 1, invoiceValue: 100 }]
+      },
+      user: usuario()
+    }, res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.consignee.address).toMatchObject({ city: 'Miami', country: 'US' });
+  });
+
   test('incoterm como string se transforma en objeto', async () => {
     const user = usuario();
     const res = crearRes();

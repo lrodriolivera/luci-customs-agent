@@ -124,6 +124,7 @@ export default function ExpeditionNew() {
       companyName: '',
       address: '',
       city: '',
+      postalCode: '',
       country: ''
     },
     goods: [partidaVacia()],
@@ -550,6 +551,7 @@ export default function ExpeditionNew() {
                   className="input"
                   placeholder={isNL ? 'Solo si aplica' : t('expeditions.eoriPlaceholder')}
                 />
+                {!isNL && !formData.client.eori && <p className="text-xs text-gray-500 mt-1">{t('expeditions.parties.eoriAuto')}</p>}
               </div>
               <div className="md:col-span-2">
                 <label className="label">{t('common.address')}</label>
@@ -646,6 +648,19 @@ export default function ExpeditionNew() {
                   className="input"
                 />
               </div>
+              {/* El AES exige direccion y codigo postal del destinatario sin EORI. */}
+              {formData.operationType === 'EXPORT' && ['address', 'postalCode'].map((campo) => (
+                <div key={campo}>
+                  <label className="label" htmlFor={`consignee-${campo}`}>{t(`common.${campo}`)}</label>
+                  <input
+                    id={`consignee-${campo}`}
+                    type="text"
+                    value={formData.consignee[campo] || ''}
+                    onChange={(e) => handleChange('consignee', campo, e.target.value)}
+                    className="input"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="flex justify-end pt-4">
