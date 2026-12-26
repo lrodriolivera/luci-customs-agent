@@ -657,7 +657,7 @@ describe('api.js — declarationsAPI', () => {
     const data = { expeditionId: 'exp123' }
     await api.declarationsAPI.generateAES(data)
 
-    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/aes/generate', data)
+    expect(mockApi.post).toHaveBeenCalledWith('/api/declarations/aes/generate', data, { timeout: 120000 })
   })
 
   it('declarationsAPI.checkH7Eligibility llama a GET con expeditionId', async () => {
