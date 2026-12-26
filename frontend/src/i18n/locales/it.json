@@ -210,6 +210,7 @@
     "saving": "Salvataggio..."
   },
   "dashboard": {
+    "includesCancelled": "inclusi {{count}} annullati",
     "goodMorning": "Buongiorno",
     "goodAfternoon": "Buon pomeriggio",
     "goodEvening": "Buonasera",
@@ -264,6 +265,10 @@
     "user": "Utente"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Documenti incompleti",
+    "statusOnHold": "In attesa",
+    "statusClassificationPending": "Da classificare",
+    "statusClassificationDone": "Classificato",
     "title": "Pratiche",
     "subtitle": "Gestisci le pratiche di importazione/esportazione",
     "new": "Nuova Pratica",

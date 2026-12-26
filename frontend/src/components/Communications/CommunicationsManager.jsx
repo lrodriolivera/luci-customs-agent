@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { communicationsAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
+import Paginacion from '../common/Paginacion'
 
 const statusColors = {
   draft: 'bg-gray-100 text-gray-800',
@@ -82,12 +83,16 @@ const resolutionLabels = {
   silence_negative: 'Silencio Negativo'
 }
 
+const POR_PAGINA = 20
+
 export default function CommunicationsManager() {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState('dashboard')
   const [dashboard, setDashboard] = useState(null)
   const [communications, setCommunications] = useState([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
   const [filters, setFilters] = useState({
     status: '',
     category: '',
@@ -107,7 +112,7 @@ export default function CommunicationsManager() {
 
   useEffect(() => {
     if (activeTab === 'list') {
-      loadCommunications()
+      loadCommunications(1)
     } else if (activeTab === 'appeals') {
       loadAppeals()
     }
@@ -125,15 +130,17 @@ export default function CommunicationsManager() {
     }
   }
 
-  const loadCommunications = async () => {
+  const loadCommunications = async (pagina = page) => {
     try {
       setLoading(true)
-      const params = {}
+      const params = { page: pagina, limit: POR_PAGINA }
       if (filters.status) params.status = filters.status
       if (filters.category) params.category = filters.category
       if (filters.communicationType) params.communicationType = filters.communicationType
       const response = await communicationsAPI.list(params)
       setCommunications(response.data.data.communications || [])
+      setTotal(response.data.data.total ?? 0)
+      setPage(pagina)
     } catch (error) {
       console.error('Error loading communications:', error)
     } finally {
@@ -484,6 +491,7 @@ export default function CommunicationsManager() {
             No hay comunicaciones que mostrar
           </div>
         )}
+        {activeTab === 'list' && <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadCommunications} />}
       </div>
     </div>
   )

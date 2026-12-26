@@ -210,6 +210,7 @@
     "saving": "A guardar..."
   },
   "dashboard": {
+    "includesCancelled": "inclui {{count}} cancelados",
     "goodMorning": "Bom dia",
     "goodAfternoon": "Boa tarde",
     "goodEvening": "Boa noite",
@@ -264,6 +265,10 @@
     "user": "Utilizador"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Docs incompletos",
+    "statusOnHold": "Em espera",
+    "statusClassificationPending": "Classificação pendente",
+    "statusClassificationDone": "Classificado",
     "title": "Processos",
     "subtitle": "Gestao de processos de importacao/exportacao",
     "new": "Novo Processo",

@@ -193,7 +193,7 @@ describe('<CommunicationsManager />', () => {
 
     fireEvent.click(screen.getByText('Todas'))
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
     expect(screen.getByText('COM-100')).toBeInTheDocument()
     expect(screen.getByText(/Primera comunicación/)).toBeInTheDocument()
   })
@@ -226,12 +226,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getAllByRole('combobox')[0]
     fireEvent.change(statusSelect, { target: { value: 'sent' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ status: 'sent' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'sent' }))
   })
 
   test('filtro de categoría en tab "Todas" llama a list con parámetros', async () => {
@@ -240,12 +240,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const categorySelect = screen.getAllByRole('combobox')[1]
     fireEvent.change(categorySelect, { target: { value: 'appeal' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ category: 'appeal' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, category: 'appeal' }))
   })
 
   test('filtro de tipo en tab "Todas" llama a list con parámetros', async () => {
@@ -257,12 +257,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const typeSelect = screen.getAllByRole('combobox')[2]
     fireEvent.change(typeSelect, { target: { value: 'allegation' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ communicationType: 'allegation' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, communicationType: 'allegation' }))
   })
 
   test('limpiar filtros resetea todos los filtros', async () => {
@@ -271,15 +271,15 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getAllByRole('combobox')[0]
     fireEvent.change(statusSelect, { target: { value: 'sent' } })
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ status: 'sent' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'sent' }))
 
     fireEvent.click(screen.getByText('Limpiar filtros'))
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   test('lista vacía muestra mensaje "No hay comunicaciones"', async () => {

@@ -210,6 +210,7 @@
     "saving": "Guardant..."
   },
   "dashboard": {
+    "includesCancelled": "inclou {{count}} cancel·lats",
     "goodMorning": "Bon dia",
     "goodAfternoon": "Bona vesprada",
     "goodEvening": "Bona nit",
@@ -264,6 +265,10 @@
     "user": "Usuari"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Docs incomplets",
+    "statusOnHold": "En espera",
+    "statusClassificationPending": "Pendent de classificar",
+    "statusClassificationDone": "Classificat",
     "title": "Expedients",
     "subtitle": "Gestiona expedients d'importacio/exportacio",
     "new": "Nou Expedient",

@@ -210,6 +210,7 @@
     "saving": "Enregistrement..."
   },
   "dashboard": {
+    "includesCancelled": "dont {{count}} annulés",
     "goodMorning": "Bonjour",
     "goodAfternoon": "Bon apres-midi",
     "goodEvening": "Bonsoir",
@@ -264,6 +265,10 @@
     "user": "Usuario"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Docs incomplets",
+    "statusOnHold": "En attente",
+    "statusClassificationPending": "Classement en attente",
+    "statusClassificationDone": "Classé",
     "title": "Dossiers",
     "subtitle": "Gerez les dossiers d'importation/exportation",
     "new": "Nouveau Dossier",

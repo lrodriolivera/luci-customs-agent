@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { channelsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import { estadoExpediente, estadoH7 } from '../../constants/estadosExpediente'
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -377,7 +378,7 @@ export default function ChannelDashboard() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-sm text-gray-600">{exp.status}</span>
+                        <span className="text-sm text-gray-600">{exp.type === 'h7' ? estadoH7(exp.status, t) : estadoExpediente(exp.status, t).label}</span>
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-500">
                         {exp._channelDate

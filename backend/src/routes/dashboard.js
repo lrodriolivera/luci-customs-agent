@@ -98,12 +98,14 @@ router.get('/alerts', async (req, res) => {
     // 3. Expedientes en canal naranja/rojo sin atender
     const channelExpeditions = await Expedition.find({
       ...expedientes,
-      status: { $in: ['orange_channel', 'red_channel'] },
-      'declaration.channelAssignedAt': { $lte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }
+      status: { $in: ['orange_channel', 'red_channel'] }
     });
 
     channelExpeditions.forEach(exp => {
-      const hoursInChannel = Math.floor((now - new Date(exp.declaration.channelAssignedAt)) / (1000 * 60 * 60));
+      // Al presentar el H1 no se guarda channelAssignedAt: vale la presentacion.
+      const desde = exp.declaration?.channelAssignedAt || exp.declaration?.submittedAt || exp.createdAt;
+      const hoursInChannel = Math.floor((now - new Date(desde)) / (1000 * 60 * 60));
+      if (!(hoursInChannel >= 24)) return;
       alerts.push({
         id: exp._id,
         type: exp.status === 'red_channel' ? 'red_channel_pending' : 'orange_channel_pending',
@@ -115,7 +117,7 @@ router.get('/alerts', async (req, res) => {
         client: exp.client?.companyName,
         channel: exp.declaration.channel,
         link: `/expeditions/${exp._id}`,
-        createdAt: exp.declaration.channelAssignedAt
+        createdAt: desde
       });
     });
 

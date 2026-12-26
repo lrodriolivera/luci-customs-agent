@@ -39,7 +39,7 @@ async function sembrar(usuario, marca) {
   const expedicion = id();
   await Expedition.collection.insertOne({
     _id: expedicion, expeditionId: `EXP-${marca}`, tenantId: usuario.tenantId, status: 'red_channel', deletedAt: null,
-    declaration: { channel: 'red', channelAssignedAt: enDias(-3) }, createdAt: new Date()
+    declaration: { channel: 'red', submittedAt: enDias(-3) }, createdAt: new Date()
   });
   await Requirement.collection.insertMany([1, -5].map((d) => ({
     requirementNumber: `REQ-${marca}${d}`, tenantId: usuario.tenantId, expeditionId: expedicion,

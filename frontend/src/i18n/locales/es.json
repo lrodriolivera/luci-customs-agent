@@ -210,6 +210,7 @@
     "saving": "Guardando..."
   },
   "dashboard": {
+    "includesCancelled": "incluye {{count}} cancelados",
     "goodMorning": "Buenos días",
     "goodAfternoon": "Buenas tardes",
     "goodEvening": "Buenas noches",
@@ -264,6 +265,10 @@
     "user": "Usuario"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Docs Incompletos",
+    "statusOnHold": "En espera",
+    "statusClassificationPending": "Pendiente de clasificar",
+    "statusClassificationDone": "Clasificado",
     "title": "Expedientes",
     "subtitle": "Gestiona expedientes de importación/exportación",
     "new": "Nuevo Expediente",

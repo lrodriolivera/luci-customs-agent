@@ -356,6 +356,19 @@ describe('getChannelExpeditions', () => {
 // Ramas H7 de estadisticas + los catch 500. Los 500 se fuerzan con un id que no
 // es un ObjectId valido: findById revienta con CastError antes del guard.
 describe('ramas H7 y manejo de errores', () => {
+  test('con periodo, las tarjetas cuentan lo mismo que la lista (HUMO-08)', async () => {
+    const user = { _id: new mongoose.Types.ObjectId(), role: 'admin', tenantId: new mongoose.Types.ObjectId() };
+    const base = { tenantId: user.tenantId, deletedAt: null, status: 'levante' };
+    await Expedition.collection.insertMany([
+      { ...base, expeditionId: 'H1-SIN-SELLO', declaration: { channel: 'green', submittedAt: enDias(-5) }, createdAt: enDias(-6) },
+      { ...base, expeditionId: 'CON-SELLO', declaration: { channel: 'red', channelAssignedAt: enDias(-5) }, createdAt: enDias(-6) },
+      { ...base, expeditionId: 'ANTIGUO', declaration: { channel: 'green', submittedAt: enDias(-90) }, createdAt: enDias(-91) }
+    ]);
+    const res = mockRes();
+    await channelController.getChannelStats(mockReq({ user, query: { startDate: enDias(-30).toISOString(), endDate: new Date().toISOString() } }), res);
+    expect(res.body.data).toMatchObject({ total: 2, green: { count: 1 }, red: { count: 1 } });
+  });
+
   test('getChannelStats suma tambien las H7 con canal', async () => {
     await sembrarExpedicion(TENANT_A, { channel: 'green', mrn: 'A1', channelAssignedAt: new Date() });
     await sembrarH7({

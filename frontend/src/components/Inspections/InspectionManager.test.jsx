@@ -215,10 +215,10 @@ describe('<InspectionManager />', () => {
 
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'confirmed' } })
-    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ status: 'confirmed' }))
+    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'confirmed' }))
 
     fireEvent.click(screen.getByText(/Limpiar filtros/i))
-    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   test('muestra mensaje cuando no hay inspecciones', async () => {

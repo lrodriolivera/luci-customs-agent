@@ -21,6 +21,7 @@ import {
 import { inspectionsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import Paginacion from '../common/Paginacion'
 
 const statusColors = {
   requested: 'bg-gray-100 text-gray-800',
@@ -119,12 +120,16 @@ const predefinedLocations = [
   { code: 'ES001131', name: 'Aduana de Algeciras - Marítima', city: 'Algeciras', type: 'customs_office' }
 ]
 
+const POR_PAGINA = 20
+
 export default function InspectionManager() {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState('dashboard')
   const [dashboard, setDashboard] = useState(null)
   const [inspections, setInspections] = useState([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
   const [filters, setFilters] = useState({
     status: '',
     inspectionType: ''
@@ -141,7 +146,7 @@ export default function InspectionManager() {
 
   useEffect(() => {
     if (activeTab === 'list') {
-      loadInspections()
+      loadInspections(1)
     } else if (activeTab === 'calendar') {
       loadCalendar()
     }
@@ -159,14 +164,16 @@ export default function InspectionManager() {
     }
   }
 
-  const loadInspections = async () => {
+  const loadInspections = async (pagina = page) => {
     try {
       setLoading(true)
-      const params = {}
+      const params = { page: pagina, limit: POR_PAGINA }
       if (filters.status) params.status = filters.status
       if (filters.inspectionType) params.inspectionType = filters.inspectionType
       const response = await inspectionsAPI.list(params)
       setInspections(response.data.data.inspections || [])
+      setTotal(response.data.data.total ?? 0)
+      setPage(pagina)
     } catch (error) {
       console.error('Error loading inspections:', error)
     } finally {
@@ -484,6 +491,7 @@ export default function InspectionManager() {
             No hay inspecciones que mostrar
           </div>
         )}
+        <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadInspections} />
       </div>
     </div>
   )

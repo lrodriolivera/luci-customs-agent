@@ -210,6 +210,7 @@
     "saving": "Saving..."
   },
   "dashboard": {
+    "includesCancelled": "includes {{count}} cancelled",
     "goodMorning": "Good morning",
     "goodAfternoon": "Good afternoon",
     "goodEvening": "Good evening",
@@ -264,6 +265,10 @@
     "user": "User"
   },
   "expeditions": {
+    "statusDocsIncomplete": "Incomplete Docs",
+    "statusOnHold": "On hold",
+    "statusClassificationPending": "Pending classification",
+    "statusClassificationDone": "Classified",
     "title": "Expeditions",
     "subtitle": "Manage import/export expeditions",
     "new": "New Expedition",
