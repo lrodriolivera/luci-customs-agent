@@ -458,7 +458,7 @@ class ChannelService {
     if (taricCodes.some(t => t && sanitaryChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'C620',
+        code: 'CERT-SANITARIO',
         description: 'Certificado Sanitario / Veterinario',
         mandatory: true,
         provided: false,
@@ -471,7 +471,7 @@ class ChannelService {
     if (taricCodes.some(t => t && phytoChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'C633',
+        code: 'N851',
         description: 'Certificado Fitosanitario',
         mandatory: true,
         provided: false,
@@ -484,7 +484,7 @@ class ChannelService {
     if (taricCodes.some(t => t && textileChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'Y923',
+        code: 'COMPOSICION',
         description: 'Composicion del producto textil',
         mandatory: true,
         provided: false
@@ -495,7 +495,7 @@ class ChannelService {
     if (taricCodes.some(t => t && t.substring(0, 2) === '85')) {
       items.push({
         itemType: 'document',
-        code: 'C057',
+        code: 'DOC-CE',
         description: 'Declaracion CE de conformidad',
         mandatory: false,
         provided: false

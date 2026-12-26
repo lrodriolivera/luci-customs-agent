@@ -574,7 +574,8 @@ class RulesEngine {
   }
 
   /**
-   * Determinar controles paraduaneros
+   * Determinar controles paraduaneros. Codigos de la casilla 44 segun la lista
+   * del TARIC (Comision, dic. 2026); lo que no tiene codigo lleva una clave.
    */
   async determineParacustomsControls(operation) {
     const controls = [];
@@ -588,7 +589,7 @@ class RulesEngine {
           type: 'veterinary',
           authority: 'MAPA',
           required: true,
-          documents: ['C620 - Certificado Veterinario', 'N851 - DVCE'],
+          documents: [chapter === '01' ? 'C640 - DSCE-A (animales)' : 'N853 - DSCE-P (productos)', 'CERT-SANITARIO - Certificado Veterinario'],
           taricCode: good.taricCode
         });
       }
@@ -599,7 +600,7 @@ class RulesEngine {
           type: 'phytosanitary',
           authority: 'MAPA',
           required: true,
-          documents: ['C633 - Certificado Fitosanitario'],
+          documents: ['N851 - Certificado Fitosanitario'],
           taricCode: good.taricCode
         });
       }
@@ -610,7 +611,7 @@ class RulesEngine {
           type: 'food_safety',
           authority: 'SANIDAD',
           required: true,
-          documents: ['C620 - Certificado Sanitario'],
+          documents: chapter === '16' ? ['N853 - DSCE-P (productos)', 'CERT-SANITARIO - Certificado Sanitario'] : ['CERT-SANITARIO - Certificado Sanitario'],
           taricCode: good.taricCode
         });
       }
@@ -621,7 +622,7 @@ class RulesEngine {
           type: 'industrial',
           authority: 'SOIVRE',
           required: false,
-          documents: ['C057 - Declaracion CE Conformidad'],
+          documents: ['DOC-CE - Declaración UE de conformidad'],
           taricCode: good.taricCode
         });
       }

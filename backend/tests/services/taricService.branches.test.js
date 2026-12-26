@@ -580,7 +580,7 @@ describe('taricService.branches - cobertura de ramas no tomadas', () => {
     test('RAMA NO TOMADA (línea 508): capítulo 85 requiere marcado CE', async () => {
       const resultado = await taricService.getRequiredDocuments('8518300000', 'CN');
 
-      const marcadoCE = resultado.documents.find(d => d.code === 'Y922');
+      const marcadoCE = resultado.documents.find(d => d.code === 'DOC-CE');
       expect(marcadoCE).toBeDefined();
       expect(marcadoCE.name).toBe('Marcado CE');
       expect(marcadoCE.mandatory).toBe(true);
@@ -589,9 +589,9 @@ describe('taricService.branches - cobertura de ramas no tomadas', () => {
     test('RAMA NO TOMADA (línea 491-497): producto animal requiere DVE', async () => {
       const resultado = await taricService.getRequiredDocuments('0102210000', 'BR');
 
-      const dve = resultado.documents.find(d => d.code === 'N851');
+      const dve = resultado.documents.find(d => d.code === 'C640');
       expect(dve).toBeDefined();
-      expect(dve.name).toContain('veterinario');
+      expect(dve.name).toContain('DSCE-A');
       expect(dve.mandatory).toBe(true);
     });
 
@@ -618,7 +618,7 @@ describe('taricService.branches - cobertura de ramas no tomadas', () => {
 
       const resultado = await taricService.getRequiredDocuments('0901210000', 'CN');
 
-      const fito = resultado.documents.find(d => d.code === 'C400');
+      const fito = resultado.documents.find(d => d.code === 'N851');
       expect(fito).toBeDefined();
       expect(fito.name).toContain('fitosanitario');
       expect(fito.mandatory).toBe(true);

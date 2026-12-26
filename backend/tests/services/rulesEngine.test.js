@@ -311,12 +311,12 @@ describe('determineDocumentation', () => {
   test('desglosa los documentos de los controles paraduaneros', () => {
     const docs = rulesEngine.determineDocumentation({}, {
       ...baseAnalysis,
-      controls: { paracustoms: [{ required: true, authority: 'MAPA', documents: ['C620 - Certificado Veterinario'] }] }
+      controls: { paracustoms: [{ required: true, authority: 'MAPA', documents: ['N853 - DSCE-P'] }] }
     });
 
-    const vet = docs.find(d => d.code === 'C620');
+    const vet = docs.find(d => d.code === 'N853');
     expect(vet).toBeTruthy();
-    expect(vet.name).toBe('Certificado Veterinario');
+    expect(vet.name).toBe('DSCE-P');
     expect(vet.mandatory).toBe(true);
   });
 });
@@ -393,7 +393,7 @@ describe('determineParacustomsControls (ramas restantes)', () => {
 
     expect(fito).toBeTruthy();
     expect(fito.authority).toBe('MAPA');
-    expect(fito.documents).toContain('C633 - Certificado Fitosanitario');
+    expect(fito.documents).toContain('N851 - Certificado Fitosanitario');
   });
 
   test('conservas de pescado (cap. 16) exigen control sanitario de SANIDAD', async () => {
