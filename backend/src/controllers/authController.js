@@ -20,7 +20,7 @@ const register = async (req, res) => {
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        error: 'El email ya esta registrado'
+        error: 'El email ya está registrado'
       });
     }
 
@@ -113,10 +113,10 @@ const login = async (req, res) => {
     if (!user) {
       const auditReq = Object.assign({}, req, { user: null });
       auditReq.audit = req.audit;
-      req.audit?.({ action: 'login_failed', resource: 'User', success: false, errorMessage: 'Credenciales invalidas', metadata: { email } });
+      req.audit?.({ action: 'login_failed', resource: 'User', success: false, errorMessage: 'Credenciales inválidas', metadata: { email } });
       return res.status(401).json({
         success: false,
-        error: 'Credenciales invalidas'
+        error: 'Credenciales inválidas'
       });
     }
 
@@ -130,12 +130,12 @@ const login = async (req, res) => {
         resource: 'User',
         resourceId: user._id,
         success: false,
-        errorMessage: 'Contrasena temporal caducada',
+        errorMessage: 'Contraseña temporal caducada',
         metadata: { email }
       });
       return res.status(401).json({
         success: false,
-        error: 'La contrasena temporal ha caducado. Solicite una nueva invitacion al administrador.',
+        error: 'La contraseña temporal ha caducado. Solicite una nueva invitación al administrador.',
         code: 'TEMP_PASSWORD_EXPIRED'
       });
     }
@@ -163,7 +163,7 @@ const login = async (req, res) => {
     logger.error('Error en login:', error);
     res.status(500).json({
       success: false,
-      error: 'Error al iniciar sesion'
+      error: 'Error al iniciar sesión'
     });
   }
 };
@@ -181,7 +181,7 @@ const refreshToken = async (req, res) => {
     });
   } catch (error) {
     logger.error('Error refreshing token:', error);
-    res.status(500).json({ success: false, error: 'Error al renovar sesion' });
+    res.status(500).json({ success: false, error: 'Error al renovar sesión' });
   }
 };
 
@@ -253,7 +253,7 @@ const changePassword = async (req, res) => {
     if (user.mustChangePassword && user.tempPasswordExpires && user.tempPasswordExpires.getTime() < Date.now()) {
       return res.status(401).json({
         success: false,
-        error: 'La contrasena temporal ha caducado. Solicite una nueva invitacion al administrador.',
+        error: 'La contraseña temporal ha caducado. Solicite una nueva invitación al administrador.',
         code: 'TEMP_PASSWORD_EXPIRED'
       });
     }
@@ -263,7 +263,7 @@ const changePassword = async (req, res) => {
     if (!isMatch) {
       return res.status(400).json({
         success: false,
-        error: 'Contrasena actual incorrecta'
+        error: 'Contraseña actual incorrecta'
       });
     }
 
@@ -271,7 +271,7 @@ const changePassword = async (req, res) => {
     if (await user.comparePassword(newPassword)) {
       return res.status(400).json({
         success: false,
-        error: 'La contrasena nueva no puede ser igual a la actual'
+        error: 'La contraseña nueva no puede ser igual a la actual'
       });
     }
 
@@ -294,7 +294,7 @@ const changePassword = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Contrasena actualizada correctamente',
+      message: 'Contraseña actualizada correctamente',
       data: { token }
     });
 
@@ -302,7 +302,7 @@ const changePassword = async (req, res) => {
     logger.error('Error cambiando contrasena:', error);
     res.status(500).json({
       success: false,
-      error: 'Error al cambiar contrasena'
+      error: 'Error al cambiar contraseña'
     });
   }
 };
@@ -320,14 +320,14 @@ const logout = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Sesion cerrada correctamente'
+      message: 'Sesión cerrada correctamente'
     });
 
   } catch (error) {
     logger.error('Error en logout:', error);
     res.status(500).json({
       success: false,
-      error: 'Error al cerrar sesion'
+      error: 'Error al cerrar sesión'
     });
   }
 };
@@ -444,7 +444,7 @@ const updateUser = async (req, res) => {
 const forgotPassword = async (req, res) => {
   const successResponse = {
     success: true,
-    message: 'Si el email existe, recibiras un enlace para restablecer tu contrasena'
+    message: 'Si el email existe, recibirás un enlace para restablecer tu contraseña'
   };
 
   try {
@@ -510,7 +510,7 @@ const resetPassword = async (req, res) => {
     });
 
     if (!user) {
-      return res.status(400).json({ success: false, error: 'Token invalido o expirado' });
+      return res.status(400).json({ success: false, error: 'Token inválido o expirado' });
     }
 
     user.password = password;
@@ -525,10 +525,10 @@ const resetPassword = async (req, res) => {
     await user.save();
 
     logger.info(`Password reseteado: ${user.email}`);
-    res.json({ success: true, message: 'Contrasena actualizada correctamente' });
+    res.json({ success: true, message: 'Contraseña actualizada correctamente' });
   } catch (error) {
     logger.error('Error en reset password:', error);
-    res.status(500).json({ success: false, error: 'Error al restablecer la contrasena' });
+    res.status(500).json({ success: false, error: 'Error al restablecer la contraseña' });
   }
 };
 
@@ -565,7 +565,7 @@ const cognitoSession = async (req, res) => {
     });
   } catch (error) {
     logger.error('Error en cognito session:', error);
-    res.status(401).json({ success: false, error: 'Token invalido' });
+    res.status(401).json({ success: false, error: 'Token inválido' });
   }
 };
 
@@ -732,17 +732,17 @@ const adminInvite = async (req, res) => {
     let tenantOverride = false;
     if (isSuperAdmin(req.user) && req.body.tenantId) {
       if (!mongoose.isValidObjectId(req.body.tenantId)) {
-        return res.status(400).json({ success: false, error: 'tenantId invalido.' });
+        return res.status(400).json({ success: false, error: 'La empresa indicada no es válida.' });
       }
       const tenantElegido = await Tenant.findById(req.body.tenantId);
       if (!tenantElegido || !tenantElegido.isActive()) {
-        return res.status(400).json({ success: false, error: 'El tenant indicado no existe o no esta activo.' });
+        return res.status(400).json({ success: false, error: 'La empresa indicada no existe o no está activa.' });
       }
       tenantId = tenantElegido._id;
       tenantOverride = String(tenantId) !== String(req.user.tenantId || '');
     }
     if (!tenantId) {
-      return res.status(400).json({ success: false, error: 'No se pudo determinar el tenant para el usuario nuevo.' });
+      return res.status(400).json({ success: false, error: 'No se pudo determinar la empresa para el usuario nuevo.' });
     }
 
     // El email es unico en toda la plataforma (indice unico de User), no por
@@ -790,10 +790,10 @@ const adminInvite = async (req, res) => {
         return res.status(200).json({
           success: true,
           data: { user: yaExiste.toPublicJSON(), temporaryPassword: tempPasswordReinvite },
-          message: 'La invitacion seguia pendiente: se genero una contrasena temporal nueva.'
+          message: 'La invitación seguía pendiente: se generó una contraseña temporal nueva.'
         });
       }
-      return res.status(409).json({ success: false, error: 'No se puede invitar: el correo ya esta en uso.' });
+      return res.status(409).json({ success: false, error: 'No se puede invitar: el correo ya está en uso.' });
     }
 
     // Temporal fuerte y aleatoria (crypto, no Math.random). Nunca se guarda en
@@ -851,14 +851,14 @@ const adminInvite = async (req, res) => {
         // por un canal seguro.
         temporaryPassword: tempPassword
       },
-      message: 'Usuario invitado. Esta contrasena temporal solo se muestra esta vez.'
+      message: 'Usuario invitado. Esta contraseña temporal solo se muestra esta vez.'
     });
   } catch (error) {
     logger.error('Error en admin invite:', error);
     // E11000: alguien creo el mismo email entre el findOne y el save (TOCTOU).
     // Mismo 409 generico que la comprobacion de arriba, sin revelar tenant.
     if (error.code === 11000) {
-      return res.status(409).json({ success: false, error: 'No se puede invitar: el correo ya esta en uso.' });
+      return res.status(409).json({ success: false, error: 'No se puede invitar: el correo ya está en uso.' });
     }
     res.status(500).json({ success: false, error: 'Error al invitar usuario' });
   }
@@ -914,12 +914,12 @@ const cognitoChangePassword = async (req, res) => {
     await cognitoService.changePassword(accessToken, currentPassword, newPassword);
 
     logger.info(`Cognito password changed: ${req.user.email}`);
-    res.json({ success: true, message: 'Contrasena actualizada correctamente' });
+    res.json({ success: true, message: 'Contraseña actualizada correctamente' });
   } catch (error) {
     logger.error('Error changing cognito password:', error);
     const msg = error.name === 'NotAuthorizedException'
-      ? 'Contrasena actual incorrecta'
-      : 'Error al cambiar contrasena';
+      ? 'Contraseña actual incorrecta'
+      : 'Error al cambiar contraseña';
     res.status(400).json({ success: false, error: msg });
   }
 };

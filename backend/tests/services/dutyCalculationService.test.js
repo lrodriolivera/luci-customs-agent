@@ -132,11 +132,11 @@ describe('dutyCalculationService', () => {
 
   describe('precedencia de fuentes de datos', () => {
     test('el cache compartido gana: no toca la BD', async () => {
-      mockCache.get.mockResolvedValue({ code: '6109100010', dutyRate: 12, vatRate: 21 });
+      mockCache.get.mockResolvedValue({ code: '6109100010', dutyRate: 12, vatRate: 21, source: 'local_db' });
 
       const r = await getDutyInfo('6109100010');
 
-      expect(r.source).toBe('shared_cache');
+      expect(r.source).toBe('local_db');
       expect(TaricCode.findOne).not.toHaveBeenCalled();
     });
 
@@ -527,6 +527,21 @@ describe('calculateDutiesWithAI', () => {
       expect(debajo.totalPending).toBe(true);
       expect(debajo.warnings.join(' ')).toMatch(/50 EUR\/100 kg: queda por debajo/);
       expect((await calculateDutiesWithAI({ ...uvas, netWeight: 5000 })).totalPending).toBe(false);
+    });
+
+    test('con precio de entrada hay un solo juego de tramos: el de la fecha elegida (H1-47)', async () => {
+      const evidencia = 'Derecho oficial «Cond: V 67.600 EUR/DTN(01):8.800 % …». Para liquidarlo hace falta el precio de entrada de la partida, dato que LUCI no tiene. LUCI no lo liquida automaticamente.';
+      TaricCode.findOne.mockResolvedValue({
+        code: '0702001007', description: { es: 'Tomates cereza' }, measures: [], requiredDocuments: [], preferences: [],
+        duties: { thirdCountry: 0, origen: { fuente: 'no_calculable', forma: 'precio_entrada', faltan: ['el precio de entrada'], evidencia } }
+      });
+      const r = await calculateDutiesWithAI({ taricCode: '0702001007', customsValue: 12480, netWeight: 16000, origin: 'MA', importDate: '2026-09-26' });
+      const avisos = r.warnings.join(' ');
+
+      expect(avisos).toMatch(/14,4 % vale si el precio es de 52,6 EUR\/100 kg/);
+      expect(avisos).not.toMatch(/67[.,]6|dato que LUCI no tiene/);
+      expect(avisos).toMatch(/el arancel de 0 € no es el real/);
+      expect(r.totalPending).toBe(true);
     });
 
     test('derecho mínimo de temporada: fresas en junio, 12,8 % con mínimo de 2,4 EUR/100 kg', async () => {

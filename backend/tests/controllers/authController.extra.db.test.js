@@ -118,7 +118,7 @@ describe('refreshToken', () => {
     await ctrl.refreshToken(req, res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body.error).toBe('Error al renovar sesion');
+    expect(res.body.error).toBe('Error al renovar sesión');
   });
 });
 
@@ -147,7 +147,7 @@ describe('logout', () => {
     await ctrl.logout(req, res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body.error).toBe('Error al cerrar sesion');
+    expect(res.body.error).toBe('Error al cerrar sesión');
   });
 });
 
@@ -191,7 +191,7 @@ describe('changePassword: rama de error', () => {
     await ctrl.changePassword(req, res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body.error).toBe('Error al cambiar contrasena');
+    expect(res.body.error).toBe('Error al cambiar contraseña');
   });
 });
 
@@ -261,7 +261,7 @@ describe('resetPassword: rama de error', () => {
     await ctrl.resetPassword(req, res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body.error).toBe('Error al restablecer la contrasena');
+    expect(res.body.error).toBe('Error al restablecer la contraseña');
   });
 });
 
@@ -284,7 +284,7 @@ describe('cognitoSession', () => {
     await ctrl.cognitoSession(req, res);
 
     expect(res.statusCode).toBe(401);
-    expect(res.body.error).toBe('Token invalido');
+    expect(res.body.error).toBe('Token inválido');
   });
 
   test('responde 404 si el usuario no existe en BD', async () => {
@@ -566,7 +566,7 @@ describe('adminInvite', () => {
     await ctrl.adminInvite(req, res);
 
     expect(res.statusCode).toBe(409);
-    expect(res.body.error).toMatch(/ya esta en uso/);
+    expect(res.body.error).toMatch(/ya está en uso/);
     expect(cognitoService.adminCreateUser).not.toHaveBeenCalled();
   });
 
@@ -766,7 +766,7 @@ describe('cognitoChangePassword', () => {
     await ctrl.cognitoChangePassword(req, res);
 
     expect(res.statusCode).toBe(400);
-    expect(res.body.error).toBe('Contrasena actual incorrecta');
+    expect(res.body.error).toBe('Contraseña actual incorrecta');
   });
 
   test('cambia la contrasena en Cognito (200)', async () => {
@@ -798,7 +798,7 @@ describe('cognitoChangePassword', () => {
     await ctrl.cognitoChangePassword(req, res);
 
     expect(res.statusCode).toBe(400);
-    expect(res.body.error).toBe('Error al cambiar contrasena');
+    expect(res.body.error).toBe('Error al cambiar contraseña');
   });
 });
 
@@ -895,7 +895,7 @@ describe('changePassword: validacion de password', () => {
     await ctrl.changePassword(req, res);
 
     expect(res.statusCode).toBe(500); // el modelo rechaza con error de validacion
-    expect(res.body.error).toBe('Error al cambiar contrasena');
+    expect(res.body.error).toBe('Error al cambiar contraseña');
   });
 });
 

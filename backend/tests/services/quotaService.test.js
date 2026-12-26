@@ -86,7 +86,10 @@ describe('checkQuotaAvailability', () => {
 
     expect(r.quotas[0].volume.balanceStale).toBe(true);
     expect(r.quotas[0].volume.balanceAgeHours).toBeGreaterThan(24);
-    expect(r.quotas[0].warnings.some((w) => /se consulto el/i.test(w))).toBe(true);
+    // d3d2d7: la fecha se lee, no sale en formato tecnico
+    const aviso = r.quotas[0].warnings.find((w) => /se consultó el/i.test(w));
+    expect(aviso).toMatch(/el \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} \(hace 3 días\)/);
+    expect(aviso).not.toMatch(/T\d{2}:|Z/);
   });
 
   test('no compara la cantidad cuando la unidad del saldo es otra', async () => {

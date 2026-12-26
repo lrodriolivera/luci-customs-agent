@@ -77,7 +77,9 @@ describe('sanciones al exportar', () => {
     const r = await evaluarRestricciones(exportar('RU'));
     expect(r.bloquea).toBe(true);
     expect(r.sanctions.country).toBe('RU');
-    expect(r.alerts[0].message).toMatch(/exportación/);
+    // 0d12c3: dice que el código no se ha comprobado, no solo que hay sanciones
+    expect(r.alerts[0].message).toMatch(/^Sin comprobar: .*8471300000 está prohibida por las sanciones a Rusia/);
+    expect(r.documentos[0].name).toMatch(/Pendiente de comprobar.*833\/2014.*8471300000/);
     expect(controlesPara).not.toHaveBeenCalled();
   });
 

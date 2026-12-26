@@ -154,7 +154,8 @@ async function getDutyInfo(taricCode, origin = null) {
   const shared = await dutyCache.get(cacheKey);
   if (shared) {
     logger.debug(`Duty info from shared cache: ${normalizedCode}`);
-    return { ...shared, source: 'shared_cache' };
+    // Conserva la fuente original: que venga de memoria no cambia de donde sale.
+    return shared;
   }
 
   // 2. Buscar en BD local
@@ -556,7 +557,7 @@ async function calculateDutiesWithAI(params) {
   const precioDeEntrada = temporada && !preferenceApplied
     ? avisosDePrecioDeEntrada(temporada, { customsValue, netWeight })
     : { avisos: [], pendiente: false };
-  // Con parte del derecho sin calcular, el total es solo un minimo.
+  // Con parte del derecho sin calcular, el total es provisional.
   const totalPending = Boolean(estadoNoCalculable) || liquidacion.avisos.length > 0 || precioDeEntrada.pendiente;
   const adValoremDuty = liquidacion.adValoremDuty;
   const specificDuty = liquidacion.specificDuty;
@@ -580,6 +581,11 @@ async function calculateDutiesWithAI(params) {
     if (temporada.note) warnings.push(temporada.note);
   }
   warnings.push(...precioDeEntrada.avisos);
+  // El texto del catalogo trae los tramos del dia en que se cargo y dice que falta
+  // el precio por 100 kg: con el aviso de la fecha elegida, se contradicen.
+  if (avisoNoCalculable && precioDeEntrada.avisos.length > 0) {
+    avisoNoCalculable = `LUCI no liquida el derecho de los productos con precio de entrada: ${liquidacion.totalDuty > 0 ? 'el arancel solo incluye una parte' : 'el arancel de 0 € no es el real'}. Compruébalo en el TARIC antes de declarar.`;
+  }
   if (dutyInfo.antidumping?.applies) {
     warnings.push(`Producto sujeto a derechos antidumping desde ${dutyInfo.antidumping.countries?.join(', ')}`);
   }
@@ -648,7 +654,8 @@ async function calculateDutiesWithAI(params) {
     // Derecho oficial que LUCI no liquida: texto y dato que falta.
     dutyNotCalculable: estadoNoCalculable || noCalculable(dutyInfo.dutyOrigin),
 
-    // Totales. Con `totalPending` son un minimo: falta parte del derecho.
+    // Totales. Con `totalPending` son provisionales: suben si falta un sumando y
+    // bajan si lo que falta es un maximo por unidad (relojes).
     totalPending,
     totalTaxes: Math.round((totalDuty + vatAmount) * 100) / 100,
     totalToPay: Math.round((customsValue + totalDuty + vatAmount) * 100) / 100,

@@ -47,6 +47,7 @@ function adaptarCuadro(cuadro, cuadroAnterior, { activeExpeditions = null } = {}
     financial: {
       totalDutiesCalculated: derechos?.total ?? null,
       customsValue: derechos?.valorEnAduana ?? null,
+      declarationsWithoutValue: derechos?.declaracionesSinValor ?? 0,
       totalDutiesPaid: recaudacion?.disponible ? recaudacion.total : null,
       potentialSavings: null,
       guaranteesUtilization: null

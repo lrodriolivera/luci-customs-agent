@@ -77,8 +77,8 @@ describe('<DutyCalculator />', () => {
     )
   })
 
-  test('envía el peso y la cantidad, y un total pendiente se enseña como mínimo y sin confianza', async () => {
-    calculationsAPI.calculateDuties.mockResolvedValue({ data: { data: { customsValue: 1000, dutyAmount: 0, dutyRate: 0, vatAmount: 210, vatRate: 21, totalToPay: 1210, totalPending: true, confidence: 95 } } })
+  test('envía el peso y la cantidad, y un total pendiente se enseña como provisional y sin confianza', async () => {
+    calculationsAPI.calculateDuties.mockResolvedValue({ data: { data: { customsValue: 1000, dutyAmount: 0, dutyRate: 0, vatAmount: 210, vatRate: 21, totalToPay: 1210, totalPending: true, confidence: 95, source: 'shared_cache' } } })
     render(<DutyCalculator />)
     fireEvent.change(screen.getByTestId('calc-taric'), { target: { value: '1701991000' } })
     fireEvent.change(screen.getByTestId('calc-value'), { target: { value: '1000' } })
@@ -86,7 +86,10 @@ describe('<DutyCalculator />', () => {
     fireEvent.change(screen.getByLabelText('calculator.netWeight'), { target: { value: '500' } })
     fireEvent.change(screen.getByLabelText('calculator.quantity'), { target: { value: '10' } })
     fireEvent.click(screen.getByTestId('calc-submit'))
-    expect(await screen.findByText('calculator.totalMinimum')).toBeInTheDocument()
+    // Arriba y en el desglose: nunca «Total a pagar» con un importe provisional
+    expect(await screen.findAllByText('calculator.totalMinimum')).toHaveLength(2)
+    expect(screen.queryByText('calculator.totalPayable')).not.toBeInTheDocument()
+    expect(screen.queryByText('shared_cache')).not.toBeInTheDocument()
     expect(screen.getByText('calculator.dutyPending')).toBeInTheDocument()
     expect(screen.queryByText(/calculator.confidence/)).not.toBeInTheDocument()
     expect(calculationsAPI.calculateDuties).toHaveBeenCalledWith(expect.objectContaining({ weight: 500, quantity: 10 }))

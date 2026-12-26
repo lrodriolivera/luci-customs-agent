@@ -75,7 +75,7 @@ describe('authController', () => {
         .send({ email: 'noexiste@strixai.ai', password: 'loquesea' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Credenciales invalidas');
+      expect(res.body.error).toBe('Credenciales inválidas');
       // El mensaje no debe distinguir "usuario no existe" de "password mal".
       expect(JSON.stringify(res.body)).not.toMatch(/no existe|not found|usuario/i);
     });
@@ -97,7 +97,7 @@ describe('authController', () => {
         .send({ email: 'tester@strixai.ai', password: 'x' });
 
       expect(res.status).toBe(500);
-      expect(res.body.error).toBe('Error al iniciar sesion');
+      expect(res.body.error).toBe('Error al iniciar sesión');
       expect(JSON.stringify(res.body)).not.toMatch(/ECONNREFUSED|mongo/);
     });
   });
@@ -229,7 +229,7 @@ describe('authController', () => {
         .send({ password: 'NuevaPass2026!' });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Token invalido o expirado');
+      expect(res.body.error).toBe('Token inválido o expirado');
     });
 
     test('invalida el token tras usarlo (no reutilizable)', async () => {
@@ -254,7 +254,7 @@ describe('authController', () => {
         .send({ currentPassword: 'incorrecta', newPassword: 'Nueva2026!' });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Contrasena actual incorrecta');
+      expect(res.body.error).toBe('Contraseña actual incorrecta');
       expect(user.save).not.toHaveBeenCalled();
     });
 

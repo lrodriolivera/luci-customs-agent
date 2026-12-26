@@ -14,6 +14,7 @@ import {
   Add as AddIcon
 } from '@mui/icons-material'
 import { pueAPI } from '../../services/api'
+import { centroSoivre } from './centroSoivre'
 import { useTranslation } from 'react-i18next'
 import ConfirmDialog from '../common/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -309,7 +310,7 @@ const PUERequestList = ({ pueType, onRefresh, onCreateNew }) => {
                     {renderStatusChip(req.status)}
                   </TableCell>
                   <TableCell>
-                    {req.soivreOffice?.name || req.soivreOffice?.code || '-'}
+                    {centroSoivre(req)}
                   </TableCell>
                   <TableCell>
                     {req.deadline && (

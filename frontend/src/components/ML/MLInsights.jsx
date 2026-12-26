@@ -804,9 +804,10 @@ export default function MLInsights() {
                 {channelResult.predictedChannel}
               </p>
               <p className="text-sm mt-1">
-                Confianza: {channelResult.confidence}%
+                Probabilidad estimada: {channelResult.confidence}%
               </p>
             </div>
+            {channelResult.note && <p className="text-sm text-gray-600">{channelResult.note}</p>}
 
             {channelResult.probabilities && (
               <div>

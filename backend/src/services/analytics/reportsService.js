@@ -390,6 +390,7 @@ async function _gatherReportData(type, period, options) {
     canales: canales && canales.conCanalAsignado > 0 ? canales : null,
     derechos,
     valorMercancia: valor && valor.disponible ? valor.total : null,
+    declaracionesSinValor: valor?.sinValor || 0,
     alertas: kpiService.getActiveAlerts({}, tenantId).alerts,
     dias,
     period,
@@ -423,6 +424,7 @@ async function _generateSectionData(section, reportData) {
       return {
         totalDeclarations: dato(op.totalDeclarations),
         totalValue: dato(reportData.valorMercancia),
+        ...(reportData.declaracionesSinValor > 0 && { declarationsWithoutValue: reportData.declaracionesSinValor }),
         complianceScore: SIN_DATOS,
         channelDistribution: distribucionCanales
       };
@@ -521,7 +523,7 @@ async function _generateExecutiveSummary(report, reportData) {
     highlights: [
       op.totalDeclarations == null ? `${SIN_DATOS} declaraciones procesadas` : `${op.totalDeclarations} declaraciones procesadas`,
       canalVerde == null ? `${SIN_DATOS} canal verde` : `${canalVerde.toFixed(0)}% canal verde`,
-      valor == null ? `${SIN_DATOS} valor total` : `${valor.toLocaleString('es-ES')} EUR valor total`,
+      valor == null ? `${SIN_DATOS} del valor de la mercancía declarada` : `${valor.toLocaleString('es-ES')} EUR de mercancía declarada`,
       `${SIN_DATOS} score de cumplimiento`
     ],
     keyMetrics: {

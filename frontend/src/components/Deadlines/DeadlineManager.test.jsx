@@ -95,6 +95,25 @@ describe('<DeadlineManager />', () => {
     expect(screen.getByText('12')).toBeInTheDocument() // totalPending count
   })
 
+  test('un plazo de almacenamiento temporal no sale como «Otros»', async () => {
+    const plazo = (id, deadlineType, category) => ({
+      _id: id, title: `Plazo ${id}`, deadlineType, category, status: 'pending', dueDate: new Date(Date.now() + 864e5).toISOString()
+    })
+    deadlinesAPI.getDashboard.mockResolvedValue({
+      data: {
+        data: {
+          summary: { totalPending: 2 }, overdue: [], dueToday: [], stats: { byCategory: {} },
+          urgent: [plazo('a', 'customs_storage', 'other'), plazo('b', 'other', 'other')]
+        }
+      }
+    })
+
+    render(<DeadlineManager />)
+
+    expect(await screen.findByText(/^Almacenamiento Temporal \| Vence:/)).toBeInTheDocument()
+    expect(screen.getByText(/^Otro \| Vence:/)).toBeInTheDocument()
+  })
+
   test('maneja error en loadDashboard sin romper', async () => {
     deadlinesAPI.getDashboard.mockRejectedValueOnce(new Error('API down'))
     render(<DeadlineManager />)

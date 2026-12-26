@@ -408,6 +408,16 @@ describe('getStats', () => {
     expect(stats.byStatus.draft).toBe(2);
   });
 
+  test('los derechos suspendidos son los de los regimenes activos, no los borradores (HUMO-10)', async () => {
+    await specialRegimeService.create(datos('51'), OWNER);
+    expect((await specialRegimeService.getStats(OWNER)).totals.suspendedDuties).toBe(0);
+
+    const activo = await regimenActivo('51');
+    const stats = await specialRegimeService.getStats(OWNER);
+    expect(activo.totals.suspendedDuties).toBeGreaterThan(0);
+    expect(stats.totals.suspendedDuties).toBe(activo.totals.suspendedDuties);
+  });
+
   test('aplica filtros de regimeCode y estado', async () => {
     await specialRegimeService.create(datos('51'), OWNER);
     await specialRegimeService.create(datos('71'), OWNER);

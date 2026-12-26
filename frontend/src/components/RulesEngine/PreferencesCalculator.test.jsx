@@ -994,7 +994,7 @@ describe('<PreferencesCalculator />', () => {
 
       const mensaje = await screen.findByText(/Certificado expirado/i)
       expect(mensaje).toBeInTheDocument()
-      expect(screen.getByText('issuedDate')).not.toHaveClass('font-medium')
+      expect(screen.queryByText('issuedDate')).not.toBeInTheDocument()
     })
   })
 })

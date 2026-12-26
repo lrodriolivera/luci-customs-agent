@@ -30,6 +30,19 @@ describe('<ExciseDutiesCalculator />', () => {
   const getAlcoholContentInput = () => screen.getByPlaceholderText(/5\.0/i)
   const getPriceInput = () => screen.getByPlaceholderText(/5000\.00/i)
 
+  test('avisa de un código que no existe y deja seguir con el cálculo (927c96)', async () => {
+    exciseAPI.detect.mockResolvedValue({ data: { success: true, data: {
+      subject: true, category: 'ALCOHOL', categoryName: 'Bebidas Alcohólicas', description: 'Cerveza', taricRange: '2203-2203',
+      avisos: ['El código 2203000010 no existe en el catálogo TARIC vigente.']
+    } } })
+    render(<ExciseDutiesCalculator />)
+    fireEvent.change(getTaricInput(), { target: { value: '2203000010' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Detectar Producto' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('2203000010 no existe')
+    expect(screen.getByText('2. Calcular Impuesto')).toBeInTheDocument()
+  })
+
   describe('Renderizado inicial', () => {
     test('renderiza el título y sección de detección', () => {
       render(<ExciseDutiesCalculator />)

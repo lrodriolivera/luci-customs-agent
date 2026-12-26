@@ -118,7 +118,8 @@ describe('metricas no disponibles', () => {
   });
 
   test('valor de mercancia sin importes se declara no disponible', async () => {
-    mockContar.mockResolvedValue(0);
+    // Sin H7 y con un H1 presentado que no trae ni valor en aduana ni factura.
+    mockAgregar.mockResolvedValueOnce([]).mockResolvedValueOnce([{ _presentadoEn: new Date(), goods: [] }]);
 
     const r = await metricas.valorMercancia(TENANT);
 

@@ -77,6 +77,10 @@ const deadlineTypes = {
   other: { label: 'Otro', category: 'other' }
 }
 
+// «Otros» no dice nada: ahí se enseña el tipo de plazo elegido (almacenamiento temporal).
+const etiquetaPlazo = ({ category, deadlineType }) =>
+  (category === 'other' && deadlineTypes[deadlineType]?.label) || categoryLabels[category] || category
+
 const priorityLabels = {
   low: 'Baja',
   medium: 'Media',
@@ -424,7 +428,7 @@ export default function DeadlineManager() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="text-sm">{categoryLabels[deadline.category] || deadline.category}</span>
+                    <span className="text-sm">{etiquetaPlazo(deadline)}</span>
                   </td>
                   <td className="px-4 py-3 text-sm">{formatDate(deadline.dueDate)}</td>
                   <td className="px-4 py-3">
@@ -573,7 +577,7 @@ function DeadlineRow({ deadline, onComplete, onExtend }) {
         </div>
         <p className="text-sm text-gray-500 mt-1">{deadline.description}</p>
         <p className="text-xs text-gray-400 mt-1">
-          {categoryLabels[deadline.category]} | Vence: {new Date(deadline.dueDate).toLocaleDateString('es-ES')}
+          {etiquetaPlazo(deadline)} | Vence: {new Date(deadline.dueDate).toLocaleDateString('es-ES')}
           {days !== null && (
             <span className={days < 0 ? 'text-red-600 font-medium' : ''}>
               {' '}({days < 0 ? `${Math.abs(days)} días vencido` : days === 0 ? 'Hoy' : `${days} días restantes`})

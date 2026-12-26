@@ -174,6 +174,14 @@ function presentar(quota, extra = {}) {
   };
 }
 
+const HORAS_POR_DIA = 24;
+/** «10/8/2026, 15:34», en hora de Madrid. */
+const fechaLegible = (fecha) => new Date(fecha).toLocaleString('es-ES', {
+  timeZone: 'Europe/Madrid', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+});
+/** Horas hasta dos dias; despues, dias. */
+const antiguedad = (horas) => (horas < 2 * HORAS_POR_DIA ? `${Math.round(horas)} h` : `${Math.floor(horas / HORAS_POR_DIA)} días`);
+
 /** Avisos que deben acompañar siempre a un contingente. */
 function avisos(quota) {
   const f = frescura(quota);
@@ -184,7 +192,7 @@ function avisos(quota) {
 
   if (f.stale) {
     lista.push(f.syncedAt
-      ? `El saldo mostrado se consulto el ${f.syncedAt} (hace ${Math.round(f.ageHours)} h).`
+      ? `El saldo mostrado se consultó el ${fechaLegible(f.syncedAt)} (hace ${antiguedad(f.ageHours)}).`
       : 'El saldo mostrado no tiene fecha de consulta registrada.');
   }
   if (!quota.initialVolume?.amount) {

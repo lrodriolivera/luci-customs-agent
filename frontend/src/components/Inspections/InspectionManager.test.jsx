@@ -206,6 +206,19 @@ describe('<InspectionManager />', () => {
     await waitFor(() => expect(inspectionsAPI.getCalendar).toHaveBeenCalled())
   })
 
+  test('el calendario cuenta las inspecciones que enseña, no las de la lista (HUMO-09)', async () => {
+    const inspeccion = (n) => ({ _id: `i${n}`, inspectionNumber: `INSP-${n}`, status: 'pending', scheduling: {} })
+    inspectionsAPI.list.mockResolvedValue({ data: { data: { inspections: [inspeccion(9)], total: 23 } } })
+    inspectionsAPI.getCalendar.mockResolvedValue({ data: { data: { inspections: [inspeccion(1), inspeccion(2)] } } })
+    render(<InspectionManager />, { wrapper: Wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: /Lista/i }))
+    await screen.findByText('INSP-9')
+    fireEvent.click(screen.getByRole('button', { name: /Calendario/i }))
+    expect(await screen.findByText('INSP-2')).toBeInTheDocument()
+    expect(screen.getByText(/Inspecciones de .+ de \d{4}: 2$/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/de 23/)
+  })
+
   test('aplica y limpia filtros en vista lista', async () => {
     inspectionsAPI.list.mockResolvedValue({ data: { data: { inspections: [] } } })
     render(<InspectionManager />, { wrapper: Wrapper })

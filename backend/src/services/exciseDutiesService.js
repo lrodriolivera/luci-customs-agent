@@ -33,7 +33,13 @@ const EXCISE_CATEGORIES = {
   TOBACCO: {
     name: 'Labores del Tabaco',
     taricRanges: [
-      { start: '2402', end: '2402', description: 'Cigarros (puros) y cigarritos' },
+      {
+        start: '2402',
+        end: '2402',
+        description: 'Cigarros (puros), cigarritos y cigarrillos',
+        // Subpartidas del Sistema Armonizado: 2402.10 cigarros y cigarritos, 2402.20 cigarrillos
+        subpartidas: { 240210: 'Cigarros (puros) y cigarritos', 240220: 'Cigarrillos' }
+      },
       { start: '2403', end: '2403', description: 'Demás tabacos y sucedáneos' }
     ],
     subcategories: {
@@ -212,7 +218,7 @@ function detectExciseProduct(taricCode) {
           subject: true,
           category: categoryKey,
           categoryName: category.name,
-          description: range.description,
+          description: range.subpartidas?.[taricCode.substring(0, 6)] || range.description,
           taricRange: `${range.start}-${range.end}`
         };
       }

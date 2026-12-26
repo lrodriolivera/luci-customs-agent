@@ -32,6 +32,14 @@ function dutyTypeLabel(dutyType, t) {
   return clave ? t(clave) : dutyType.replace('_', ' ')
 }
 
+// De dónde sale el arancel. Una fuente desconocida no se enseña: sería un código interno.
+const FUENTES = {
+  local_db: { color: 'bg-green-100 text-green-700', texto: (t) => t('calculator.localDb') },
+  ai_realtime: { color: 'bg-purple-100 text-purple-700', texto: () => 'IA' },
+  ai_cache: { color: 'bg-blue-100 text-blue-700', texto: (t) => t('calculator.aiCache') },
+  estimated: { color: 'bg-gray-100 text-gray-600', texto: (t) => t('calculator.estimated') }
+}
+
 export default function DutyCalculator() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -316,17 +324,9 @@ export default function DutyCalculator() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold">{t('calculator.result')}</h2>
                 <div className="flex items-center gap-2">
-                  {result.data.source && (
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      result.data.source === 'local_db' ? 'bg-green-100 text-green-700' :
-                      result.data.source === 'ai_realtime' ? 'bg-purple-100 text-purple-700' :
-                      result.data.source === 'ai_cache' ? 'bg-blue-100 text-blue-700' :
-                      'bg-gray-100 text-gray-600'
-                    }`}>
-                      {result.data.source === 'local_db' ? t('calculator.localDb') :
-                       result.data.source === 'ai_realtime' ? 'IA' :
-                       result.data.source === 'ai_cache' ? t('calculator.aiCache') :
-                       result.data.source === 'estimated' ? t('calculator.estimated') : result.data.source}
+                  {FUENTES[result.data.source] && (
+                    <span className={`text-xs px-2 py-1 rounded-full ${FUENTES[result.data.source].color}`}>
+                      {FUENTES[result.data.source].texto(t)}
                     </span>
                   )}
                   {result.data.confidence && !result.data.totalPending && (
@@ -542,8 +542,8 @@ export default function DutyCalculator() {
                     <span className="font-medium">{(result.data.totalTaxes || result.data.total_taxes)?.toFixed(2)} EUR</span>
                   </div>
                   <div className="flex justify-between font-bold text-lg">
-                    <span>{t('calculator.totalPayable')}</span>
-                    <span className="text-green-600">{(result.data.totalToPay || result.data.total_to_pay)?.toFixed(2)} EUR</span>
+                    <span>{t(result.data.totalPending ? 'calculator.totalMinimum' : 'calculator.totalPayable')}</span>
+                    <span className={result.data.totalPending ? 'text-amber-700' : 'text-green-600'}>{(result.data.totalToPay || result.data.total_to_pay)?.toFixed(2)} EUR</span>
                   </div>
                 </div>
               </div>
