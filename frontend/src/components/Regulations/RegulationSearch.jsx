@@ -240,7 +240,7 @@ export default function RegulationSearch() {
     } catch (error) {
       setConversationHistory(prev => [...prev, {
         type: 'error',
-        content: 'Error de conexion al analizar',
+        content: error.response?.data?.error || 'Error de conexion al analizar',
         timestamp: new Date()
       }])
       toast.error('Error analizando normativa')
@@ -463,6 +463,7 @@ export default function RegulationSearch() {
               onChange={(e) => setAnalysisQuestion(e.target.value)}
               className="input flex-1"
               placeholder="Escriba su pregunta sobre esta normativa..."
+              maxLength={2000}
               disabled={analyzing}
             />
             <button

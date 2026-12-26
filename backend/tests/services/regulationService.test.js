@@ -241,6 +241,12 @@ describe('getDocumentContent (con cache)', () => {
     expect(axios.get).not.toHaveBeenCalled();
   });
 
+  test('la caché no crece sin límite', async () => {
+    axios.get.mockResolvedValue({ data: '<p>Contenido BOE</p>' });
+    for (let i = 0; i < 60; i++) await regulationService.getDocumentContent('BOE', `BOE-${i}`);
+    expect(regulationService.cache.size).toBe(50);
+  });
+
   test('fuente EUR-Lex obtiene el documento por CELEX', async () => {
     axios.get.mockResolvedValue({ data: '<div>Texto UE</div>' });
     const doc = await regulationService.getDocumentContent('EUR-Lex', '32013R0952');
