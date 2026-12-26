@@ -2424,7 +2424,8 @@ Calcula considerando:
 3. Impuestos especiales si aplican
 4. Medidas de defensa comercial (antidumping)
 5. Reducciones OEA
-6. Margen de seguridad recomendado
+
+No añadas ningún margen de seguridad ni recomiendes un importe mayor: la garantía es el importe de los derechos y demás gravámenes o, si no se conoce, el más elevado que puedan alcanzar (art. 90 del CAU).
 
 Responde en JSON:
 {
@@ -2448,13 +2449,7 @@ Responde en JSON:
       "reductionPercent": 0,
       "reductionAmount": 0
     },
-    "finalAmount": 0,
-    "recommendedAmount": 0,
-    "safetyMargin": {
-      "percent": 10,
-      "amount": 0,
-      "reasoning": "Por qué se recomienda este margen"
-    }
+    "finalAmount": 0
   },
   "breakdown": [
     {
@@ -2493,7 +2488,7 @@ Responde en JSON:
       jsonContent = this._extraerJsonString(jsonContent);
 
       const respuesta = JSON.parse(jsonContent);
-      const calculo = respuesta.calculation;
+      const { recommendedAmount, safetyMargin, ...calculo } = respuesta.calculation || {};
       if (typeof calculo?.finalAmount !== 'number') throw new Error('la respuesta no trae el importe');
       const reduccion = calculo.oeaReduction;
 
