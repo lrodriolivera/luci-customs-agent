@@ -171,10 +171,39 @@ async function divisaDeLaFactura(expedition) {
 }
 
 /** Campos de `declaration` que elige la agente y que generar el H1 no debe borrar. */
-const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN'];
+const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN', 'goodsLocation', 'officeOfExit'];
 function datosDeLaAgente(declaration) {
   const previa = declaration?.toObject ? declaration.toObject() : (declaration || {});
-  return Object.fromEntries(CAMPOS_DE_LA_AGENTE.filter((c) => previa[c]).map((c) => [c, previa[c]]));
+  const elegidos = Object.fromEntries(CAMPOS_DE_LA_AGENTE.filter((c) => previa[c]).map((c) => [c, previa[c]]));
+  // Un envio que quedo sin respuesta pudo registrarse en la AEAT: se conserva
+  // para reenviar ese mismo mensaje y no presentar un duplicado.
+  return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
+}
+
+// Con estos estados la aduana no tiene la declaracion: se puede corregir y volver a presentar.
+const ESTADOS_NO_PRESENTADA = ['rejected', 'submission_error'];
+
+/** La declaracion consta en la aduana (con MRN o enviada) y no se ha anulado. */
+function yaPresentada(expedition) {
+  const d = expedition?.declaration;
+  if (!d || d.cancelledAt || ESTADOS_NO_PRESENTADA.includes(d.status)) return false;
+  return Boolean(d.mrn) || d.status === 'submitted';
+}
+
+/**
+ * Generar de nuevo una declaracion presentada borraba el MRN y permitia
+ * presentar un duplicado (UAT 26/12/2026). Responde 409 y devuelve true.
+ */
+function responderSiYaPresentada(res, expedition) {
+  if (!yaPresentada(expedition)) return false;
+  const { type, mrn } = expedition.declaration;
+  res.status(409).json({
+    success: false,
+    code: 'DECLARACION_YA_PRESENTADA',
+    error: `La declaración ${type || ''} de este expediente ya está presentada${mrn ? ` (MRN ${mrn})` : ''}: no se puede generar otra. Para presentar una nueva, antes hay que anular la presentada.`.replace('  ', ' '),
+    mrn: mrn || null
+  });
+  return true;
 }
 
 /** Datos del expediente que solo existen para presentar el H1. */
@@ -629,6 +658,8 @@ const generateH1 = async (req, res) => {
       });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Verificar documentos minimos
     const requiredDocs = ['commercial_invoice', 'packing_list'];
     const transportDocs = ['bill_of_lading', 'air_waybill', 'cmr'];
@@ -761,6 +792,8 @@ const generateAES = async (req, res) => {
       });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Sin EORI de declarante o de cliente no se gasta la IA ni se genera XML (422).
     const tenant = await tenantDelExpediente(expedition);
     exigirIdentificacion(expedition, tenant);
@@ -771,10 +804,12 @@ const generateAES = async (req, res) => {
     });
 
     // Generar estructura AES completa
-    const aesDeclaration = aesGenerator.generate(expedition, aesData, { tenant });
+    const officeOfExit = expedition.declaration?.officeOfExit;
+    const aesDeclaration = aesGenerator.generate(expedition, officeOfExit ? { ...aesData, exitOffice: officeOfExit } : aesData, { tenant });
 
     // Actualizar expediente
     expedition.declaration = {
+      ...datosDeLaAgente(expedition.declaration),
       type: 'AES',
       declarationType: aesData.declarationType || 'EX',
       lrn: aesDeclaration.lrn,
@@ -1007,7 +1042,7 @@ const submitDeclaration = async (req, res) => {
       });
     }
 
-    if (expedition.declaration.status === 'submitted') {
+    if (yaPresentada(expedition)) {
       return res.status(400).json({
         success: false,
         error: `Declaracion ya enviada. MRN: ${expedition.declaration.mrn}`
@@ -1483,6 +1518,8 @@ const generateH1Direct = async (req, res) => {
       return res.status(400).json({ success: false, error: 'H1 solo es aplicable para importaciones' });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Calcular totales si no existen
     if (!expedition.goodsSummary || !expedition.goodsSummary.totalValue) {
       expedition.goodsSummary = {
@@ -1713,6 +1750,8 @@ const generateH7 = async (req, res) => {
         error: 'H7 solo es aplicable para importaciones'
       });
     }
+
+    if (responderSiYaPresentada(res, expedition)) return;
 
     // Verificar elegibilidad
     const eligibility = h7Generator.isEligibleForH7(expedition);
