@@ -7,6 +7,7 @@
  * Si faltan datos no hay XML que enseñar: se dice cuales faltan.
  */
 const { expeditionToAesData } = require('./aesData');
+const { exigenciasDeUnidadesAes } = require('./unidadesSuplementariasH1');
 const { buildAESExportXML } = require('./aesXmlBuilder');
 const { escapeXML } = require('./xmlTemplate');
 const { cambioDelExpediente } = require('../divisas/cambioDelExpediente');
@@ -43,7 +44,7 @@ async function vistaPreviaAes(expedition, { tenant } = {}) {
   const exp = typeof expedition.toObject === 'function' ? expedition.toObject() : expedition;
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
   try {
-    const datos = expeditionToAesData(exp, { tenant, isPRE, cambio: await cambioParaAes(exp) });
+    const datos = expeditionToAesData(exp, { tenant, isPRE, cambio: await cambioParaAes(exp), unidadesExigidas: await exigenciasDeUnidadesAes(exp) });
     return { xml: buildAESExportXML(datos), faltan: [] };
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;

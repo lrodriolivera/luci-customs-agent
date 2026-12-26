@@ -57,6 +57,12 @@ describe('classificationController.getAeatTariff', () => {
     expect(res.body.data).toMatchObject({ operacion: 'export', medidasDeImportacion: 1 });
   });
 
+  test('dice la unidad suplementaria que exige el código (medida 109)', async () => {
+    mockConsultar.mockResolvedValue({ existe: true, medidas: [{ codigo: '109-SUPUN', tipo: 'ue', descripcion: 'Unidad suplementaria', derecho: 'U.Supl. - Nal.: LA / UE: LPA' }] });
+    const res = await request(app()).get('/aeat-tariff?code=2208303000&operation=export&destination=US');
+    expect(res.body.data.unidadSuplementaria).toBe('litros de alcohol puro');
+  });
+
   test('una exportacion sin destino consulta todos los terceros paises, nunca el origen', async () => {
     mockConsultar.mockResolvedValue({ existe: true, medidas: [] });
     await request(app()).get('/aeat-tariff?code=0810100000&origin=ES&operation=export');

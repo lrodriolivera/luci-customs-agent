@@ -123,8 +123,8 @@ export default function DeclarationGenerator() {
             preference: options.preference
           })
         : await declarationsAPI.generateAES({
-            expeditionId: selectedExpedition._id,
-            exportType: options.regime
+            // Sin régimen: las opciones de esta pantalla son las del H1 (40...) y la exportación es siempre 10.
+            expeditionId: selectedExpedition._id
           })
 
       setGeneratedDeclaration(response.data)
@@ -500,7 +500,8 @@ export default function DeclarationGenerator() {
 
         {/* Sidebar - Regime Info */}
         <div className="space-y-6">
-          {regimeInfo && !regimeInfo.error && (
+          {/* El régimen elegido es de importación: en una AES no se explica. */}
+          {declarationType === 'H1' && regimeInfo && !regimeInfo.error && (
             <div className="card">
               <h3 className="font-semibold text-gray-900 mb-3">
                 {t('declarations.regime')} {regimeInfo.code}: {regimeInfo.name}

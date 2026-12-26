@@ -92,6 +92,18 @@ describe('<ExpeditionNew /> — qué clasificación se aplica sola', () => {
     expect(screen.getByText('Tipo de tapón')).toBeInTheDocument()
   })
 
+  test('en una exportación la IA recibe el sentido de la operación y el destino (AES-22 a 35)', async () => {
+    classificationAPI.classify.mockResolvedValue({ data: { success: true, data: { suggestions: [] } } })
+    abrir()
+    fireEvent.click(screen.getByText('common.export'))
+    fireEvent.change(screen.getByPlaceholderText('expeditions.isoCodePlaceholder'), { target: { value: 'MA' } })
+    fireEvent.click(screen.getByText('common.next'))
+    fireEvent.change(screen.getByPlaceholderText('expeditions.descriptionPlaceholder'), { target: { value: 'Batería de litio recargable' } })
+    fireEvent.click(screen.getByText('IA').closest('button'))
+    await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalled())
+    expect(classificationAPI.classify.mock.calls[0][0].additionalInfo).toMatchObject({ operation: 'export', destination: 'MA' })
+  })
+
   test('los accesos de Aduanas NL abren el alta con Países Bajos', () => {
     abrir('/expeditions/new?country=NL&type=H1')
     expect(document.querySelector('select option[value="NL000399"]')).toBeInTheDocument()

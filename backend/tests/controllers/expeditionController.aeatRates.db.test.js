@@ -307,6 +307,18 @@ describe('update: editar el importador (UAT 16/Nov/2026)', () => {
     expect(guardado.client).toMatchObject({ companyName: 'Importador de pruebas', nif: '89890010F', eori: 'ES89890010F' });
   });
 
+  test('el EORI deducido sigue marcado al guardar sin tocarlo, y al cambiar el NIF se vuelve a deducir (AES-10)', async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    const cliente = async () => (await Expedition.findById(exp._id)).client;
+    await editar(user, exp, { companyName: 'X', nif: 'B99999999', eori: '' });
+    expect(await cliente()).toMatchObject({ eori: 'ESB99999999', eoriDeducido: true });
+    await editar(user, exp, { companyName: 'X', nif: '89890010F', eori: 'ESB99999999' });
+    expect(await cliente()).toMatchObject({ eori: 'ES89890010F', eoriDeducido: true });
+    await editar(user, exp, { companyName: 'X', nif: '89890010F', eori: 'PT500000000' });
+    expect(await cliente()).toMatchObject({ eori: 'PT500000000', eoriDeducido: false });
+  });
+
   test('sin razón social o NIF responde 400 y no guarda', async () => {
     const user = usuario();
     const exp = await crearExpediente(user);

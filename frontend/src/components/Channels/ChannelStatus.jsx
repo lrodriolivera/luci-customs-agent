@@ -14,6 +14,7 @@ import {
   ShieldCheckIcon,
   CalendarDaysIcon
 } from '@heroicons/react/24/outline'
+import { estadoRequerimiento } from '../../constants/estadosExpediente'
 import InspectionScheduler from './InspectionScheduler'
 
 export default function ChannelStatus({ expeditionId, channel: propChannel, onStatusChange }) {
@@ -156,7 +157,7 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
 
       toast.success(t('channels.levanteDownloaded'))
     } catch (error) {
-      toast.error(t('channels.levanteDownloadError'))
+      toast.error(error.response?.data?.error || t('channels.levanteDownloadError'))
     }
   }
 
@@ -206,13 +207,13 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-green-700">
             <ShieldCheckIcon className="h-5 w-5" />
-            <span className="font-medium">{t('channels.levanteAuthorized')}</span>
+            <span className="font-medium">{t(status.levante.date ? 'channels.levanteAuthorized' : 'channels.greenChannel')}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <p className="text-gray-500">{t('channels.levanteNumber')}</p>
-              <p className="font-mono font-medium">{status.levante.number}</p>
+              <p className="font-mono font-medium">{status.levante.number || '-'}</p>
             </div>
             <div>
               <p className="text-gray-500">{t('channels.levanteDate')}</p>
@@ -224,17 +225,24 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
             </div>
           </div>
 
-          <button
-            onClick={handleDownloadLevante}
-            className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
-          >
-            <DocumentArrowDownIcon className="h-5 w-5" />
-            {t('channels.downloadLevante')}
-          </button>
+          {/* El servidor no da el resumen sin fecha de levante: se dice por qué. */}
+          {status.levante.date ? (
+            <>
+              <button
+                onClick={handleDownloadLevante}
+                className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+              >
+                <DocumentArrowDownIcon className="h-5 w-5" />
+                {t('channels.downloadLevante')}
+              </button>
 
-          <p className="text-xs text-green-600 text-center mt-2">
-            {t('channels.levanteCanWithdraw')}
-          </p>
+              <p className="text-xs text-green-600 text-center mt-2">
+                {t('channels.levanteCanWithdraw')}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-amber-800">{t('channels.levanteNoDate')}</p>
+          )}
         </div>
       )}
 
@@ -293,7 +301,7 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
                         req.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
                         'bg-gray-100 text-gray-800'
                       }`}>
-                        {req.status}
+                        {estadoRequerimiento(req.status, t)}
                       </span>
                     </div>
                     {req.deadline && (

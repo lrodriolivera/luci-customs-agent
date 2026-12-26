@@ -47,17 +47,26 @@ import AnuladaPorLaAduana from './AnuladaPorLaAduana'
 import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
 import AesResultadoSalida from './AesResultadoSalida'
+import { estadoDeclaracion, estadoExpediente } from '../../constants/estadosExpediente'
 import { infoCanal } from '../../utils/canalAeat'
+import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
 import DocumentReader from './DocumentReader'
 
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
 const MAX_PARTIDAS_CONSULTA_AUTOMATICA = 10
 
+const ICONOS_ESTADO = {
+  documents_received: DocumentTextIcon, ready_for_declaration: DocumentTextIcon, declaration_draft: DocumentTextIcon,
+  validating_documents: ExclamationCircleIcon, orange_channel: ExclamationCircleIcon, red_channel: ExclamationCircleIcon,
+  documents_validated: CheckCircleIcon, declaration_submitted: CheckCircleIcon, green_channel: CheckCircleIcon,
+  levante: CheckCircleIcon, completed: CheckCircleIcon
+}
+
 // Con la declaracion ya presentada, la mercancia del expediente es la que
 // consta ante la AEAT: no se edita desde aqui.
 const STATUSES_GOODS_LOCKED = [
-  'declaration_submitted', 'green_channel', 'orange_channel', 'red_channel',
+  'declaration_submitted', 'green_channel', 'yellow_channel', 'orange_channel', 'red_channel',
   'levante', 'completed', 'cancelled'
 ]
 
@@ -305,6 +314,10 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderInconsistencies = (data) => {
     if (!data) return null
+    // Un análisis que no terminó no es un expediente sin problemas.
+    if (data.analysisFailed) {
+      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
+    }
     return (
       <div className="space-y-4">
         {/* Summary */}
@@ -328,26 +341,18 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
         {/* Inconsistencies List */}
         {data.inconsistencies && data.inconsistencies.length > 0 && (
           <div className="space-y-3">
-            {data.inconsistencies.map((inc, idx) => (
-              <div key={idx} className={`border rounded-lg p-4 ${
-                inc.severity === 'critical' ? 'border-red-300 bg-red-50' :
-                inc.severity === 'warning' ? 'border-yellow-300 bg-yellow-50' :
-                'border-gray-300 bg-gray-50'
-              }`}>
+            {porGravedad(data.inconsistencies).map((inc, idx) => (
+              <div key={idx} className={`border rounded-lg p-4 ${nivelInconsistencia(inc.severity).caja}`}>
                 <div className="flex items-start justify-between mb-2">
-                  <span className="font-medium text-sm">{inc.type || inc.field}</span>
-                  <span className={`px-2 py-0.5 text-xs rounded ${
-                    inc.severity === 'critical' ? 'bg-red-200 text-red-800' :
-                    inc.severity === 'warning' ? 'bg-yellow-200 text-yellow-800' :
-                    'bg-gray-200 text-gray-800'
-                  }`}>
-                    {inc.severity === 'critical' ? t('expeditions.severityCritical') : inc.severity === 'warning' ? t('expeditions.severityWarning') : t('expeditions.severityInfo')}
+                  <span className="font-medium text-sm">{tipoInconsistencia(inc.type, t)}</span>
+                  <span className={`px-2 py-0.5 text-xs rounded ${nivelInconsistencia(inc.severity).etiqueta}`}>
+                    {t(nivelInconsistencia(inc.severity).clave)}
                   </span>
                 </div>
                 <p className="text-sm text-gray-600">{inc.description || inc.message}</p>
-                {inc.suggestion && (
+                {(inc.recommendation || inc.suggestion) && (
                   <p className="text-xs text-blue-600 mt-2">
-                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.suggestion}
+                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.recommendation || inc.suggestion}
                   </p>
                 )}
               </div>
@@ -938,25 +943,12 @@ export default function ExpeditionDetail() {
   }
 
   const getStatusBadge = (status) => {
-    const statusMap = {
-      'draft': { label: t('expeditions.statusDraft'), class: 'bg-gray-100 text-gray-800', icon: ClockIcon },
-      'pending_documents': { label: t('expeditions.statusPendingDocs'), class: 'bg-yellow-100 text-yellow-800', icon: ClockIcon },
-      'documents_received': { label: t('expeditions.statusDocsReceived'), class: 'bg-blue-100 text-blue-800', icon: DocumentTextIcon },
-      'validating_documents': { label: t('expeditions.statusValidating'), class: 'bg-purple-100 text-purple-800', icon: ExclamationCircleIcon },
-      'documents_validated': { label: t('expeditions.statusDocsValidated'), class: 'bg-indigo-100 text-indigo-800', icon: CheckCircleIcon },
-      'ready_for_declaration': { label: t('expeditions.statusDeclarationReady'), class: 'bg-cyan-100 text-cyan-800', icon: DocumentTextIcon },
-      'declaration_submitted': { label: t('expeditions.statusSubmitted'), class: 'bg-orange-100 text-orange-800', icon: CheckCircleIcon },
-      'declaration_draft': { label: t('expeditions.statusDeclarationDraft'), class: 'bg-slate-100 text-slate-800', icon: DocumentTextIcon },
-      'levante': { label: t('expeditions.statusLevante'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'green_channel': { label: t('expeditions.statusGreenChannel'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'completed': { label: t('expeditions.statusCompleted'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon }
-    }
-    const config = statusMap[status] || { label: status, class: 'bg-gray-100 text-gray-800', icon: ClockIcon }
-    const Icon = config.icon
+    const { label, badge } = estadoExpediente(status, t)
+    const Icon = ICONOS_ESTADO[status] || ClockIcon
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.class} flex items-center gap-1`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${badge} flex items-center gap-1`}>
         <Icon className="w-4 h-4" />
-        {config.label}
+        {label}
       </span>
     )
   }
@@ -989,7 +981,9 @@ export default function ExpeditionDetail() {
   // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide con la misma regla).
   const presentada = yaPresentada(expedition)
   // Solo el régimen 10 es exportación definitiva; los demás se enseñan sin nombre.
-  const codigoAes = h1Result?.declaration?.regime || expedition.declaration?.regime || '10'
+  // Los guardados antes con un régimen de importación (40) se presentan con el 10.
+  const regimenGuardado = h1Result?.declaration?.regime || expedition.declaration?.regime || ''
+  const codigoAes = /^[123]\d/.test(regimenGuardado) ? regimenGuardado : '10'
   const regimenAes = codigoAes.startsWith('10') ? `${codigoAes} - ${t('expeditions.permanentExport')}` : codigoAes
 
   return (
@@ -1129,10 +1123,11 @@ export default function ExpeditionDetail() {
                   {/* Capa nacional espanola de la partida (IVA, impuestos
                       especiales, controles) segun la AEAT, contrastada con el
                       arancel y el IVA del expediente. */}
-                  {/* Solo en importacion: consulta medidas de importacion. */}
-                  {expedition.operationType !== 'export' && /^\d{10}$/.test(item.taricCode || '') && (
+                  {/* En exportacion el servidor deja solo las medidas de salida
+                      para el pais de destino, sin arancel ni IVA. */}
+                  {/^\d{10}$/.test(item.taricCode || '') && (
                     <MedidasAeat
-                      key={`${item.taricCode}-${item.originCountry}`}
+                      key={`${item.taricCode}-${item.originCountry}-${expedition.consignee?.address?.country || ''}`}
                       code={item.taricCode}
                       origin={item.originCountry}
                       operation={expedition.operationType}
@@ -1169,6 +1164,7 @@ export default function ExpeditionDetail() {
                       item={item}
                       index={index}
                       isSaving={savingGoods}
+                      unidadSuplementaria={medidasAeatPorPartida[item._id]?.unidadSuplementaria}
                       onSave={(changes) => handleSaveGoods(index, changes)}
                       onCancel={() => setEditingGoodsIndex(null)}
                     />
@@ -1339,7 +1335,7 @@ export default function ExpeditionDetail() {
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
                   <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                    {expedition.declaration?.status === 'draft' ? t('expeditions.statusDraft') : expedition.declaration?.status}
+                    {estadoDeclaracion(expedition.declaration?.status, t)}
                   </span>
                 </div>
               </div>

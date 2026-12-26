@@ -17,6 +17,7 @@ const asInput = (value) => (value === undefined || value === null ? '' : String(
  *   item: object,
  *   index: number,
  *   isSaving: boolean,
+ *   unidadSuplementaria?: string|null - la que exige el código guardado, según la AEAT
  *   onSave: (changes: object) => void,
  *   onCancel: () => void
  * }} props
@@ -24,7 +25,7 @@ const asInput = (value) => (value === undefined || value === null ? '' : String(
 // Exenciones del impuesto al plastico (art. 75 Ley 7/2022), casilla 37.2.
 const PLASTIC_EXEMPTIONS = ['1P1', '1P2', '1P3', '1P4', '1P5']
 
-export default function GoodsEditor({ item, index, isSaving, onSave, onCancel }) {
+export default function GoodsEditor({ item, index, isSaving, unidadSuplementaria, onSave, onCancel }) {
   const { t } = useTranslation()
   const [form, setForm] = useState({
     taricCode: asInput(item.taricCode),
@@ -194,6 +195,10 @@ export default function GoodsEditor({ item, index, isSaving, onSave, onCancel })
             onChange={handleChange('supplementaryUnits')}
             className="input"
           />
+          {/* Al cambiar el código, la unidad consultada ya no es la suya. */}
+          {unidadSuplementaria && form.taricCode === asInput(item.taricCode) && (
+            <p className="mt-1 text-xs font-medium text-amber-800">{t('expeditions.supplementaryUnitsRequired', { unidad: unidadSuplementaria })}</p>
+          )}
           <p className="mt-1 text-xs text-gray-500">{t('expeditions.supplementaryUnitsHelp')}</p>
         </div>
         <div>

@@ -41,11 +41,15 @@ function Campo({ id, etiqueta, valor, onChange, ...resto }) {
   )
 }
 
-function Dato({ etiqueta, valor }) {
+/** EORI del cliente que nadie ha escrito: el que forma LUCI con «ES» y el NIF. */
+const eoriEsDeducido = (c) => !!c.nif && (!c.eori || (c.eoriDeducido && c.eori === `ES${c.nif}`))
+
+function Dato({ etiqueta, valor, nota }) {
   return (
     <div>
       <p className="text-sm text-gray-500">{etiqueta}</p>
       <p className="font-medium">{valor || 'N/A'}</p>
+      {nota && <p className="text-xs text-amber-800">{nota}</p>}
     </div>
   )
 }
@@ -140,7 +144,7 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
             <div className="grid grid-cols-2 gap-4">
               <Dato etiqueta={t('expeditions.companyName')} valor={c.companyName} />
               <Dato etiqueta={t('expeditions.nifCif')} valor={c.nif} />
-              <Dato etiqueta={t('expeditions.eori')} valor={c.eori} />
+              <Dato etiqueta={t('expeditions.eori')} valor={c.eori || (c.nif && `ES${c.nif}`)} nota={eoriEsDeducido(c) && t('expeditions.eoriDeduced')} />
               <Dato etiqueta={t('expeditions.parties.address')} valor={[c.address?.street, c.address?.postalCode, c.address?.city, c.address?.country].filter(Boolean).join(', ')} />
               <div>
                 <p className="text-sm text-gray-500">{t('expeditions.contact')}</p>

@@ -65,6 +65,17 @@ describe('aiService.classifyProduct — cache', () => {
     expect(callSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('en una exportacion dice el sentido y el destino, y no sirve la respuesta de una importacion (AES-22 a 35)', async () => {
+    await aiService.classifyProduct({ description: 'Camiseta de algodon hombre', additionalInfo: { origin: 'ES' } });
+    expect(callSpy.mock.calls[0][2]).not.toContain('Operacion:');
+
+    const additionalInfo = { origin: 'ES', operation: 'export', destination: 'MA' };
+    await aiService.classifyProduct({ description: 'Camiseta de algodon hombre', additionalInfo });
+    expect(callSpy).toHaveBeenCalledTimes(2);
+    expect(callSpy.mock.calls[1][2]).toContain('Operacion: exportacion con destino MA.');
+    expect(callSpy.mock.calls[1][2]).toMatch(/no menciones Intrastat/);
+  });
+
   it('vuelve a llamar si la descripcion es otra', async () => {
     await aiService.classifyProduct({ description: 'Camiseta de algodon hombre' });
     await aiService.classifyProduct({ description: 'Auriculares bluetooth' });

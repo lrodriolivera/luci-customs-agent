@@ -263,7 +263,9 @@ export default function ExpeditionNew() {
         additionalInfo: {
           material: item.material || '',
           use: item.use || '',
-          origin: item.originCountry || ''
+          origin: item.originCountry || '',
+          // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
+          ...(formData.operationType === 'EXPORT' ? { operation: 'export', destination: formData.consignee.country || '' } : {})
         },
         language: 'es'
       })
@@ -808,9 +810,9 @@ export default function ExpeditionNew() {
                         {item.dutyRate !== undefined && ` - ${t('expeditions.tariff')}: ${item.dutyRate}%`}
                       </p>
                     )}
-                    {formData.operationType === 'IMPORT' && /^\d{10}$/.test(item.taricCode || '') && (
+                    {/^\d{10}$/.test(item.taricCode || '') && (
                       <MedidasAeat
-                        key={`${item.taricCode}-${item.originCountry}`}
+                        key={`${item.taricCode}-${item.originCountry}-${formData.operationType}-${formData.consignee.country}`}
                         code={item.taricCode}
                         origin={item.originCountry}
                         operation={formData.operationType}

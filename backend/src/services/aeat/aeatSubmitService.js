@@ -12,7 +12,7 @@ const { cambioDelExpediente } = require('../divisas/cambioDelExpediente');
 const { cambioParaAes } = require('./vistaPreviaAes');
 const { cambiosDeLosGastos } = require('../forms/gastosHastaLaFrontera');
 const { expeditionToH1CauData, partes: partesH1Cau } = require('./h1CauData');
-const { exigenciasDeUnidades } = require('./unidadesSuplementariasH1');
+const { exigenciasDeUnidades, exigenciasDeUnidadesAes } = require('./unidadesSuplementariasH1');
 const { derechosNoPorcentuales } = require('./derechoPorPesoH1');
 const { buildAnulacionH1CauXML, interpretarAnulacionH1Cau, ENDPOINT_CC414A } = require('./h1CauAnulacion');
 const { buildActivacionH1CauXML, datosDeActivacion, ENDPOINT_CC432A } = require('./h1CauActivacion');
@@ -603,7 +603,7 @@ async function submitH7(h7Declaration, tenant) {
 async function submitAES(expedition, ctx = {}) {
   const tenant = await _tenantDe(expedition, ctx);
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
-  const datos = expeditionToAesData(expedition, { tenant, isPRE, cambio: await cambioParaAes(expedition) });
+  const datos = expeditionToAesData(expedition, { tenant, isPRE, cambio: await cambioParaAes(expedition), unidadesExigidas: await exigenciasDeUnidadesAes(expedition) });
   const soapXML = buildAESExportXML(datos);
   return _sendToAEAT(soapXML, '/wlpl/ADEX-JDIT/ws/aes/CC515CV1SOAP');
 }

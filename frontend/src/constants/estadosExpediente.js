@@ -48,6 +48,28 @@ export function contarPorGrupo(porEstado = {}) {
   }, { pending: 0, inProgress: 0, completed: 0 })
 }
 
+const CLAVES_DECLARACION = {
+  draft: 'statusDraft', pending: 'statusPending', submitted: 'statusSubmitted', accepted: 'statusAccepted',
+  rejected: 'statusRejected', amendment_required: 'statusAmendmentRequired', amendment_pending: 'statusAmendmentPending',
+  correction_required: 'statusCorrectionRequired', submission_error: 'statusSubmissionError'
+}
+
+/** Estado de la declaración (enum de declaration.status en Expedition.js). */
+export function estadoDeclaracion(status, t) {
+  return CLAVES_DECLARACION[status] ? t(`expeditions.${CLAVES_DECLARACION[status]}`) : status
+}
+
+const CLAVES_REQUERIMIENTO = {
+  pending: 'statusPending', in_progress: 'statusInProcess', awaiting_client: 'statusWaitingClient',
+  response_ready: 'statusResponseReady', submitted: 'statusSent', under_review: 'statusUnderReview',
+  resolved: 'statusResolved', rejected: 'statusRejected', closed: 'statusClosed',
+  appealed: 'statusAppealed'
+}
+
+export function estadoRequerimiento(status, t) {
+  return CLAVES_REQUERIMIENTO[status] ? t(`requirements.${CLAVES_REQUERIMIENTO[status]}`) : status
+}
+
 const CLAVES_H7 = {
   draft: 'statusDraft', validating: 'statusValidating', pending: 'statusPending', submitted: 'statusSent',
   accepted: 'statusAccepted', held: 'statusHeld', rejected: 'statusRejected', released: 'statusRelease',

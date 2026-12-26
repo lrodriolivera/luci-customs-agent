@@ -417,17 +417,23 @@ describe('<ExpeditionNew />', () => {
       expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6302100000', 'CN')
     })
 
-    test('en una exportación no se consulta el arancel de importación', async () => {
+    test('en una exportación se consultan las medidas de salida para el destino (AES-22 a 35)', async () => {
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { existe: true, operacion: 'export', medidas: [], medidasDeImportacion: 3 } } })
       classificationAPI.classify.mockResolvedValue({
         data: { success: true, data: { suggestions: [{ code: '6302100000', confidence: 88, verified: true, taricInfo: { duties: { thirdCountry: 12 } } }] } }
       })
       renderComponent()
       fireEvent.click(screen.getByText('common.export'))
+      fireEvent.change(screen.getByPlaceholderText('expeditions.isoCodePlaceholder'), { target: { value: 'MA' } })
       fireEvent.click(screen.getByText('common.next'))
       fireEvent.change(screen.getAllByPlaceholderText('expeditions.descriptionPlaceholder')[0], { target: { value: 'Juego de sábanas de algodón' } })
       fireEvent.click(screen.getAllByText('IA')[0].closest('button'))
       expect(await screen.findByDisplayValue('6302100000')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'classification.aeat.consult' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'classification.aeat.consult' }))
+      expect(await screen.findByText('classification.aeat.noExportMeasures')).toBeInTheDocument()
+      expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6302100000', undefined, { operation: 'export', destination: 'MA' })
+      // Es una exportación: ni se compara ni se ofrece el arancel de entrada.
+      expect(screen.queryByText(/classification\.aeat\.duty/)).not.toBeInTheDocument()
     })
 
     test('si ninguna sugerencia existe en el catálogo no se rellena el TARIC solo', async () => {

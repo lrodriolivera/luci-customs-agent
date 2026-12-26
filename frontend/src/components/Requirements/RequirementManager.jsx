@@ -30,26 +30,27 @@ const STATUS_CONFIG = {
   awaiting_client: { color: 'bg-purple-100 text-purple-800', label: 'Esperando Cliente', icon: ClockIcon },
   response_ready: { color: 'bg-indigo-100 text-indigo-800', label: 'Respuesta Lista', icon: DocumentTextIcon },
   submitted: { color: 'bg-cyan-100 text-cyan-800', label: 'Enviado', icon: PaperAirplaneIcon },
-  under_review: { color: 'bg-orange-100 text-orange-800', label: 'En Revision', icon: EyeIcon },
+  under_review: { color: 'bg-orange-100 text-orange-800', label: 'En Revisión', icon: EyeIcon },
   resolved: { color: 'bg-green-100 text-green-800', label: 'Resuelto', icon: CheckCircleIcon },
   rejected: { color: 'bg-red-100 text-red-800', label: 'Rechazado', icon: XCircleIcon },
-  closed: { color: 'bg-gray-100 text-gray-800', label: 'Cerrado', icon: CheckCircleIcon }
+  closed: { color: 'bg-gray-100 text-gray-800', label: 'Cerrado', icon: CheckCircleIcon },
+  appealed: { color: 'bg-purple-100 text-purple-800', label: 'Recurrido', icon: ClockIcon }
 }
 
 // Mapeo de canales a colores
 const CHANNEL_CONFIG = {
-  green: { color: 'bg-green-500', label: 'Verde', description: 'Levante automatico' },
+  green: { color: 'bg-green-500', label: 'Verde', description: 'Levante automático' },
   yellow: { color: 'bg-yellow-500', label: 'Amarillo', description: 'Certificados pendientes' },
-  orange: { color: 'bg-orange-500', label: 'Naranja', description: 'Revision documental' },
-  red: { color: 'bg-red-500', label: 'Rojo', description: 'Inspeccion fisica' }
+  orange: { color: 'bg-orange-500', label: 'Naranja', description: 'Revisión documental' },
+  red: { color: 'bg-red-500', label: 'Rojo', description: 'Inspección física' }
 }
 
 // Mapeo de tipos de requerimiento
 const TYPE_LABELS = {
-  documentary: 'Revision Documental',
-  physical: 'Inspeccion Fisica',
-  valuation: 'Valoracion',
-  classification: 'Clasificacion',
+  documentary: 'Revisión Documental',
+  physical: 'Inspección Física',
+  valuation: 'Valoración',
+  classification: 'Clasificación',
   origin: 'Origen',
   license: 'Licencia',
   certificate: 'Certificado',

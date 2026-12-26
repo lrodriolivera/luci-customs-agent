@@ -5,7 +5,8 @@
  * `aesData` al presentar.
  */
 const MODOS = new Set(['1', '2', '3', '4', '5', '7', '8', '9']); // CSRDA018
-const MAX_CONTENEDORES = 99;
+// ES_ctypes_v514.xsd de la AEAT (CC515C): TransportEquipment maxOccurs="9999".
+const MAX_CONTENEDORES = 9999;
 
 const limpio = (v) => String(v ?? '').trim().toUpperCase();
 const lista = (v) => (Array.isArray(v) ? v : String(v ?? '').split(/[\s,;]+/)).map(limpio).filter(Boolean);
@@ -37,7 +38,7 @@ function normalizarAes(entrada = {}) {
  * @returns {{ containers: object[], errores: string[] }}
  */
 function normalizarContenedores(entrada, actuales = []) {
-  if (!Array.isArray(entrada) || entrada.length > MAX_CONTENEDORES) return { containers: [], errores: ['Los contenedores deben ser una lista (99 como máximo)'] };
+  if (!Array.isArray(entrada) || entrada.length > MAX_CONTENEDORES) return { containers: [], errores: [`Los contenedores deben ser una lista (${MAX_CONTENEDORES} como máximo)`] };
   const errores = [];
   const containers = entrada.map((c) => {
     const number = limpio(c?.number).replace(/[\s-]/g, '');

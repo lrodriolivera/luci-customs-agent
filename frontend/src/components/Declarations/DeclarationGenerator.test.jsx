@@ -597,10 +597,11 @@ describe('DeclarationGenerator', () => {
 
       await waitFor(() => {
         expect(declarationsAPI.generateAES).toHaveBeenCalledWith({
-          expeditionId: mockExpeditions[1]._id,
-          exportType: '40'
+          expeditionId: mockExpeditions[1]._id
         })
       })
+      // El panel del régimen 40 (libre práctica) no se enseña en una exportación.
+      expect(screen.queryByText('declarations.typicalUse')).not.toBeInTheDocument()
     })
 
     test('shows error toast when no expedition selected', async () => {
