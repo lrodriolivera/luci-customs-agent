@@ -79,7 +79,8 @@
     "refresh": "Actualiser",
     "target": "Objectif",
     "saving": "Enregistrement...",
-    "paginationSummary": "Affichage de {{desde}}-{{hasta}} sur {{total}}"
+    "paginationSummary": "Affichage de {{desde}}-{{hasta}} sur {{total}}",
+    "justSaved": "Enregistré à l'instant"
   },
   "nav": {
     "skipToContent": "Aller au contenu principal",
@@ -749,7 +750,8 @@
       "AWB": "Lettre de transport aérien (AWB)",
       "CMR": "Lettre de voiture routière (CMR)",
       "CIM": "Lettre de voiture ferroviaire (CIM)"
-    }
+    },
+    "h1Guarantee": "Garantie déclarée : {{grn}}"
   },
   "classification": {
     "title": "Classification TARIC",
@@ -2604,7 +2606,8 @@
     "internalNotes": "Notes internes",
     "autoAlerts": "Alertes automatiques",
     "autoAlertsDesc": "Des alertes automatiques seront configurees selon le type d'echeance selectionne : 7 jours, 3 jours et 1 jour avant l'expiration.",
-    "createButton": "Creer l'Echeance"
+    "createButton": "Creer l'Echeance",
+    "searchPlaceholder": "Rechercher par titre ou MRN"
   },
   "communications": {
     "title": "Communications avec les Inspecteurs",
@@ -3883,7 +3886,8 @@
     "goHome": "Aller a l'accueil"
   },
   "inspections": {
-    "title": "Inspections"
+    "title": "Inspections",
+    "searchPlaceholder": "Rechercher par numéro, MRN ou lieu"
   },
   "workflows": {
     "title": "Flux de Travail",

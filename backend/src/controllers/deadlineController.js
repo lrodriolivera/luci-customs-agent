@@ -6,6 +6,7 @@
 const deadlineService = require('../services/deadlineService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
+const { filtroDeTexto } = require('../utils/filtroDeTexto');
 
 const deadlineController = {
   /**
@@ -32,6 +33,7 @@ const deadlineController = {
       if (category) filters.category = category;
       if (deadlineType) filters.deadlineType = deadlineType;
       if (assignedTo) filters.assignedTo = assignedTo;
+      Object.assign(filters, filtroDeTexto(req.query.search, ['title', 'description', 'references.mrn']));
 
       const result = await deadlineService.list(filters, {
         page: parseInt(page),

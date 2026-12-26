@@ -79,7 +79,8 @@
     "refresh": "Actualitzar",
     "target": "Objectiu",
     "saving": "Guardant...",
-    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}"
+    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Acabat de guardar"
   },
   "nav": {
     "skipToContent": "Saltar al contingut principal",
@@ -749,7 +750,8 @@
       "AWB": "Coneixement aeri (AWB)",
       "CMR": "Carta de port per carretera (CMR)",
       "CIM": "Carta de port ferroviària (CIM)"
-    }
+    },
+    "h1Guarantee": "Garantia que es declara: {{grn}}"
   },
   "classification": {
     "title": "Classificacio TARIC",
@@ -2604,7 +2606,8 @@
     "internalNotes": "Notes internes",
     "autoAlerts": "Alertes automatiques",
     "autoAlertsDesc": "Es configuraran alertes automatiques segons el tipus de termini seleccionat: 7 dies, 3 dies i 1 dia abans del venciment.",
-    "createButton": "Crear Termini"
+    "createButton": "Crear Termini",
+    "searchPlaceholder": "Busca per títol o MRN"
   },
   "communications": {
     "title": "Comunicacions amb Inspectors",
@@ -3883,7 +3886,8 @@
     "title": "Alguna cosa ha eixit malament"
   },
   "inspections": {
-    "title": "Inspeccions"
+    "title": "Inspeccions",
+    "searchPlaceholder": "Busca per número, MRN o recinte"
   },
   "workflows": {
     "title": "Fluxos de Treball",

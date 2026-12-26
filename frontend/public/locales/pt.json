@@ -79,7 +79,8 @@
     "refresh": "Atualizar",
     "target": "Objetivo",
     "saving": "A guardar...",
-    "paginationSummary": "A mostrar {{desde}}-{{hasta}} de {{total}}"
+    "paginationSummary": "A mostrar {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Acabado de guardar"
   },
   "nav": {
     "skipToContent": "Saltar para o conteudo principal",
@@ -749,7 +750,8 @@
       "AWB": "Carta de porte aéreo (AWB)",
       "CMR": "Declaração de expedição rodoviária (CMR)",
       "CIM": "Declaração de expedição ferroviária (CIM)"
-    }
+    },
+    "h1Guarantee": "Garantia declarada: {{grn}}"
   },
   "classification": {
     "title": "Classificacao TARIC",
@@ -2604,7 +2606,8 @@
     "internalNotes": "Notas internas",
     "autoAlerts": "Alertas automaticos",
     "autoAlertsDesc": "Serao configurados alertas automaticos segundo o tipo de prazo selecionado: 7 dias, 3 dias e 1 dia antes do vencimento.",
-    "createButton": "Criar Prazo"
+    "createButton": "Criar Prazo",
+    "searchPlaceholder": "Procurar por título ou MRN"
   },
   "communications": {
     "title": "Comunicacoes com Inspetores",
@@ -3883,7 +3886,8 @@
     "goHome": "Ir para o Inicio"
   },
   "inspections": {
-    "title": "Inspeções"
+    "title": "Inspeções",
+    "searchPlaceholder": "Procurar por número, MRN ou recinto"
   },
   "workflows": {
     "title": "Fluxos de Trabalho",

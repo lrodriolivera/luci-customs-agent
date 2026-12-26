@@ -79,7 +79,8 @@
     "refresh": "Refresh",
     "target": "Target",
     "saving": "Saving...",
-    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}"
+    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}",
+    "justSaved": "Just saved"
   },
   "nav": {
     "skipToContent": "Skip to main content",
@@ -749,7 +750,8 @@
       "AWB": "Air waybill (AWB)",
       "CMR": "Road consignment note (CMR)",
       "CIM": "Rail consignment note (CIM)"
-    }
+    },
+    "h1Guarantee": "Guarantee declared: {{grn}}"
   },
   "classification": {
     "title": "TARIC Classification",
@@ -2605,7 +2607,8 @@
     "internalNotes": "Internal notes",
     "autoAlerts": "Automatic alerts",
     "autoAlertsDesc": "Automatic alerts will be configured based on the selected deadline type: 7 days, 3 days and 1 day before expiry.",
-    "createButton": "Create Deadline"
+    "createButton": "Create Deadline",
+    "searchPlaceholder": "Search by title or MRN"
   },
   "communications": {
     "title": "Communications with Inspectors",
@@ -3899,7 +3902,8 @@
     "goHome": "Go to Home"
   },
   "inspections": {
-    "title": "Inspections"
+    "title": "Inspections",
+    "searchPlaceholder": "Search by number, MRN or location"
   },
   "workflows": {
     "title": "Workflows",
