@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import H7ProductIdsEditor from './H7ProductIdsEditor'
 import H7IossAuthorization from './H7IossAuthorization'
 import H7AeatErrors from './H7AeatErrors'
+import H7Referencias from './H7Referencias'
 import {
   ArrowLeftIcon,
   PaperAirplaneIcon,
@@ -27,6 +28,21 @@ import {
 const ESTADOS_PRESENTABLES = ['draft', 'pending', 'rejected']
 // Envios cuyo resultado en la AEAT se desconoce: reenviar exige confirmar que no consta.
 const CODIGOS_RESULTADO_DESCONOCIDO = ['SIN_RESPUESTA', 'SIN_MRN']
+
+// Mismo criterio que el envio (backend h7Identificadores.codigoAdicionalH7).
+function modalidadIva(d) {
+  return d.vatPrepaid && /^IM\d{10}$/.test(d.iossNumber || '')
+    ? { codigo: 'F48', texto: 'IOSS: el IVA ya se cobró en la venta y no se paga a la importación.' }
+    : { codigo: 'F53', texto: 'IVA a la importación: se paga al despachar el envío.' }
+}
+
+// Arancel estimado por LUCI: cuota fija del Reg. 2026/382 o el de la partida.
+function filaArancel(duties, conDerechoFijo) {
+  const importe = `${Number(duties?.tariff?.amount || 0).toFixed(2)} €`
+  if (conDerechoFijo) return ['Derecho fijo (3 € por artículo)', importe]
+  if (!duties?.tariff?.rate) return ['Arancel de la partida', 'Sin calcular: lo liquida la AEAT']
+  return [`Arancel (${duties.tariff.rate}%)`, importe]
+}
 
 function textoBotonEnvio(d, submitting) {
   if (submitting) return 'Enviando...'
@@ -311,51 +327,34 @@ export default function H7DeclarationDetail() {
             {/* EU 2026/382 - Derecho fijo */}
             <div className="flex items-start gap-3 p-3 rounded-lg border bg-amber-50 border-amber-200">
               <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-amber-500">
-                <span className="text-white text-xs font-bold">⏳</span>
+                <span className="text-white text-xs font-bold">€</span>
               </div>
               <div>
                 <p className="text-sm font-semibold text-amber-800">
-                  Derecho fijo 3 EUR/articulo
+                  Derecho fijo de 3 € por artículo
                 </p>
                 <p className="text-xs text-amber-600">
-                  Reg. (UE) 2026/382 - Entra en vigor 1 julio 2026
+                  Reg. (UE) 2026/382, en vigor desde el 1 de julio de 2026
                 </p>
                 <p className="text-xs text-amber-700 mt-1">
-                  LUCI aplicara automaticamente el tributo A00 = 3 EUR
+                  {d.aplicarDerechoFijo2026
+                    ? 'Se aplica a este envío (con IOSS o por correo postal). Lo liquida la AEAT como tributo A00.'
+                    : 'No se aplica a este envío: solo a los que llevan IOSS o van por correo postal.'}
                 </p>
+              </div>
+            </div>
+
+            {/* Modalidad de IVA: codigo adicional que se declara (guia H7 v3.23, apdo. 12) */}
+            <div className="flex items-start gap-3 p-3 rounded-lg border bg-blue-50 border-blue-200">
+              <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-blue-500">
+                <span className="text-white text-xs font-bold">%</span>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-blue-800">Modalidad de IVA que se declara: {modalidadIva(d).codigo}</p>
+                <p className="text-xs text-blue-700">{modalidadIva(d).texto}</p>
               </div>
             </div>
           </div>
-
-          {/* XML Preview - fragmento del documento enviado */}
-          {d.documentoPrevio?.tipo && (
-            <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase mb-2">XML generado para AEAT (fragmento C44)</p>
-              <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto">
-                <pre className="text-xs text-green-400 font-mono leading-relaxed">
-{`<Partida>
-  ...
-  <C44DocumentosYCertificados>
-    <C44Tipo>N380</C44Tipo>
-    <C44Referencia>FACTURA-001</C44Referencia>
-  </C44DocumentosYCertificados>
-  `}<span className="text-yellow-300 font-bold">{`<C44DocumentosYCertificados>
-    <C44Tipo>${d.documentoPrevio?.tipo || 'N337'}</C44Tipo>
-    <C44Referencia>${d.documentoPrevio?.referencia || ''}</C44Referencia>
-  </C44DocumentosYCertificados>`}</span>{`
-  <C47TributoDeclarado>
-    <C47TributoClase>A00</C47TributoClase>
-    <C47TributoCuota>0.00</C47TributoCuota>  `}<span className="text-gray-500">{`<!-- 3.00 EUR desde 01/Jul/2026 -->`}</span>{`
-  </C47TributoDeclarado>
-  ...
-</Partida>`}
-                </pre>
-              </div>
-              <p className="text-xs text-gray-400 mt-1">
-                El documento previo N337 referencia el G4 de deposito temporal conforme a AEAT ADU-F-37/26 y ADU-F-42/26
-              </p>
-            </div>
-          )}
         </div>
       </div>
 
@@ -428,6 +427,9 @@ export default function H7DeclarationDetail() {
         <H7ProductIdsEditor key={d.updatedAt || d._id} declaration={d} onSaved={loadDeclaration} />
       )}
 
+      {/* Factura, documento previo y autorizacion de despacho */}
+      <H7Referencias key={`ref-${d.updatedAt || d._id}`} declaration={d} onSaved={loadDeclaration} />
+
       {/* Autorizacion IOSS (global H7DEIO o esporadica 1014) */}
       <H7IossAuthorization key={`ioss-${d.updatedAt || d._id}`} declaration={d} onSaved={loadDeclaration} />
 
@@ -464,9 +466,12 @@ export default function H7DeclarationDetail() {
               </>
             ) : (
               <>
-                <div className="flex justify-between"><span className="text-gray-500">Arancel ({d.duties?.tariff?.rate || 0}%)</span><span className="font-medium">{Number(d.duties?.tariff?.amount || 0).toFixed(2)} €</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">{filaArancel(d.duties, d.aplicarDerechoFijo2026)[0]}</span><span className="font-medium">{filaArancel(d.duties, d.aplicarDerechoFijo2026)[1]}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">IVA ({d.duties?.vat?.rate || 21}%)</span><span className="font-medium">{Number(d.duties?.vat?.amount || 0).toFixed(2)} €</span></div>
               </>
+            )}
+            {d.duties?.handlingFee > 0 && (
+              <div className="flex justify-between"><span className="text-gray-500">Gestión del transportista (estimada)</span><span className="font-medium">{Number(d.duties.handlingFee).toFixed(2)} €</span></div>
             )}
             <div className="flex justify-between border-t pt-2"><span className="font-semibold">Total a pagar</span><span className="font-bold text-lg">{Number(d.duties?.totalDue || 0).toFixed(2)} €</span></div>
           </div>
