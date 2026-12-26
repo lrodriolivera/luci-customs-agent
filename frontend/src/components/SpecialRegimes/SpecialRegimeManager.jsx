@@ -318,7 +318,7 @@ export default function SpecialRegimeManager() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-gray-500">En regimenes activos</p>
+          <p className="text-xs text-gray-500">En regímenes activos</p>
         </div>
 
         <div className="bg-white rounded-lg border p-4">

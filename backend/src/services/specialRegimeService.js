@@ -662,7 +662,7 @@ const specialRegimeService = {
       // Por regimen
       if (stats.byRegime[r.regimeCode]) {
         stats.byRegime[r.regimeCode].count++;
-        stats.byRegime[r.regimeCode].suspendedDuties += r.totals?.totalGuaranteed || 0;
+        if (r.status === 'active') stats.byRegime[r.regimeCode].suspendedDuties += r.totals?.totalGuaranteed || 0;
       }
 
       // Por estado
@@ -672,7 +672,8 @@ const specialRegimeService = {
 
       // Totales
       stats.totals.customsValue += r.totals?.customsValue || 0;
-      stats.totals.suspendedDuties += r.totals?.suspendedDuties || 0;
+      // Solo los activos: un borrador todavia no suspende ningun derecho.
+      if (r.status === 'active') stats.totals.suspendedDuties += r.totals?.suspendedDuties || 0;
       stats.totals.guaranteedAmount += r.guarantee?.amount || 0;
 
       // Alertas
