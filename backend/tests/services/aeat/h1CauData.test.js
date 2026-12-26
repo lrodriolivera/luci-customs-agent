@@ -376,6 +376,24 @@ describe('H1 CAU: datos que faltan', () => {
   });
 });
 
+describe('H1 CAU: aduana de despacho sin ubicación de las mercancías', () => {
+  const sinUbicacion = (customsOffice) => {
+    const base = expediente();
+    return { ...base, transport: { ...base.transport, summaryDeclaration: { number: '28016000001', item: '1' } }, declaration: { ...base.declaration, customsOffice } };
+  };
+  const faltanDe = (exp, tenant) => {
+    try { datos(exp, { tenant }); return []; } catch (e) { if (!e.faltan) throw e; return e.faltan; }
+  };
+
+  test('sin aduana en el expediente se usa la de Ajustes de la agencia', () => {
+    expect(faltanDe(sinUbicacion(undefined), { customsConfig: { customsOffice: 'ES002801' } })).not.toContain('aduana de despacho');
+  });
+
+  test('sin aduana en ningún sitio se pide, no da un error interno', () => {
+    expect(faltanDe(sinUbicacion(undefined), undefined)).toContain('aduana de despacho');
+  });
+});
+
 describe('H1 CAU: ayudantes', () => {
   test('los identificadores llevan prefijo de país', () => {
     expect(conPais('B12345674')).toBe('ESB12345674');

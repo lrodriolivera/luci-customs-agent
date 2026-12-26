@@ -391,7 +391,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   // un despacho centralizado nacional, que exige una autorizacion (C513) que
   // LUCI no gestiona: la AEAT lo rechaza con el error 10940. La aduana del
   // expediente solo se usa si no se conoce la ubicacion.
-  const aduanaDespacho = (ubicacion ? aduana(`ES${ubicacion.slice(2, 8)}`) : null) || aduana(decl.customsOffice || config.customsOffice);
+  const aduanaDespacho = (ubicacion ? aduana(`ES${ubicacion.slice(2, 8)}`) : null) || aduana(decl.customsOffice || tenant?.customsConfig?.customsOffice);
   if (!aduanaDespacho) faltan.push('aduana de despacho');
   if (!texto(decl.lrn) && !texto(lrn)) faltan.push('referencia local de la declaración (LRN)');
   if (goods.length === 0) faltan.push('al menos una partida');
