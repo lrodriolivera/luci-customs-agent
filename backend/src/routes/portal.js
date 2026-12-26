@@ -39,7 +39,7 @@ router.post(
   handleUploadError,
   portalController.uploadDocument
 );
-router.get('/:token/documents/:docId', portalController.getDocument);
+router.get('/:token/documents/:docId', portalValidators.getByToken, portalController.getDocument);
 
 // H1 definitivo (admitido por la AEAT) con los datos del modelo 031.
 router.get('/:token/h1-definitivo', portalValidators.getByToken, portalController.downloadH1Definitivo);
@@ -120,7 +120,7 @@ const pdfGenerator = require('../services/pdfGenerator');
 router.get('/:token/declaration-pdf', portalValidators.getByToken, async (req, res) => {
   try {
     const { Expedition } = require('../models');
-    const expedition = await Expedition.findOne({ 'clientPortal.token': req.params.token }).lean();
+    const expedition = await Expedition.findByPortalToken(req.params.token).lean();
     if (!expedition) return res.status(404).json({ success: false, error: 'Expediente no encontrado' });
 
     const isExport = expedition.operationType === 'export' || expedition.operationType === 'EXPORT';
@@ -141,7 +141,7 @@ router.get('/:token/declaration-pdf', portalValidators.getByToken, async (req, r
 router.get('/:token/summary-pdf', portalValidators.getByToken, async (req, res) => {
   try {
     const { Expedition } = require('../models');
-    const expedition = await Expedition.findOne({ 'clientPortal.token': req.params.token }).lean();
+    const expedition = await Expedition.findByPortalToken(req.params.token).lean();
     if (!expedition) return res.status(404).json({ success: false, error: 'Expediente no encontrado' });
 
     const pdfBuffer = await pdfGenerator.generateExpeditionSummaryPDF(expedition);

@@ -67,6 +67,21 @@ describe('deleteDocument', () => {
     expect(evento.description).toContain('factura.pdf');
   });
 
+  test('con dos facturas, borrar la última deja la otra en el checklist (db3dc0)', async () => {
+    const user = usuario();
+    const exp = await expedienteConDocumentos(user);
+    exp.documents.push({ type: 'commercial_invoice', fileName: 'c.pdf', originalName: 'factura2.pdf', filePath: '/tmp/c.pdf', uploadedBy: user._id });
+    exp.documentChecklist[0].documentId = exp.documents[2]._id;
+    await exp.save();
+    const res = crearRes();
+
+    await ctrl.deleteDocument(pedir(user, exp, exp.documents[2]._id), res);
+
+    const factura = (await Expedition.findById(exp._id)).documentChecklist.find(i => i.documentType === 'commercial_invoice');
+    expect(factura.received).toBe(true);
+    expect(factura.documentId.toString()).toBe(exp.documents[0]._id.toString());
+  });
+
   test('con la declaracion presentada responde 409 y no borra nada', async () => {
     const user = usuario();
     const exp = await expedienteConDocumentos(user, { status: 'declaration_submitted' });
