@@ -3,7 +3,8 @@
  * sanciones del pais de origen o de destino, residuos y prohibiciones de entrada.
  *
  * Las medidas de importacion salen del TARIC sincronizado (`controlesPara`). Para
- * exportar no hay medidas por codigo en LUCI: se avisa y se remite a la fuente.
+ * exportar no hay medidas por codigo en LUCI: se dice que no se ha comprobado y
+ * se remite a la fuente.
  */
 const logger = require('../config/logger');
 const { controlesPara } = require('./taric/controles/controlesOficiales');
@@ -63,6 +64,7 @@ function sancionDePais(pais) {
   return {
     sanctioned: true,
     country: String(pais).trim().toUpperCase(),
+    nombre: s.nombre,
     level: s.level,
     reason: s.level === 'parcial'
       ? `${s.nombre}: sanciones limitadas a ${s.alcance} (${s.norma})`
@@ -150,8 +152,8 @@ function evaluarSancion(sancion, tipo, codigos, medidasPorCodigo, r) {
   if (tipo === 'export') {
     r.bloquea = true;
     r.alerts.push(aviso('critical', 'SANCTIONS',
-      `${sancion.reason}. Hay prohibiciones de exportación por mercancía y LUCI no las comprueba por código: consulte las medidas de exportación del TARIC antes de seguir.`));
-    r.documentos.push(documento(null, `Comprobación de las prohibiciones de exportación del ${sancion.norma}`, sancion.reason));
+      `Sin comprobar: LUCI no sabe si la exportación de ${codigos.join(', ') || 'esta mercancía'} está prohibida por las sanciones a ${sancion.nombre}, porque no tiene las medidas de exportación por código. ${sancion.reason}. Que no salga una prohibición no significa que se pueda exportar: consulte en el TARIC las medidas de exportación del código antes de seguir.`));
+    r.documentos.push(documento(null, `Pendiente de comprobar por usted: si el ${sancion.norma} prohíbe exportar ${codigos.join(', ') || 'la mercancía'} o exige autorización`, sancion.reason));
     return;
   }
   for (const codigo of codigos) evaluarImportacionSectorial(sancion, codigo, medidasPorCodigo.get(codigo), r);
