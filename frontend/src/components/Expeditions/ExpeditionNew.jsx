@@ -263,7 +263,9 @@ export default function ExpeditionNew() {
         additionalInfo: {
           material: item.material || '',
           use: item.use || '',
-          origin: item.originCountry || ''
+          origin: item.originCountry || '',
+          // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
+          ...(formData.operationType === 'EXPORT' ? { operation: 'export', destination: formData.consignee.country || '' } : {})
         },
         language: 'es'
       })

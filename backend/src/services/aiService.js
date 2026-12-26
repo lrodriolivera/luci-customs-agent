@@ -63,6 +63,14 @@ const INSTRUCCIONES_NIVELES = 'RAZONA POR NIVELES antes de dar un codigo:\n' +
   'Si la descripcion contiene varios articulos que no forman un surtido (RGI 3 b), dilo en "warnings" indicando que ' +
   'cada articulo va en su propia partida, y no des a ningun codigo unico una confianza superior a 40.';
 
+/** Sin el sentido de la operacion, los avisos hablaban de Intrastat en una exportacion (AES-24). */
+function contextoExportacion(destino) {
+  const pais = String(destino || '').trim().toUpperCase();
+  return `\nOperacion: exportacion${/^[A-Z]{2}$/.test(pais) ? ` con destino ${pais}` : ''}. ` +
+    'El sentido de la operacion ya se conoce: no lo preguntes. Si el destino esta fuera de la Union, no menciones ' +
+    'Intrastat, movimientos dentro de la Union ni derechos, IVA o controles a la importacion en la Union. No cambia el codigo de la mercancia.';
+}
+
 // Regla comun de los prompts de analitica: el modelo solo puede citar cifras que
 // vengan en los datos que se le pasan.
 const REGLA_SIN_INVENTAR = 'No inventes cifras que no estén en los datos recibidos: si un dato falta o es null, indica "Sin datos"; no estimes, extrapoles ni completes valores que no figuren en ellos.';
@@ -810,6 +818,8 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
 
     const datos = ['material', 'origin', 'use', 'composition']
       .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim());
+    // Los avisos cambian con el sentido; en importacion la clave sigue igual.
+    if (additionalInfo?.operation === 'export') datos.push('export', String(additionalInfo.destination || '').toLowerCase().trim());
 
     const huella = require('crypto')
       .createHash('sha256')
@@ -1056,6 +1066,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       if (additionalInfo.use) prompt += `\nUso: ${additionalInfo.use}`;
       if (additionalInfo.composition) prompt += `\nComposicion: ${additionalInfo.composition}`;
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
+      if (additionalInfo.operation === 'export') prompt += contextoExportacion(additionalInfo.destination);
     }
 
     if (expeditionContext) {
