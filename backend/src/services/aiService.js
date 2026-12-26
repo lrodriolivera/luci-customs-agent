@@ -9,6 +9,7 @@ const logger = require('../config/logger');
 const { eoriDe } = require('./forms/identificadorAduanero');
 const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
+const { sinSaltosHtml } = require('../utils/descripcionTaric');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
 const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
@@ -868,11 +869,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
         .slice(0, MAX_DESCRIPCION_BUSQUEDA);
 
       const encontrados = await TaricCode.search(consulta, MAX_CANDIDATOS_CATALOGO);
-      return encontrados.map(c => ({
-        code: c.code,
-        description: String(c.description?.es || c.description?.en || '').slice(0, 300),
-        ...(c.legalDescription ? { ruta: String(c.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
-      }));
+      return encontrados.map(c => this._comoAlternativa(c));
     } catch (error) {
       logger.warn(`Clasificacion: no se pudieron obtener candidatos del catalogo TARIC: ${error.message}`);
       return [];
@@ -917,11 +914,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
           ...sugerencia,
           code,
           verified: false,
-          alternatives: alternativas.map(a => ({
-            code: a.code,
-            description: String(a.description?.es || a.description?.en || '').slice(0, 300),
-            ...(a.legalDescription ? { ruta: String(a.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
-          }))
+          alternatives: alternativas.map(a => this._comoAlternativa(a))
         };
       }));
     } catch (error) {
@@ -948,8 +941,12 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
    *
    * Si no se puede decidir, la sugerencia sigue sin verificar y con sus
    * alternativas: elige la agente.
+   *
+   * La propuesta principal que si existe tambien se revisa cuando su subpartida
+   * tiene varias terminaciones: la IA la elegia de memoria, sin ver las demas
+   * (9202908000 para una guitarra, que tiene su linea 9202903000).
    */
-  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}) {
+  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}, candidatos = []) {
     const concretar = (sugerencia, hoja, extra = {}) => {
       const { alternatives, ...resto } = sugerencia;
       return { ...resto, ...extra, code: hoja.code, verified: true, codigoPropuestoIA: sugerencia.code };
@@ -963,9 +960,14 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     });
 
     const principal = unicas.reduce((mejor, s) => (!mejor || confianza(s) > confianza(mejor) ? s : mejor), null);
-    const pendiente = principal?.verified === false && principal.alternatives?.length > 0;
-    const eleccion = pendiente ? await this._elegirTerminacion(principal, descripcion, additionalInfo) : null;
-    const resueltas = eleccion
+    const opciones = principal?.verified === true
+      ? await this._terminacionesPorRevisar(principal.code, candidatos)
+      : principal?.alternatives || [];
+    const eleccion = opciones.length > 0
+      ? await this._elegirTerminacion({ ...principal, alternatives: opciones }, descripcion, additionalInfo)
+      : null;
+    const cambia = eleccion && !(principal.verified && eleccion.hoja.code === principal.code);
+    const resueltas = cambia
       ? unicas.map(s => (s === principal ? concretar(s, eleccion.hoja, eleccion.datos) : s))
       : unicas;
 
@@ -975,6 +977,51 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     return resueltas.filter((s, i) => !repetida(s, i));
   }
 
+  /**
+   * Codigos declarables de la subpartida SA (6 digitos) de un codigo, o de su
+   * subpartida NC si son demasiados. Lista vacia si no hay nada que revisar: es
+   * el unico o la IA ya los tuvo todos delante.
+   */
+  async _terminacionesPorRevisar(code, candidatos = []) {
+    try {
+      const TaricCode = require('../models/TaricCode');
+      const vistos = new Set(candidatos.map(c => c.code));
+      for (const longitud of [6, 8]) {
+        const hojas = await TaricCode.find({
+          code: new RegExp(`^${escapeRegex(code.slice(0, longitud))}`),
+          isActive: true,
+          isLeaf: true
+        }).sort({ code: 1 }).limit(MAX_HOJAS_TERMINACION + 1).lean();
+        if (hojas.length > MAX_HOJAS_TERMINACION) continue;
+        return hojas.length < 2 || hojas.every(h => vistos.has(h.code)) ? [] : hojas.map(h => this._comoAlternativa(h));
+      }
+      return [];
+    } catch (error) {
+      logger.warn(`Clasificacion: no se pudieron leer las terminaciones de ${code}: ${error.message}`);
+      return [];
+    }
+  }
+
+  /** Codigo del catalogo con su descripcion y su ruta, sin los <br> del fichero oficial. */
+  _comoAlternativa(hoja) {
+    const limpio = (texto, maximo) => sinSaltosHtml(String(texto || '')).slice(0, maximo);
+    return {
+      code: hoja.code,
+      description: limpio(hoja.description?.es || hoja.description?.en, 300),
+      ...(hoja.legalDescription ? { ruta: limpio(hoja.legalDescription, MAX_RUTA_CANDIDATO) } : {})
+    };
+  }
+
+  /**
+   * Quita el codigo no declarable cuya subpartida NC ya tiene propuesto un codigo
+   * declarable: 8544429000 (se subdivide) junto a 8544429090 no aporta nada.
+   */
+  _quitarSubdivididosRepetidos(sugerencias) {
+    const codigo = (s) => String(s.taricCode || s.code || '');
+    const resueltas = new Set(sugerencias.filter(s => s.verified === true).map(s => codigo(s).slice(0, 8)));
+    return sugerencias.filter(s => s.verified !== false || !resueltas.has(codigo(s).slice(0, 8)));
+  }
+
   /** Pregunta a la IA cual de los codigos reales corresponde. Null si ninguno o si falla. */
   async _elegirTerminacion(sugerencia, descripcion, additionalInfo = {}) {
     const datos = [
@@ -982,7 +1029,10 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       additionalInfo?.use && `Uso: ${additionalInfo.use}`,
       additionalInfo?.composition && `Composicion: ${additionalInfo.composition}`
     ].filter(Boolean).join('\n');
-    const prompt = `Has propuesto el codigo ${sugerencia.code}, que no es declarable en el TARIC vigente.
+    const situacion = sugerencia.verified === true
+      ? 'Revisa con todas las terminaciones de la subpartida delante si es la que corresponde.'
+      : 'Ese codigo no es declarable en el TARIC vigente.';
+    const prompt = `Has propuesto el codigo ${sugerencia.code}. ${situacion}
 
 PRODUCTO: ${descripcion}
 ${datos}
@@ -1006,7 +1056,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
         hoja,
         datos: {
           ...(confianzas.length > 0 ? { confidence: Math.min(...confianzas) } : {}),
-          reasoning: [sugerencia.reasoning, respuesta.reasoning].filter(Boolean).join(' ')
+          reasoning: [sugerencia.reasoning, respuesta.reasoning && `Terminación ${hoja.code}: ${respuesta.reasoning}`].filter(Boolean).join(' ')
         }
       };
     } catch (error) {
@@ -1106,10 +1156,11 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       const parsed = JSON.parse(jsonContent);
       const verificadas = await this._verificarContraCatalogo(parsed.suggestions || []);
       const concretadas = this._recortarAlternativas(
-        await this._concretarTerminaciones(verificadas, description, additionalInfo)
+        await this._concretarTerminaciones(verificadas, description, additionalInfo, candidatos)
       );
-      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos))
-        .map(s => ({ ...s, reasoning: limpiarRazonamiento(s.reasoning) }));
+      const suggestions = this._ordenarDeclarablesPrimero(
+        this._marcarCandidatos(this._quitarSubdivididosRepetidos(concretadas), candidatos)
+      ).map(s => ({ ...s, reasoning: limpiarRazonamiento(s.reasoning) }));
       const contexto = { codigo: suggestions[0]?.code, exportacion };
       const textos = (lista) => (Array.isArray(lista) ? lista.filter(t => typeof t === 'string' && t.trim()) : []);
       const resultado = {
@@ -6904,9 +6955,11 @@ Responde en JSON:
         historyBased?.suggestions || [],
         feedbackImproved?.improvedSuggestions || []
       );
-      const consolidatedSuggestions = this._recortarAlternativas(await this._verificarContraCatalogo(
-        consolidadas.map(s => ({ ...s, code: s.taricCode }))
-      )).map(({ code, ...resto }) => resto);
+      const consolidatedSuggestions = this._quitarSubdivididosRepetidos(
+        this._recortarAlternativas(await this._verificarContraCatalogo(
+          consolidadas.map(s => ({ ...s, code: s.taricCode }))
+        ))
+      ).map(({ code, ...resto }) => resto);
       const noDeclarable = consolidatedSuggestions[0]?.verified === false;
 
       // 4. Validar la mejor sugerencia con normativa (si está habilitado y aún
