@@ -3,12 +3,20 @@
  * Rutas para Declaraciones Sumarias de Entrada (ENS/ICS2)
  */
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const ensController = require('../controllers/ensController');
 const { requireAuth } = require('../middleware/auth');
 
 // Todas las rutas requieren autenticacion
 router.use(requireAuth);
+
+// Un identificador con otra forma (p. ej. la antigua /ens/new) no es un error
+// del servidor: esa declaracion no existe.
+router.param('id', (req, res, next, id) => {
+  if (mongoose.isObjectIdOrHexString(id)) return next();
+  return res.status(404).json({ success: false, error: 'Declaración ENS no encontrada' });
+});
 
 /**
  * @openapi
