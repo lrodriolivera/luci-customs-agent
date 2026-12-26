@@ -590,4 +590,20 @@ describe('<H1DataCard />', () => {
     expect(await screen.findByRole('button', { name: 'Consultar estado en la AEAT' })).toBeInTheDocument()
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
   })
+
+  test('ubicación, provincia de destino y preferencia se pueden indicar y se guardan', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      dispatchAuthorizationScope: 'global', goodsLocation: '', regionOfDestination: '', preference: '100',
+      preferenciasAdmitidas: { 100: 'Régimen arancelario erga omnes', 300: 'Otras preferencias arancelarias (acuerdos)' }
+    } }))
+    updateH1Data.mockResolvedValue({ data: { success: true } })
+    render(<H1DataCard expedition={{ _id: 'e1' }} />)
+
+    fireEvent.change(await screen.findByLabelText('Preferencia (casilla 36)'), { target: { value: '300' } })
+    fireEvent.change(screen.getByLabelText('Ubicación de las mercancías (recinto y almacén)'), { target: { value: '4601ABCDEF' } })
+    fireEvent.change(screen.getByLabelText('Provincia de destino'), { target: { value: '46' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', { preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '46' }))
+  })
 })

@@ -188,13 +188,16 @@ class H1Generator {
     const faltantes = [];
     if (!(resumen.totalGrossWeight > 0)) faltantes.push('peso bruto total');
     if (!(resumen.totalValue > 0)) faltantes.push('importe de factura total');
-    if (!(resumen.totalPackages > 0)) faltantes.push('numero de bultos');
+    if (!(resumen.totalPackages > 0)) faltantes.push('número de bultos');
 
     if (faltantes.length === 0) return null;
 
     const ref = expedition?.expeditionId || expedition?._id || 'sin identificar';
+    // Una mercancia sin precio (muestras, regalos) tambien tiene valor en
+    // aduana: se determina por otro metodo (art. 74 del Codigo Aduanero de la Union).
+    const sinPrecio = resumen.totalValue > 0 ? '' : ' Si la mercancía no tiene precio, declara igualmente su valor en aduana, estimado por otro método de valoración.';
     return `No se puede generar el H1 del expediente ${ref}: ${faltantes.join(', ')} a cero. ` +
-      'Revisa que cada partida declare grossWeight, invoiceValue y packages.quantity.';
+      `Revisa el peso bruto, el valor y el número de bultos de cada partida.${sinPrecio}`;
   }
 
   generateLRN() {
@@ -230,7 +233,7 @@ class H1Generator {
           streetAndNumber: expedition.client?.address?.street,
           city: expedition.client?.address?.city,
           postcode: expedition.client?.address?.postalCode,
-          country: 'ES'
+          country: expedition.client?.address?.country || 'ES'
         },
         contact: {
           name: expedition.client?.contact?.name,

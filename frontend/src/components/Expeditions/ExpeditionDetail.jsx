@@ -35,7 +35,7 @@ import EnviarPago031 from './EnviarPago031'
 import MedidasAeat from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
-import { propuestasC44 } from './propuestasC44'
+import { propuestasC44, esDeOtraOperacion } from './propuestasC44'
 import H1Preview from './H1Preview'
 import GroupageCard, { isMaritime } from './GroupageCard'
 import AeatSumariaLinks from './AeatSumariaLinks'
@@ -721,7 +721,8 @@ export default function ExpeditionDetail() {
       .filter((p) => Number(p.numero) === Number(item.itemNumber))
       .flatMap((p) => (p.organismos || []).flatMap((o) => (o.medidas || []).flatMap((m) =>
         (m.documentos || []).map((codigo) => ({ tipo: codigo, descripcion: `${o.nombre || o.organismo} (${m.medida})`, fuente: 'aeat' })))))
-    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).flatMap((m) =>
+    const esExportacion = expedition?.operationType === 'export'
+    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).filter((m) => !esDeOtraOperacion(m, esExportacion)).flatMap((m) =>
       (m.documentos || []).map((d) => ({ tipo: d.codigo, descripcion: d.descripcion, medida: m.codigo, fuente: 'arancel' })))
     return [...deLaAeat, ...delArancel]
   }
@@ -967,7 +968,7 @@ export default function ExpeditionDetail() {
 
   // La tarjeta de la declaracion servia solo para el H1: en exportacion decia
   // «H1», «despacho a libre practica» y preferencia arancelaria.
-  const esAes = expedition?.operationType === 'export' || expedition?.declaration?.type === 'AES'
+  const esAes = expedition?.operationType === 'export' || (expedition?.declaration?.type === 'AES' && !h1Result)
   const canEditGoods = !STATUSES_GOODS_LOCKED.includes(expedition?.status)
 
   // Nombre del tipo de documento; si no hay traduccion se muestra el codigo.
@@ -981,6 +982,12 @@ export default function ExpeditionDetail() {
   if (!expedition) {
     return null
   }
+
+  // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide).
+  const mrnVigente = expedition.declaration?.cancelledAt ? null : expedition.declaration?.mrn
+  // Solo el régimen 10 es exportación definitiva; los demás se enseñan sin nombre.
+  const codigoAes = h1Result?.declaration?.regime || expedition.declaration?.regime || '10'
+  const regimenAes = codigoAes.startsWith('10') ? `${codigoAes} - ${t('expeditions.permanentExport')}` : codigoAes
 
   return (
     <div className="space-y-6">
@@ -1025,7 +1032,8 @@ export default function ExpeditionDetail() {
           {expedition.operationType === 'import' && (
             <button
               onClick={handleGenerateH1}
-              disabled={generatingH1}
+              disabled={generatingH1 || Boolean(mrnVigente)}
+              title={mrnVigente ? t('expeditions.alreadySubmitted', { mrn: mrnVigente }) : undefined}
               className="btn-primary flex items-center gap-2"
             >
               <DocumentTextIcon className="w-5 h-5" />
@@ -1049,7 +1057,7 @@ export default function ExpeditionDetail() {
             <H1DataCard expedition={expedition} soloEstado={!canEditGoods} onCambio={reloadExpedition} />
           )}
 
-          {(isMaritime(expedition) || expedition.transport?.loadType) && canEditGoods && (
+          {(isMaritime(expedition) || expedition.transport?.loadType || expedition.operationType === 'import') && canEditGoods && (
             <GroupageCard
               expedition={expedition}
               isSaving={savingTransport}
@@ -1147,7 +1155,8 @@ export default function ExpeditionDetail() {
                     <DocumentosC44
                       documentos={item.documentosC44 || []}
                       sugerencias={sugerenciasC44(item)}
-                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat)}
+                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat, expedition.operationType === 'export')}
+                      esExportacion={expedition.operationType === 'export'}
                       onSave={canEditGoods && item._id ? (documentos) => handleSaveDocumentosC44(item._id, documentos) : undefined}
                       saving={savingC44 === item._id}
                     />
@@ -1316,7 +1325,7 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.regime')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.regime || expedition.declaration?.regime || (esAes ? '10' : '40')} - {t(esAes ? 'expeditions.permanentExport' : 'expeditions.freeCirculation')}</p>
+                  <p className="font-medium">{esAes ? regimenAes : `${h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - ${t('expeditions.freeCirculation')}`}</p>
                 </div>
                 {!esAes && (
                   <div>

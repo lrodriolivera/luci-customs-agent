@@ -624,6 +624,10 @@ describe('H1 CAU: unidades suplementarias que exige el código (error 50928)', (
     let error;
     try { datos(exp, { derechosNoPorcentuales }); } catch (e) { error = e; }
     expect(error?.faltan?.join(' ')).toMatch(/arancel de la partida 1: .*124,5 EUR\/100 kg/);
+    // Sin tipo guardado se dice una sola vez, con el derecho real.
+    const sinTipo = expediente({ goods: [{ ...exp.goods[0], dutyRate: undefined }] });
+    try { datos(sinTipo, { derechosNoPorcentuales }); } catch (e) { error = e; }
+    expect(error.faltan.filter((f) => /arancel de la partida 1/.test(f))).toHaveLength(1);
   });
 
   test('si no se puede deducir, LUCI lo pide antes de enviar', () => {

@@ -640,17 +640,20 @@
       "isAuthorisation": "C'est une autorisation, pas un document de l'article : l'AEAT la rejette ici.",
       "saved": "Documents de la case 44 enregistrés",
       "error": "Impossible d'enregistrer les documents de la case 44",
-      "required": "L'AEAT exige {{count}} document(s) pour cet article : saisissez le numéro et ajoutez-le.",
+      "required": "L'AEAT demande des documents au titre de {{count}} mesure(s) pour cet article : ajoutez celui qui correspond à votre marchandise.",
       "requiredList": "Documents exigés par l'AEAT",
       "numberFor": "Numéro du {{tipo}}",
       "addRequired": "Ajouter {{tipo}}",
-      "conditional": "{{count}} autre(s) document(s) possible(s) qui ne s'appliquent pas à un H1 normal",
+      "conditional": "{{count}} autre(s) document(s) possible(s), selon le cas",
       "reason_soloH7": "uniquement pour les envois de faible valeur ou les ventes à distance (H7)",
       "reason_siSeSolicita": "uniquement si la suspension ou la destination particulière est demandée",
       "reason_siPreferencia": "uniquement si la préférence de cette origine est appliquée",
       "reason_aeatExige": "exigé par l'AEAT",
       "reason_medida": "exigé par la mesure",
-      "reason_preferenciaElegida": "preuve de la préférence appliquée"
+      "reason_preferenciaElegida": "preuve de la préférence appliquée",
+      "helpExport": "Certificats, licences et déclarations de cet article. Ils figurent dans sa déclaration d'exportation (AES). Les codes Y n'ont pas de numéro.",
+      "chooseOne": "{{medida}} : ce sont en général des alternatives, choisissez celle qui convient.",
+      "reason_alternativa": "autre option d'une mesure qui a déjà un document"
     },
     "excise": {
       "title": "Accise",
@@ -714,7 +717,8 @@
       "lastSent": "Dernier envoi : {{date}}"
     },
     "supplementaryUnits": "Unités supplémentaires",
-    "supplementaryUnitsHelp": "Seulement si le code TARIC les exige (p. ex. nombre d'articles). Laissé vide et avec une quantité en pièces, LUCI utilise la quantité."
+    "supplementaryUnitsHelp": "Seulement si le code TARIC les exige (p. ex. nombre d'articles). Laissé vide et avec une quantité en pièces, LUCI utilise la quantité.",
+    "alreadySubmitted": "Déjà présentée avec le MRN {{mrn}} : il faut l'annuler avant de la générer à nouveau."
   },
   "classification": {
     "title": "Classification TARIC",
@@ -880,7 +884,7 @@
     "aeat": {
       "dutySpecific": "Le droit pays tiers de l'AEAT est de {{aeat}}, et non un pourcentage. LUCI ne peut ni l'enregistrer sur l'article ni le déclarer dans le H1 : n'acceptez pas un droit nul.",
       "dutyPreferenceSpecific": "Le droit du dossier ({{aeat}} %) est une préférence de cette origine ; le droit général est de {{general}}. Preuve d'origine exigée.",
-      "dutyMissing": "L'article n'a pas de droit enregistré ; l'AEAT indique {{aeat}} % pour les pays tiers.",
+      "dutyMissing": "Le droit de cet article n'est pas calculé. Le droit pays tiers de l'AEAT est de {{aeat}} % : appliquez-le ou choisissez une préférence.",
       "dutyUnknown": "L'AEAT n'a pas donné de droit général pour ce code : le droit n'a pas pu être vérifié.",
       "vatMissing": "L'article n'a pas de TVA enregistrée et le H1 utiliserait 21 % ; l'AEAT indique {{aeat}} %.",
       "dutyMatch": "Le droit du dossier correspond à celui de l'AEAT.",
@@ -2608,7 +2612,19 @@
     "totalWithVat": "Droits + TVA suspendus",
     "withoutVat": "(hors TVA)",
     "pendingDuty": "Droit à calculer pour certaines marchandises",
-    "detail": {"back": "Retour aux régimes particuliers", "loading": "Chargement…", "loadError": "Impossible d'ouvrir le régime.", "status": "État", "authorization": "Autorisation", "start": "Début", "deadline": "Échéance", "goods": "Marchandise", "customsValue": "Valeur en douane", "duty": "Droits de douane", "vat": "TVA"},
+    "detail": {
+      "back": "Retour aux régimes particuliers",
+      "loading": "Chargement…",
+      "loadError": "Impossible d'ouvrir le régime.",
+      "status": "État",
+      "authorization": "Autorisation",
+      "start": "Début",
+      "deadline": "Échéance",
+      "goods": "Marchandise",
+      "customsValue": "Valeur en douane",
+      "duty": "Droits de douane",
+      "vat": "TVA"
+    },
     "title": "Regimes Speciaux",
     "subtitle": "Gestion des regimes douaniers speciaux (CAU Art. 210-262)",
     "aiAssistant": "Assistant IA",
@@ -3896,7 +3912,9 @@
     "modePost": "postal",
     "modeFixed": "installation fixe",
     "modeInlandWater": "navigation intérieure",
-    "modeOwn": "propulsion propre"
+    "modeOwn": "propulsion propre",
+    "provisional": "Aperçu provisoire : des données manquent et ce n'est pas ce qui serait présenté à l'AEAT.",
+    "notCalculated": "Non calculé"
   },
   "groupage": {
     "title": "Fret maritime et déclaration sommaire",
@@ -3926,7 +3944,8 @@
     "aeatDiffers": "Ne correspond pas au dossier ({{packages}} colis et {{weight}} kg). Cela n'empêche pas de générer ni de déposer le H1 : vérifiez-le et, si nécessaire, corrigez le dossier ou les documents.",
     "aeatBillOfLading": "Connaissement : {{value}}",
     "aeatLocation": "Emplacement : {{value}}",
-    "verifyHelp": "Consulte la déclaration sommaire auprès de l'AEAT avec le certificat de l'entreprise et remplit colis, poids, solde et emplacement. Inutile de se connecter au site de l'AEAT."
+    "verifyHelp": "Consulte la déclaration sommaire auprès de l'AEAT avec le certificat de l'entreprise et remplit colis, poids, solde et emplacement. Inutile de se connecter au site de l'AEAT.",
+    "titleSummary": "Déclaration sommaire des marchandises"
   },
   "aeatSumariaLinks": {
     "title": "Consulter vous-même la déclaration sommaire sur le site de l'AEAT",

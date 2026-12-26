@@ -640,17 +640,20 @@
       "isAuthorisation": "This is an authorisation, not an item document: the AEAT rejects it here.",
       "saved": "Box 44 documents saved",
       "error": "Could not save the box 44 documents",
-      "required": "The AEAT requires {{count}} document(s) for this item: enter the number and add it.",
+      "required": "The AEAT asks for documents under {{count}} measure(s) for this item: add the one that applies to your goods.",
       "requiredList": "Documents required by the AEAT",
       "numberFor": "{{tipo}} number",
       "addRequired": "Add {{tipo}}",
-      "conditional": "{{count}} other possible document(s) that do not apply to a normal H1",
+      "conditional": "{{count}} other possible document(s), depending on the case",
       "reason_soloH7": "only for low-value consignments or distance sales (H7)",
       "reason_siSeSolicita": "only if the suspension or end-use is requested",
       "reason_siPreferencia": "only if this origin's preference is applied",
       "reason_aeatExige": "required by the AEAT",
       "reason_medida": "required by the measure",
-      "reason_preferenciaElegida": "proof of the applied preference"
+      "reason_preferenciaElegida": "proof of the applied preference",
+      "helpExport": "Certificates, licences and declarations for this item. They go in its export declaration (AES). Y codes have no number.",
+      "chooseOne": "{{medida}}: these are usually alternatives, choose the one that applies.",
+      "reason_alternativa": "another option for a measure that already has a document"
     },
     "excise": {
       "title": "Excise duty",
@@ -714,7 +717,8 @@
       "lastSent": "Last sent: {{date}}"
     },
     "supplementaryUnits": "Supplementary units",
-    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity."
+    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity.",
+    "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again."
   },
   "classification": {
     "title": "TARIC Classification",
@@ -880,7 +884,7 @@
     "aeat": {
       "dutySpecific": "The AEAT third-country duty is {{aeat}}, not a percentage. LUCI cannot store it on the item or declare it in the H1: do not accept a zero duty.",
       "dutyPreferenceSpecific": "The file duty ({{aeat}}%) is a preference for this origin; the general duty is {{general}}. Proof of origin is required.",
-      "dutyMissing": "The item has no saved duty; the AEAT gives {{aeat}}% for third countries.",
+      "dutyMissing": "The duty for this item has not been calculated. The AEAT third-country duty is {{aeat}}%: apply it or choose a preference.",
       "dutyUnknown": "The AEAT gave no general duty for this code: the duty could not be checked.",
       "vatMissing": "The item has no saved VAT and the H1 would use 21%; the AEAT gives {{aeat}}%.",
       "dutyMatch": "The file duty matches the AEAT duty.",
@@ -2609,7 +2613,19 @@
     "totalWithVat": "Suspended duties + VAT",
     "withoutVat": "(excl. VAT)",
     "pendingDuty": "Duty still to be calculated for some goods",
-    "detail": {"back": "Back to Special Regimes", "loading": "Loading…", "loadError": "The regime could not be opened.", "status": "Status", "authorization": "Authorisation", "start": "Start", "deadline": "Deadline", "goods": "Goods", "customsValue": "Customs value", "duty": "Customs duties", "vat": "VAT"},
+    "detail": {
+      "back": "Back to Special Regimes",
+      "loading": "Loading…",
+      "loadError": "The regime could not be opened.",
+      "status": "Status",
+      "authorization": "Authorisation",
+      "start": "Start",
+      "deadline": "Deadline",
+      "goods": "Goods",
+      "customsValue": "Customs value",
+      "duty": "Customs duties",
+      "vat": "VAT"
+    },
     "title": "Special Regimes",
     "subtitle": "Special customs regime management (UCC Art. 210-262)",
     "aiAssistant": "AI Assistant",
@@ -3912,7 +3928,9 @@
     "modePost": "post",
     "modeFixed": "fixed installation",
     "modeInlandWater": "inland waterway",
-    "modeOwn": "own propulsion"
+    "modeOwn": "own propulsion",
+    "provisional": "Provisional preview: data is missing and this is not what would be submitted to the AEAT.",
+    "notCalculated": "Not calculated"
   },
   "groupage": {
     "title": "Sea cargo and summary declaration",
@@ -3942,7 +3960,8 @@
     "aeatDiffers": "It does not match the file ({{packages}} packages and {{weight}} kg). This does not prevent generating or lodging the H1: check it and, if needed, correct the file or the documents.",
     "aeatBillOfLading": "Bill of lading: {{value}}",
     "aeatLocation": "Location: {{value}}",
-    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website."
+    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website.",
+    "titleSummary": "Summary declaration for the goods"
   },
   "aeatSumariaLinks": {
     "title": "Check the summary declaration yourself on the AEAT website",

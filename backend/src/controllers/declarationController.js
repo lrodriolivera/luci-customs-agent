@@ -10,9 +10,10 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
-const { aplicarCauAVistaPrevia } = require('../services/aeat/h1CauVistaPrevia');
+const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
-const { avisoAduanaDistinta } = require('../services/aeat/h1CauData');
+const { avisoAduanaDistinta, ubicacionDe } = require('../services/aeat/h1CauData');
+const { PREFERENCIAS_H1, avisosDelH1 } = require('../services/aeat/h1CauReglas');
 const { liquidacionDeclarada, compararLiquidacion } = require('../services/aeat/h1CauLiquidacion');
 const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
 const { gastosQueSeSuman, gastoDe, cambiosDeLosGastos } = require('../services/forms/gastosHastaLaFrontera');
@@ -90,7 +91,7 @@ const responderSiFaltaIdentificacion = (res, error) => {
  * mensaje CC415A). Si aun faltan datos para presentar, se deja la vista previa
  * del generador: la tarjeta de datos del H1 ya dice que falta.
  */
-async function ajustarVistaPreviaAlServicio(expedition, tenant) {
+async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   if (aeatSubmitService.servicioH1(tenant) !== 'cau' || !expedition.declaration?.h1Data) return;
   try {
     const preparado = await aeatSubmitService.prepararH1Cau(expedition, { tenant });
@@ -100,6 +101,11 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant) {
     expedition.declaration.xmlContent = preparado.requestXML;
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;
+    expedition.declaration.h1Data = vistaPreviaProvisional(expedition.declaration.h1Data, {
+      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message]
+    });
+    // La aduana que deduce el generador no la ha elegido nadie: se deja la del expediente.
+    expedition.declaration.customsOffice = expedition.declaration.h1Data.declarationHeader.customsOfficePresentation || aduanaElegida || undefined;
   }
 }
 
@@ -173,10 +179,39 @@ async function divisaDeLaFactura(expedition) {
 }
 
 /** Campos de `declaration` que elige la agente y que generar el H1 no debe borrar. */
-const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN'];
+const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN', 'goodsLocation', 'officeOfExit', 'regionOfDestination'];
 function datosDeLaAgente(declaration) {
   const previa = declaration?.toObject ? declaration.toObject() : (declaration || {});
-  return Object.fromEntries(CAMPOS_DE_LA_AGENTE.filter((c) => previa[c]).map((c) => [c, previa[c]]));
+  const elegidos = Object.fromEntries(CAMPOS_DE_LA_AGENTE.filter((c) => previa[c]).map((c) => [c, previa[c]]));
+  // Un envio que quedo sin respuesta pudo registrarse en la AEAT: se conserva
+  // para reenviar ese mismo mensaje y no presentar un duplicado.
+  return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
+}
+
+// Con estos estados la aduana no tiene la declaracion: se puede corregir y volver a presentar.
+const ESTADOS_NO_PRESENTADA = ['rejected', 'submission_error'];
+
+/** La declaracion consta en la aduana (con MRN o enviada) y no se ha anulado. */
+function yaPresentada(expedition) {
+  const d = expedition?.declaration;
+  if (!d || d.cancelledAt || ESTADOS_NO_PRESENTADA.includes(d.status)) return false;
+  return Boolean(d.mrn) || d.status === 'submitted';
+}
+
+/**
+ * Generar de nuevo una declaracion presentada borraba el MRN y permitia
+ * presentar un duplicado (UAT 26/12/2026). Responde 409 y devuelve true.
+ */
+function responderSiYaPresentada(res, expedition) {
+  if (!yaPresentada(expedition)) return false;
+  const { type, mrn } = expedition.declaration;
+  res.status(409).json({
+    success: false,
+    code: 'DECLARACION_YA_PRESENTADA',
+    error: `La declaración ${type || ''} de este expediente ya está presentada${mrn ? ` (MRN ${mrn})` : ''}: no se puede generar otra. Para presentar una nueva, antes hay que anular la presentada.`.replace('  ', ' '),
+    mrn: mrn || null
+  });
+  return true;
 }
 
 /** Datos del expediente que solo existen para presentar el H1. */
@@ -217,7 +252,12 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
       ? Number(expedition.appliedExchangeRate.rate) || null : null,
     // Regimen (D.E. 1/10) como codigo de cuatro cifras: lo guardado antes es 40 + 00.
     procedure: regimenDelExpediente(expedition.declaration),
-    additionalProcedure: adicionalGuardado(expedition.declaration?.additionalProcedure)
+    additionalProcedure: adicionalGuardado(expedition.declaration?.additionalProcedure),
+    preference: expedition.declaration?.preference || '100',
+    preferenciasAdmitidas: PREFERENCIAS_H1,
+    // Recinto y almacen (diez caracteres): el escrito en el expediente o el de la sumaria.
+    goodsLocation: (ubicacionDe(expedition) || '').slice(4),
+    regionOfDestination: expedition.declaration?.regionOfDestination || ''
   };
 };
 
@@ -239,6 +279,11 @@ function regimenRecibido(body) {
     const combinacion = typeof body.procedure === 'string' ? combinacionH1(body.procedure) : null;
     if (!combinacion) {
       const codigo = typeof body.procedure === 'string' ? normalizarRegimen(body.procedure) : null;
+      if (codigo?.startsWith('82')) {
+        // AEAT, Informacion complementaria H1 v3.26, separata 26: solo tipo CO.
+        errores.push('El régimen 82 (salida de un depósito distinto del aduanero) se declara con el tipo CO, que LUCI aún no presenta: haz esta declaración fuera de LUCI');
+        return { errores, cambios };
+      }
       const leido = codigo ? `${codigo.slice(0, 2)}.${codigo.slice(2)}` : 'recibido';
       errores.push(`El régimen ${leido} no está entre las combinaciones admitidas en el H1 (régimen solicitado + precedente, p. ej. 40.00)`);
     } else {
@@ -251,6 +296,28 @@ function regimenRecibido(body) {
     if (valor === '') cambios['declaration.additionalProcedure'] = '000';
     else if (valor && adicionalH1(valor)) cambios['declaration.additionalProcedure'] = adicionalH1(valor).codigo;
     else errores.push(`El régimen adicional ${String(valor || '').slice(0, 3).toUpperCase() || 'recibido'} no está en la lista oficial de códigos del H1`);
+  }
+  return { errores, cambios };
+}
+
+/** Preferencia, ubicacion de las mercancias y provincia de destino recibidas. */
+function destinoRecibido(body) {
+  const errores = [];
+  const cambios = {};
+  const leer = (campo) => String(body[campo] ?? '').trim().toUpperCase();
+  if (body.preference !== undefined) {
+    if (PREFERENCIAS_H1[leer('preference')]) cambios['declaration.preference'] = leer('preference');
+    else errores.push('El código de preferencia no está en la lista oficial del H1 (100, 200, 300, 400…)');
+  }
+  if (body.goodsLocation !== undefined) {
+    const ubicacion = leer('goodsLocation').replace(/\s/g, '');
+    if (ubicacion && !/^(ES00)?[A-Z0-9]{10}$/.test(ubicacion)) errores.push('La ubicación de las mercancías son diez caracteres: recinto (4) y almacén (6)');
+    else cambios['declaration.goodsLocation'] = ubicacion ? ubicacion.slice(-10) : undefined;
+  }
+  if (body.regionOfDestination !== undefined) {
+    const provincia = leer('regionOfDestination');
+    if (provincia && !/^(0[1-9]|[1-4]\d|5[0-2])$/.test(provincia)) errores.push('La provincia de destino es un código de dos cifras, del 01 al 52');
+    else cambios['declaration.regionOfDestination'] = provincia || undefined;
   }
   return { errores, cambios };
 }
@@ -358,7 +425,7 @@ const getH1Requirements = async (req, res) => {
       faltan = error.faltan || [error.message];
     }
     const datos = datosH1De(expedition, await divisaDeLaFactura(expedition));
-    const avisos = [avisoAduanaDistinta(expedition)].filter(Boolean);
+    const avisos = [avisoAduanaDistinta(expedition), ...avisosDelH1(expedition)].filter(Boolean);
     res.json({
       success: true,
       data: {
@@ -445,6 +512,8 @@ const updateH1Data = async (req, res) => {
     }
     const gastos = gastosRecibidos(req.body || {});
     errores.push(...gastos.errores);
+    const destino = destinoRecibido(req.body || {});
+    errores.push(...destino.errores);
     const regimen = regimenRecibido(req.body || {});
     errores.push(...regimen.errores);
     // Hasta cinco decimales, como el tipo de cambio del mensaje (n..12,5).
@@ -459,7 +528,7 @@ const updateH1Data = async (req, res) => {
     if (dispatchAuthorizationScope !== undefined) expedition.set('representative.dispatchAuthorizationScope', dispatchAuthorizationScope);
     if (paymentMethod !== undefined) expedition.set('declaration.paymentMethod', paymentMethod || undefined);
     for (const [ruta, valor] of Object.entries(gastos.cambios)) expedition.set(ruta, valor);
-    for (const [ruta, valor] of Object.entries(regimen.cambios)) expedition.set(ruta, valor);
+    for (const [ruta, valor] of Object.entries({ ...regimen.cambios, ...destino.cambios })) expedition.set(ruta, valor);
     const factura = await divisaDeLaFactura(expedition);
     if (cambio.valor === null) expedition.set('appliedExchangeRate', null);
     else if (cambio.valor !== undefined) expedition.set('appliedExchangeRate', { currency: factura.divisa, rate: cambio.valor });
@@ -631,6 +700,8 @@ const generateH1 = async (req, res) => {
       });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Verificar documentos minimos
     const requiredDocs = ['commercial_invoice', 'packing_list'];
     const transportDocs = ['bill_of_lading', 'air_waybill', 'cmr'];
@@ -763,6 +834,8 @@ const generateAES = async (req, res) => {
       });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Sin EORI de declarante o de cliente no se gasta la IA ni se genera XML (422).
     const tenant = await tenantDelExpediente(expedition);
     exigirIdentificacion(expedition, tenant);
@@ -773,13 +846,15 @@ const generateAES = async (req, res) => {
     });
 
     // Generar estructura AES completa
-    const aesDeclaration = aesGenerator.generate(expedition, aesData, { tenant });
+    const officeOfExit = expedition.declaration?.officeOfExit;
+    const aesDeclaration = aesGenerator.generate(expedition, officeOfExit ? { ...aesData, exitOffice: officeOfExit } : aesData, { tenant });
 
     // Al regenerar se conserva lo que la agente completo en la ficha: aduanas,
     // ubicacion, transporte interior, ruta, transportista y expedidor.
     const previa = expedition.declaration?.type === 'AES'
       ? (expedition.declaration.toObject?.() || expedition.declaration) : {};
     expedition.declaration = {
+      ...datosDeLaAgente(expedition.declaration),
       type: 'AES',
       declarationType: aesData.declarationType || 'EX',
       lrn: aesDeclaration.lrn,
@@ -1020,7 +1095,7 @@ const submitDeclaration = async (req, res) => {
       });
     }
 
-    if (expedition.declaration.status === 'submitted') {
+    if (yaPresentada(expedition)) {
       return res.status(400).json({
         success: false,
         error: `Declaracion ya enviada. MRN: ${expedition.declaration.mrn}`
@@ -1407,8 +1482,7 @@ const generateH1Direct = async (req, res) => {
           type: item.packageType || 'CT',
           marks: item.marks || 'N/M'
         },
-        dutyRate: 0,
-        dutyAmount: 0,
+        // El tipo del arancel no viene en el formulario: sin calcular, no 0 %.
         vatRate: 21,
         vatAmount: 0
       }));
@@ -1498,6 +1572,8 @@ const generateH1Direct = async (req, res) => {
       return res.status(400).json({ success: false, error: 'H1 solo es aplicable para importaciones' });
     }
 
+    if (responderSiYaPresentada(res, expedition)) return;
+
     // Calcular totales si no existen
     if (!expedition.goodsSummary || !expedition.goodsSummary.totalValue) {
       expedition.goodsSummary = {
@@ -1537,6 +1613,8 @@ const generateH1Direct = async (req, res) => {
       preference
     }, { tenant, cambio: await cambioDelExpediente(expedition), cambiosGastos: await cambiosDeLosGastos(expedition) });
 
+    const aduanaElegida = body.customsOffice || expedition.declaration?.customsOffice;
+
     // Actualizar expediente
     expedition.declaration = {
       // Lo que la agente eligio para este expediente (forma de pago, GRN) no
@@ -1555,7 +1633,7 @@ const generateH1Direct = async (req, res) => {
       xmlContent: h1Declaration.xml,
       h1Data: h1Declaration.data
     };
-    await ajustarVistaPreviaAlServicio(expedition, tenant);
+    await ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida);
 
     expedition.status = 'ready_for_declaration';
 
@@ -1728,6 +1806,8 @@ const generateH7 = async (req, res) => {
         error: 'H7 solo es aplicable para importaciones'
       });
     }
+
+    if (responderSiYaPresentada(res, expedition)) return;
 
     // Verificar elegibilidad
     const eligibility = h7Generator.isEligibleForH7(expedition);

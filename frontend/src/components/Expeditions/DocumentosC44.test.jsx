@@ -106,5 +106,13 @@ describe('DocumentosC44 · propuesta automática', () => {
     expect(screen.getByText('expeditions.c44.reason_soloH7')).toBeInTheDocument()
     expect(screen.queryByText('expeditions.c44.suggested')).not.toBeInTheDocument()
   })
+
+  test('los documentos de una misma medida se presentan juntos y cuentan como uno', () => {
+    const grupo = '750-Organ · Control ecológico'
+    render(<DocumentosC44 esExportacion exigidos={[{ tipo: 'C644', grupo }, { tipo: 'Y929', grupo }]} onSave={vi.fn()} />)
+    expect(screen.getByRole('status')).toHaveTextContent('expeditions.c44.required:{"count":1}')
+    expect(screen.getByText(`expeditions.c44.chooseOne:{"medida":"${grupo}"}`)).toBeInTheDocument()
+    expect(screen.getByText('expeditions.c44.helpExport')).toBeInTheDocument()
+  })
 })
 

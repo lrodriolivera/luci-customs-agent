@@ -39,14 +39,15 @@ function conPreferencia(good, preferencia) {
   return (medida && !medida.startsWith('103')) || String(preferencia || PREFERENCIA_GENERAL) !== PREFERENCIA_GENERAL;
 }
 
-/** Añade a `faltan` la partida cuyo derecho general no es un porcentaje. */
+/** Añade a `faltan` la partida cuyo derecho general no es un porcentaje. Dice si la ha añadido. */
 function comprobarDerechoPorPeso(good, duties, { n, valorAduana, preferencia }, faltan) {
-  if (!duties || conPreferencia(good, preferencia)) return;
+  if (!duties || conPreferencia(good, preferencia)) return false;
   const { importe } = derechoDelCatalogo({
     taricCode: codigoDe(good), customsValue: valorAduana, netWeight: good.netWeight, grossWeight: good.grossWeight, quantity: good.quantity
   }, duties);
   const calculado = importe === null ? 'no se puede calcular con los datos de la partida' : `${enEuros(importe)} EUR`;
   faltan.push(`arancel de la partida ${n}: el derecho de ${codigoDe(good)} no es un porcentaje (${textoDelDerecho(duties)}; ${calculado}) y LUCI aún no lo declara en el H1; aplica una preferencia con prueba de origen si la hay o presenta este H1 fuera de LUCI`);
+  return true;
 }
 
 module.exports = { derechosNoPorcentuales, comprobarDerechoPorPeso };

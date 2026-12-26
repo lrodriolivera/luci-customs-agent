@@ -640,17 +640,20 @@
       "isAuthorisation": "Es una autorización, no un documento de la partida: la AEAT lo rechaza aquí.",
       "saved": "Documentos de la casilla 44 guardados",
       "error": "No se pudieron guardar los documentos de la casilla 44",
-      "required": "La AEAT exige {{count}} documento(s) para esta partida: escribe el número y añádelo.",
+      "required": "La AEAT pide documentos por {{count}} medida(s) de esta partida: añade el que corresponda a tu mercancía.",
       "requiredList": "Documentos que exige la AEAT",
       "numberFor": "Número del {{tipo}}",
       "addRequired": "Añadir {{tipo}}",
-      "conditional": "Otros {{count}} documento(s) posibles que no aplican a un H1 normal",
+      "conditional": "Otros {{count}} documento(s) posibles, según el caso",
       "reason_soloH7": "solo en envíos de escaso valor o ventas a distancia (H7)",
       "reason_siSeSolicita": "solo si se solicita la suspensión o el destino especial",
       "reason_siPreferencia": "solo si se aplica la preferencia de este origen",
       "reason_aeatExige": "lo exige la AEAT",
       "reason_medida": "lo pide la medida",
-      "reason_preferenciaElegida": "prueba de la preferencia aplicada"
+      "reason_preferenciaElegida": "prueba de la preferencia aplicada",
+      "helpExport": "Certificados, licencias y declaraciones de esta partida. Van en su declaración de exportación (AES). Los códigos Y no llevan número.",
+      "chooseOne": "{{medida}}: suelen ser alternativas, elige la que corresponda.",
+      "reason_alternativa": "otra opción de una medida que ya tiene documento"
     },
     "excise": {
       "title": "Impuesto especial",
@@ -714,7 +717,8 @@
       "lastSent": "Último envío: {{date}}"
     },
     "supplementaryUnits": "Unidades suplementarias",
-    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad."
+    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad.",
+    "alreadySubmitted": "Ya está presentada con el MRN {{mrn}}: para volver a generarla hay que anularla antes."
   },
   "classification": {
     "title": "Clasificación TARIC",
@@ -880,7 +884,7 @@
     "aeat": {
       "dutySpecific": "El derecho de la AEAT para terceros países es {{aeat}}, no un porcentaje. LUCI no puede guardarlo en la partida ni declararlo en el H1: no des por bueno un arancel de 0.",
       "dutyPreferenceSpecific": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}}. Exige prueba de origen.",
-      "dutyMissing": "La partida no tiene arancel guardado; la AEAT da {{aeat}} % para terceros países.",
+      "dutyMissing": "El arancel de esta partida no está calculado. El derecho de la AEAT para terceros países es {{aeat}} %: aplícalo o elige una preferencia.",
       "dutyUnknown": "La AEAT no ha dado un derecho general para este código: no se ha podido contrastar el arancel.",
       "vatMissing": "La partida no tiene IVA guardado y el H1 usaría el 21 %; la AEAT da {{aeat}} %.",
       "dutyMatch": "El arancel del expediente coincide con el de la AEAT.",
@@ -2615,7 +2619,19 @@
     "totalWithVat": "Aranceles + IVA suspendidos",
     "withoutVat": "(sin IVA)",
     "pendingDuty": "Falta calcular el arancel de alguna mercancía",
-    "detail": {"back": "Volver a Regímenes Especiales", "loading": "Cargando…", "loadError": "No se ha podido abrir el régimen.", "status": "Estado", "authorization": "Autorización", "start": "Inicio", "deadline": "Vencimiento", "goods": "Mercancía", "customsValue": "Valor en aduana", "duty": "Aranceles", "vat": "IVA"},
+    "detail": {
+      "back": "Volver a Regímenes Especiales",
+      "loading": "Cargando…",
+      "loadError": "No se ha podido abrir el régimen.",
+      "status": "Estado",
+      "authorization": "Autorización",
+      "start": "Inicio",
+      "deadline": "Vencimiento",
+      "goods": "Mercancía",
+      "customsValue": "Valor en aduana",
+      "duty": "Aranceles",
+      "vat": "IVA"
+    },
     "title": "Regímenes Especiales",
     "subtitle": "Gestión de regímenes aduaneros especiales (CAU Art. 210-262)",
     "aiAssistant": "Asistente IA",
@@ -3912,7 +3928,9 @@
     "modePost": "postal",
     "modeFixed": "instalación fija",
     "modeInlandWater": "navegación interior",
-    "modeOwn": "propulsión propia"
+    "modeOwn": "propulsión propia",
+    "provisional": "Vista previa provisional: faltan datos y no es lo que se presentaría a la AEAT.",
+    "notCalculated": "Sin calcular"
   },
   "groupage": {
     "title": "Carga marítima y declaración sumaria",
@@ -3942,7 +3960,8 @@
     "aeatDiffers": "No coincide con el expediente ({{packages}} bultos y {{weight}} kg). No impide generar ni presentar el H1: compruébalo y, si hace falta, corrige el expediente o la documentación.",
     "aeatBillOfLading": "Conocimiento: {{value}}",
     "aeatLocation": "Ubicación: {{value}}",
-    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede."
+    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede.",
+    "titleSummary": "Declaración sumaria de las mercancías"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumaria tú mismo en la Sede de la AEAT",

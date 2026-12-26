@@ -640,17 +640,20 @@
       "isAuthorisation": "És una autorització, no un document de la partida: l'AEAT el rebutja aquí.",
       "saved": "Documents de la casella 44 desats",
       "error": "No s'han pogut desar els documents de la casella 44",
-      "required": "L'AEAT exigeix {{count}} document(s) per a aquesta partida: escriu el número i afegeix-lo.",
+      "required": "L'AEAT demana documents per {{count}} mesura(es) d'aquesta partida: afegeix el que correspongui a la teva mercaderia.",
       "requiredList": "Documents que exigeix l'AEAT",
       "numberFor": "Número del {{tipo}}",
       "addRequired": "Afegir {{tipo}}",
-      "conditional": "Altres {{count}} document(s) possibles que no s'apliquen a un H1 normal",
+      "conditional": "Altres {{count}} document(s) possibles, segons el cas",
       "reason_soloH7": "només en enviaments de poc valor o vendes a distància (H7)",
       "reason_siSeSolicita": "només si se sol·licita la suspensió o la destinació especial",
       "reason_siPreferencia": "només si s'aplica la preferència d'aquest origen",
       "reason_aeatExige": "ho exigeix l'AEAT",
       "reason_medida": "ho demana la mesura",
-      "reason_preferenciaElegida": "prova de la preferència aplicada"
+      "reason_preferenciaElegida": "prova de la preferència aplicada",
+      "helpExport": "Certificats, llicències i declaracions d'aquesta partida. Van a la seva declaració d'exportació (AES). Els codis Y no porten número.",
+      "chooseOne": "{{medida}}: solen ser alternatives, tria la que correspongui.",
+      "reason_alternativa": "una altra opció d'una mesura que ja té document"
     },
     "excise": {
       "title": "Impost especial",
@@ -714,7 +717,8 @@
       "lastSent": "Últim enviament: {{date}}"
     },
     "supplementaryUnits": "Unitats suplementàries",
-    "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat."
+    "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat.",
+    "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per tornar-la a generar cal anul·lar-la abans."
   },
   "classification": {
     "title": "Classificació TARIC",
@@ -880,7 +884,7 @@
     "aeat": {
       "dutySpecific": "El dret de l'AEAT per a tercers països és {{aeat}}, no un percentatge. LUCI no el pot desar a la partida ni declarar-lo a l'H1: no donis per bo un aranzel de 0.",
       "dutyPreferenceSpecific": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}}. Exigeix prova d'origen.",
-      "dutyMissing": "La partida no té aranzel desat; l'AEAT dona {{aeat}} % per a tercers països.",
+      "dutyMissing": "L'aranzel d'aquesta partida no està calculat. El dret de l'AEAT per a tercers països és {{aeat}} %: aplica'l o tria una preferència.",
       "dutyUnknown": "L'AEAT no ha donat un dret general per a aquest codi: no s'ha pogut contrastar l'aranzel.",
       "vatMissing": "La partida no té IVA desat i l'H1 faria servir el 21 %; l'AEAT dona {{aeat}} %.",
       "dutyMatch": "L'aranzel de l'expedient coincideix amb el de l'AEAT.",
@@ -2608,7 +2612,19 @@
     "totalWithVat": "Aranzels + IVA suspesos",
     "withoutVat": "(sense IVA)",
     "pendingDuty": "Falta calcular l'aranzel d'alguna mercaderia",
-    "detail": {"back": "Torna a Règims Especials", "loading": "Carregant…", "loadError": "No s'ha pogut obrir el règim.", "status": "Estat", "authorization": "Autorització", "start": "Inici", "deadline": "Venciment", "goods": "Mercaderia", "customsValue": "Valor en duana", "duty": "Aranzels", "vat": "IVA"},
+    "detail": {
+      "back": "Torna a Règims Especials",
+      "loading": "Carregant…",
+      "loadError": "No s'ha pogut obrir el règim.",
+      "status": "Estat",
+      "authorization": "Autorització",
+      "start": "Inici",
+      "deadline": "Venciment",
+      "goods": "Mercaderia",
+      "customsValue": "Valor en duana",
+      "duty": "Aranzels",
+      "vat": "IVA"
+    },
     "title": "Règims Especials",
     "subtitle": "Gestió de règims duaners especials (CAU Art. 210-262)",
     "aiAssistant": "Assistent IA",
@@ -3896,7 +3912,9 @@
     "modePost": "postal",
     "modeFixed": "instal·lació fixa",
     "modeInlandWater": "navegació interior",
-    "modeOwn": "propulsió pròpia"
+    "modeOwn": "propulsió pròpia",
+    "provisional": "Vista prèvia provisional: falten dades i no és el que es presentaria a l'AEAT.",
+    "notCalculated": "Sense calcular"
   },
   "groupage": {
     "title": "Càrrega marítima i declaració sumària",
@@ -3926,7 +3944,8 @@
     "aeatDiffers": "No coincideix amb l'expedient ({{packages}} embalums i {{weight}} kg). No impedeix generar ni presentar l'H1: comprova-ho i, si cal, corregeix l'expedient o la documentació.",
     "aeatBillOfLading": "Coneixement: {{value}}",
     "aeatLocation": "Ubicació: {{value}}",
-    "verifyHelp": "Consulta la sumària a l'AEAT amb el certificat de l'empresa i omple bultos, quilos, saldo i ubicació. No cal entrar a la Seu."
+    "verifyHelp": "Consulta la sumària a l'AEAT amb el certificat de l'empresa i omple bultos, quilos, saldo i ubicació. No cal entrar a la Seu.",
+    "titleSummary": "Declaració sumària de les mercaderies"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumària tu mateix a la Seu de l'AEAT",

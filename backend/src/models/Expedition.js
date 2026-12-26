@@ -100,6 +100,8 @@ const GoodsItemSchema = new mongoose.Schema({
     fechaConsulta: String,
     areaGeografica: String,
     medidaArancel: String,
+    // Código para el que la AEAT pide unidad suplementaria (medida 109).
+    codigoConUnidadSuplementaria: String,
     dutyRate: Number,
     vatRate: Number,
     appliedAt: Date,
@@ -217,6 +219,8 @@ const DeclarationSchema = new mongoose.Schema({
     carrierEori: String,
     consignorEori: String
   },
+  // Provincia de destino del H1 si no es la del código postal del importador.
+  regionOfDestination: String,
   declarationDate: Date,
   acceptanceDate: Date,
   submittedAt: Date,

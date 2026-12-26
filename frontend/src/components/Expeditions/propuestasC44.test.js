@@ -40,4 +40,30 @@ describe('propuestasC44', () => {
     const { exigidos } = propuestasC44(AEAT, { itemNumber: 2, documentosC44: [{ tipo: 'C644', referencia: 'X' }] }, CERTIFICADOS)
     expect(exigidos).toEqual([])
   })
+
+  const conNombre = (codigo, descripcion, docs) => ({ ...med(codigo, docs), descripcion })
+
+  test('en una importación no se piden las autorizaciones de exportación, y al revés', () => {
+    const datos = { medidas: [
+      conNombre('478-DURX', 'Autorización a la exportación (doble uso)', [['X060', 'Autorización de exportación']]),
+      conNombre('710-CITES', 'Control a la importación CITES', [['C400', 'CITES']])
+    ] }
+    expect(propuestasC44(datos, { itemNumber: 1 }, null).exigidos.map((d) => d.tipo)).toEqual(['C400'])
+    expect(propuestasC44(datos, { itemNumber: 1 }, null, true).exigidos.map((d) => d.tipo)).toEqual(['X060'])
+  })
+
+  test('entiende la errata de la AEAT («expotación») y respeta lo que ya filtró el backend', () => {
+    const soivre = conNombre('SOI-X', 'Inspección SOIVRE a la expotación', [['1318', 'SOIVRE']])
+    expect(propuestasC44({ medidas: [soivre] }, { itemNumber: 1 }, null).exigidos).toEqual([])
+    const salida = { operacion: 'export', medidas: [conNombre('777-RES', 'Control de importación y tránsito', [['C672', 'Residuos']])] }
+    expect(propuestasC44(salida, { itemNumber: 1 }, null, true).exigidos.map((d) => d.tipo)).toEqual(['C672'])
+  })
+
+  test('con un documento de la medida ya puesto, sus alternativas dejan de ser exigidas', () => {
+    const datos = { medidas: [conNombre('750-Organ', 'Control ecológico', [['C644', 'Ecológico'], ['Y929', 'No ecológico']])] }
+    expect(propuestasC44(datos, { itemNumber: 1 }, null).exigidos.map((d) => d.grupo)).toEqual(['750-Organ · Control ecológico', '750-Organ · Control ecológico'])
+    const { exigidos, condicionales } = propuestasC44(datos, { itemNumber: 1, documentosC44: [{ tipo: 'Y929' }] }, null)
+    expect(exigidos).toEqual([])
+    expect(condicionales.map((d) => [d.tipo, d.motivo])).toEqual([['C644', 'alternativa']])
+  })
 })

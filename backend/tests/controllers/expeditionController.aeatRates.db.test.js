@@ -62,6 +62,16 @@ describe('applyAeatRates', () => {
     expect(entrada.description).toContain('IVA 10 % → 21 %');
   });
 
+  test('anota que el código exige unidades suplementarias (medida 109; H1-04, H1-39)', async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    mockConsultar.mockResolvedValue({ ...AEAT_CN, medidas: [...AEAT_CN.medidas, medida('109-SUPUN', undefined)] });
+
+    await aplicar(user, exp);
+
+    expect((await Expedition.findById(exp._id)).goods[0].aeatTariff.codigoConUnidadSuplementaria).toBe('6302210089');
+  });
+
   test('la agente puede elegir la preferencia del origen', async () => {
     const user = usuario();
     const exp = await crearExpediente(user, { originCountry: 'VN' });

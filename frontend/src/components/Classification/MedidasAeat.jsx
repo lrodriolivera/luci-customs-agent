@@ -187,7 +187,8 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
   const sinMedidas = datos?.existe && !(datos.medidas?.length > 0)
   const hayDiferencias = contraste.some((c) => c.aviso)
   const opciones = onApply && tipos && !esExportacion ? [
-    ...(hayDiferencias && tipos.general !== null
+    // Tambien con una preferencia aplicada, para poder volver al arancel general.
+    ...((hayDiferencias || compare?.dutyRate !== tipos.general) && tipos.general !== null
       ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate ?? '—' }) }]
       : []),
     ...tipos.preferencias
