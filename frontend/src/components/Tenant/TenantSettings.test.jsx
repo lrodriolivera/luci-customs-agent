@@ -389,47 +389,6 @@ describe('<TenantSettings />', () => {
   })
 
   // ================== TAB SECURITY ==================
-  test('tab security permite toggle de mfaRequired', async () => {
-    render(<TenantSettings />)
-    await waitFor(() => expect(api.get).toHaveBeenCalled())
-
-    fireEvent.click(await screen.findByRole('button', { name: /settings\.security/i }))
-
-    // Primer checkbox en security tab
-    const checkboxes = document.querySelectorAll('input[type="checkbox"]')
-    const mfaCheckbox = checkboxes[0]
-
-    expect(mfaCheckbox.checked).toBe(false) // default false
-    fireEvent.click(mfaCheckbox)
-    expect(mfaCheckbox.checked).toBe(true)
-  })
-
-  test('tab security permite cambiar sessionTimeout', async () => {
-    render(<TenantSettings />)
-    await waitFor(() => expect(api.get).toHaveBeenCalled())
-
-    fireEvent.click(await screen.findByRole('button', { name: /settings\.security/i }))
-
-    const timeoutInput = screen.getByDisplayValue('480')
-    fireEvent.change(timeoutInput, { target: { value: '600' } })
-
-    expect(screen.getByDisplayValue('600')).toBeInTheDocument()
-  })
-
-  test('tab security permite cambiar ipWhitelist', async () => {
-    render(<TenantSettings />)
-    await waitFor(() => expect(api.get).toHaveBeenCalled())
-
-    fireEvent.click(await screen.findByRole('button', { name: /settings\.security/i }))
-
-    const ipTextarea = document.querySelector('textarea')
-    expect(ipTextarea).toBeInTheDocument()
-
-    fireEvent.change(ipTextarea, { target: { value: '192.168.1.1\n10.0.0.1' } })
-
-    expect(ipTextarea.value).toContain('192.168.1.1')
-  })
-
   test('tab security muestra campos de passwordPolicy', async () => {
     render(<TenantSettings />)
     await waitFor(() => expect(api.get).toHaveBeenCalled())

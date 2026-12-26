@@ -1743,6 +1743,13 @@
     "yearly": "Anual"
   },
   "settings": {
+    "prefsSave": "Guardar cambios",
+    "prefsSaved": "Cambios guardados",
+    "prefsSaveError": "No se han podido guardar los cambios",
+    "prefsNotAppliedYet": "Estas preferencias quedan guardadas, pero LUCI todavía no las aplica en las demás pantallas ni en los avisos.",
+    "securityNotApplied": "Estos ajustes de seguridad no están disponibles todavía: LUCI no los aplica y por eso no se pueden cambiar.",
+    "logoFormats": "PNG, JPG o WebP de hasta 300 KB",
+    "logoInvalid": "El logotipo ha de ser una imagen PNG, JPG o WebP de hasta 300 KB",
     "title": "Configuración de Organización",
     "subtitle": "Gestiona la configuración de",
     "saveChanges": "Guardar Cambios",

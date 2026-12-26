@@ -1743,6 +1743,13 @@
     "yearly": "Annual"
   },
   "settings": {
+    "prefsSave": "Save changes",
+    "prefsSaved": "Changes saved",
+    "prefsSaveError": "The changes could not be saved",
+    "prefsNotAppliedYet": "These preferences are saved, but LUCI does not yet apply them to other screens or alerts.",
+    "securityNotApplied": "These security settings are not available yet: LUCI does not enforce them, so they cannot be changed.",
+    "logoFormats": "PNG, JPG or WebP up to 300 KB",
+    "logoInvalid": "The logo must be a PNG, JPG or WebP image up to 300 KB",
     "title": "Organization Settings",
     "subtitle": "Manage the settings of",
     "saveChanges": "Save Changes",

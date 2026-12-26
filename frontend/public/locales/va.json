@@ -1742,6 +1742,13 @@
     "yearly": "Anual"
   },
   "settings": {
+    "prefsSave": "Desar els canvis",
+    "prefsSaved": "Canvis desats",
+    "prefsSaveError": "No s'han pogut desar els canvis",
+    "prefsNotAppliedYet": "Aquestes preferències queden desades, però LUCI encara no les aplica a les altres pantalles ni als avisos.",
+    "securityNotApplied": "Aquests ajustos de seguretat encara no estan disponibles: LUCI no els aplica i per això no es poden canviar.",
+    "logoFormats": "PNG, JPG o WebP de fins a 300 KB",
+    "logoInvalid": "El logotip ha de ser una imatge PNG, JPG o WebP de fins a 300 KB",
     "title": "Configuracio d'Organitzacio",
     "subtitle": "Gestiona la configuracio de",
     "saveChanges": "Guardar Canvis",
