@@ -108,11 +108,11 @@ describe('sin contraseñas', () => {
     expect(JSON.stringify(await leerLogs(SUPER))).not.toContain(CLAVE);
   });
 
-  test('el resto de cambios si queda registrado', async () => {
+  test('queda registrado qué campos cambiaron, sin sus valores', async () => {
     const logs = await leerLogs(ADMIN_A);
     const update = logs.find((l) => l.action === 'USER_UPDATE');
-    expect(update.details.changes.name).toBe('Nuevo');
-    expect(update.details.changes.password).toBe('[REDACTED]');
+    expect(update.details).toEqual({ userId: 'userA', changedFields: ['name', 'password'] });
+    expect(JSON.stringify(update)).not.toContain('Nuevo');
   });
 
   test('una entrada antigua con contraseña en claro se lee sin ella', async () => {

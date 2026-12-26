@@ -300,6 +300,14 @@ const updateUser = async (req, res) => {
       return res.status(400).json({ success: false, error: MENSAJE_POLITICA });
     }
 
+    // Para la auditoria: que campos cambian, sin sus valores.
+    const camposCambiados = Object.entries({
+      name: name && name !== user.name,
+      role: role && role !== user.role,
+      status: status !== undefined && (status === 'active') !== user.isActive,
+      password: Boolean(password)
+    }).filter(([, cambia]) => cambia).map(([campo]) => campo);
+
     if (name) user.name = name;
     if (role) user.role = role;
     if (status !== undefined) user.isActive = status === 'active';
@@ -333,7 +341,7 @@ const updateUser = async (req, res) => {
 
     // Log de auditoría
     await auditoria.registrarAdmin(req, 'USER_UPDATE', 'users',
-      `Actualizó usuario: ${user.email}`, { userId: req.params.id, changes: req.body });
+      `Actualizó usuario: ${user.email}`, { userId: req.params.id, changedFields: camposCambiados });
 
     res.json({
       success: true,

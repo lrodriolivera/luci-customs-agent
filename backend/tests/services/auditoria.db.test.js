@@ -54,3 +54,37 @@ test('un admin sin empresa no ve entradas de nadie', async () => {
   await AuditLog.create({ action: 'login_failed', resource: 'User' });
   expect((await auditoria.listar({ role: 'admin' })).total).toBe(0);
 });
+
+describe('consultas y escrituras de un mismo módulo', () => {
+  const ID = '6560000000000000000000aa';
+  const crearApp = () => {
+    const a = express();
+    a.use(express.json(), auditService.middleware, auditoria.registrarEscrituras, (req, res, next) => { req.user = USER; next(); });
+    a.use((req, res) => res.json({}));
+    return a;
+  };
+
+  test.each([
+    ['post', 'classification/apply'], ['post', 'classification/ai/record-feedback'], ['delete', 'classification/cache/clean'],
+    ['delete', 'calculation/cache'], ['post', 'ml/classify/feedback'], ['delete', `analytics/reports/${ID}`],
+    ['post', 'analytics/reports/generate'], ['post', 'analytics/reports/schedule'], ['put', `analytics/kpis/${ID}/target`],
+    ['post', 'calculation/total', { expeditionId: ID }], ['post', 'classification/suggest', { expeditionId: ID }]
+  ])('%s %s deja constancia', async (metodo, ruta, cuerpo = {}) => {
+    await request(crearApp())[metodo](`/api/${ruta}`).send(cuerpo).expect(200);
+    await esperar(1);
+    expect((await auditoria.listar(USER, { module: ruta.split('/')[0] })).total).toBe(1);
+  });
+
+  test('las consultas no se registran', async () => {
+    const a = crearApp();
+    const consultas = [
+      'chat/ask-luci', `chat/${ID}`, 'calculation/duties', 'calculation/total', 'classification/suggest', 'classification/ai/full-analysis',
+      'ml/predict-channel', 'ml/fraud/analyze', 'ml/auto-response/preview', 'analytics/query', 'analytics/predictions/volume',
+      'analytics/ai/insights', 'regulations/query', 'special-regimes/ai/advise', 'special-regimes/calculate-duties/'
+    ];
+    for (const ruta of consultas) await request(a).post(`/api/${ruta}`).send({}).expect(200);
+    await request(a).post('/api/expeditions').send({});
+    await esperar(1);
+    expect((await auditoria.listar(USER)).logs.map((l) => l.module)).toEqual(['expeditions']);
+  });
+});
