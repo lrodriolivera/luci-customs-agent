@@ -622,7 +622,8 @@
       "requirement_received": "Pedido recebido",
       "requirement_resolved": "Pedido resolvido",
       "note_added": "Nota adicionada",
-      "payment_received": "Pagamento recebido"
+      "payment_received": "Pagamento recebido",
+      "declaration_cancelled_by_customs": "Declaração anulada pela alfândega"
     },
     "aeatRatesApplied": "Direito e IVA da adição atualizados com os da AEAT",
     "aeatRatesError": "Não foi possível aplicar os dados da AEAT",
@@ -727,7 +728,17 @@
     "statusDocsIncomplete": "Docs incompletos",
     "statusOnHold": "Em espera",
     "statusClassificationPending": "Classificação pendente",
-    "statusClassificationDone": "Classificado"
+    "statusClassificationDone": "Classificado",
+    "customsCancel": {
+      "button": "Marcar como anulada pela alfândega",
+      "explanation": "A LUCI não envia nada à AEAT: apenas regista que a alfândega já anulou a declaração {{mrn}}. O MRN fica no histórico e poderá gerar outra declaração.",
+      "reason": "Motivo da anulação",
+      "confirm": "Confirmo que a alfândega decidiu a anulação desta declaração.",
+      "submit": "Marcar como anulada",
+      "success": "Declaração marcada como anulada pela alfândega",
+      "error": "Não foi possível marcar a declaração como anulada",
+      "done": "Declaração com o MRN {{mrn}} anulada em {{date}}. Gere-a de novo para apresentar outra."
+    }
   },
   "classification": {
     "title": "Classificacao TARIC",

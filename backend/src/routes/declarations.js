@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const declarationController = require('../controllers/declarationController');
+const { marcarAnuladaPorLaAduana } = require('../controllers/anulacionAduanaController');
 const { auth, requirePermission } = require('../middleware/auth');
 const { declarationValidators } = require('../middleware/validators');
 
@@ -181,6 +182,8 @@ router.post('/:expeditionId/submit', requirePermission('canApproveDeclarations')
 
 // Anular declaracion
 router.post('/:expeditionId/cancel', requirePermission('canApproveDeclarations'), declarationController.cancelDeclaration);
+// Anulada por la aduana a peticion de la agencia: solo se registra en LUCI, con el mismo permiso que anular.
+router.post('/:expeditionId/anulada-por-aduana', requirePermission('canApproveDeclarations'), marcarAnuladaPorLaAduana);
 // Activa ante la AEAT una predeclaracion pendiente (CC432AV1): mismo permiso que presentar.
 router.post('/:expeditionId/h1/activar', requirePermission('canApproveDeclarations'), declarationController.activateH1);
 

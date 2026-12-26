@@ -622,7 +622,8 @@
       "requirement_received": "Requeriment rebut",
       "requirement_resolved": "Requeriment resolt",
       "note_added": "Nota afegida",
-      "payment_received": "Pagament rebut"
+      "payment_received": "Pagament rebut",
+      "declaration_cancelled_by_customs": "Declaració anul·lada per la duana"
     },
     "aeatRatesApplied": "Aranzel i IVA de la partida actualitzats amb els de l'AEAT",
     "aeatRatesError": "No s'han pogut aplicar les dades de l'AEAT",
@@ -727,7 +728,17 @@
     "statusDocsIncomplete": "Docs incomplets",
     "statusOnHold": "En espera",
     "statusClassificationPending": "Pendent de classificar",
-    "statusClassificationDone": "Classificat"
+    "statusClassificationDone": "Classificat",
+    "customsCancel": {
+      "button": "Marca com a anul·lada per la duana",
+      "explanation": "LUCI no envia res a l'AEAT: només registra que la duana ja ha anul·lat la declaració {{mrn}}. L'MRN queda en l'historial i podràs generar una altra declaració.",
+      "reason": "Motiu de l'anul·lació",
+      "confirm": "Confirme que la duana ha resolt l'anul·lació d'esta declaració.",
+      "submit": "Marca com a anul·lada",
+      "success": "Declaració marcada com a anul·lada per la duana",
+      "error": "No s'ha pogut marcar la declaració com a anul·lada",
+      "done": "Declaració amb MRN {{mrn}} anul·lada el {{date}}. Torna-la a generar per a presentar-ne una altra."
+    }
   },
   "classification": {
     "title": "Classificacio TARIC",

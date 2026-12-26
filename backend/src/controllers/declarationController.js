@@ -19,6 +19,7 @@ const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
 const { gastosQueSeSuman, gastoDe, cambiosDeLosGastos } = require('../services/forms/gastosHastaLaFrontera');
 const { transporteTrasLaEntrada, CODIGOS_OPCIONALES, CONCEPTOS_BASE_IVA } = require('../services/forms/ajustesDelValor');
 const { verificarSumariaConAeat, esGrupaje, CODIGO_ERROR: CODIGO_GRUPAJE } = require('../services/forms/grupajeLcl');
+const { yaPresentada } = require('../services/declaracionPresentada');
 const { combinacionH1, adicionalH1, normalizarRegimen, regimenDelExpediente, catalogoH1 } = require('../config/regimenesH1');
 
 /** Sin grupaje y sin sumaria registrada no hay nada que comprobar ni que consultar. */
@@ -186,16 +187,6 @@ function datosDeLaAgente(declaration) {
   // Un envio que quedo sin respuesta pudo registrarse en la AEAT: se conserva
   // para reenviar ese mismo mensaje y no presentar un duplicado.
   return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
-}
-
-// Con estos estados la aduana no tiene la declaracion: se puede corregir y volver a presentar.
-const ESTADOS_NO_PRESENTADA = ['rejected', 'submission_error'];
-
-/** La declaracion consta en la aduana (con MRN o enviada) y no se ha anulado. */
-function yaPresentada(expedition) {
-  const d = expedition?.declaration;
-  if (!d || d.cancelledAt || ESTADOS_NO_PRESENTADA.includes(d.status)) return false;
-  return Boolean(d.mrn) || d.status === 'submitted';
 }
 
 /**
@@ -1099,6 +1090,15 @@ const submitDeclaration = async (req, res) => {
       return res.status(400).json({
         success: false,
         error: `Declaracion ya enviada. MRN: ${expedition.declaration.mrn}`
+      });
+    }
+
+    // Anulada: su mensaje no se presenta otra vez; antes hay que generarla de nuevo.
+    if (expedition.declaration.cancelledAt) {
+      return res.status(409).json({
+        success: false,
+        code: 'DECLARACION_ANULADA',
+        error: `La declaración${expedition.declaration.mrn ? ` con MRN ${expedition.declaration.mrn}` : ''} está anulada: genérala de nuevo antes de presentarla.`
       });
     }
 
@@ -2373,7 +2373,7 @@ const cancelDeclaration = async (req, res) => {
         description: `Anulacion enviada a AEAT. ${anulacion.success ? 'Aceptada' : 'Rechazada: ' + anulacion.error}`,
         performedBy: req.user?.name,
         userId: req.user?._id,
-        metadata: { aeatResponse: resumen }
+        metadata: { mrn: expedition.declaration.mrn, aeatResponse: resumen }
       });
       if (anulacion.success) {
         expedition.status = 'cancelled';
@@ -2398,7 +2398,7 @@ const cancelDeclaration = async (req, res) => {
       description: `Anulacion enviada a AEAT. ${result.success ? 'Aceptada' : 'Rechazada: ' + result.error}`,
       performedBy: req.user?.name,
       userId: req.user?._id,
-      metadata: { aeatResponse: result }
+      metadata: { mrn: expedition.declaration.mrn, aeatResponse: result }
     });
 
     if (result.success) {

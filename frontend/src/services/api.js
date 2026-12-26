@@ -308,6 +308,8 @@ export const declarationsAPI = {
   // Activa ante la AEAT una predeclaración pendiente de activar (CC432AV1).
   activateH1: (expeditionId) => api.post(`/api/declarations/${seg(expeditionId)}/h1/activar`, {}, { timeout: 60000 }),
   cancelH1: (expeditionId, reason) => api.post(`/api/declarations/${seg(expeditionId)}/cancel`, { reason }, { timeout: 60000 }),
+  // Registra en LUCI que la aduana ha anulado la declaración (no envía nada a la AEAT).
+  markCancelledByCustoms: (expeditionId, motivo) => api.post(`/api/declarations/${seg(expeditionId)}/anulada-por-aduana`, { motivo, confirmar: true }),
   // H1 - Importacion estandar
   generateH1: (data) => api.post('/api/declarations/h1/generate-direct', data, { timeout: TIMEOUT_GENERAR }),
   // AES - Exportacion

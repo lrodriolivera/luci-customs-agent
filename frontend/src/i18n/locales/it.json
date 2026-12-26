@@ -622,7 +622,8 @@
       "requirement_received": "Richiesta ricevuta",
       "requirement_resolved": "Richiesta risolta",
       "note_added": "Nota aggiunta",
-      "payment_received": "Pagamento ricevuto"
+      "payment_received": "Pagamento ricevuto",
+      "declaration_cancelled_by_customs": "Dichiarazione annullata dalla dogana"
     },
     "aeatRatesApplied": "Dazio e IVA della voce aggiornati con quelli dell'AEAT",
     "aeatRatesError": "Impossibile applicare i dati dell'AEAT",
@@ -727,7 +728,17 @@
     "statusDocsIncomplete": "Documenti incompleti",
     "statusOnHold": "In attesa",
     "statusClassificationPending": "Da classificare",
-    "statusClassificationDone": "Classificato"
+    "statusClassificationDone": "Classificato",
+    "customsCancel": {
+      "button": "Segna come annullata dalla dogana",
+      "explanation": "LUCI non invia nulla all'AEAT: registra solo che la dogana ha già annullato la dichiarazione {{mrn}}. L'MRN resta nella cronologia e potrai generare un'altra dichiarazione.",
+      "reason": "Motivo dell'annullamento",
+      "confirm": "Confermo che la dogana ha disposto l'annullamento di questa dichiarazione.",
+      "submit": "Segna come annullata",
+      "success": "Dichiarazione segnata come annullata dalla dogana",
+      "error": "Impossibile segnare la dichiarazione come annullata",
+      "done": "Dichiarazione con MRN {{mrn}} annullata il {{date}}. Generala di nuovo per presentarne un'altra."
+    }
   },
   "classification": {
     "title": "Classificazione TARIC",
