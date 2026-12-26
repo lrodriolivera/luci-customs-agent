@@ -10,6 +10,7 @@ const { eoriDe } = require('./forms/identificadorAduanero');
 const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
+const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
@@ -3825,7 +3826,7 @@ Item ${i + 1}:
 - Descripción: ${g.description}
 - Código TARIC: ${g.taricCode || 'No clasificado'}
 - País origen: ${g.originCountry || 'No especificado'}
-- Valor: ${g.invoiceValue || 0} EUR
+- Valor: ${importe(g.invoiceValue, g.currency)}
 - Peso neto: ${g.netWeight || 0} kg
 `).join('') || 'Sin mercancías registradas'}
 
@@ -3834,11 +3835,11 @@ ${expedition.documentChecklist?.map(d => `- ${d.documentType}: ${d.required ? 'R
 
 DOCUMENTOS YA SUBIDOS:
 ${expedition.documents?.map(d => `- ${d.type}: ${d.originalName} (${d.status})`).join('\n') || 'Sin documentos'}
-
+${fichaExpediente(expedition)}
 Basándote en:
 1. Tipo de operación (import/export)
 2. Modo de transporte
-3. Países de origen de las mercancías
+3. Países de origen de las mercancías y, en una exportación, país de destino
 4. Tipo de mercancías (código TARIC)
 5. Valor de la operación
 6. Incoterm utilizado
@@ -3888,7 +3889,7 @@ Responde en JSON:
   "summary": "Resumen ejecutivo del estado documental"
 }`;
 
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt, { maxTokens: 4096 });
+    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt);
 
     try {
       // _parseJsonRespuesta rescata las respuestas truncadas (sin valla de
@@ -3941,7 +3942,7 @@ Item ${i + 1}:
 - Descripción: ${g.description}
 - TARIC: ${g.taricCode || 'Sin clasificar'}
 - Origen: ${g.originCountry || 'N/A'}
-- Valor factura: ${g.invoiceValue || 0} EUR
+- Valor factura: ${importe(g.invoiceValue, g.currency)}
 - Peso bruto: ${g.grossWeight || 0} kg
 - Peso neto: ${g.netWeight || 0} kg
 `).join('') || 'Sin mercancías'}
@@ -3952,13 +3953,13 @@ TRANSPORTE:
 - Puerto/Aduana entrada: ${expedition.transport?.entryCustomsOffice || expedition.transport?.arrivalPort || 'N/A'}
 - Fecha llegada estimada: ${expedition.transport?.arrivalDate || 'N/A'}
 
-VALOR TOTAL: ${expedition.calculations?.invoiceTotal || 'No calculado'} EUR
+VALOR TOTAL: ${importe(expedition.calculations?.invoiceTotal, expedition.calculations?.invoiceCurrency)}
 INCOTERM: ${expedition.incoterm?.code || 'N/A'} ${expedition.incoterm?.place || ''}
 
 ESTADO DOCUMENTAL:
 - Documentos subidos: ${expedition.documents?.length || 0}
 - Checklist completado: ${expedition.documentChecklist?.filter(d => d.received).length || 0}/${expedition.documentChecklist?.length || 0}
-
+${fichaExpediente(expedition)}
 Analiza los siguientes factores de riesgo:
 
 1. RIESGO DE CANAL (probabilidad de canal naranja/rojo):
@@ -4232,11 +4233,6 @@ EXPORTADOR:
 - País: ${expedition.exporter?.country || 'N/A'}
 - VAT: ${expedition.exporter?.vatNumber || 'N/A'}
 
-IMPORTADOR/DESTINATARIO:
-- Empresa: ${expedition.importer?.companyName || expedition.consignee?.companyName || 'N/A'}
-- NIF: ${expedition.importer?.nif || expedition.consignee?.nif || 'N/A'}
-- EORI: ${expedition.importer?.eori || expedition.consignee?.eori || 'N/A'}
-
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
 Item ${i + 1}:
@@ -4246,7 +4242,7 @@ Item ${i + 1}:
 - Cantidad: ${g.quantity} ${g.unit || 'KG'}
 - Peso bruto: ${g.grossWeight || 0} kg
 - Peso neto: ${g.netWeight || 0} kg
-- Valor factura: ${g.invoiceValue || 0} EUR
+- Valor factura: ${importe(g.invoiceValue, g.currency)}
 - Bultos: ${g.packages?.quantity || 0} ${g.packages?.type || 'N/A'}
 `).join('') || 'Sin mercancías'}
 
@@ -4265,10 +4261,8 @@ INCOTERM: ${expedition.incoterm?.code || 'N/A'} ${expedition.incoterm?.place || 
 
 CÁLCULOS:
 - Total factura: ${expedition.calculations?.invoiceTotal || 'N/A'} ${expedition.calculations?.invoiceCurrency || 'EUR'}
-- Valor aduanero: ${expedition.calculations?.customsValue || 'N/A'} EUR
-- Flete: ${expedition.calculations?.freightCost || 'N/A'} EUR
-- Seguro: ${expedition.calculations?.insuranceCost || 'N/A'} EUR
-
+- Valor en aduana: ${expedition.calculations?.customsValue ? `${expedition.calculations.customsValue} EUR` : 'sin calcular todavía (no es un error)'}
+${fichaExpediente(expedition)}
 Verifica y detecta:
 
 1. INCONSISTENCIAS DE DATOS:
