@@ -70,9 +70,9 @@ function datosTransito(extra = {}) {
     destinationOffice: { code: 'ES002901' },
     transport: { mode: '3' },
     principal: { eori: 'ESB22477020', name: 'STRIX AI SL' },
-    guarantee: { type: '1' },
+    guarantee: { type: '1', amount: 1500 },
     // taricCode real: sin el, submit fallaba la validacion de partidas (E2E 8/Ago).
-    goodsItems: [{ description: 'Textil', taricCode: '73043100', grossWeight: 300, packages: { count: 5 } }],
+    goodsItems: [{ description: 'Textil', taricCode: '73043100', grossWeight: 300, netWeight: 280, packages: { count: 5, packageType: 'CT', marks: 'S/M' } }],
     ...extra
   };
 }

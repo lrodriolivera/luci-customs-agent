@@ -452,7 +452,7 @@ describe('generateAES: rama operationType export', () => {
 });
 
 describe('updateDeclaration: rama tipo AES (else del H1)', () => {
-  test('regenera XML con aesGenerator cuando tipo es AES', async () => {
+  test('regenera la vista previa y guarda el regimen cuando el tipo es AES', async () => {
     const user = usuario();
     const exp = await expedienteExportacion(user, {
       declaration: {
@@ -468,9 +468,9 @@ describe('updateDeclaration: rama tipo AES (else del H1)', () => {
     await ctrl.updateDeclaration(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(aesGenerator.generate).toHaveBeenCalled();
     const updated = await Expedition.findById(exp._id);
     expect(updated.declaration.regime).toBe('20');
+    expect(updated.declaration.xmlContent).not.toBe('<AES>old</AES>');
   });
 
   test('AES: guarda la aduana de salida y la ubicacion en mayusculas', async () => {
@@ -487,9 +487,7 @@ describe('updateDeclaration: rama tipo AES (else del H1)', () => {
     expect(updated.declaration.goodsLocation).toBe('2801AAAAAC');
   });
 
-  test('AES: guarda la aduana de salida aunque la vista previa no se pueda regenerar (422 del generador)', async () => {
-    const { ErrorValidacion } = require('../../src/services/forms/identificadorAduanero');
-    aesGenerator.generate.mockImplementationOnce(() => { throw new ErrorValidacion('Falta el EORI del cliente', { quien: 'cliente' }); });
+  test('AES: guarda la aduana de salida aunque falten datos, y la vista previa dice cuales', async () => {
     const user = usuario();
     const exp = await expedienteExportacion(user, { declaration: { type: 'AES', status: 'draft', xmlContent: '<AES/>' } });
     const res = crearRes();
@@ -499,6 +497,50 @@ describe('updateDeclaration: rama tipo AES (else del H1)', () => {
     expect(res.statusCode).toBe(200);
     const updated = await Expedition.findById(exp._id);
     expect(updated.declaration.officeOfExit).toBe('ES004601');
+    expect(updated.declaration.xmlContent).toMatch(/<BorradorAES[\s\S]*<Falta>/);
+  });
+
+  test('AES: guarda contenedores con precintos, transporte interior, ruta y EORI', async () => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user, {
+      declaration: { type: 'AES', status: 'draft', xmlContent: '<AES/>' },
+      transport: { vehicleId: 'MSC ANNA', containers: [{ number: 'MSCU1234565', type: '40HC' }] }
+    });
+    const res = crearRes();
+    await ctrl.updateDeclaration({ params: { expeditionId: exp._id }, user, body: {
+      customsOffice: 'es002801',
+      aes: { inlandTransportMode: '3', inlandVehicleId: '1234bcd', inlandVehicleNationality: 'es', routingCountries: 'es, ma, us', carrierEori: 'nl123456789' },
+      containers: [{ number: 'mscu1234565', sealNumber: 'es1; es2', goodsItems: '1, 2' }]
+    } }, res);
+
+    expect(res.statusCode).toBe(200);
+    const g = (await Expedition.findById(exp._id)).toObject();
+    expect(g.declaration.customsOffice).toBe('ES002801');
+    expect(g.declaration.aes).toMatchObject({ inlandTransportMode: '3', inlandVehicleId: '1234BCD', inlandVehicleNationality: 'ES', routingCountries: ['ES', 'MA', 'US'], carrierEori: 'NL123456789' });
+    expect(g.transport.vehicleId).toBe('MSC ANNA');
+    expect(g.transport.containers).toEqual([{ number: 'MSCU1234565', type: '40HC', sealNumber: 'ES1, ES2', goodsItems: [1, 2] }]);
+  });
+
+  test('AES: rechaza (400) nacionalidad, ruta y EORI con formato no valido', async () => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user, { declaration: { type: 'AES', status: 'draft', xmlContent: '<AES/>' } });
+    const res = crearRes();
+    await ctrl.updateDeclaration({ params: { expeditionId: exp._id }, body: { aes: { inlandVehicleNationality: 'España', routingCountries: 'Marruecos', carrierEori: '123' } }, user }, res);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/nacionalidad.*ruta.*transportista/);
+  });
+
+  test('AES: al regenerar se conservan los datos que completo la agente', async () => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user, { declaration: {
+      type: 'AES', status: 'draft', customsOffice: 'ES004601', officeOfExit: 'ES001101', goodsLocation: '4601AAAAAC', aes: { routingCountries: ['ES', 'MA', 'US'] }
+    } });
+    const res = crearRes();
+    await ctrl.generateAES({ body: { expeditionId: exp._id }, user }, res);
+    expect(res.statusCode).toBe(200);
+    const g = (await Expedition.findById(exp._id)).toObject().declaration;
+    expect(g).toMatchObject({ customsOffice: 'ES004601', officeOfExit: 'ES001101', goodsLocation: '4601AAAAAC' });
+    expect(g.aes.routingCountries).toEqual(['ES', 'MA', 'US']);
   });
 
   test('AES: rechaza (400) una aduana de salida o ubicacion con formato no valido', async () => {

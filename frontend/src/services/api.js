@@ -274,7 +274,7 @@ export const declarationsAPI = {
   // H1 - Importacion estandar
   generateH1: (data) => api.post('/api/declarations/h1/generate-direct', data),
   // AES - Exportacion
-  generateAES: (data) => api.post('/api/declarations/aes/generate', data),
+  generateAES: (data) => api.post('/api/declarations/aes/generate', data, { timeout: 120000 }), // la IA tarda mas de 30 s
   // H7 - Bajo valor (<= 150 EUR)
   checkH7Eligibility: (expeditionId) => api.get(`/api/declarations/h7/check-eligibility/${seg(expeditionId)}`),
   generateH7: (data) => api.post('/api/declarations/h7/generate', data),

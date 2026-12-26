@@ -244,7 +244,7 @@ exports.update = async (req, res) => {
     const allowedFields = [
       'trackingNumber', 'carrier', 'iossNumber', 'sender', 'recipient',
       'items', 'totals', 'documents', 'operationType', 'ecommercePlatform',
-      'iossAuthorizationRef'
+      'iossAuthorizationRef', 'invoiceRef', 'mandatoRef', 'documentoPrevio'
     ];
 
     for (const field of allowedFields) {

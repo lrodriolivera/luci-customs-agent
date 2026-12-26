@@ -185,6 +185,12 @@ class ManifestService {
       'ean': 'gtin', 'gtin': 'gtin', 'ean13': 'gtin', 'upc': 'gtin', 'codigo_barras': 'gtin',
       'barcode': 'gtin', 'c129': 'gtin',
 
+      // Referencias que se declaran: factura (N380) y documento previo (G4)
+      'factura': 'invoiceRef', 'numero_factura': 'invoiceRef', 'num_factura': 'invoiceRef',
+      'invoice': 'invoiceRef', 'invoice_number': 'invoiceRef', 'invoice_ref': 'invoiceRef',
+      'documento_previo': 'previousDocument', 'previous_document': 'previousDocument',
+      'mrn_g4': 'previousDocument', 'g4': 'previousDocument', 'n337': 'previousDocument',
+
       // IOSS
       'ioss': 'iossNumber', 'ioss_number': 'iossNumber', 'numero_ioss': 'iossNumber',
       'ioss_id': 'iossNumber', 'cod_ioss': 'iossNumber',
@@ -376,6 +382,15 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
       if (!row.description) rowErrors.push('Falta descripcion');
       if (!row.recipientName) rowErrors.push('Falta nombre destinatario');
       if (value <= 0) rowErrors.push('Valor debe ser > 0');
+      // Datos de la declaracion: si el manifiesto no los trae se piden. Antes se
+      // rellenaban con «REMITENTE DESCONOCIDO», China, 0,5 kg o el CP 00000.
+      if (!row.senderName) rowErrors.push('Falta nombre del remitente');
+      if (!/^[A-Z]{2}$/i.test(row.senderCountry || '')) rowErrors.push('Falta el país del remitente (código de dos letras)');
+      if (!row.recipientAddress) rowErrors.push('Falta la dirección del destinatario');
+      if (!row.recipientCity) rowErrors.push('Falta la ciudad del destinatario');
+      if (!row.recipientPostal) rowErrors.push('Falta el código postal del destinatario');
+      const peso = parseFloat(row.weight || row.netWeight);
+      if (!(peso > 0)) rowErrors.push('Falta el peso');
 
       if (rowErrors.length > 0) {
         errors.push({ lineNumber: row.lineNumber, tracking: row.tracking, errors: rowErrors });
@@ -388,17 +403,19 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         trackingNumber: row.tracking,
         carrier: { code: carrier, name: carrier },
         iossNumber: row.iossNumber || iossNumber || '',
+        invoiceRef: row.invoiceRef || '',
+        documentoPrevioRef: row.previousDocument || '',
         sender: {
-          name: row.senderName || 'REMITENTE DESCONOCIDO',
-          address: { country: row.senderCountry || 'CN' }
+          name: row.senderName,
+          address: { country: row.senderCountry.toUpperCase() }
         },
         recipient: {
           name: row.recipientName,
           taxId: row.recipientId || '',
           address: {
-            street: row.recipientAddress || '',
-            city: row.recipientCity || '',
-            postalCode: row.recipientPostal || '',
+            street: row.recipientAddress,
+            city: row.recipientCity,
+            postalCode: row.recipientPostal,
             country: row.recipientCountry || 'ES'
           }
         },
@@ -412,13 +429,13 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
           quantity: parseInt(row.quantity) || 1,
           unitValue: value,
           totalValue: value,
-          netWeight: parseFloat(row.netWeight || row.weight) || 0.1,
-          countryOfOrigin: row.senderCountry || 'CN'
+          netWeight: parseFloat(row.netWeight) || peso,
+          countryOfOrigin: row.senderCountry.toUpperCase()
         }],
         totals: {
           intrinsicValue: value,
           shippingCost: 0,
-          grossWeight: parseFloat(row.weight) || 0.5,
+          grossWeight: peso,
           packages: 1
         },
         // AI classification metadata

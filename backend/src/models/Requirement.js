@@ -209,6 +209,8 @@ const RequirementSchema = new mongoose.Schema({
   // Fechas importantes
   receivedAt: { type: Date, default: Date.now },
   deadline: { type: Date, required: true }, // Fecha limite para responder
+  // true: la puso LUCI al asignar la AEAT el circuito; falta confirmar la de la aduana.
+  deadlineProvisional: { type: Boolean, default: false },
   firstResponseAt: Date,
   resolvedAt: Date,
   closedAt: Date,

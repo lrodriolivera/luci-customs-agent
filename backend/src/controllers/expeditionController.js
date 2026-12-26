@@ -104,9 +104,9 @@ const create = async (req, res) => {
         companyName: consignee.companyName || undefined,
         nif: consignee.nif || undefined,
         eori: consignee.eori || undefined,
-        // Only set address if it's a non-empty string or object
-        address: (consignee.address && typeof consignee.address === 'string') ? {
-          street: consignee.address,
+        // Sin calle tambien se guardan ciudad y pais: es el pais de destino.
+        address: (!(consignee.address && typeof consignee.address === 'object') && (consignee.address || consignee.city || consignee.country || consignee.postalCode)) ? {
+          street: consignee.address || '',
           city: consignee.city || '',
           postalCode: consignee.postalCode || '',
           country: consignee.country || ''

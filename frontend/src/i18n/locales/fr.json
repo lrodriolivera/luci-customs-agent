@@ -263,6 +263,9 @@
     "user": "Usuario"
   },
   "expeditions": {
+    "aesGenerated": "Déclaration AES générée",
+    "permanentExport": "Exportation définitive",
+    "seals": "Scellés",
     "title": "Dossiers",
     "subtitle": "Gerez les dossiers d'importation/exportation",
     "new": "Nouveau Dossier",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Dépôt annulé : vérifiez les articles et utilisez les données de l'AEAT si nécessaire",
     "c44": {
       "title": "Case 44 · documents de l'article",
-      "help": "Certificats, licences et déclarations exigés par l'AEAT. Ils figurent dans le H1 de cet article. Les codes Y n'ont pas de numéro ; l'AEAT vérifie les numéros des certificats SOIVRE/PUE.",
+      "help": "Certificats, licences et déclarations exigés par l'AEAT. Ils figurent dans la déclaration de cet article (H1 ou AES). Les codes Y n'ont pas de numéro ; l'AEAT vérifie les numéros des certificats SOIVRE/PUE.",
       "current": "Documents de la case 44",
       "suggested": "Proposés par l'AEAT (choisissez ceux qui s'appliquent) :",
       "code": "Code",
@@ -664,6 +667,11 @@
       "error": "Impossible d'enregistrer l'accise"
     },
     "parties": {
+      "consignee": "Destinataire",
+      "destinationCountry": "Pays de destination (2 lettres)",
+      "requiredExporter": "L'exportateur doit avoir une raison sociale et un NIF.",
+      "destinationInvalid": "Le pays de destination est un code à deux lettres (p. ex. US).",
+      "regenerateHintAes": "Si vous avez déjà généré l'AES, enregistrez ses données ou générez-le à nouveau pour actualiser l'aperçu.",
       "title": "Parties du dossier",
       "supplier": "Exportateur (fournisseur)",
       "address": "Adresse",
@@ -1566,6 +1574,12 @@
     "levanteDocWithdraw": "La mercancia puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Date de réception",
+    "deadlineHint": "Celle indiquée par la douane dans la demande.",
+    "provisionalDeadline": "Délai provisoire fixé par LUCI : celui de la douane n'est pas encore enregistré. Saisissez la date limite indiquée dans la demande.",
+    "errorDeadline": "Impossible d'enregistrer la date limite",
+    "sedeGuide": "Pour répondre sur le site de l'AEAT, ouvrez la consultation détaillée de la déclaration, joignez les documents avec « Anexar documentación » puis appuyez sur « Solicitar despacho » afin que la douane les reçoive.",
+    "sedeLink": "Ouvrir Douanes sur le site de l'AEAT",
     "title": "Demandes AEAT",
     "subtitle": "Gestion des demandes et controles",
     "totalLabel": "Total",
@@ -3949,6 +3963,14 @@
     "applyError": "Impossible d'appliquer les données",
     "locked": "La déclaration est déjà déposée : les données ne peuvent pas être appliquées.",
     "field": {
+      "exporterNif": "NIF de l'exportateur",
+      "exporterEori": "EORI de l'exportateur",
+      "consigneeName": "Destinataire",
+      "consigneeAddress": "Adresse du destinataire",
+      "consigneeCity": "Ville du destinataire",
+      "consigneePostalCode": "Code postal du destinataire",
+      "consigneeCountry": "Pays de destination",
+      "seals": "Scellés",
       "taricCode": "Code TARIC",
       "originCountry": "Pays d'origine",
       "packagesQuantity": "Colis",
@@ -3984,6 +4006,7 @@
     "deleteError": "Le document n'a pas pu être supprimé"
   },
   "draftDocs": {
+    "sealsHint": "Séparés par des virgules. Avec plusieurs conteneurs : MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Commencer par les documents",
     "intro": "Téléversez la facture, la liste de colisage et le document de transport. LUCI les lit et remplit le formulaire ; vous vérifiez avant de créer le dossier. Les documents restent joints au dossier.",
     "selectFiles": "Sélectionner des documents",
@@ -4030,6 +4053,11 @@
     "summaryWarnings": "{{count}} avertissement(s) à l'étape 1."
   },
   "representation": {
+    "indirectHintExport": "Code 3 : le représentant agit en son nom propre et pour le compte de l'exportateur.",
+    "directHintExport": "Code 2 : le représentant agit au nom et pour le compte de l'exportateur.",
+    "selfNoteExport": "Si l'exportateur est le titulaire du certificat numérique avec lequel LUCI dépose la déclaration (même NIF/EORI), LUCI déclare un dédouanement en nom propre : il n'y a rien à choisir. Si l'AES est déjà généré, générez-le à nouveau pour prendre en compte le changement.",
+    "declarantNoteDirectExport": "Le déclarant est l'exportateur ; l'agence le représente et dépose la déclaration avec le certificat numérique associé dans LUCI.",
+    "declarantNoteSelfExport": "L'exportateur déclare lui-même avec le certificat numérique associé dans LUCI.",
     "title": "Déclarant et représentation",
     "intro": "Manière dont l'agence dépose cette déclaration (case 14 du DAU).",
     "type": "Forme de représentation",

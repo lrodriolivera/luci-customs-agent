@@ -200,7 +200,7 @@ describe('updateDeclaration: catch block + ramas tipo AES', () => {
     }, res);
 
     expect(res.statusCode).toBe(200);
-    expect(aesGenerator.generate).toHaveBeenCalled();
+    expect((await Expedition.findById(exp._id)).declaration.xmlContent).toContain('BorradorAES');
   });
 });
 

@@ -182,12 +182,33 @@ describe('classifyWithAI', () => {
   });
 });
 
+// Columnas obligatorias que antes se rellenaban con valores inventados.
+const COLS = ',sender,sender_country,address,city,cp,weight';
+const RESTO = ',Shop Ltd,CN,Calle 1,Madrid,28001,0.3';
+
 describe('processManifest', () => {
-  test('genera una H7 completa con defaults para una linea elegible', async () => {
+  test('sin remitente, direccion ni peso no inventa valores: los pide', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const r = await manifestService.processManifest(buf('tracking,description,value,recipient\nAA1,Camiseta,50,Juan Perez'));
+    expect(r.summary.h7Ready).toBe(0);
+    expect(r.errors[0].errors).toEqual([
+      'Falta nombre del remitente', 'Falta el país del remitente (código de dos letras)',
+      'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
+      'Falta el código postal del destinatario', 'Falta el peso'
+    ]);
+  });
+
+  test('recoge el numero de factura y el documento previo', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const r = await manifestService.processManifest(buf(`tracking,description,value,recipient${COLS},factura,documento_previo\nAA1,Camiseta,50,Ana${RESTO},INV-7,26ES00280110000001`));
+    expect(r.h7Declarations[0]).toMatchObject({ invoiceRef: 'INV-7', documentoPrevioRef: '26ES00280110000001' });
+  });
+
+  test('genera una H7 completa para una linea elegible', async () => {
     fakeCallClaude.mockResolvedValue({ content: iaOk([
       { line: 1, hsCode: '61091000', description_normalized: 'Camiseta algodon', eligible_h7: true }
     ]) });
-    const csv = 'tracking,description,value,recipient\nAA1,Camiseta,50,Juan Perez';
+    const csv = `tracking,description,value,recipient${COLS}\nAA1,Camiseta,50,Juan Perez${RESTO}`;
     const r = await manifestService.processManifest(buf(csv));
 
     expect(r.summary.totalRows).toBe(1);
@@ -197,11 +218,11 @@ describe('processManifest', () => {
     expect(h7.trackingNumber).toBe('AA1');
     expect(h7.items[0].taricCode).toBe('61091000'); // NC de 8 cifras (la AEAT exige 8 en el H7)
     expect(h7.recipient.name).toBe('Juan Perez');
-    expect(h7.sender.name).toBe('REMITENTE DESCONOCIDO'); // default
-    expect(h7.sender.address.country).toBe('CN');         // default
+    expect(h7.sender.name).toBe('Shop Ltd');
+    expect(h7.sender.address.country).toBe('CN');
     expect(h7.recipient.address.country).toBe('ES');      // default
     expect(h7.totals.intrinsicValue).toBe(50);
-    expect(h7.items[0].netWeight).toBe(0.1); // default sin peso
+    expect(h7.items[0].netWeight).toBe(0.3);
   });
 
   test('un valor > 150 fuerza H1 aunque la IA lo marcase elegible', async () => {
@@ -246,9 +267,9 @@ describe('processManifest', () => {
       { line: 1, hsCode: '610910', eligible_h7: true },
       { line: 2, hsCode: '620520', eligible_h7: true }
     ]) });
-    const csv = 'tracking,description,value,recipient,ioss\n' +
-                'AA1,Camiseta,50,Juan,IM1112223334\n' +
-                'BB2,Camisa,60,Ana,';
+    const csv = `tracking,description,value,recipient,ioss${COLS}\n` +
+                `AA1,Camiseta,50,Juan,IM1112223334${RESTO}\n` +
+                `BB2,Camisa,60,Ana,${RESTO}`;
     const r = await manifestService.processManifest(buf(csv), { carrier: 'DHL', iossNumber: 'IM9998887776' });
     expect(r.h7Declarations[0].carrier).toEqual({ code: 'DHL', name: 'DHL' });
     expect(r.h7Declarations[0].iossNumber).toBe('IM1112223334'); // el del row gana
@@ -261,10 +282,10 @@ describe('processManifest', () => {
       { line: 2, hsCode: '', eligible_h7: false, reason: 'Restringida' }, // H1
       { line: 3, hsCode: '620520', eligible_h7: true }    // error (sin recipient)
     ]) });
-    const csv = 'tracking,description,value,recipient\n' +
-                'AA1,Camiseta,50,Juan\n' +
-                'BB2,Tabaco,20,Ana\n' +
-                'CC3,Camisa,30,';
+    const csv = `tracking,description,value,recipient${COLS}\n` +
+                `AA1,Camiseta,50,Juan${RESTO}\n` +
+                `BB2,Tabaco,20,Ana${RESTO}\n` +
+                `CC3,Camisa,30,${RESTO}`;
     const r = await manifestService.processManifest(buf(csv));
     expect(r.summary).toMatchObject({ totalRows: 3, h7Ready: 1, h1Required: 1, errors: 1 });
   });
@@ -273,7 +294,7 @@ describe('processManifest', () => {
 describe('identificadores del producto (H7: C127, C128, C129)', () => {
   test('mapea las columnas sku, ref_fabricante y ean a la partida', async () => {
     fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '4901990000', eligible_h7: true }]) });
-    const csv = 'tracking,description,value,recipient,sku,ref_fabricante,ean\nAA1,Libro,12,Juan,SKU-1,EDT-77,9788420412146';
+    const csv = `tracking,description,value,recipient,sku,ref_fabricante,ean${COLS}\nAA1,Libro,12,Juan,SKU-1,EDT-77,9788420412146${RESTO}`;
     const r = await manifestService.processManifest(buf(csv));
     expect(r.h7Declarations[0].items[0]).toMatchObject({
       taricCode: '4901990000', commercialId: 'SKU-1', manufacturerRef: 'EDT-77', gtin: '9788420412146'
@@ -289,7 +310,7 @@ describe('identificadores del producto (H7: C127, C128, C129)', () => {
 
   test('un codigo HS de 6 cifras se conserva tal cual (la presentacion pedira 8)', async () => {
     fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '610910', eligible_h7: true }]) });
-    const r = await manifestService.processManifest(buf('tracking,description,value,recipient\nAA1,Camiseta,50,Juan'));
+    const r = await manifestService.processManifest(buf(`tracking,description,value,recipient${COLS}\nAA1,Camiseta,50,Juan${RESTO}`));
     expect(r.h7Declarations[0].items[0].taricCode).toBe('610910');
   });
 
@@ -303,7 +324,7 @@ describe('identificadores del producto (H7: C127, C128, C129)', () => {
     fakeCallClaude.mockResolvedValue({ content: iaOk([
       { line: 1, hsCode: '49019900', eligible_h7: true }, { line: 2, hsCode: '49019900', eligible_h7: true }
     ]) });
-    const csv = 'tracking,description,value,recipient,ean\nAA1,Libro,12,Juan,978-8420-412146\nAA2,Libro,12,Ana,6.9012E+12';
+    const csv = `tracking,description,value,recipient,ean${COLS}\nAA1,Libro,12,Juan,978-8420-412146${RESTO}\nAA2,Libro,12,Ana,6.9012E+12${RESTO}`;
     const r = await manifestService.processManifest(buf(csv));
     expect(r.h7Declarations[0].items[0].gtin).toBe('9788420412146');
     expect(r.h7Declarations[1].items[0].gtin).toBeUndefined();

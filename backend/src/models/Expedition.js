@@ -21,8 +21,9 @@ const AddressSchema = new mongoose.Schema({
 const ContenedorSchema = new mongoose.Schema({
   number: String,
   type: String, // 20GP, 40GP, 40HC, etc.
-  sealNumber: String,
-  grossWeight: Number
+  sealNumber: String, // uno o varios precintos, separados por comas
+  grossWeight: Number,
+  goodsItems: [Number] // numeros de las partidas que lleva (AES con varios contenedores)
 }, { _id: false, typeKey: '$type' });
 
 const ContactSchema = new mongoose.Schema({
@@ -206,6 +207,16 @@ const DeclarationSchema = new mongoose.Schema({
   // esos 10). Sin declararlos, el subdocumento estricto los descartaba.
   officeOfExit: String,
   goodsLocation: String,
+  // AES: transporte hasta la aduana de salida (salida indirecta), paises del
+  // itinerario con sus escalas, transportista y expedidor (por su EORI).
+  aes: {
+    inlandTransportMode: String,
+    inlandVehicleId: String,
+    inlandVehicleNationality: String,
+    routingCountries: { type: [String], default: undefined },
+    carrierEori: String,
+    consignorEori: String
+  },
   declarationDate: Date,
   acceptanceDate: Date,
   submittedAt: Date,

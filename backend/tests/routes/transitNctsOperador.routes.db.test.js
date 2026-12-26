@@ -53,8 +53,8 @@ async function predeclaracion(owner, extra = {}) {
     reference: 'R1', lrn: `LRN${Math.random().toString(36).slice(2, 10)}`, mrn: `26ES0028015${Math.floor(Math.random() * 1e6).toString().padStart(6, '0')}X`,
     transitType: 'T1', status: 'prelodged', additionalDeclarationType: 'D',
     departureOffice: { code: 'ES002801' }, destinationOffice: { code: 'ES002901' },
-    transport: { mode: '3' }, principal: { eori: 'ESB22477020', name: 'STRIX' }, guarantee: { type: '1' },
-    goodsItems: [{ description: 'Ropa', taricCode: '6302100000', grossWeight: 25 }],
+    transport: { mode: '3' }, principal: { eori: 'ESB22477020', name: 'STRIX' }, guarantee: { type: '1', amount: 1500 },
+    goodsItems: [{ description: 'Ropa', taricCode: '6302100000', grossWeight: 25, netWeight: 20, packages: { count: 2, packageType: 'CT', marks: 'S/M' } }],
     ncts: { estado: 'PA' }, owner, ...extra
   });
 }

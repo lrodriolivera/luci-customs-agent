@@ -31,6 +31,14 @@ describe('RepresentationCard', () => {
     expect(screen.getByText('common.save')).toBeDisabled()
   })
 
+  test('en exportación habla del exportador y del AES', async () => {
+    declarationsAPI.getDeclarante.mockResolvedValue(declaranteRespuesta({ declarante: { companyName: 'Exportadora SL' }, forma: '2' }))
+    render(<RepresentationCard expedition={{ ...expediente({ representationType: 'direct' }), operationType: 'export' }} onSaved={vi.fn()} />)
+    expect(screen.getByText('representation.directHintExport')).toBeInTheDocument()
+    expect(screen.getByText('representation.selfNoteExport')).toBeInTheDocument()
+    expect(await screen.findByText('representation.declarantNoteDirectExport')).toBeInTheDocument()
+  })
+
   test('muestra la forma guardada en el expediente', () => {
     render(<RepresentationCard expedition={expediente({ representationType: 'direct' })} onSaved={vi.fn()} />)
     expect(selector()).toHaveValue('direct')

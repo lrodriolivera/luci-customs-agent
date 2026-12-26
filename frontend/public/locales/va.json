@@ -263,6 +263,9 @@
     "user": "Usuari"
   },
   "expeditions": {
+    "aesGenerated": "Declaració AES generada",
+    "permanentExport": "Exportació definitiva",
+    "seals": "Precintes",
     "title": "Expedients",
     "subtitle": "Gestiona expedients d'importacio/exportacio",
     "new": "Nou Expedient",
@@ -625,7 +628,7 @@
     "aeatDifferencesCancelled": "Presentació cancel·lada: revisa les partides i utilitza les dades de l'AEAT si cal",
     "c44": {
       "title": "Casella 44 · documents de la partida",
-      "help": "Certificats, llicències i declaracions que exigix l'AEAT. Van en l'H1 d'esta partida. Els codis Y no porten número; l'AEAT comprova el número dels certificats SOIVRE/PUE.",
+      "help": "Certificats, llicències i declaracions que exigix l'AEAT. Van en la declaració d'esta partida (H1 o AES). Els codis Y no porten número; l'AEAT comprova el número dels certificats SOIVRE/PUE.",
       "current": "Documents de la casella 44",
       "suggested": "Proposats per l'AEAT (tria els que s'apliquen):",
       "code": "Codi",
@@ -664,6 +667,11 @@
       "error": "No s'ha pogut guardar l'impost especial"
     },
     "parties": {
+      "consignee": "Destinatari",
+      "destinationCountry": "País de destinació (2 lletres)",
+      "requiredExporter": "L'exportador necessita raó social i NIF.",
+      "destinationInvalid": "El país de destinació és un codi de dos lletres (p. ex. US).",
+      "regenerateHintAes": "Si ja has generat l'AES, guarda'n les dades o torna'l a generar per a actualitzar la vista prèvia.",
       "title": "Parts de l'expedient",
       "supplier": "Exportador (proveïdor)",
       "address": "Adreça",
@@ -1566,6 +1574,12 @@
     "levanteDocWithdraw": "La mercaderia pot retirar-se del recinte duaner"
   },
   "requirements": {
+    "receivedAt": "Data de recepció",
+    "deadlineHint": "La que indica la duana en el requeriment.",
+    "provisionalDeadline": "Termini provisional posat per LUCI: encara no consta el de la duana. Escriu la data límit que indique el requeriment.",
+    "errorDeadline": "No s'ha pogut guardar la data límit",
+    "sedeGuide": "Per a respondre en la Seu de l'AEAT, obri la consulta detallada de la declaració, adjunta els documents amb «Anexar documentación» i, en acabar, prem «Solicitar despacho» perquè la duana els reba.",
+    "sedeLink": "Obrir Duanes en la Seu",
     "title": "Requeriments AEAT",
     "subtitle": "Gestio de requeriments i controls",
     "totalLabel": "Total",
@@ -3949,6 +3963,14 @@
     "applyError": "No s'han pogut aplicar les dades",
     "locked": "La declaració ja està presentada: les dades no es poden aplicar.",
     "field": {
+      "exporterNif": "NIF de l'exportador",
+      "exporterEori": "EORI de l'exportador",
+      "consigneeName": "Destinatari",
+      "consigneeAddress": "Adreça del destinatari",
+      "consigneeCity": "Ciutat del destinatari",
+      "consigneePostalCode": "Codi postal del destinatari",
+      "consigneeCountry": "País de destinació",
+      "seals": "Precintes",
       "taricCode": "Codi TARIC",
       "originCountry": "País d'origen",
       "packagesQuantity": "Embalums",
@@ -3984,6 +4006,7 @@
     "deleteError": "No s'ha pogut eliminar el document"
   },
   "draftDocs": {
+    "sealsHint": "Separats per comes. Amb diversos contenidors: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Començar per la documentació",
     "intro": "Puja la factura, el packing list i el document de transport. LUCI els llig i ompli l'alta; tu ho revises abans de crear l'expedient. Els documents queden adjunts a l'expedient.",
     "selectFiles": "Seleccionar documents",
@@ -4030,6 +4053,11 @@
     "summaryWarnings": "{{count}} avís/os al pas 1."
   },
   "representation": {
+    "indirectHintExport": "Codi 3: el representant actua en nom propi i per compte de l'exportador.",
+    "directHintExport": "Codi 2: el representant actua en nom i per compte de l'exportador.",
+    "selfNoteExport": "Si l'exportador és el titular del certificat digital amb què LUCI presenta (mateix NIF/EORI), LUCI declara autodespatx: no cal triar-ho. Si l'AES ja està generat, torna'l a generar perquè arreplegue el canvi.",
+    "declarantNoteDirectExport": "El declarant és l'exportador; l'agència el representa i presenta amb el certificat digital associat a LUCI.",
+    "declarantNoteSelfExport": "L'exportador declara per si mateix amb el certificat digital associat a LUCI.",
     "title": "Declarant i representació",
     "intro": "Forma en què l'agència presenta esta declaració (casella 14 del DUA).",
     "type": "Forma de representació",

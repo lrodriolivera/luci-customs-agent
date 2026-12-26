@@ -139,7 +139,7 @@ describe('generateAES', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.data.declaration.type).toBe('AES');
     expect(res.body.data.declaration.status).toBe('draft');
-    expect(res.body.data.declaration.xmlContent).toBe('<AES>ok</AES>');
+    expect(res.body.data.declaration.xmlContent).toMatch(/<BorradorAES LRN="LRN-AES-1">[\s\S]*<Falta>aduana de salida/);
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.status).toBe('declaration_draft');
     expect(guardado.declaration.lrn).toBe('LRN-AES-1');

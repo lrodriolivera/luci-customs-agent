@@ -86,6 +86,7 @@ describe('<RequirementManager />', () => {
 
     fireEvent.change(screen.getByPlaceholderText('Ej: Solicitud de factura comercial'), { target: { value: 'Test subject' } })
     fireEvent.change(screen.getByPlaceholderText('Detalle del requerimiento...'), { target: { value: 'Test desc' } })
+    fireEvent.change(document.querySelector('#req-limite'), { target: { value: '2099-01-15' } })
 
     const form = document.querySelector('form')
     fireEvent.submit(form)
@@ -97,6 +98,30 @@ describe('<RequirementManager />', () => {
     expect(requirementsAPI.getByExpedition).toHaveBeenCalledTimes(2)
   })
 
+  test('sin fecha límite no se crea: la fija la aduana, no LUCI', async () => {
+    render(<RequirementManager expeditionId="exp123" />)
+    await waitFor(() => expect(screen.getByText('requirements.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByText('requirements.newRequirement'))
+    fireEvent.change(screen.getByPlaceholderText('Ej: Solicitud de factura comercial'), { target: { value: 'a' } })
+    fireEvent.change(screen.getByPlaceholderText('Detalle del requerimiento...'), { target: { value: 'b' } })
+    fireEvent.submit(document.querySelector('form'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('requirements.fillRequired'))
+    expect(requirementsAPI.create).not.toHaveBeenCalled()
+  })
+
+  test('enseña recepción y vencimiento, guía a la Sede y pide el plazo provisional', async () => {
+    requirementsAPI.update = vi.fn().mockResolvedValue({ data: {} })
+    requirementsAPI.getByExpedition.mockResolvedValue({ data: { data: [{ _id: 'r1', requirementNumber: 'REQ-9', subject: 'S', description: 'D', status: 'pending', channel: 'orange', requirementType: 'documentary', mrn: '26ES00000000000001', deadline: '2099-01-15T00:00:00.000Z', receivedAt: '2026-12-20T00:00:00.000Z', deadlineProvisional: true }] } })
+    render(<RequirementManager expeditionId="exp123" />)
+    await waitFor(() => expect(screen.getByText(/15\/01\/2099/)).toBeInTheDocument())
+    expect(screen.getByText(/20\/12\/2026/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('REQ-9'))
+    expect(screen.getByText(/requirements.sedeGuide.*26ES00000000000001/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('requirements.deadline'), { target: { value: '2099-02-01' } })
+    fireEvent.click(screen.getByText('common.save'))
+    await waitFor(() => expect(requirementsAPI.update).toHaveBeenCalledWith('r1', { deadline: '2099-02-01' }))
+  })
+
   test('crear requerimiento con error de API muestra toast error', async () => {
     requirementsAPI.create.mockRejectedValue({ response: { data: { message: 'Validation error' } } })
     render(<RequirementManager expeditionId="exp123" />)
@@ -105,6 +130,7 @@ describe('<RequirementManager />', () => {
 
     fireEvent.change(screen.getByPlaceholderText('Ej: Solicitud de factura comercial'), { target: { value: 'Subj' } })
     fireEvent.change(screen.getByPlaceholderText('Detalle del requerimiento...'), { target: { value: 'Desc' } })
+    fireEvent.change(document.querySelector('#req-limite'), { target: { value: '2099-01-15' } })
 
     fireEvent.submit(document.querySelector('form'))
 
@@ -839,6 +865,7 @@ describe('<RequirementManager />', () => {
     fireEvent.click(screen.getByText('requirements.newRequirement'))
     fireEvent.change(screen.getByPlaceholderText('Ej: Solicitud de factura comercial'), { target: { value: 'Subj' } })
     fireEvent.change(screen.getByPlaceholderText('Detalle del requerimiento...'), { target: { value: 'Desc' } })
+    fireEvent.change(document.querySelector('#req-limite'), { target: { value: '2099-01-15' } })
     fireEvent.submit(document.querySelector('form'))
 
     await waitFor(() => expect(onChange).toHaveBeenCalled())

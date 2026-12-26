@@ -207,7 +207,8 @@ describe('requirementController (BD real)', () => {
             requirementType: 'documentary',
             channel: 'orange',
             subject: 'Factura comercial',
-            description: 'Aporte factura'
+            description: 'Aporte factura',
+            deadline: '2099-01-15'
           },
           user
         },
@@ -218,11 +219,40 @@ describe('requirementController (BD real)', () => {
       const creado = res.body.data;
       expect(String(creado.tenantId)).toBe(TENANT_A.toString());
       expect(creado.mrn).toBe('25ES00280012345678'); // heredado de declaration.mrn
-      // deadline por defecto: +14 dias (no aporto uno)
-      expect(new Date(creado.deadline).getTime()).toBeGreaterThan(Date.now());
+      expect(new Date(creado.deadline).toISOString()).toBe('2099-01-15T00:00:00.000Z');
+      // El vencimiento sale tambien en «Plazos».
+      const plazo = await require('../../src/models/Deadline').findOne({ 'references.requirementId': creado._id });
+      expect(plazo).toMatchObject({ deadlineType: 'requirement_response', dueDate: new Date('2099-01-15') });
+      expect(String(plazo.tenantId)).toBe(TENANT_A.toString());
       // el expediente paso a orange_channel
       const recargado = await Expedition.findById(exp._id);
       expect(recargado.status).toBe('orange_channel');
+    });
+
+    it('sin fecha límite no inventa un plazo: la pide (400) y no crea nada', async () => {
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement(
+        { body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y' }, user },
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toMatch(/fecha límite/);
+      expect(await Requirement.countDocuments({ expeditionId: exp._id })).toBe(0);
+    });
+
+    it('al corregir la fecha y al resolver, «Plazos» se actualiza', async () => {
+      const Deadline = require('../../src/models/Deadline');
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement({ body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y', deadline: '2099-01-15' }, user }, res);
+      const id = String(res.body.data._id);
+      await controller.updateRequirement({ params: { id }, body: { deadline: '2099-02-20' }, user }, crearRes());
+      expect((await Deadline.findOne({ 'references.requirementId': id })).dueDate).toEqual(new Date('2099-02-20'));
+      await controller.resolveRequirement({ params: { id }, body: { status: 'levante', notes: 'ok' }, user }, crearRes());
+      expect((await Deadline.findOne({ 'references.requirementId': id })).status).toBe('completed');
     });
 
     it('canal rojo transiciona el expediente a red_channel', async () => {
@@ -231,7 +261,7 @@ describe('requirementController (BD real)', () => {
 
       const res = crearRes();
       await controller.createRequirement(
-        { body: { expeditionId: exp._id.toString(), requirementType: 'physical', channel: 'red', subject: 'Inspeccion', description: 'Canal rojo' }, user },
+        { body: { expeditionId: exp._id.toString(), requirementType: 'physical', channel: 'red', subject: 'Inspeccion', description: 'Canal rojo', deadline: '2099-01-15' }, user },
         res
       );
 
@@ -1247,7 +1277,8 @@ describe('requirementController (BD real)', () => {
             requirementType: 'documentary',
             channel: 'orange',
             subject: 'X',
-            description: 'Y'
+            description: 'Y',
+            deadline: '2099-01-15'
             // NO provee mrn ni lrn
           },
           user

@@ -124,6 +124,11 @@ const H7DeclarationSchema = new mongoose.Schema({
   // en representacion indirecta; en directa la AEAT no lo admite (guia H7 v3.23).
   iossAuthorizationRef: { type: String, trim: true, maxlength: 70 },
 
+  // Numero de la factura comercial (documento de soporte N380 del mensaje).
+  invoiceRef: { type: String, trim: true, maxlength: 70 },
+  // Referencia de la autorizacion de despacho del declarante (documento 1018, IOSS).
+  mandatoRef: { type: String, trim: true, maxlength: 70 },
+
   // === GARANTIA ===
   garantiaGRN: { type: String, default: '' },  // Jose Antonio: 26ESAGL2800000054
 

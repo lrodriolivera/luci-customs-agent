@@ -7,6 +7,7 @@ const vacio = (v) => (v === null || v === undefined ? '' : String(v))
 function formularioDe(expedition) {
   const c = expedition.client || {}
   const e = expedition.exporter || {}
+  const d = expedition.consignee || {}
   return {
     companyName: vacio(c.companyName),
     nif: vacio(c.nif),
@@ -21,7 +22,13 @@ function formularioDe(expedition) {
     exporterAddress: vacio(e.address),
     exporterCity: vacio(e.city),
     exporterPostalCode: vacio(e.postalCode),
-    exporterCountry: vacio(e.country)
+    exporterCountry: vacio(e.country),
+    consigneeName: vacio(d.companyName),
+    consigneeEori: vacio(d.eori),
+    consigneeStreet: vacio(d.address?.street),
+    consigneeCity: vacio(d.address?.city),
+    consigneePostalCode: vacio(d.address?.postalCode),
+    consigneeCountry: vacio(d.address?.country)
   }
 }
 
@@ -58,6 +65,7 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
   const cambiar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }))
   const c = expedition.client || {}
   const e = expedition.exporter || {}
+  const d = expedition.consignee || {}
   const esImportacion = expedition.operationType !== 'export'
 
   const abrir = () => { setForm(formularioDe(expedition)); setError(null); setEditando(true) }
@@ -65,11 +73,15 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
   const guardar = async (ev) => {
     ev.preventDefault()
     if (!form.companyName.trim() || !form.nif.trim()) {
-      setError(t('expeditions.parties.required'))
+      setError(t(esImportacion ? 'expeditions.parties.required' : 'expeditions.parties.requiredExporter'))
       return
     }
     if (form.exporterCountry && !/^[A-Za-z]{2}$/.test(form.exporterCountry.trim())) {
       setError(t('expeditions.parties.countryInvalid'))
+      return
+    }
+    if (!esImportacion && form.consigneeCountry && !/^[A-Za-z]{2}$/.test(form.consigneeCountry.trim())) {
+      setError(t('expeditions.parties.destinationInvalid'))
       return
     }
     setError(null)
@@ -90,7 +102,15 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
         city: form.exporterCity.trim(),
         postalCode: form.exporterPostalCode.trim(),
         country: form.exporterCountry.trim().toUpperCase()
-      }
+      },
+      ...(esImportacion ? {} : {
+        consignee: {
+          ...d,
+          companyName: form.consigneeName.trim(),
+          eori: form.consigneeEori.trim().toUpperCase(),
+          address: { ...(d.address || {}), street: form.consigneeStreet.trim(), city: form.consigneeCity.trim(), postalCode: form.consigneePostalCode.trim(), country: form.consigneeCountry.trim().toUpperCase() }
+        }
+      })
       })
       setEditando(false)
     } catch (_) {
@@ -133,6 +153,17 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
               </div>
             </div>
           )}
+          {!esImportacion && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-700 mb-2">{t('expeditions.parties.consignee')}</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <Dato etiqueta={t('expeditions.companyName')} valor={d.companyName} />
+                <Dato etiqueta={t('expeditions.eori')} valor={d.eori} />
+                <Dato etiqueta={t('expeditions.parties.address')} valor={[d.address?.street, d.address?.postalCode, d.address?.city].filter(Boolean).join(', ')} />
+                <Dato etiqueta={t('expeditions.parties.destinationCountry')} valor={d.address?.country} />
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <form onSubmit={guardar} className="space-y-4">
@@ -157,8 +188,19 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
               <Campo id="exp-pais" etiqueta={t('expeditions.parties.country')} valor={form.exporterCountry} onChange={cambiar('exporterCountry')} maxLength={2} />
             </fieldset>
           )}
+          {!esImportacion && (
+            <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <legend className="text-sm font-semibold text-gray-700 mb-2">{t('expeditions.parties.consignee')}</legend>
+              <Campo id="dest-razon" etiqueta={t('expeditions.companyName')} valor={form.consigneeName} onChange={cambiar('consigneeName')} maxLength={200} />
+              <Campo id="dest-eori" etiqueta={t('expeditions.eori')} valor={form.consigneeEori} onChange={cambiar('consigneeEori')} maxLength={17} />
+              <Campo id="dest-direccion" etiqueta={t('expeditions.parties.address')} valor={form.consigneeStreet} onChange={cambiar('consigneeStreet')} maxLength={200} />
+              <Campo id="dest-ciudad" etiqueta={t('expeditions.parties.city')} valor={form.consigneeCity} onChange={cambiar('consigneeCity')} maxLength={100} />
+              <Campo id="dest-cp" etiqueta={t('expeditions.parties.postalCode')} valor={form.consigneePostalCode} onChange={cambiar('consigneePostalCode')} maxLength={17} />
+              <Campo id="dest-pais" etiqueta={t('expeditions.parties.destinationCountry')} valor={form.consigneeCountry} onChange={cambiar('consigneeCountry')} maxLength={2} />
+            </fieldset>
+          )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <p className="text-xs text-gray-500">{t('expeditions.parties.regenerateHint')}</p>
+          <p className="text-xs text-gray-500">{t(esImportacion ? 'expeditions.parties.regenerateHint' : 'expeditions.parties.regenerateHintAes')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setEditando(false)} className="btn-secondary" disabled={isSaving}>{t('common.cancel')}</button>
             <button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? t('common.saving') : t('common.save')}</button>

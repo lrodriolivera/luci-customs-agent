@@ -55,6 +55,8 @@ const exigirSumaria = async (expedition, tenant) => {
   if (bloqueo) throw new ErrorValidacion(bloqueo, { code: CODIGO_GRUPAJE });
 };
 const aeatSubmitService = require('../services/aeat/aeatSubmitService');
+const { vistaPreviaAes } = require('../services/aeat/vistaPreviaAes');
+const { normalizarAes, normalizarContenedores } = require('../services/aeat/datosAesFormulario');
 const channelService = require('../services/channelService');
 const { simulacionPermitida, MENSAJE_SIMULACION_NO_PERMITIDA } = require('../utils/simulacionAduanas');
 
@@ -773,17 +775,25 @@ const generateAES = async (req, res) => {
     // Generar estructura AES completa
     const aesDeclaration = aesGenerator.generate(expedition, aesData, { tenant });
 
-    // Actualizar expediente
+    // Al regenerar se conserva lo que la agente completo en la ficha: aduanas,
+    // ubicacion, transporte interior, ruta, transportista y expedidor.
+    const previa = expedition.declaration?.type === 'AES'
+      ? (expedition.declaration.toObject?.() || expedition.declaration) : {};
     expedition.declaration = {
       type: 'AES',
       declarationType: aesData.declarationType || 'EX',
       lrn: aesDeclaration.lrn,
       regime: exportType || '10',
-      customsOffice: aesData.customsOffice,
+      customsOffice: previa.customsOffice || aesData.customsOffice,
+      officeOfExit: previa.officeOfExit,
+      goodsLocation: previa.goodsLocation,
+      aes: previa.aes,
       declarationDate: new Date(),
       status: 'draft',
       xmlContent: aesDeclaration.xml
     };
+    const vista = await vistaPreviaAes(expedition, { tenant });
+    expedition.declaration.xmlContent = vista.xml;
 
     expedition.status = 'declaration_draft';
 
@@ -805,7 +815,8 @@ const generateAES = async (req, res) => {
       data: {
         declaration: expedition.declaration,
         aesData: aesDeclaration.data,
-        warnings: aesData.warnings
+        warnings: aesData.warnings,
+        faltan: vista.faltan
       }
     });
 
@@ -857,7 +868,11 @@ const getXML = async (req, res) => {
  */
 function erroresDeAduanaYUbicacion(updates) {
   const errores = [];
-  const { officeOfExit, goodsLocation } = updates || {};
+  const { officeOfExit, goodsLocation, customsOffice } = updates || {};
+  // La aduana de exportacion solo se comprueba si llega del formulario del AES.
+  if (updates?.aes && customsOffice && !/^ES\d{6}$/i.test(String(customsOffice).trim())) {
+    errores.push('La aduana de exportación es un código de 8 caracteres (p. ej. ES002801)');
+  }
   if (officeOfExit !== undefined && officeOfExit !== '' && !/^[A-Z]{2}\d{6}$/i.test(String(officeOfExit).trim())) {
     errores.push('La aduana de salida es un código de 8 caracteres (p. ej. ES004601)');
   }
@@ -892,19 +907,28 @@ const updateDeclaration = async (req, res) => {
       'regime', 'additionalProcedure', 'preference', 'customsOffice',
       'declarationType', 'officeOfExit', 'goodsLocation'
     ];
-    const erroresFormato = erroresDeAduanaYUbicacion(updates);
+    const esAes = expedition.declaration.type === 'AES';
+    const datosAes = esAes && updates.aes ? normalizarAes(updates.aes) : null;
+    const contenedores = esAes && updates.containers !== undefined
+      ? normalizarContenedores(updates.containers, expedition.transport?.containers || []) : null;
+    const erroresFormato = [
+      ...erroresDeAduanaYUbicacion(updates), ...(datosAes?.errores || []), ...(contenedores?.errores || [])
+    ];
     if (erroresFormato.length > 0) {
       return res.status(400).json({ success: false, error: erroresFormato.join('. ') });
     }
 
     allowedFields.forEach(field => {
       if (updates[field] !== undefined) {
-        const valor = ['officeOfExit', 'goodsLocation'].includes(field)
+        const valor = ['officeOfExit', 'goodsLocation', ...(esAes ? ['customsOffice'] : [])].includes(field)
           ? String(updates[field]).trim().toUpperCase()
           : updates[field];
         expedition.declaration[field] = valor;
       }
     });
+
+    if (datosAes) expedition.declaration.aes = datosAes.aes;
+    if (contenedores) expedition.set('transport.containers', contenedores.containers);
 
     // Regenerar XML si hay cambios
     if (Object.keys(updates).length > 0) {
@@ -915,20 +939,9 @@ const updateDeclaration = async (req, res) => {
           ...updates
         }, { tenant, cambio: await cambioDelExpediente(expedition), cambiosGastos: await cambiosDeLosGastos(expedition) });
         expedition.declaration.xmlContent = h1Declaration.xml;
-      } else if (expedition.declaration.type === 'AES') {
-        // La vista previa no impide guardar: si aun falta algo (p. ej. el EORI
-        // del cliente), se guardan los datos y la presentacion dira que falta.
-        try {
-          const aesDeclaration = aesGenerator.generate(expedition, {
-            ...expedition.declaration,
-            ...updates,
-            exitOffice: expedition.declaration.officeOfExit
-          }, { tenant });
-          expedition.declaration.xmlContent = aesDeclaration.xml;
-        } catch (error) {
-          if (!(error instanceof ErrorValidacion)) throw error;
-          logger.warn(`Vista previa del AES sin regenerar: ${error.message}`);
-        }
+      } else if (esAes) {
+        // Lo que aun falte no impide guardar: la vista previa lo enumera.
+        expedition.declaration.xmlContent = (await vistaPreviaAes(expedition, { tenant })).xml;
       }
     }
 
@@ -1146,6 +1159,8 @@ const submitDeclaration = async (req, res) => {
       const { destinatarioDe } = require('../services/aesBandejaProceso');
       expedition.declaration.aesDestinatario = destinatarioDe(expedition.toObject ? expedition.toObject() : expedition, tenant) || undefined;
     }
+    // El XML que se guarda es el que recibio la AEAT, no el de la vista previa.
+    if (type === 'AES' && aeatResult.requestXML) expedition.declaration.xmlContent = aeatResult.requestXML;
     expedition.declaration.submittedAt = new Date();
     expedition.declaration.acceptanceDate = fechaAdmision;
     if (usaCau) {

@@ -9,6 +9,7 @@ const aeatRealService = require('./aeatRealService');
 const aeatTransport = require('./aeatTransport');
 const { buildH1ImportXML, expeditionToH1Data } = require('./h1XmlBuilder');
 const { cambioDelExpediente } = require('../divisas/cambioDelExpediente');
+const { cambioParaAes } = require('./vistaPreviaAes');
 const { cambiosDeLosGastos } = require('../forms/gastosHastaLaFrontera');
 const { expeditionToH1CauData, partes: partesH1Cau } = require('./h1CauData');
 const { exigenciasDeUnidades } = require('./unidadesSuplementariasH1');
@@ -452,6 +453,46 @@ async function consultarH1Cau(mrn) {
 }
 
 /**
+ * Referencias y datos de contacto del H7 que se declaran tal cual. En
+ * produccion todos salen de la declaracion o de la agencia: si falta alguno,
+ * 422 con la lista. Los valores de prueba («FACTURA-001», «PR000000000ES»,
+ * «MANDATO-001»…) solo se usan en la preproduccion de la AEAT.
+ */
+function _referenciasH7(h7Declaration, tenant, { conMandato }) {
+  const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
+  const faltan = [];
+  const dato = (valor, nombre, dePrueba) => {
+    const limpio = String(valor || '').trim();
+    if (limpio) return limpio;
+    if (!isPRE) faltan.push(nombre);
+    return dePrueba;
+  };
+  const info = tenant?.businessInfo?.address || {};
+  const raiz = tenant?.address || {};
+  const previoTipo = h7Declaration.documentoPrevio?.tipo || h7Declaration.documentoPrevioTipo || '';
+  const previoRef = h7Declaration.documentoPrevio?.referencia || h7Declaration.documentoPrevioRef;
+  const referencias = {
+    factura: dato(h7Declaration.invoiceRef, 'número de factura (H7 › Referencias)', 'FACTURA-001'),
+    mandato: conMandato ? dato(h7Declaration.mandatoRef, 'autorización de despacho, documento 1018 (H7 › Referencias)', previoRef || 'MANDATO-001') : null,
+    // Documento previo G4 (5025/N337) con el que se activa el (Pre)H7.
+    previo: { tipo: !previoTipo || previoTipo === 'N337' ? '5025' : previoTipo, referencia: dato(previoRef, 'documento previo G4 (H7 › Referencias)', 'PR000000000ES') },
+    email: dato(h7Declaration.recipient?.email || (tenant && representanteDelTenant(tenant).contact?.email), 'correo de contacto (H7 › Destinatario)', 'despacho@strixai.ai'),
+    declarante: {
+      city: dato(info.city || raiz.city, 'ciudad de la agencia (Ajustes › Empresa)', 'Zaragoza'),
+      country: info.country || 'ES',
+      street: dato(info.street || raiz.street, 'dirección de la agencia (Ajustes › Empresa)', 'Calle Ejemplo 1'),
+      postcode: dato(info.postalCode || raiz.postalCode, 'código postal de la agencia (Ajustes › Empresa)', '50001')
+    }
+  };
+  if (faltan.length > 0) {
+    const error = new ErrorValidacion(`Faltan datos para presentar el H7: ${faltan.join('; ')}`, { code: 'DATOS_H7_FALTANTES' });
+    error.faltan = faltan;
+    throw error;
+  }
+  return referencias;
+}
+
+/**
  * Enviar declaracion H7 bajo valor
  */
 async function submitH7(h7Declaration, tenant) {
@@ -486,13 +527,13 @@ async function submitH7(h7Declaration, tenant) {
   // G4 (N337) si aplica. El derecho fijo A00 y el IVA los liquida la AEAT (no van en la entrada).
   // NOTA: el documento previo G4 (N337/5025) va en TransportDocument, NO en
   // SupportingDocument (AEAT errorCode 1107 si se declara N337 aqui).
-  const documentos = [{ tipo: 'N380', referencia: h7Declaration.invoiceRef || 'FACTURA-001' }];
-  const docPrevioTipo = h7Declaration.documentoPrevio?.tipo || h7Declaration.documentoPrevioTipo;
-  const docPrevioRef = h7Declaration.documentoPrevio?.referencia || h7Declaration.documentoPrevioRef;
+  const conMandato = additionalProcedureCode === 'F48' && representanteStatus !== '1';
+  const referencias = _referenciasH7(h7Declaration, tenant, { conMandato });
+  const documentos = [{ tipo: 'N380', referencia: referencias.factura }];
   // Regla AEAT 3377/R111: con F48 y representacion indirecta es obligatorio el codigo
   // 1018 (autorizacion del declarante) en supportingDocuments. En F53 se comprueba a posteriori.
-  if (additionalProcedureCode === 'F48' && representanteStatus !== '1') {
-    documentos.push({ tipo: '1018', referencia: h7Declaration.mandatoRef || docPrevioRef || 'MANDATO-001' });
+  if (conMandato) {
+    documentos.push({ tipo: '1018', referencia: referencias.mandato });
   }
   // IOSS (guia H7 v3.23, apdo. [3] y lista de documentos): para declarar el IOSS de
   // una plataforma el declarante necesita autorizacion global (relacion H7DEIO en la
@@ -510,13 +551,8 @@ async function submitH7(h7Declaration, tenant) {
     supervisingCustomsOffice: h7Declaration.customsOffice?.startsWith('ES') ? h7Declaration.customsOffice : ('ES' + (h7Declaration.customsOffice || '002801').replace(/^ES/, '')),
     declaranteNIF,
     declaranteNombre,
-    declarante: {
-      city: tenant?.businessInfo?.address?.city || tenant?.address?.city || 'Zaragoza',
-      country: tenant?.businessInfo?.address?.country || 'ES',
-      street: tenant?.businessInfo?.address?.street || tenant?.address?.street || 'Calle Ejemplo 1',
-      postcode: tenant?.businessInfo?.address?.postalCode || tenant?.address?.postalCode || '50001'
-    },
-    emailDespacho: h7Declaration.recipient?.email || 'despacho@strixai.ai',
+    declarante: referencias.declarante,
+    emailDespacho: referencias.email,
     representanteStatus,
     exportador: {
       name: h7Declaration.sender?.name || '',
@@ -542,9 +578,7 @@ async function submitH7(h7Declaration, tenant) {
     // Numero IOSS (AdditionalFiscalRef, rol FR5): solo en F48.
     iossNumber: additionalProcedureCode === 'F48' ? h7Declaration.iossNumber : undefined,
     // Documento de transporte (obligatorio): documento previo G4 (5025/N337) de activacion del (Pre)H7.
-    transporte: (docPrevioTipo && docPrevioRef)
-      ? { tipo: docPrevioTipo === 'N337' ? '5025' : docPrevioTipo, referencia: docPrevioRef }
-      : {},
+    transporte: referencias.previo,
     documentos,
     partidas: (h7Declaration.items || []).map(it => ({
       descripcion: it.description,
@@ -569,7 +603,7 @@ async function submitH7(h7Declaration, tenant) {
 async function submitAES(expedition, ctx = {}) {
   const tenant = await _tenantDe(expedition, ctx);
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
-  const datos = expeditionToAesData(expedition, { tenant, isPRE });
+  const datos = expeditionToAesData(expedition, { tenant, isPRE, cambio: await cambioParaAes(expedition) });
   const soapXML = buildAESExportXML(datos);
   return _sendToAEAT(soapXML, '/wlpl/ADEX-JDIT/ws/aes/CC515CV1SOAP');
 }
@@ -601,6 +635,12 @@ function _datosNCTS(transit, tenant) {
   const holderEORI = _titularNCTS(transit, tenant);
   const holderNameDefault = _tenantEsLaParte(tenant) ? (representanteDelTenant(tenant).companyName || '') : '';
   const isPRE = _esPRE();
+  // La AEAT exige persona de contacto (guia NCTS6 v1.21, ContactPerson 'R' sin
+  // representante). En produccion no se manda la de relleno del builder.
+  const contacto = representanteDelTenant(tenant).contact;
+  if (!isPRE && !(contacto.name && contacto.phone)) {
+    throw new ErrorValidacion('Falta la persona de contacto (nombre y teléfono) de la agencia: complétala en Ajustes', { code: 'CONTACTO_FALTANTE' });
+  }
   const nctsGuaranteeGRNDefault = isPRE ? NCTS_PRE.grn : '';
   const nctsAuthDefault = isPRE ? NCTS_PRE.autorizacion : '';
   const nctsLocationDefault = isPRE ? NCTS_PRE.ubicacion : '';
@@ -620,10 +660,14 @@ function _datosNCTS(transit, tenant) {
     holderCity: principal.address?.city || 'Valencia',
     holderPostcode: principal.address?.postalCode || '',
     holderCountry: principal.address?.country || 'ES',
+    holderContactName: contacto.name || '',
+    holderContactPhone: contacto.phone || '',
+    holderContactEmail: contacto.email || '',
     declarantEORI: holderEORI,
     guaranteeType: guarantee.type || '1',
     guaranteeGRN: guarantee.grn || nctsGuaranteeGRNDefault,
     guaranteeAccessCode: guarantee.accessCode || '0000',
+    guaranteeAmount: guarantee.amount,
     authorisationNumber: transit.authorisationNumber || nctsAuthDefault,
     locationAuthorisationNumber: transit.locationAuthorisationNumber || nctsLocationDefault,
     placeOfLoadingCountry: transit.placeOfLoading?.country || 'ES',
@@ -636,6 +680,9 @@ function _datosNCTS(transit, tenant) {
     consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
     consignment: {
       transportMode: transit.transport?.mode || '3',
+      contenedores: (transit.transport?.containers || []).filter(c => c?.number)
+        .map(c => ({ numero: c.number, partidas: c.goodsItems })),
+      precintos: (transit.transport?.seals || []).map(s => String(s?.number || '').trim()).filter(Boolean),
       consigneeEORI: transit.consigneeEORI || transit.consignee?.eori || holderEORI,
       consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
       goodsItems: (transit.goodsItems || []).map(g => {
@@ -645,8 +692,9 @@ function _datosNCTS(transit, tenant) {
           taricCode: g.taricCode,
           grossWeight: g.grossWeight || 0,
           netWeight: g.netWeight || g.grossWeight || 0,
-          packages: g.packages?.count || 1,
+          packages: g.packages?.count ?? 1,
           packageType: g.packages?.packageType || 'CT',
+          shippingMarks: g.packages?.marks || '',
           countryOfDispatch: g.countryOfDispatch || 'ES',
           countryOfDestination: g.countryOfDestination || (transit.destinationOffice?.code || '').substring(0, 2) || 'ES',
           previousDocumentType: prevDoc.type || '',

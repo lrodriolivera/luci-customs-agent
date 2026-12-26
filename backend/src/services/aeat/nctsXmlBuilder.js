@@ -54,6 +54,36 @@ function validarCodigosMercancia(goodsItems = []) {
 }
 
 /**
+ * TransportEquipment: contenedores y precintos. La mercancia sin contenedor
+ * pero precintada (camion) tambien se informa aqui, referenciando sus partidas;
+ * sin contenedor ni precintos el grupo no va (guia NCTS6 v1.21, CC015C).
+ */
+function _equipoXML(contenedores, precintos, totalItems) {
+  if (!contenedores.length && !precintos.length) return '';
+  const todas = Array.from({ length: totalItems }, (_, i) => i + 1);
+  const equipos = contenedores.length ? contenedores : [{ numero: null, partidas: todas }];
+  return equipos.map((c, i) => {
+    // Los precintos solo se atribuyen a un equipo cuando no hay duda de cual es.
+    const suyos = equipos.length === 1 ? precintos : [];
+    const partidas = c.partidas?.length ? c.partidas : todas;
+    return xml`
+          <ent:TransportEquipment>
+            <ent:sequenceNumber>${i + 1}</ent:sequenceNumber>${c.numero ? xml`
+            <ent:containerIdentificationNumber>${c.numero}</ent:containerIdentificationNumber>` : ''}
+            <ent:numberOfSeals>${suyos.length}</ent:numberOfSeals>${suyos.map((s, j) => xml`
+            <ent:Seal>
+              <ent:sequenceNumber>${j + 1}</ent:sequenceNumber>
+              <ent:identifier>${s}</ent:identifier>
+            </ent:Seal>`)}${partidas.map((n, j) => xml`
+            <ent:GoodsReference>
+              <ent:sequenceNumber>${j + 1}</ent:sequenceNumber>
+              <ent:declarationGoodsItemNumber>${n}</ent:declarationGoodsItemNumber>
+            </ent:GoodsReference>`)}
+          </ent:TransportEquipment>`;
+  });
+}
+
+/**
  * Bloques comunes a la declaracion (CC015C) y a su modificacion (CC013C): todo
  * lo que va tras TransitOperation. El CC013C «debe ser rellenado con todos los
  * datos de la predeclaracion, no solo con los que cambian» (guia 4.4.1), y sus
@@ -87,6 +117,8 @@ function _cuerpoDeclaracion(data, idRespaldo) {
   const totalGross = (consignment.goodsItems || []).reduce((s, g) => s + (g.grossWeight || 0), 0);
   const totalItems = (consignment.goodsItems || []).length || 1;
 
+  const { contenedores = [], precintos = [] } = consignment;
+
   const transitOfficesXML = transitOffices.map(o => xml`
         <ent:CustomsOfficeOfTransitDeclared>
           <ent:sequenceNumber>${o.sequence || 1}</ent:sequenceNumber>
@@ -115,7 +147,7 @@ function _cuerpoDeclaracion(data, idRespaldo) {
               <ent:countryOfDispatch>${g.countryOfDispatch || countryOfDispatch || holderCountry}</ent:countryOfDispatch>
               <ent:countryOfDestination>${g.countryOfDestination || countryOfDestination || officeOfDestination.substring(0, 2)}</ent:countryOfDestination>
               <ent:Commodity>
-                <ent:descriptionOfGoods>${(g.description || '').substring(0, 512)}</ent:descriptionOfGoods>
+                <ent:descriptionOfGoods>${g.description || ''}</ent:descriptionOfGoods>
                 <ent:CommodityCode>
                   <ent:harmonizedSystemSubHeadingCode>${_codigoLimpio(g.taricCode).substring(0, 6)}</ent:harmonizedSystemSubHeadingCode>
                   <ent:combinedNomenclatureCode>${_codigoLimpio(g.taricCode).substring(6, 8)}</ent:combinedNomenclatureCode>
@@ -128,7 +160,7 @@ function _cuerpoDeclaracion(data, idRespaldo) {
               <ent:Packaging>
                 <ent:sequenceNumber>1</ent:sequenceNumber>
                 <ent:typeOfPackages>${g.packageType || 'PK'}</ent:typeOfPackages>
-                <ent:numberOfPackages>${g.packages || 1}</ent:numberOfPackages>
+                <ent:numberOfPackages>${g.packages ?? 1}</ent:numberOfPackages>
                 <ent:shippingMarks>${g.shippingMarks || 'N/M'}</ent:shippingMarks>
               </ent:Packaging>${g.previousDocumentType ? xml`
               <ent:PreviousDocument>
@@ -188,9 +220,9 @@ function _cuerpoDeclaracion(data, idRespaldo) {
           </ent:GuaranteeReference>` : ''}
         </ent:Guarantee>
         <ent:Consignment>
-          <ent:containerIndicator>0</ent:containerIndicator>
+          <ent:containerIndicator>${contenedores.length ? 1 : 0}</ent:containerIndicator>
           <ent:grossMass>${totalGross.toFixed(3)}</ent:grossMass>
-          <ent:referenceNumberUCR>${data.referenceNumberUCR || lrn || idRespaldo}</ent:referenceNumberUCR>
+          <ent:referenceNumberUCR>${data.referenceNumberUCR || lrn || idRespaldo}</ent:referenceNumberUCR>${_equipoXML(contenedores, precintos, totalItems)}
           <ent:LocationOfGoods>
             <ent:typeOfLocation>B</ent:typeOfLocation>
             <ent:qualifierOfIdentification>Y</ent:qualifierOfIdentification>
