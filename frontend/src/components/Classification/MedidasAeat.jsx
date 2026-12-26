@@ -30,6 +30,32 @@ const porcentaje = (derecho) => {
 const derechosAdicionales = (datos) => (datos?.medidas || [])
   .filter((m) => /^55[1-4]/.test(m.codigo) || (/^69[56]/.test(m.codigo) && m.derecho))
 
+/**
+ * Tipo de un derecho adicional sin porcentaje propio: los que dependen de un
+ * documento, o el aviso de que hay que consultarlo (H1-54). Null si no hace falta.
+ */
+const tipoCondicionado = (medida, t) => {
+  if (medida.derecho || !/^55[1-4]/.test(medida.codigo)) return null
+  if (!medida.condiciones?.length) return t('classification.aeat.dutyNotPublished')
+  return medida.condiciones.map(({ documento, derecho }) => (documento
+    ? t('classification.aeat.dutyWithDocument', { documento, derecho })
+    : t('classification.aeat.dutyWithoutDocument', { derecho }))).join('; ')
+}
+
+/** Derechos adicionales del aviso; los que no tienen tipo propio, en una sola entrada por medida. */
+const resumenAdicionales = (adicionales, t) => {
+  const conTipo = adicionales.filter((m) => m.derecho).map((m) => `${m.codigo} (${m.derecho})`)
+  const codigos = [...new Set(adicionales.filter((m) => !m.derecho).map((m) => m.codigo))]
+  const sinTipo = codigos.map((codigo) => {
+    const detalles = adicionales.filter((m) => m.codigo === codigo && !m.derecho && m.detalle)
+      .map((m) => m.detalle.replace(/^[^:]*:\s*/, ''))
+    return `${codigo} (${detalles.length > 0
+      ? t('classification.aeat.conditionalCodes', { codigos: [...new Set(detalles)].join(', ') })
+      : t('classification.aeat.conditional')})`
+  })
+  return [...new Set([...conTipo, ...sinTipo])].join(', ')
+}
+
 /** Arancel general (103), preferencias del origen e IVA segun la AEAT. */
 function tiposAeat(datos) {
   const medidas = datos?.medidas || []
@@ -107,6 +133,7 @@ function contrastar(datos, compare) {
  * @param {{ medida: object, t: Function }} props
  */
 function Medida({ medida, t }) {
+  const condicionado = tipoCondicionado(medida, t)
   return (
     <li className="py-2 border-t border-gray-100 first:border-t-0">
       <div className="flex items-start justify-between gap-3">
@@ -122,6 +149,7 @@ function Medida({ medida, t }) {
         <p className="text-xs text-gray-500 mt-0.5">{medida.areaGeografica}</p>
       )}
       {medida.detalle && <p className="text-xs text-gray-500 mt-0.5">{medida.detalle}</p>}
+      {condicionado && <p className="text-xs font-medium text-amber-900 mt-0.5">{condicionado}</p>}
       {medida.exclusiones && (
         <p className="text-xs text-gray-600 mt-0.5">
           {t('classification.aeat.exclusions')}: <span>{medida.exclusiones}</span>
@@ -259,7 +287,7 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
           {adicionales.length > 0 && (
             <p role="status" className="mt-2 text-sm rounded px-2 py-1 bg-amber-100 text-amber-900">
               {t('classification.aeat.tradeDefence', {
-                medidas: adicionales.map((m) => (m.derecho ? `${m.codigo} (${m.derecho})` : m.codigo)).join(', ')
+                medidas: resumenAdicionales(adicionales, t)
               })}
             </p>
           )}

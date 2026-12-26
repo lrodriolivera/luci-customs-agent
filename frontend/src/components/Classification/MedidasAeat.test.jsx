@@ -203,6 +203,22 @@ describe('MedidasAeat', () => {
       expect(screen.getByText('Código adicional: C999')).toBeInTheDocument()
     })
 
+    test('un antidumping sin tipo propio dice de qué depende y el aviso no se repite (H1-54)', async () => {
+      const base = { ...ANTIDUMPING.medidas.at(-1), derecho: undefined }
+      const medidas = [...ANTIDUMPING.medidas,
+        { ...base, detalle: 'C.Adic.: 89LO', condiciones: [{ documento: 'D008', derecho: '17,300%' }, { derecho: '33,000%' }] },
+        { ...base, detalle: 'C.Adic.: 89LT' }]
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...ANTIDUMPING, medidas } } })
+      render(<MedidasAeat code="3907300080" origin="CN" />)
+      consultar()
+
+      const aviso = await screen.findByText(/classification.aeat.tradeDefence/)
+      expect(aviso.textContent.match(/552-DUMPD/g)).toHaveLength(2)
+      expect(aviso).toHaveTextContent('89LO, 89LT')
+      expect(screen.getByText('classification.aeat.dutyWithDocument:{"documento":"D008","derecho":"17,300%"}; classification.aeat.dutyWithoutDocument:{"derecho":"33,000%"}')).toBeInTheDocument()
+      expect(screen.getByText('classification.aeat.dutyNotPublished')).toBeInTheDocument()
+    })
+
     test('varios tipos del mismo antidumping (por empresa) se enseñan todos', async () => {
       const otro = { ...ANTIDUMPING.medidas.at(-1), derecho: '17,300%', detalle: 'Código adicional: 89AB' }
       classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...ANTIDUMPING, medidas: [...ANTIDUMPING.medidas, otro] } } })
