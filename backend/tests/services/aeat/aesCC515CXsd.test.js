@@ -74,6 +74,13 @@ const autodespacho = () => expedienteAes({ client: { ...expedienteAes().client, 
     }), false);
     expect(validar(xml)).toBe('');
   });
+  test('documentos de la casilla 44 de la partida: antes se guardaban y no se declaraban', () => {
+    const documentosC44 = [{ tipo: 'N002', referencia: 'CERT-1' }, { tipo: 'Y901' }];
+    const xml = cuerpo(expedienteAes({ goods: [{ ...expedienteAes().goods[0], documentosC44 }] }));
+    expect(xml).toMatch(/<ent:type>N002<\/ent:type>\s*<ent:referenceNumber>CERT-1</);
+    expect(xml).toMatch(/<ent:AdditionalReference>[\s\S]*<ent:type>Y901</);
+    expect(validar(xml)).toBe('');
+  });
   test('vehículo precintado sin contenedor', () => {
     expect(validar(cuerpo(expedienteAes({ transport: { ...expedienteAes().transport, containers: [{ sealNumber: 'ES1' }] } })))).toBe('');
   });

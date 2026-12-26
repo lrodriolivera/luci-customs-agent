@@ -145,7 +145,17 @@ ${sangria}</ent:ContactPerson>` : '');
             <ent:sequenceNumber>1</ent:sequenceNumber>
             <ent:type>N380</ent:type>
             <ent:referenceNumber>${g.invoiceRef}</ent:referenceNumber>
-          </ent:SupportingDocument>
+          </ent:SupportingDocument>${(g.documentos?.justificativos || []).map((d, j) => xml`
+          <ent:SupportingDocument>
+            <ent:sequenceNumber>${j + 2}</ent:sequenceNumber>
+            <ent:type>${d.tipo}</ent:type>
+            <ent:referenceNumber>${d.referencia}</ent:referenceNumber>
+          </ent:SupportingDocument>`)}${(g.documentos?.referencias || []).map((d, j) => xml`
+          <ent:AdditionalReference>
+            <ent:sequenceNumber>${j + 1}</ent:sequenceNumber>
+            <ent:type>${d.tipo}</ent:type>${d.referencia ? xml`
+            <ent:referenceNumber>${d.referencia}</ent:referenceNumber>` : ''}
+          </ent:AdditionalReference>`)}
         </ent:GoodsItem>`);
 
   // DeliveryTerms: opcion 1 = UNLocode (R), opcion 2 = location (R) + country (R)

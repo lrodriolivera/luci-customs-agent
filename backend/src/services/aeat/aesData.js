@@ -30,6 +30,7 @@
 const {
   ErrorValidacion, eoriDe, exigirEori, declarantePara, representanteDelTenant, formaRepresentacionDe
 } = require('../forms/identificadorAduanero');
+const { separarDocumentosC44 } = require('./documentosC44');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 
 // Ubicacion «verde» de la AEAT de preproducción para Madrid (aduana ES002801).
@@ -345,6 +346,8 @@ function partidaDe(expedition, g, i, contexto, faltan) {
     countryOfOrigin: origen ? origen.toUpperCase() : null,
     regionOfDispatch: region,
     invoiceRef: contexto.factura,
+    // Casilla 44 de la partida: certificados con numero y codigos Y.
+    documentos: separarDocumentosC44(Array.from(g.documentosC44 || [])),
     // AEAT error 2149: el TARIC exige unidades suplementarias para algunos codigos.
     supplementaryUnits: g.supplementaryUnits != null ? g.supplementaryUnits : (g.quantity > 0 ? Number(g.quantity) : undefined)
   };
