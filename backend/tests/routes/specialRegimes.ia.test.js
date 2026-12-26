@@ -1,0 +1,48 @@
+/** El asistente de regimenes fallaba siempre: su ruta no existia (UAT por IA, 26/Dic/2026). */
+jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
+jest.mock('../../src/middleware/auth', () => ({
+  requireAuth: (req, res, next) => (req.headers.authorization ? next() : res.status(401).json({ success: false }))
+}));
+jest.mock('../../src/controllers/specialRegimeController', () => new Proxy({}, { get: () => (req, res) => res.status(418).end() }));
+
+const express = require('express');
+const request = require('supertest');
+const aiService = require('../../src/services/aiService');
+
+const app = express();
+app.use(express.json());
+app.use('/api/special-regimes', require('../../src/routes/specialRegimes'));
+const enviar = (ruta, cuerpo) => request(app).post(`/api/special-regimes/ai/${ruta}`).set('Authorization', 'Bearer x').send(cuerpo);
+
+describe('asistente de regímenes', () => {
+  let llamada;
+  beforeEach(() => { llamada = jest.spyOn(aiService, 'callClaude'); });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('recomienda un régimen con los datos de la operación', async () => {
+    llamada.mockResolvedValue({ content: '```json\n{"recommended_regime":"51","confidence":88}\n```' });
+    const r = await enviar('advise', { goods_description: 'Tejido de algodón', will_reexport: true }).expect(200);
+    expect(r.body).toEqual({ success: true, data: { recommended_regime: '51', confidence: 88 } });
+    expect(llamada.mock.calls[0][2]).toContain('Tejido de algodón');
+    expect(llamada.mock.calls[0][2]).toContain('¿Se reexportará?: Sí');
+    expect(llamada.mock.calls[0][2]).toContain('País de destino: Sin datos');
+  });
+
+  test('valida la tasa de rendimiento', async () => {
+    llamada.mockResolvedValue({ content: '{"yield_rate_valid":false,"suggested_yield_rate":80}' });
+    const r = await enviar('validate-yield', { input_goods: [{ description: 'Acero', quantity: 100, unit: 'KGM' }], proposed_yield_rate: 99 }).expect(200);
+    expect(r.body.data.yield_rate_valid).toBe(false);
+    expect(llamada.mock.calls[0][2]).toContain('Acero');
+  });
+
+  test.each([['texto sin formato'], ['{"confidence":70}']])('no inventa un régimen si la respuesta no vale: %s', async (content) => {
+    llamada.mockResolvedValue({ content });
+    const r = await enviar('advise', {}).expect(502);
+    expect(r.body.success).toBe(false);
+    expect(r.body.data).toBeUndefined();
+  });
+
+  test('exige sesión', async () => {
+    await request(app).post('/api/special-regimes/ai/advise').send({}).expect(401);
+  });
+});

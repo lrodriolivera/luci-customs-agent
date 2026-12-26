@@ -7,6 +7,8 @@ const express = require('express');
 const router = express.Router();
 const specialRegimeController = require('../controllers/specialRegimeController');
 const { requireAuth } = require('../middleware/auth');
+const { recomendarRegimen, validarRendimiento } = require('../services/asistenteRegimenes');
+const logger = require('../config/logger');
 
 // Todas las rutas requieren autenticacion
 router.use(requireAuth);
@@ -24,6 +26,18 @@ router.get('/expiring', specialRegimeController.getExpiring);
 
 // Calcular derechos (simulacion)
 router.post('/calculate-duties', specialRegimeController.calculateDuties);
+
+// Asistente con IA (van antes de las rutas con :id)
+const responderIA = (consulta) => async (req, res) => {
+  try {
+    res.json({ success: true, data: await consulta(req.body) });
+  } catch (error) {
+    logger.error('Error en el asistente de regímenes:', error);
+    res.status(502).json({ success: false, error: 'La IA no ha podido completar el análisis. Inténtalo de nuevo.' });
+  }
+};
+router.post('/ai/advise', responderIA(recomendarRegimen));
+router.post('/ai/validate-yield', responderIA(validarRendimiento));
 
 // Crear nuevo regimen
 router.post('/', specialRegimeController.create);
