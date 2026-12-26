@@ -223,3 +223,61 @@ describe('derechosLiquidados: H1 y AES presentados', () => {
     expect(r.valorEnAduana).toBe(800);
   });
 });
+
+describe('valor de la mercancia: una sola definicion para pantalla e informe (HUMO-03)', () => {
+  const { valorMercancia } = require('../../../src/services/analytics/realMetricsService');
+  const CustomsExchangeRate = require('../../../src/models/CustomsExchangeRate');
+  const { olvidarMemoria } = require('../../../src/services/divisas/tiposCambioOficiales');
+  const { mesDe } = require('../../../src/services/divisas/tipoCambioAduanero');
+  const presentado = { type: 'H1', status: 'submitted', submittedAt: hace(1) };
+
+  beforeEach(async () => {
+    olvidarMemoria();
+    await CustomsExchangeRate.deleteMany({});
+    await CustomsExchangeRate.create({
+      mes: mesDe(hace(1)), fechaReferencia: '2026-01-01', fechaPublicacion: '2026-01-01', tipos: { USD: 1.25 }
+    });
+  });
+
+  test('usa el valor en aduana y, si falta, la factura convertida; sin presentar no cuenta', async () => {
+    await Expedition.collection.insertMany([
+      exp(A, presentado, { customsValue: 1000 }),
+      { ...exp(A, presentado), goods: [{ invoiceValue: 1250, currency: 'USD' }, { invoiceValue: 100, currency: 'EUR' }] },
+      { ...exp(A, { type: 'H1' }), goodsSummary: { totalValue: 26000000 }, goods: [{ invoiceValue: 26000000 }] }
+    ]);
+
+    const valor = await valorMercancia(A, RANGO_MES);
+    const derechos = await derechosLiquidados(A, RANGO_MES);
+
+    expect(valor).toMatchObject({ disponible: true, total: 2100, declaraciones: 2, sinValor: 0 });
+    expect(derechos.valorEnAduana).toBe(valor.total);
+  });
+
+  test('una divisa sin tipo oficial no se suma como euros: se avisa de que falta', async () => {
+    await Expedition.collection.insertMany([
+      exp(A, presentado, { customsValue: 500 }),
+      { ...exp(A, presentado), goods: [{ invoiceValue: 900000, currency: 'CLP' }] }
+    ]);
+
+    expect(await valorMercancia(A, RANGO_MES)).toMatchObject({ total: 500, sinValor: 1 });
+    expect((await derechosLiquidados(A, RANGO_MES)).declaracionesSinValor).toBe(1);
+  });
+
+  test('un valor en aduana copiado de una factura en dolares se convierte', async () => {
+    await Expedition.collection.insertMany([
+      {
+        ...exp(A, presentado, { customsValue: 1250, invoiceTotal: 1250, invoiceCurrency: 'USD' }),
+        goods: [{ invoiceValue: 1250, currency: 'USD' }]
+      }
+    ]);
+
+    expect((await valorMercancia(A, RANGO_MES)).total).toBe(1000);
+  });
+
+  test('si ninguna declaracion informa valor, no hay cifra (ni 0) en ningun sitio', async () => {
+    await Expedition.collection.insertMany([exp(A, presentado)]);
+
+    expect(await valorMercancia(A, RANGO_MES)).toMatchObject({ disponible: false, sinValor: 1 });
+    expect((await derechosLiquidados(A, RANGO_MES)).valorEnAduana).toBeNull();
+  });
+});

@@ -9,7 +9,7 @@ const { zipSync, strToU8 } = require('fflate');
 const ETIQUETAS = {
   totalDeclarations: 'Total de declaraciones', declarationsByType: 'Declaraciones por tipo',
   averageProcessingTime: 'Tiempo medio de despacho (h)', activeExpeditions: 'Expedientes activos',
-  totalValue: 'Valor total', complianceScore: 'Puntuación de cumplimiento', channelDistribution: 'Distribución por canal',
+  totalValue: 'Valor de la mercancía declarada (EUR)', declarationsWithoutValue: 'Declaraciones sin valor (no sumadas)', complianceScore: 'Puntuación de cumplimiento', channelDistribution: 'Distribución por canal',
   declarationsPerDay: 'Declaraciones por día', errorRate: 'Tasa de error', onTimeRate: 'Dentro de plazo',
   rejectionRate: 'Tasa de rechazo (%)', inspectionRate: 'Tasa de inspección (%)',
   operations: 'Operaciones', financial: 'Financiero', compliance: 'Cumplimiento', value: 'Valor', duties: 'Derechos',

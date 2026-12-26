@@ -206,7 +206,7 @@ describe('<AnalyticsDashboard />', () => {
     })
 
     expect(screen.getByText('1.3K')).toBeInTheDocument()
-    expect(screen.getByText('Valor Aduanero')).toBeInTheDocument()
+    expect(screen.getByText('Valor de la mercancía declarada')).toBeInTheDocument()
     expect(screen.getByText('95%')).toBeInTheDocument()
     expect(screen.getByText('Tiempo Medio')).toBeInTheDocument()
     expect(screen.getByText('2.5h')).toBeInTheDocument()
@@ -1284,15 +1284,23 @@ describe('<AnalyticsDashboard />', () => {
     render(<AnalyticsDashboard />)
 
     await waitFor(() => {
-      expect(screen.getByText('Valor Aduanero')).toBeInTheDocument()
+      expect(screen.getByText('Valor de la mercancía declarada')).toBeInTheDocument()
     })
 
     // Intl.NumberFormat formatea con espacio no-breaking entre número y símbolo
     // es-ES usa punto como separador de miles y espacio antes del euro.
-    // «Valor Aduanero» es el valor de la mercancía, no los derechos (HUMO-03)
+    // «Valor de la mercancía declarada» es el valor de la mercancía, no los derechos (HUMO-03)
     const currencyPattern = /2\.310\.000\s?€/
     const elements = screen.getAllByText(currencyPattern)
     expect(elements.length).toBeGreaterThan(0)
+  })
+
+  test('avisa de las declaraciones que no entran en el valor de la mercancía (HUMO-03)', async () => {
+    analyticsAPI.getDashboard.mockResolvedValue({
+      data: { success: true, data: { ...mockDashboardData, financial: { ...mockDashboardData.financial, declarationsWithoutValue: 3 } } }
+    })
+    render(<AnalyticsDashboard />)
+    expect(await screen.findByText(/Sin sumar, por no tener valor o tipo de cambio: 3/)).toBeInTheDocument()
   })
 
   // ==================== EMPTY/NULL DATA ====================
@@ -1307,7 +1315,7 @@ describe('<AnalyticsDashboard />', () => {
       expect(screen.getByText('Declaraciones')).toBeInTheDocument()
     }, { timeout: 10000 })
 
-    expect(screen.getByText('Valor Aduanero')).toBeInTheDocument()
+    expect(screen.getByText('Valor de la mercancía declarada')).toBeInTheDocument()
   })
 
   test('maneja null en campos opcionales', async () => {
@@ -1326,7 +1334,7 @@ describe('<AnalyticsDashboard />', () => {
       expect(screen.getByText('Declaraciones')).toBeInTheDocument()
     }, { timeout: 10000 })
 
-    expect(screen.getByText('Valor Aduanero')).toBeInTheDocument()
+    expect(screen.getByText('Valor de la mercancía declarada')).toBeInTheDocument()
   })
 
   // ==================== RECOMMENDATIONS WITH DIFFERENT FORMATS ====================
@@ -1719,8 +1727,8 @@ describe('<AnalyticsDashboard />', () => {
   test.each([
     ['Declaraciones', 'operations', null],
     ['Declaraciones', 'operations', undefined],
-    ['Valor Aduanero', 'customsValue', null],
-    ['Valor Aduanero', 'customsValue', undefined]
+    ['Valor de la mercancía declarada', 'customsValue', null],
+    ['Valor de la mercancía declarada', 'customsValue', undefined]
   ])('Visión General: %s con tendencia %s.percentage=%s muestra "Sin datos" en vez de "%" ni "vs periodo anterior"', async (etiqueta, clave, valor) => {
     await abrirTiempoReal(mockRealTimeData, {
       ...mockDashboardData,
@@ -1797,7 +1805,7 @@ describe('<AnalyticsDashboard />', () => {
       ...mockDashboardData,
       financial: { ...mockDashboardData.financial, customsValue: null, totalDutiesCalculated: null, totalDutiesPaid: undefined, potentialSavings: null }
     })
-    expect(within(screen.getByText('Valor Aduanero').closest('.card')).getByText(SIN_DATOS)).toBeInTheDocument()
+    expect(within(screen.getByText('Valor de la mercancía declarada').closest('.card')).getByText(SIN_DATOS)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Financiero/i }))
     for (const etiqueta of ['Derechos Calculados', 'Derechos Pagados', 'Ahorros Potenciales']) {

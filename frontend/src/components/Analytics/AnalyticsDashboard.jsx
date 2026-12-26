@@ -1022,10 +1022,18 @@ export default function AnalyticsDashboard() {
             <div className="card">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-500">Valor Aduanero</p>
+                  <p className="text-sm text-gray-500">Valor de la mercancía declarada</p>
                   <p className="text-2xl font-bold text-gray-900">
                     {formatCurrency(dashboardData.financial?.customsValue)}
                   </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Declaraciones presentadas: valor en aduana o, si no está calculado, el de la factura en euros.
+                  </p>
+                  {dashboardData.financial?.declarationsWithoutValue > 0 && (
+                    <p className="text-xs text-amber-700 mt-1">
+                      Sin sumar, por no tener valor o tipo de cambio: {dashboardData.financial.declarationsWithoutValue}
+                    </p>
+                  )}
                 </div>
                 <div className="p-3 bg-green-100 rounded-lg">
                   <CurrencyEuroIcon className="w-6 h-6 text-green-600" />
