@@ -28,6 +28,7 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 
 const aeatSubmitService = require('./aeat/aeatSubmitService');
 const logger = require('../config/logger');
+const { revisarTransito } = require('./transitoCompleto');
 
 const { escapeRegex } = require('../utils/escapeRegex');
 /**
@@ -239,6 +240,23 @@ function _cambiosCC013(transit, data = {}) {
   return cambios;
 }
 
+const _codigo = (v) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase() : v);
+
+/** Codigos en mayusculas y sin espacios, y la matricula donde la guarda el modelo. */
+function _normalizar(data) {
+  const limpio = { ...data };
+  for (const campo of ['departureOffice', 'destinationOffice']) {
+    if (limpio[campo]?.code) limpio[campo] = { ...limpio[campo], code: _codigo(limpio[campo].code) };
+  }
+  if (limpio.principal?.eori) limpio.principal = { ...limpio.principal, eori: _codigo(limpio.principal.eori) };
+  if (limpio.locationAuthorisationNumber) limpio.locationAuthorisationNumber = _codigo(limpio.locationAuthorisationNumber);
+  if (typeof limpio.transport?.vehicleId === 'string') {
+    const { vehicleId, ...resto } = limpio.transport;
+    limpio.transport = { ...resto, identityAtDeparture: { ...(resto.identityAtDeparture || {}), identification: vehicleId.trim() } };
+  }
+  return limpio;
+}
+
 const transitService = {
   /**
    * Crear nuevo transito
@@ -263,6 +281,8 @@ const transitService = {
       }
       delete data.seals;
     }
+
+    data = _normalizar(data);
 
     // Vincular expedicion si existe
     if (data.expeditionId) {
@@ -323,7 +343,8 @@ const transitService = {
     ]);
 
     return {
-      transits,
+      // Lo que falta para enviar se dice antes de ofrecer el envio, no despues.
+      transits: transits.map(t => (['draft', 'submitted'].includes(t.status) ? { ...t, revision: revisarTransito(t) } : t)),
       pagination: {
         page,
         limit,
@@ -370,7 +391,7 @@ const transitService = {
     delete data.statusHistory;
     delete data.messages;
 
-    Object.assign(transit, data);
+    Object.assign(transit, _normalizar(data));
     await transit.save();
 
     return transit;
@@ -447,7 +468,7 @@ const transitService = {
       correlationId: messageId
     });
 
-    const aeatResult = await aeatSubmitService.submitNCTS(transit);
+    const aeatResult = await aeatSubmitService.submitNCTS(transit, await _ctxAduanero(transit, userId));
 
     if (!aeatResult.success) {
       throw new Error(aeatResult.error || 'Error en respuesta NCTS/AEAT');
@@ -1067,35 +1088,10 @@ const transitService = {
    * Validar transito para envio
    */
   validateForSubmission(transit) {
-    const errors = [];
-
-    if (!transit.transitType) errors.push('Tipo de transito requerido');
-    if (!transit.departureOffice?.code) errors.push('Aduana de partida requerida');
-    if (!transit.destinationOffice?.code) errors.push('Aduana de destino requerida');
-    if (!transit.principal?.eori) errors.push('EORI del principal obligado requerido');
-    if (!transit.transport?.mode) errors.push('Modo de transporte requerido');
-    if (!transit.goodsItems?.length) {
-      errors.push('Debe incluir al menos una mercancia');
-    } else {
-      // Una partida vacia pasaba este filtro y AEAT la rechazaba con el patron de
-      // <ent:grossMass> ("El elemento no cumple con el formato exigido. Patron:
-      // ([1-9]\d*(\.\d+)?)|(0\.\d*[1-9]\d*)"), un texto que no nombra ningun campo.
-      // Se valida aqui para que el error diga que partida y que dato falta.
-      transit.goodsItems.forEach((item, i) => {
-        const n = item.itemNumber || i + 1;
-        if (!item.description?.trim()) errors.push(`Partida ${n}: descripcion de la mercancia requerida`);
-        if (!item.taricCode?.trim()) errors.push(`Partida ${n}: codigo TARIC requerido`);
-        if (!(Number(item.grossWeight) > 0)) errors.push(`Partida ${n}: peso bruto debe ser mayor que 0`);
-      });
-    }
-
-    // Validar garantia para T1
-    if (transit.transitType === 'T1' && !transit.guarantee?.type) {
-      errors.push('Garantia requerida para transito T1');
-    }
+    const { faltan: errors } = revisarTransito(transit);
 
     if (errors.length > 0) {
-      throw new Error(`Validacion fallida: ${errors.join(', ')}`);
+      throw new Error(`Validacion fallida: ${errors.join('; ')}`);
     }
 
     return true;

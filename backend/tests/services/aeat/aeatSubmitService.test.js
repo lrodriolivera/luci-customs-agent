@@ -936,8 +936,35 @@ describe('submitNCTS', () => {
 
   test('en produccion no aplica defaults PRE', async () => {
     process.env.AEAT_ENVIRONMENT = 'production';
-    const r = await submitService.submitNCTS(transit({ guarantee: {} }));
+    // Tampoco manda el contacto de relleno: lo pide.
+    await expect(submitService.submitNCTS(transit({ guarantee: {} }))).rejects.toMatchObject({ code: 'CONTACTO_FALTANTE' });
+    const tenant = { businessInfo: { eori: 'ESB22477020' }, primaryContact: { name: 'Ana Ruiz', phone: '+34960000001', email: 'ana@agencia.es' } };
+    const r = await submitService.submitNCTS(transit({ guarantee: {} }), { tenant });
     expect(r.success).toBe(true);
+    expect(soapEnviado()).toContain('Ana Ruiz');
+    expect(soapEnviado()).not.toContain('26ES0002800000010');
+  });
+
+  test('declara bultos con marcas, importe de garantía, precintos y contenedor', async () => {
+    const base = transit();
+    await submitService.submitNCTS(transit({
+      guarantee: { ...base.guarantee, amount: 1234.5 },
+      goodsItems: [{ ...base.goodsItems[0], packages: { count: 0, packageType: 'BX', marks: 'LOTE 7' } }],
+      transport: { mode: '1', containers: [{ number: 'CSQU3054383' }], seals: [{ number: 'P-001' }, { number: ' ' }] }
+    }));
+    const soap = soapEnviado().replace(/\s*\n\s*/g, '');
+    expect(soap).toContain('<ent:typeOfPackages>BX</ent:typeOfPackages><ent:numberOfPackages>0</ent:numberOfPackages><ent:shippingMarks>LOTE 7</ent:shippingMarks>');
+    expect(soap).toContain('<ent:amountToBeCovered>1234.50</ent:amountToBeCovered>');
+    expect(soap).toContain('<ent:containerIndicator>1</ent:containerIndicator>');
+    expect(soap).toContain('<ent:containerIdentificationNumber>CSQU3054383</ent:containerIdentificationNumber><ent:numberOfSeals>1</ent:numberOfSeals><ent:Seal><ent:sequenceNumber>1</ent:sequenceNumber><ent:identifier>P-001</ent:identifier></ent:Seal>');
+  });
+
+  test('camión precintado sin contenedor: el precinto se declara con sus partidas', async () => {
+    await submitService.submitNCTS(transit({ transport: { mode: '3', seals: [{ number: 'P-9' }] } }));
+    const soap = soapEnviado().replace(/\s*\n\s*/g, '');
+    expect(soap).toContain('<ent:containerIndicator>0</ent:containerIndicator>');
+    expect(soap).toContain('<ent:numberOfSeals>1</ent:numberOfSeals>');
+    expect(soap).toContain('<ent:GoodsReference><ent:sequenceNumber>1</ent:sequenceNumber><ent:declarationGoodsItemNumber>1</ent:declarationGoodsItemNumber></ent:GoodsReference>');
   });
 
   test('mapea oficinas de transito', async () => {

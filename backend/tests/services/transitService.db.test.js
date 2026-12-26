@@ -60,10 +60,10 @@ function datosTransito(extra = {}) {
     destinationOffice: { code: 'ES002901' },
     transport: { mode: '3' },
     principal: { eori: 'ESB22477020', name: 'STRIX AI SL' },
-    guarantee: { type: '1' },
+    guarantee: { type: '1', amount: 1500 },
     // taricCode real (tubos de acero sin soldadura). La fixture no lo llevaba y
     // por eso `submit` pasaba en los tests mientras AEAT rechazaba en produccion.
-    goodsItems: [{ description: 'Textil', taricCode: '73043100', grossWeight: 300, packages: { count: 5 } }],
+    goodsItems: [{ description: 'Textil', taricCode: '73043100', grossWeight: 300, netWeight: 280, packages: { count: 5, packageType: 'CT', marks: 'S/M' } }],
     ...extra
   };
 }
@@ -319,14 +319,24 @@ describe('helpers puros', () => {
     }
   });
 
+  test('guarda la matricula y los codigos en mayusculas, y el listado dice que falta', async () => {
+    const owner = OWNER();
+    const t = await transitService.create(datosTransito({
+      destinationOffice: { code: 'xx99' }, transport: { mode: '3', vehicleId: ' 1234BCD ' }
+    }), owner);
+    expect(t.transport.identityAtDeparture.identification).toBe('1234BCD');
+    const { transits } = await transitService.list(owner);
+    expect(transits[0].revision.faltan.join('|')).toMatch(/destino «XX99» no válida/);
+  });
+
   test('validateForSubmission acepta un transito completo', () => {
     const ok = {
       transitType: 'T2',
-      departureOffice: { code: 'ES1' },
-      destinationOffice: { code: 'FR1' },
+      departureOffice: { code: 'ES002801' },
+      destinationOffice: { code: 'FR001300' },
       principal: { eori: 'ESB1' },
       transport: { mode: '3' },
-      goodsItems: [{ description: 'Tubos de acero', taricCode: '73043100', grossWeight: 300 }]
+      goodsItems: [{ description: 'Tubos de acero', taricCode: '73043100', grossWeight: 300, netWeight: 280, packages: { count: 3, packageType: 'CT', marks: 'S/M' } }]
     };
     expect(transitService.validateForSubmission(ok)).toBe(true);
   });
@@ -357,7 +367,7 @@ describe('validateForSubmission: partidas de mercancia con contenido', () => {
       destinationOffice: { code: 'FR001300' },
       principal: { eori: 'ESB22477020' },
       transport: { mode: '3' },
-      guarantee: { type: '1' },
+      guarantee: { type: '1', amount: 1500 },
       goodsItems: [{ description: 'Textil', taricCode: '73181500', grossWeight: 0 }]
     };
     expect(() => transitService.validateForSubmission(t)).toThrow(/peso bruto/i);
@@ -370,7 +380,7 @@ describe('validateForSubmission: partidas de mercancia con contenido', () => {
       destinationOffice: { code: 'FR001300' },
       principal: { eori: 'ESB22477020' },
       transport: { mode: '3' },
-      guarantee: { type: '1' }
+      guarantee: { type: '1', amount: 1500 }
     };
     expect(() => transitService.validateForSubmission({
       ...base, goodsItems: [{ description: '', taricCode: '73181500', grossWeight: 100 }]
@@ -387,8 +397,8 @@ describe('validateForSubmission: partidas de mercancia con contenido', () => {
       destinationOffice: { code: 'FR001300' },
       principal: { eori: 'ESB22477020' },
       transport: { mode: '3' },
-      guarantee: { type: '1' },
-      goodsItems: [{ description: 'Tubos de acero', taricCode: '73181500', grossWeight: 300 }]
+      guarantee: { type: '1', amount: 1500 },
+      goodsItems: [{ description: 'Tubos de acero', taricCode: '73181500', grossWeight: 300, netWeight: 280, packages: { count: 3, packageType: 'CT', marks: 'S/M' } }]
     };
     expect(transitService.validateForSubmission(t)).toBe(true);
   });
@@ -400,7 +410,7 @@ describe('validateForSubmission: partidas de mercancia con contenido', () => {
       destinationOffice: { code: 'FR001300' },
       principal: { eori: 'ESB22477020' },
       transport: { mode: '3' },
-      guarantee: { type: '1' },
+      guarantee: { type: '1', amount: 1500 },
       goodsItems: [
         { description: 'Tubos', taricCode: '73181500', grossWeight: 300 },
         { description: 'Bridas', taricCode: '73072100', grossWeight: 0 }

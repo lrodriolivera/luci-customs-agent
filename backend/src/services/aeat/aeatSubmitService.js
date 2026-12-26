@@ -632,6 +632,12 @@ function _datosNCTS(transit, tenant) {
   const holderEORI = _titularNCTS(transit, tenant);
   const holderNameDefault = _tenantEsLaParte(tenant) ? (representanteDelTenant(tenant).companyName || '') : '';
   const isPRE = _esPRE();
+  // La AEAT exige persona de contacto (guia NCTS6 v1.21, ContactPerson 'R' sin
+  // representante). En produccion no se manda la de relleno del builder.
+  const contacto = representanteDelTenant(tenant).contact;
+  if (!isPRE && !(contacto.name && contacto.phone)) {
+    throw new ErrorValidacion('Falta la persona de contacto (nombre y teléfono) de la agencia: complétala en Ajustes', { code: 'CONTACTO_FALTANTE' });
+  }
   const nctsGuaranteeGRNDefault = isPRE ? NCTS_PRE.grn : '';
   const nctsAuthDefault = isPRE ? NCTS_PRE.autorizacion : '';
   const nctsLocationDefault = isPRE ? NCTS_PRE.ubicacion : '';
@@ -651,10 +657,14 @@ function _datosNCTS(transit, tenant) {
     holderCity: principal.address?.city || 'Valencia',
     holderPostcode: principal.address?.postalCode || '',
     holderCountry: principal.address?.country || 'ES',
+    holderContactName: contacto.name || '',
+    holderContactPhone: contacto.phone || '',
+    holderContactEmail: contacto.email || '',
     declarantEORI: holderEORI,
     guaranteeType: guarantee.type || '1',
     guaranteeGRN: guarantee.grn || nctsGuaranteeGRNDefault,
     guaranteeAccessCode: guarantee.accessCode || '0000',
+    guaranteeAmount: guarantee.amount,
     authorisationNumber: transit.authorisationNumber || nctsAuthDefault,
     locationAuthorisationNumber: transit.locationAuthorisationNumber || nctsLocationDefault,
     placeOfLoadingCountry: transit.placeOfLoading?.country || 'ES',
@@ -667,6 +677,9 @@ function _datosNCTS(transit, tenant) {
     consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
     consignment: {
       transportMode: transit.transport?.mode || '3',
+      contenedores: (transit.transport?.containers || []).filter(c => c?.number)
+        .map(c => ({ numero: c.number, partidas: c.goodsItems })),
+      precintos: (transit.transport?.seals || []).map(s => String(s?.number || '').trim()).filter(Boolean),
       consigneeEORI: transit.consigneeEORI || transit.consignee?.eori || holderEORI,
       consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
       goodsItems: (transit.goodsItems || []).map(g => {
@@ -676,8 +689,9 @@ function _datosNCTS(transit, tenant) {
           taricCode: g.taricCode,
           grossWeight: g.grossWeight || 0,
           netWeight: g.netWeight || g.grossWeight || 0,
-          packages: g.packages?.count || 1,
+          packages: g.packages?.count ?? 1,
           packageType: g.packages?.packageType || 'CT',
+          shippingMarks: g.packages?.marks || '',
           countryOfDispatch: g.countryOfDispatch || 'ES',
           countryOfDestination: g.countryOfDestination || (transit.destinationOffice?.code || '').substring(0, 2) || 'ES',
           previousDocumentType: prevDoc.type || '',

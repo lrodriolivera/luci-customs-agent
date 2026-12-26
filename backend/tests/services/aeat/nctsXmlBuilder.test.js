@@ -289,12 +289,12 @@ describe('HouseConsignment y consignatario por partida', () => {
     expect(ci).toContain('<ent:countryOfDestination>FR</ent:countryOfDestination>');
   });
 
-  test('trunca la descripcion de la mercancia a 512 caracteres', () => {
+  test('no recorta la descripcion en silencio: pasarse de 512 lo corta transitoCompleto.js antes de enviar', () => {
     const largo = 'Z'.repeat(600);
     const xml = buildNCTSTransitXML(base({
       consignment: { goodsItems: [item({ description: largo })] }
     }));
-    expect(xml).toContain('<ent:descriptionOfGoods>' + 'Z'.repeat(512) + '</ent:descriptionOfGoods>');
+    expect(xml).toContain('<ent:descriptionOfGoods>' + 'Z'.repeat(600) + '</ent:descriptionOfGoods>');
   });
 
   test('el bulto cae a valores por defecto (PK, 1 bulto, N/M) si no se dan', () => {
