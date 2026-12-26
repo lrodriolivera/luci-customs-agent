@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { declarationsAPI } from '../../services/api'
 import { formatearImporte } from '../../utils/importe'
 import { MONEDAS_ALTA } from '../../utils/prerrellenoAlta'
@@ -86,6 +87,7 @@ const FORMAS_DE_PAGO = [
  *   `onCambio`: se llama cuando cambia la declaración en la AEAT (p. ej. al activar una predeclaración)
  */
 export default function H1DataCard({ expedition, soloEstado = false, onCambio }) {
+  const { t } = useTranslation()
   const [estado, setEstado] = useState(null)
   const [form, setForm] = useState({ invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: '' })
   const sumar = estado?.datos?.gastosASumar
@@ -116,6 +118,8 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
   const hayCambiosSinGuardar = useRef(false)
   useEffect(() => { if (!hayCambiosSinGuardar.current) cargar() }, [cargar, expedition.updatedAt])
 
+  // La garantía que se enseña es la de la forma de pago guardada.
+  const cambiaElPago = (form.paymentMethod || '') !== (estado?.datos?.paymentMethod || '')
   const ajustesCambiados = Boolean(estado) && ajustesComoTexto(form.otherAdjustments) !== ajustesComoTexto(estado.datos.otherAdjustments)
   const gastosIvaCambiados = Boolean(estado) && gastosIvaComoTexto(form.vatAdditions) !== gastosIvaComoTexto(estado.datos.vatAdditions)
   const cambiar = (campo) => (e) => setForm((previo) => ({ ...previo, [campo]: e.target.value }))
@@ -309,6 +313,9 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
           <p className="mt-1 text-xs text-gray-500">
             Con pago previo al levante el importador paga los tributos con el modelo 031 antes del levante. Con pago aplazado, el agente los garantiza con su garantía (GRN de Ajustes).
           </p>
+          {estado?.garantia && !cambiaElPago && (
+            <p className="mt-1 text-xs font-medium text-gray-700">{t('expeditions.h1Guarantee', { grn: estado.garantia.grn || estado.garantia.guaranteeType })}</p>
+          )}
         </div>
         {divisaSinBce && (
           <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3">

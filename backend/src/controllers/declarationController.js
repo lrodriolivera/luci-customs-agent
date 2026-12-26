@@ -12,7 +12,7 @@ const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisa
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
-const { avisoAduanaDistinta, ubicacionDe } = require('../services/aeat/h1CauData');
+const { avisoAduanaDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
 const { PREFERENCIAS_H1, avisosDelH1, DOCUMENTO_TRANSPORTE, tipoDocumentoTransporte, documentoPropuestoPorElModo } = require('../services/aeat/h1CauReglas');
 const { liquidacionDeclarada, compararLiquidacion } = require('../services/aeat/h1CauLiquidacion');
 const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
@@ -103,7 +103,7 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;
     expedition.declaration.h1Data = vistaPreviaProvisional(expedition.declaration.h1Data, {
-      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message]
+      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message], tenant
     });
     // La aduana que deduce el generador no la ha elegido nadie: se deja la del expediente.
     expedition.declaration.customsOffice = expedition.declaration.h1Data.declarationHeader.customsOfficePresentation || aduanaElegida || undefined;
@@ -436,7 +436,9 @@ const getH1Requirements = async (req, res) => {
       success: true,
       data: {
         servicio, listo: faltan.length === 0, faltan, datos, anulacion: anulacionDe(expedition), liquidacionAeat: liquidacionAeatDe(expedition),
-        predeclaracion: predeclaracionDe(expedition), avisos
+        predeclaracion: predeclaracionDe(expedition), avisos,
+        // La garantia que ira en el H1 (la del expediente o la de Ajustes); null si no se declara o falta.
+        garantia: garantiaDeclarada(expedition, tenant)
       }
     });
   } catch (error) {

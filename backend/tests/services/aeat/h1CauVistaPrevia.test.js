@@ -206,6 +206,16 @@ describe('vista previa provisional, con datos que faltan (H1-04, H1-10, H1-19)',
     expect(vista.declarationHeader.representative).toEqual({ name: 'Agencia SL', identificationNumber: 'ESB22477020' });
   });
 
+  test('la garantía es la que se declararía, no el «1» del generador (H1-13)', () => {
+    const con = (paymentMethod, garantiaGRN) => vistaPreviaProvisional(VISTA, {
+      expedition: { ...expedition, declaration: { paymentMethod } }, declarante, faltan: [], tenant: { customsConfig: { garantiaGRN } }
+    }).guarantee;
+    expect(vista.guarantee).toBeNull();
+    expect(con('R', '26ESAGL2800000054')).toEqual({ guaranteeType: '1', grn: '26ESAGL2800000054' });
+    expect(con('R', undefined)).toBeNull();
+    expect(con('A', '26ESAGL2800000054')).toBeNull();
+  });
+
   test('sin arancel calculado no da liquidación; con él, la conserva', () => {
     expect(vista.dutyTaxFee).toMatchObject({ pendiente: true, importDuty: null, vat: null, totalDuty: null });
     const con = vistaPreviaProvisional(VISTA, { expedition: { ...expedition, goods: [{ dutyRate: 0 }] }, declarante, faltan: [] });

@@ -89,7 +89,8 @@ describe('requisitos del H1', () => {
       anulacion: { presentada: false, anulable: false },
       liquidacionAeat: null,
       predeclaracion: null,
-      avisos: []
+      avisos: [],
+      garantia: null
     });
   });
 
@@ -107,6 +108,17 @@ describe('requisitos del H1', () => {
       codigo: 'ADUANA_DISTINTA_DEL_RECINTO', elegida: 'ES003001', recinto: 'ES002801',
       texto: expect.stringContaining('el H1 se presentará en ES002801')
     })]);
+  });
+
+  test.each([
+    ['R', '26ESAGL2800000054', { guaranteeType: '1', grn: '26ESAGL2800000054' }],
+    ['R', '', null],
+    ['A', '26ESAGL2800000054', null]
+  ])('con pago %s y GRN de Ajustes «%s» dice qué garantía se declara', async (paymentMethod, garantiaGRN, garantia) => {
+    mockPreparar.mockResolvedValue({ requestXML: '<x/>' });
+    mockTenant.findById.mockReturnValue({ lean: async () => ({ customsConfig: { h1Service: 'cau', garantiaGRN } }) });
+    mockExpedition.findById.mockResolvedValue(expediente({ declaration: { paymentMethod } }));
+    expect((await request(app()).get('/api/declarations/e1/h1/requisitos')).body.data.garantia).toEqual(garantia);
   });
 
   test('con todo completo está listo', async () => {

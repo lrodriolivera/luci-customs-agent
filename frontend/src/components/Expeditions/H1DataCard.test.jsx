@@ -70,6 +70,18 @@ describe('<H1DataCard />', () => {
     await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', { transportDocumentType: 'CMR' }))
   })
 
+  test('con pago aplazado enseña la garantía que se declara (H1-13)', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({
+      garantia: { guaranteeType: '1', grn: '26ESAGL2800000054' },
+      datos: { invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: 'R' }
+    }))
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1' }} />)
+    expect(await screen.findByText(/h1Guarantee|26ESAGL2800000054/)).toBeInTheDocument()
+    // Al cambiar la forma de pago sin guardar deja de ser cierto.
+    fireEvent.change(container.querySelector('#h1-payment-method'), { target: { value: 'A' } })
+    expect(screen.queryByText(/h1Guarantee|26ESAGL2800000054/)).not.toBeInTheDocument()
+  })
+
   test('régimen: desplegable con las combinaciones oficiales agrupadas y guarda 40.71', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: { invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '' } }))
     updateH1Data.mockResolvedValue({ data: { success: true } })
