@@ -725,6 +725,7 @@
     },
     "supplementaryUnits": "Unitats suplementàries",
     "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat.",
+    "supplementaryUnitsRequired": "Aquest codi TARIC les exigeix. Unitat: {{unidad}}.",
     "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per tornar-la a generar cal anul·lar-la abans.",
     "statusDocsIncomplete": "Docs incomplets",
     "statusOnHold": "En espera",

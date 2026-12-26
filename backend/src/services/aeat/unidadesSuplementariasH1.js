@@ -86,6 +86,19 @@ async function exigenciasDeUnidades(goods = [], { consultar = consultarArancelIn
 }
 
 /**
+ * Exigencia por codigo (10 cifras) para una exportacion: el pais de la consulta
+ * es el de destino y un codigo de 8 cifras (NC) se completa con «00».
+ */
+function exigenciasDeUnidadesAes(expedition) {
+  const destino = expedition?.consignee?.address?.country || expedition?.consignee?.country;
+  return exigenciasDeUnidades((expedition?.goods || []).map((g) => ({
+    taricCode: codigoAes(g), originCountry: destino, supplementaryUnits: g.supplementaryUnits
+  })));
+}
+
+const codigoAes = (good) => (codigoDe(good).length === 8 ? `${codigoDe(good)}00` : codigoDe(good));
+
+/**
  * Unidades suplementarias a declarar en la partida (o null).
  * @param {object} good
  * @param {{ tipo: string, descripcion: string }|undefined} exigencia
@@ -105,4 +118,4 @@ function unidadesDeLaPartida(good, exigencia, n, faltan) {
   return null;
 }
 
-module.exports = { exigenciasDeUnidades, unidadesDeLaPartida };
+module.exports = { exigenciasDeUnidades, exigenciasDeUnidadesAes, codigoAes, exigenciaSegunAeat, unidadesDeLaPartida };

@@ -31,6 +31,7 @@ const {
   ErrorValidacion, eoriDe, exigirEori, declarantePara, representanteDelTenant, formaRepresentacionDe
 } = require('../forms/identificadorAduanero');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { unidadesDeLaPartida, codigoAes } = require('./unidadesSuplementariasH1');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 
 // Ubicacion «verde» de la AEAT de preproducción para Madrid (aduana ES002801).
@@ -333,6 +334,9 @@ function partidaDe(expedition, g, i, contexto, faltan) {
   if (!/^[A-Z0-9]{2}$/.test(bultos.tipo)) faltan.push(falta(`tipo de bulto «${bultos.tipo}»: debe ser un código de dos caracteres`, donde));
   const region = texto(g.regionOfDispatch) || contexto.region;
   const origen = texto(g.originCountry) || texto(g.countryOfOrigin);
+  const sinUnidades = [];
+  const unidades = unidadesDeLaPartida(g, contexto.unidadesExigidas[codigoAes(g)], n, sinUnidades);
+  sinUnidades.forEach((dato) => faltan.push(`${dato}: ${donde}`));
   return {
     description: texto(g.description),
     taricCode: taric,
@@ -349,7 +353,8 @@ function partidaDe(expedition, g, i, contexto, faltan) {
     // Casilla 44 de la partida: certificados con numero y codigos Y.
     documentos: separarDocumentosC44(Array.from(g.documentosC44 || [])),
     // AEAT error 2149: el TARIC exige unidades suplementarias para algunos codigos.
-    supplementaryUnits: g.supplementaryUnits != null ? g.supplementaryUnits : (g.quantity > 0 ? Number(g.quantity) : undefined)
+    // Misma regla que el H1: la cantidad solo vale si el codigo pide piezas.
+    supplementaryUnits: unidades ?? undefined
   };
 }
 
@@ -357,12 +362,13 @@ function partidaDe(expedition, g, i, contexto, faltan) {
  * Datos de `buildAESExportXML` a partir del expediente.
  *
  * @param {object} expedition
- * @param {{ tenant?: object, isPRE?: boolean, cambio?: { divisa: string, tipo: number } }} opciones
+ * @param {{ tenant?: object, isPRE?: boolean, cambio?: { divisa: string, tipo: number }, unidadesExigidas?: object }} opciones
  *   `cambio`: tipo oficial (unidades de divisa por euro) para el valor estadistico
+ *   `unidadesExigidas`: codigos que piden unidades suplementarias (`exigenciasDeUnidadesAes`)
  * @throws ErrorValidacion 422: EORI del exportador o del representante
  *   (`EORI_FALTANTE`) o lista de datos que faltan (`DATOS_AES_FALTANTES`, `faltan`).
  */
-function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null } = {}) {
+function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, unidadesExigidas = {} } = {}) {
   const exp = expedition || {};
   const decl = exp.declaration || {};
   const client = exp.client || {};
@@ -413,7 +419,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null }
   const divisas = [...new Set(goods.map((g) => (texto(g.currency) || 'EUR').toUpperCase()))];
   if (divisas.length > 1) faltan.push(falta(`una sola divisa de factura (hay ${divisas.join(', ')})`, DONDE.mercancias));
   const divisa = divisas[0] || 'EUR';
-  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa, cambio }, faltan));
+  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa, cambio, unidadesExigidas }, faltan));
   if (partidas.some((p) => !p.regionOfDispatch)) {
     faltan.push(falta('provincia de expedición: código postal español del exportador', DONDE.cliente));
   }

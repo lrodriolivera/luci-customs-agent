@@ -12,6 +12,7 @@ const { escapeRegex } = require('../utils/escapeRegex');
 const { tipoOficial, aEuros } = require('../services/divisas/tiposCambioOficiales');
 const { controlesPara } = require('../services/taric/controles/controlesOficiales');
 const { consultarArancelIntegrado, ArancelIntegradoError } = require('../services/aeat/arancelIntegrado');
+const { exigenciaSegunAeat } = require('../services/aeat/unidadesSuplementariasH1');
 const { soloExportacion } = require('../services/aeat/medidasExportacion');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
@@ -770,7 +771,9 @@ const getAeatTariff = async (req, res) => {
   const pais = (esExportacion ? destination : origin) || undefined;
   try {
     const resultado = await consultarArancelIntegrado({ codigo: code, origen: pais });
-    res.json({ success: true, data: esExportacion ? soloExportacion(resultado) : resultado });
+    const datos = esExportacion ? soloExportacion(resultado) : resultado;
+    // Unidad suplementaria que exige el codigo (medida 109), para la ayuda del campo.
+    res.json({ success: true, data: { ...datos, unidadSuplementaria: exigenciaSegunAeat(resultado)?.descripcion || null } });
   } catch (error) {
     logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${pais || 'erga omnes'}): ${error.message}`);
     const motivo = error instanceof ArancelIntegradoError && error.codigo === 'FORMATO'

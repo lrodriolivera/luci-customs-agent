@@ -168,6 +168,13 @@ describe('GoodsEditor', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
+  test('dice la unidad suplementaria que exige el código, y la quita si se cambia el código (AES-05)', () => {
+    renderEditor({ item: { ...item, taricCode: '2208303000' }, unidadSuplementaria: 'litros de alcohol puro' })
+    expect(screen.getByText('expeditions.supplementaryUnitsRequired')).toBeInTheDocument()
+    change('expeditions.taricCode', '6109100010')
+    expect(screen.queryByText('expeditions.supplementaryUnitsRequired')).not.toBeInTheDocument()
+  })
+
   test('mientras guarda, los botones quedan deshabilitados', () => {
     renderEditor({ isSaving: true })
 

@@ -725,6 +725,7 @@
     },
     "supplementaryUnits": "Supplementary units",
     "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity.",
+    "supplementaryUnitsRequired": "This TARIC code requires them. Unit: {{unidad}}.",
     "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again.",
     "statusDocsIncomplete": "Incomplete Docs",
     "statusOnHold": "On hold",

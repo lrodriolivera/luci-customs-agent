@@ -725,6 +725,7 @@
     },
     "supplementaryUnits": "Unità supplementari",
     "supplementaryUnitsHelp": "Solo se il codice TARIC le richiede (es. numero di articoli). Se vuoto e la quantità è in pezzi, LUCI usa la quantità.",
+    "supplementaryUnitsRequired": "Questo codice TARIC le richiede. Unità: {{unidad}}.",
     "alreadySubmitted": "Già presentata con l'MRN {{mrn}}: per generarla di nuovo bisogna prima annullarla.",
     "statusDocsIncomplete": "Documenti incompleti",
     "statusOnHold": "In attesa",

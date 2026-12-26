@@ -1169,6 +1169,7 @@ export default function ExpeditionDetail() {
                       item={item}
                       index={index}
                       isSaving={savingGoods}
+                      unidadSuplementaria={medidasAeatPorPartida[item._id]?.unidadSuplementaria}
                       onSave={(changes) => handleSaveGoods(index, changes)}
                       onCancel={() => setEditingGoodsIndex(null)}
                     />
