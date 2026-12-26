@@ -620,6 +620,34 @@ describe('submitH7', () => {
     });
   });
 
+  describe('en produccion no se envian referencias inventadas', () => {
+    const anterior = process.env.AEAT_ENVIRONMENT;
+    beforeEach(() => { process.env.AEAT_ENVIRONMENT = 'production'; });
+    afterEach(() => { if (anterior === undefined) delete process.env.AEAT_ENVIRONMENT; else process.env.AEAT_ENVIRONMENT = anterior; });
+    const AGENCIA = {
+      companyName: 'Agencia SL',
+      businessInfo: { eori: 'ESB22477020', address: { street: 'Calle Real 5', city: 'Huesca', postalCode: '22001', country: 'ES' } }
+    };
+
+    test('sin factura ni documento previo: 422 con lo que falta y sin llamar a la AEAT', async () => {
+      const err = await submitService.submitH7(h7({ documentoPrevio: undefined, invoiceRef: undefined }), AGENCIA).catch(e => e);
+      expect(err).toMatchObject({ status: 422, code: 'DATOS_H7_FALTANTES' });
+      expect(err.faltan.join(' ')).toMatch(/factura/);
+      expect(err.faltan.join(' ')).toMatch(/documento previo/);
+      expect(aeatTransport.sendSoap).not.toHaveBeenCalled();
+    });
+
+    test('con los datos, el XML lleva los reales', async () => {
+      const d = h7({ invoiceRef: 'INV-77', documentoPrevio: { tipo: 'N337', referencia: '26ES00280110000001' } });
+      d.recipient = { ...d.recipient, email: 'ana@example.com' };
+      await submitService.submitH7(d, AGENCIA);
+      expect(soapEnviado()).toContain('INV-77');
+      expect(soapEnviado()).toContain('26ES00280110000001');
+      expect(soapEnviado()).toContain('Huesca');
+      expect(soapEnviado()).not.toMatch(/FACTURA-001|PR000000000ES|Zaragoza|strixai/);
+    });
+  });
+
   describe('declarante: cadena de fallbacks', () => {
     test('cae al nif del h7Declaration cuando no hay tenant', async () => {
       await submitService.submitH7(h7({ declarantNIF: 'B77777777' }), null);
