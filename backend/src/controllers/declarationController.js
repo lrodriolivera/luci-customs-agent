@@ -13,7 +13,7 @@ const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
 const { avisoAduanaDistinta, ubicacionDe } = require('../services/aeat/h1CauData');
-const { PREFERENCIAS_H1, avisosDelH1 } = require('../services/aeat/h1CauReglas');
+const { PREFERENCIAS_H1, avisosDelH1, DOCUMENTO_TRANSPORTE, tipoDocumentoTransporte, documentoPropuestoPorElModo } = require('../services/aeat/h1CauReglas');
 const { liquidacionDeclarada, compararLiquidacion } = require('../services/aeat/h1CauLiquidacion');
 const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
 const { gastosQueSeSuman, gastoDe, cambiosDeLosGastos } = require('../services/forms/gastosHastaLaFrontera');
@@ -215,6 +215,11 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     invoiceNumber: expedition.invoiceNumber || '',
     exporterPostalCode: expedition.exporter?.postalCode || '',
     vehicleNationality: expedition.transport?.vehicleNationality || '',
+    // Tipo del documento de transporte: el guardado y, si no hay, el que LUCI propone por el modo.
+    transportDocumentNumber: expedition.transport?.documentNumber || '',
+    transportDocumentType: tipoDocumentoTransporte(expedition) ? String(expedition.transport.documentType).trim().toUpperCase() : '',
+    transportDocumentTypeProposed: tipoDocumentoTransporte(expedition) ? null : documentoPropuestoPorElModo(expedition),
+    transportDocumentTypes: DOCUMENTO_TRANSPORTE,
     dispatchAuthorizationScope: expedition.representative?.dispatchAuthorizationScope || 'global',
     // Forma de pago del expediente; vacia = la de Ajustes de la agencia.
     paymentMethod: expedition.declaration?.paymentMethod || '',
@@ -291,7 +296,7 @@ function regimenRecibido(body) {
   return { errores, cambios };
 }
 
-/** Preferencia, ubicacion de las mercancias y provincia de destino recibidas. */
+/** Preferencia, ubicacion de las mercancias, documento de transporte y provincia de destino recibidos. */
 function destinoRecibido(body) {
   const errores = [];
   const cambios = {};
@@ -304,6 +309,16 @@ function destinoRecibido(body) {
     const ubicacion = leer('goodsLocation').replace(/\s/g, '');
     if (ubicacion && !/^(ES00)?[A-Z0-9]{10}$/.test(ubicacion)) errores.push('La ubicación de las mercancías son diez caracteres: recinto (4) y almacén (6)');
     else cambios['declaration.goodsLocation'] = ubicacion ? ubicacion.slice(-10) : undefined;
+  }
+  if (body.transportDocumentType !== undefined) {
+    const tipo = leer('transportDocumentType');
+    if (tipo && !Object.hasOwn(DOCUMENTO_TRANSPORTE, tipo)) errores.push(`El tipo del documento de transporte es ${Object.keys(DOCUMENTO_TRANSPORTE).join(', ')}`);
+    else cambios['transport.documentType'] = tipo || undefined;
+  }
+  if (body.transportDocumentNumber !== undefined) {
+    const numero = typeof body.transportDocumentNumber === 'string' ? body.transportDocumentNumber.trim() : null;
+    if (numero === null || numero.length > 70) errores.push('El número del documento de transporte admite hasta 70 caracteres');
+    else cambios['transport.documentNumber'] = numero || undefined;
   }
   if (body.regionOfDestination !== undefined) {
     const provincia = leer('regionOfDestination');

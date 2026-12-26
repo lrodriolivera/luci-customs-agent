@@ -4,6 +4,7 @@ import { declarationsAPI } from '../../services/api'
 import { formatearImporte } from '../../utils/importe'
 import { MONEDAS_ALTA } from '../../utils/prerrellenoAlta'
 import LiquidacionAeat from './LiquidacionAeat'
+import DocumentoTransporteCampos from './DocumentoTransporteCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
 
 const CIRCUITOS = { V: 'Verde', A: 'Amarillo (pendiente de certificados)', N: 'Naranja (revisión documental)', R: 'Rojo (reconocimiento físico)' }
@@ -19,7 +20,7 @@ const CAMPOS = [
   'invoiceNumber', 'exporterPostalCode', 'vehicleNationality', 'dispatchAuthorizationScope', 'paymentMethod',
   'freightAmount', 'freightCurrency', 'insuranceAmount', 'insuranceCurrency', 'appliedExchangeRate',
   'freightAfterEntryAmount', 'freightAfterEntryCurrency', 'procedure', 'additionalProcedure',
-  'preference', 'goodsLocation', 'regionOfDestination'
+  'preference', 'goodsLocation', 'regionOfDestination', 'transportDocumentType', 'transportDocumentNumber'
 ]
 // El backend exige un motivo de al menos cinco caracteres.
 const MOTIVO_MINIMO = 5
@@ -246,6 +247,14 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
             value={form.vehicleNationality} onChange={cambiar('vehicleNationality')}
           />
         </div>
+        {estado?.datos?.transportDocumentTypes && (
+          <DocumentoTransporteCampos
+            tipos={estado.datos.transportDocumentTypes} tipo={form.transportDocumentType} numero={form.transportDocumentNumber}
+            propuesto={estado.datos.transportDocumentTypeProposed}
+            onTipo={(v) => setForm((previo) => ({ ...previo, transportDocumentType: v }))}
+            onNumero={(v) => setForm((previo) => ({ ...previo, transportDocumentNumber: v }))}
+          />
+        )}
         <div>
           <label className="label" htmlFor="h1-exporter-postcode">Código postal del exportador</label>
           <input id="h1-exporter-postcode" className="input" maxLength={17} value={form.exporterPostalCode || ''} onChange={cambiar('exporterPostalCode')} />

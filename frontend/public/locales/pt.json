@@ -738,6 +738,17 @@
       "success": "Declaração marcada como anulada pela alfândega",
       "error": "Não foi possível marcar a declaração como anulada",
       "done": "Declaração com o MRN {{mrn}} anulada em {{date}}. Gere-a de novo para apresentar outra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo de documento de transporte",
+      "number": "Número do documento de transporte",
+      "choose": "Por confirmar",
+      "proposal": "Pelo modo de transporte, a LUCI propõe {{type}}. Não é declarado até que o confirme e guarde.",
+      "accept": "Confirmar este tipo",
+      "BL": "Conhecimento de embarque (BL)",
+      "AWB": "Carta de porte aéreo (AWB)",
+      "CMR": "Declaração de expedição rodoviária (CMR)",
+      "CIM": "Declaração de expedição ferroviária (CIM)"
     }
   },
   "classification": {

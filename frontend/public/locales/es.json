@@ -738,6 +738,17 @@
       "success": "Declaración marcada como anulada por la aduana",
       "error": "No se pudo marcar la declaración como anulada",
       "done": "Declaración con MRN {{mrn}} anulada el {{date}}. Genérala de nuevo para presentar otra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo de documento de transporte",
+      "number": "Número del documento de transporte",
+      "choose": "Sin confirmar",
+      "proposal": "Por el modo de transporte, LUCI propone {{type}}. No se declara hasta que lo confirmes y guardes.",
+      "accept": "Confirmar este tipo",
+      "BL": "Conocimiento de embarque (BL)",
+      "AWB": "Conocimiento aéreo (AWB)",
+      "CMR": "Carta de porte por carretera (CMR)",
+      "CIM": "Carta de porte ferroviaria (CIM)"
     }
   },
   "classification": {

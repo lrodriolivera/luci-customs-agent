@@ -13,7 +13,7 @@
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
 const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
-const DOCUMENTO_DEL_MODO = { sea: 'N705', maritime: 'N705', air: 'N740', road: 'N730', rail: 'N720' };
+const DOCUMENTO_DEL_MODO = { sea: 'BL', maritime: 'BL', air: 'AWB', road: 'CMR', rail: 'CIM' };
 // Territorio aduanero de la Union: los 27 Estados miembros y Monaco (art. 4 CAU).
 const TERRITORIO_ADUANERO_UE = new Set(['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE',
   'IT', 'LT', 'LU', 'LV', 'MC', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK']);
@@ -37,10 +37,24 @@ const PREFERENCIAS_H1 = Object.freeze(Object.fromEntries(Object.entries(REGIMEN_
 const mayusculas = (v) => String(v || '').trim().toUpperCase();
 const tiposC44 = (good) => (good.documentosC44 || []).map((d) => d.tipo);
 
-/** Tipo del documento de transporte: el que diga el expediente o, si no lo dice, el del modo de transporte. */
-function tipoDocumentoTransporte(expedition) {
-  return DOCUMENTO_TRANSPORTE[mayusculas(expedition.transport?.documentType)]
-    || DOCUMENTO_DEL_MODO[String(expedition.transportMode || '').toLowerCase()] || null;
+/** Tipo del documento de transporte: solo el del expediente (leido del documento o elegido por la agente). */
+const tipoDocumentoTransporte = (expedition) => DOCUMENTO_TRANSPORTE[mayusculas(expedition.transport?.documentType)] || null;
+
+/** Tipo que suele llevar el modo de transporte (BL, AWB, CMR, CIM): se propone, no se declara hasta que se confirme. */
+const documentoPropuestoPorElModo = (expedition) => DOCUMENTO_DEL_MODO[String(expedition.transportMode || '').toLowerCase()] || null;
+
+/** Tipo y numero del documento de transporte; lo que falte se dice por separado. */
+function documentoDeTransporte(expedition, faltan) {
+  const tipo = tipoDocumentoTransporte(expedition);
+  const referencia = String(expedition.transport?.documentNumber || '').trim();
+  if (tipo && referencia) return { tipo, referencia };
+  if (!tipo && !referencia) faltan.push('documento de transporte (tipo y número)');
+  else if (!referencia) faltan.push('número del documento de transporte');
+  else {
+    const propuesto = documentoPropuestoPorElModo(expedition);
+    faltan.push(`tipo del documento de transporte${propuesto ? `: por el modo de transporte parece ${propuesto} (${DOCUMENTO_TRANSPORTE[propuesto]})` : ''}; confírmalo en «Datos para presentar el H1»`);
+  }
+  return null;
 }
 
 /** Derecho aplicado a la partida desde el Arancel Integrado: 'preferencia', 'union' (aduanera), 'general' o null. */
@@ -138,6 +152,6 @@ function avisosDelH1(expedition) {
 
 module.exports = {
   PREFERENCIAS_H1,
-  tipoDocumentoTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
+  DOCUMENTO_TRANSPORTE, tipoDocumentoTransporte, documentoPropuestoPorElModo, documentoDeTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
   comprobarDestinoFinal, comprobarDescripcion, avisosDelH1, TERRITORIO_ADUANERO_UE
 };

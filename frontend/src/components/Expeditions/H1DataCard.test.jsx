@@ -54,6 +54,22 @@ describe('<H1DataCard />', () => {
     olvidarCatalogoRegimenesH1()
   })
 
+  test('documento de transporte: propone el tipo del modo, lo confirma la agente y se guarda', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global',
+      transportDocumentType: '', transportDocumentNumber: 'DOC-1', transportDocumentTypeProposed: 'CMR',
+      transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
+    } }))
+    updateH1Data.mockResolvedValue({ data: { success: true } })
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1' }} />)
+    await waitFor(() => expect(container.querySelector('#h1-transport-document-type')).toBeInTheDocument())
+    expect(container.querySelector('#h1-transport-document-type')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: /h1TransportDoc.accept|Confirmar/ }))
+    expect(container.querySelector('#h1-transport-document-type')).toHaveValue('CMR')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', { transportDocumentType: 'CMR' }))
+  })
+
   test('régimen: desplegable con las combinaciones oficiales agrupadas y guarda 40.71', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: { invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '' } }))
     updateH1Data.mockResolvedValue({ data: { success: true } })

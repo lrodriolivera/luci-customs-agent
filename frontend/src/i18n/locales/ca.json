@@ -738,6 +738,17 @@
       "success": "Declaració marcada com a anul·lada per la duana",
       "error": "No s'ha pogut marcar la declaració com a anul·lada",
       "done": "Declaració amb MRN {{mrn}} anul·lada el {{date}}. Torna-la a generar per presentar-ne una altra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipus de document de transport",
+      "number": "Número del document de transport",
+      "choose": "Sense confirmar",
+      "proposal": "Pel mode de transport, LUCI proposa {{type}}. No es declara fins que ho confirmis i desis.",
+      "accept": "Confirma aquest tipus",
+      "BL": "Coneixement d'embarcament (BL)",
+      "AWB": "Coneixement aeri (AWB)",
+      "CMR": "Carta de port per carretera (CMR)",
+      "CIM": "Carta de port ferroviària (CIM)"
     }
   },
   "classification": {

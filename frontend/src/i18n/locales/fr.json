@@ -738,6 +738,17 @@
       "success": "Déclaration marquée comme annulée par la douane",
       "error": "Impossible de marquer la déclaration comme annulée",
       "done": "Déclaration avec le MRN {{mrn}} annulée le {{date}}. Générez-la à nouveau pour en présenter une autre."
+    },
+    "h1TransportDoc": {
+      "type": "Type de document de transport",
+      "number": "Numéro du document de transport",
+      "choose": "Non confirmé",
+      "proposal": "D'après le mode de transport, LUCI propose {{type}}. Il n'est déclaré qu'une fois confirmé et enregistré.",
+      "accept": "Confirmer ce type",
+      "BL": "Connaissement (BL)",
+      "AWB": "Lettre de transport aérien (AWB)",
+      "CMR": "Lettre de voiture routière (CMR)",
+      "CIM": "Lettre de voiture ferroviaire (CIM)"
     }
   },
   "classification": {

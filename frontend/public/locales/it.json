@@ -738,6 +738,17 @@
       "success": "Dichiarazione segnata come annullata dalla dogana",
       "error": "Impossibile segnare la dichiarazione come annullata",
       "done": "Dichiarazione con MRN {{mrn}} annullata il {{date}}. Generala di nuovo per presentarne un'altra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo di documento di trasporto",
+      "number": "Numero del documento di trasporto",
+      "choose": "Non confermato",
+      "proposal": "In base al modo di trasporto, LUCI propone {{type}}. Non viene dichiarato finché non lo confermi e salvi.",
+      "accept": "Conferma questo tipo",
+      "BL": "Polizza di carico (BL)",
+      "AWB": "Lettera di vettura aerea (AWB)",
+      "CMR": "Lettera di vettura stradale (CMR)",
+      "CIM": "Lettera di vettura ferroviaria (CIM)"
     }
   },
   "classification": {

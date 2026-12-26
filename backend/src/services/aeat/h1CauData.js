@@ -23,7 +23,7 @@ const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
 const { unidadesDeLaPartida } = require('./unidadesSuplementariasH1');
 const {
-  tipoDocumentoTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
+  documentoDeTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
   comprobarDestinoFinal, comprobarDescripcion
 } = require('./h1CauReglas');
 
@@ -177,9 +177,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
   // La nacionalidad del medio activo es obligatoria salvo ferrocarril, postal e instalaciones fijas (ESC0931).
   const nacionalidad = texto(transporte.vehicleNationality);
   if (!nacionalidad && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
-  const tipoDocumento = tipoDocumentoTransporte(expedition);
-  const numeroDocumento = texto(transporte.documentNumber);
-  if (!tipoDocumento || !numeroDocumento) faltan.push('documento de transporte (tipo y número)');
+  const documento = documentoDeTransporte(expedition, faltan);
 
   return {
     contenedores: contenedores.length > 0,
@@ -193,7 +191,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
     // LUCI no pide ese modo en el H1: el buque o vuelo del expediente no se declara.
     medioLlegada: null,
     nacionalidadMedioActivo: nacionalidad ? nacionalidad.toUpperCase() : null,
-    documentosTransporte: tipoDocumento && numeroDocumento ? [{ tipo: tipoDocumento, referencia: numeroDocumento }] : []
+    documentosTransporte: documento ? [documento] : []
   };
 }
 

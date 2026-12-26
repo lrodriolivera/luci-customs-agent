@@ -738,6 +738,17 @@
       "success": "Declaration marked as cancelled by customs",
       "error": "The declaration could not be marked as cancelled",
       "done": "Declaration with MRN {{mrn}} cancelled on {{date}}. Generate it again to submit another one."
+    },
+    "h1TransportDoc": {
+      "type": "Transport document type",
+      "number": "Transport document number",
+      "choose": "Not confirmed",
+      "proposal": "Based on the mode of transport, LUCI suggests {{type}}. It is not declared until you confirm and save it.",
+      "accept": "Confirm this type",
+      "BL": "Bill of lading (BL)",
+      "AWB": "Air waybill (AWB)",
+      "CMR": "Road consignment note (CMR)",
+      "CIM": "Rail consignment note (CIM)"
     }
   },
   "classification": {

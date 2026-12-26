@@ -82,7 +82,9 @@ describe('requisitos del H1', () => {
         otherAdjustments: [], codigosDeAjuste: expect.objectContaining({ AB: expect.any(String), AI: expect.any(String), BF: expect.any(String) }),
         vatAdditions: [], conceptosBaseIva: expect.objectContaining({ THC: expect.any(String), T3: expect.any(String) }),
         invoiceCurrency: 'EUR', invoiceCurrencyWithoutBce: false, appliedExchangeRate: null,
-        procedure: '4000', additionalProcedure: ''
+        procedure: '4000', additionalProcedure: '',
+        transportDocumentNumber: '', transportDocumentType: '', transportDocumentTypeProposed: null,
+        transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
       },
       anulacion: { presentada: false, anulable: false },
       liquidacionAeat: null,
@@ -127,6 +129,27 @@ describe('requisitos del H1', () => {
 });
 
 describe('datos del H1 en el expediente', () => {
+  test('documento de transporte: propone el tipo del modo y guarda el que confirma la agente', async () => {
+    mockPreparar.mockResolvedValue({ requestXML: '<x/>' });
+    const exp = expediente({ transportMode: 'road', transport: { documentNumber: 'CMR-1' } });
+    mockExpedition.findById.mockResolvedValue(exp);
+
+    const antes = await request(app()).get('/api/declarations/e1/h1/requisitos');
+    expect(antes.body.data.datos).toMatchObject({ transportDocumentNumber: 'CMR-1', transportDocumentType: '', transportDocumentTypeProposed: 'CMR' });
+
+    const res = await request(app()).put('/api/declarations/e1/h1/datos').send({ transportDocumentType: 'cmr', transportDocumentNumber: ' CMR-2 ' });
+    expect(res.status).toBe(200);
+    expect(exp.transport).toMatchObject({ documentType: 'CMR', documentNumber: 'CMR-2' });
+    expect(res.body.data).toMatchObject({ transportDocumentType: 'CMR', transportDocumentTypeProposed: null });
+  });
+
+  test.each([[{ transportDocumentType: 'constructor' }], [{ transportDocumentType: 'XX' }], [{ transportDocumentNumber: 'X'.repeat(71) }]])('rechaza %j', async (body) => {
+    const exp = expediente();
+    mockExpedition.findById.mockResolvedValue(exp);
+    expect((await request(app()).put('/api/declarations/e1/h1/datos').send(body)).status).toBe(400);
+    expect(exp.save).not.toHaveBeenCalled();
+  });
+
   test('guarda solo esos campos y deja intacto el resto del transporte y del representante', async () => {
     const exp = expediente();
     mockExpedition.findById.mockResolvedValue(exp);
