@@ -1,5 +1,6 @@
 {
   "common": {
+    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}",
     "loading": "Loading...",
     "error": "Error",
     "save": "Save",
@@ -344,7 +345,7 @@
     "validationErrors": "Validation errors:",
     "createError": "Error creating expedition",
     "notFound": "Expedition not found",
-    "loadError": "Error loading expedition",
+    "loadError": "The files could not be loaded",
     "suggestDocs": "Suggest Documents",
     "analyzeRisk": "Analyze Risk",
     "detectInconsistencies": "Detect Inconsistencies",
@@ -539,7 +540,7 @@
     "uploadSuccess": "Document uploaded",
     "uploadError": "The document could not be uploaded",
     "uploadSelectFile": "Select a file",
-    "uploadTooLarge": "The file exceeds the 50 MB limit",
+    "uploadTooLarge": "The file exceeds the 25 MB limit",
     "docType": {
       "commercial_invoice": "Commercial invoice",
       "proforma_invoice": "Proforma invoice",
@@ -893,6 +894,7 @@
     "fullRoute": "View the full code path"
   },
   "declarations": {
+    "noExpeditionsMatch": "No file of this type matches the search",
     "title": "Declaration Generator",
     "subtitle": "Generate H1 (import) or AES (export) declarations with AI assistance",
     "h1Import": "H1 - Import",
@@ -1831,6 +1833,8 @@
     "usersCount": "{{count}} users"
   },
   "portal": {
+    "fileTooLarge": "exceeds the 10 MB limit and was not uploaded",
+    "fileTypeNotAllowed": "format not allowed, it was not uploaded",
     "welcome": "Welcome,",
     "importExpedition": "Import Expedition",
     "exportExpedition": "Export Expedition",

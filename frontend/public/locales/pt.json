@@ -1,5 +1,6 @@
 {
   "common": {
+    "paginationSummary": "A mostrar {{desde}}-{{hasta}} de {{total}}",
     "loading": "A carregar...",
     "error": "Erro",
     "save": "Guardar",
@@ -344,7 +345,7 @@
     "validationErrors": "Erros de validacao:",
     "createError": "Erro ao criar processo",
     "notFound": "Processo nao encontrado",
-    "loadError": "Erro ao carregar processo",
+    "loadError": "Não foi possível carregar os processos",
     "suggestDocs": "Sugerir Documentos",
     "analyzeRisk": "Analisar Risco",
     "detectInconsistencies": "Detetar Inconsistencias",
@@ -539,7 +540,7 @@
     "uploadSuccess": "Documento carregado",
     "uploadError": "Não foi possível carregar o documento",
     "uploadSelectFile": "Selecione um ficheiro",
-    "uploadTooLarge": "O ficheiro excede o limite de 50 MB",
+    "uploadTooLarge": "O ficheiro excede o limite de 25 MB",
     "docType": {
       "commercial_invoice": "Fatura comercial",
       "proforma_invoice": "Fatura proforma",
@@ -893,6 +894,7 @@
     "fullRoute": "Ver o caminho completo do código"
   },
   "declarations": {
+    "noExpeditionsMatch": "Nenhum processo deste tipo corresponde à pesquisa",
     "title": "Gerador de Declaracoes",
     "subtitle": "Gere declaracoes H1 (importacao) ou AES (exportacao) com ajuda de IA",
     "h1Import": "H1 - Importacao",
@@ -1830,6 +1832,8 @@
     "usersCount": "{{count}} utilizadores"
   },
   "portal": {
+    "fileTooLarge": "excede o limite de 10 MB e não foi carregado",
+    "fileTypeNotAllowed": "formato não permitido, não foi carregado",
     "welcome": "Bem-vindo,",
     "importExpedition": "Processo de Importacao",
     "exportExpedition": "Processo de Exportacao",

@@ -1,5 +1,6 @@
 {
   "common": {
+    "paginationSummary": "Visualizzati {{desde}}-{{hasta}} di {{total}}",
     "loading": "Caricamento...",
     "error": "Errore",
     "save": "Salva",
@@ -344,7 +345,7 @@
     "validationErrors": "Errori di validazione:",
     "createError": "Errore nella creazione della pratica",
     "notFound": "Pratica non trovata",
-    "loadError": "Errore nel caricamento della pratica",
+    "loadError": "Impossibile caricare le pratiche",
     "suggestDocs": "Suggerisci Documenti",
     "analyzeRisk": "Analizza Rischio",
     "detectInconsistencies": "Rileva Incongruenze",
@@ -539,7 +540,7 @@
     "uploadSuccess": "Documento caricato",
     "uploadError": "Impossibile caricare il documento",
     "uploadSelectFile": "Seleziona un file",
-    "uploadTooLarge": "Il file supera il limite di 50 MB",
+    "uploadTooLarge": "Il file supera il limite di 25 MB",
     "docType": {
       "commercial_invoice": "Fattura commerciale",
       "proforma_invoice": "Fattura proforma",
@@ -893,6 +894,7 @@
     "fullRoute": "Vedi il percorso completo del codice"
   },
   "declarations": {
+    "noExpeditionsMatch": "Nessuna pratica di questo tipo corrisponde alla ricerca",
     "title": "Generatore di Dichiarazioni",
     "subtitle": "Genera dichiarazioni H1 (importazione) o AES (esportazione) con assistenza IA",
     "h1Import": "H1 - Importazione",
@@ -1830,6 +1832,8 @@
     "usersCount": "{{count}} utenti"
   },
   "portal": {
+    "fileTooLarge": "supera il limite di 10 MB e non è stato caricato",
+    "fileTypeNotAllowed": "formato non ammesso, non è stato caricato",
     "welcome": "Benvenuto,",
     "importExpedition": "Pratica di Importazione",
     "exportExpedition": "Pratica di Esportazione",

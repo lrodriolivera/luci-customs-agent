@@ -1,5 +1,6 @@
 {
   "common": {
+    "paginationSummary": "Mostrando {{desde}}-{{hasta}} de {{total}}",
     "loading": "Cargando...",
     "error": "Error",
     "save": "Guardar",
@@ -346,7 +347,7 @@
     "validationErrors": "Errores de validación:",
     "createError": "Error al crear expediente",
     "notFound": "Expediente no encontrado",
-    "loadError": "Error al cargar expediente",
+    "loadError": "No se han podido cargar los expedientes",
     "suggestDocs": "Sugerir Documentos",
     "analyzeRisk": "Analizar Riesgo",
     "detectInconsistencies": "Detectar Inconsistencias",
@@ -539,7 +540,7 @@
     "uploadSuccess": "Documento subido",
     "uploadError": "No se pudo subir el documento",
     "uploadSelectFile": "Selecciona un archivo",
-    "uploadTooLarge": "El archivo supera el máximo de 50 MB",
+    "uploadTooLarge": "El archivo supera el máximo de 25 MB",
     "docType": {
       "commercial_invoice": "Factura comercial",
       "proforma_invoice": "Factura proforma",
@@ -893,6 +894,7 @@
     "fullRoute": "Ver la ruta completa del código"
   },
   "declarations": {
+    "noExpeditionsMatch": "Ningún expediente de este tipo coincide con la búsqueda",
     "title": "Generador de Declaraciones",
     "subtitle": "Genere declaraciones H1 (importación) o AES (exportación) con ayuda de IA",
     "h1Import": "H1 - Importación",
@@ -1831,6 +1833,8 @@
     "usersCount": "{{count}} usuarios"
   },
   "portal": {
+    "fileTooLarge": "supera el máximo de 10 MB y no se ha subido",
+    "fileTypeNotAllowed": "formato no admitido, no se ha subido",
     "welcome": "Bienvenido,",
     "importExpedition": "Expediente de Importación",
     "exportExpedition": "Expediente de Exportación",

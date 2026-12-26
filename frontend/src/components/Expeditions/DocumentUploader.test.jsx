@@ -114,11 +114,11 @@ describe('DocumentUploader', () => {
     expect(toast.error).toHaveBeenCalledWith('expeditions.uploadSelectFile')
   })
 
-  test('rechaza un fichero de más de 50 MB sin subirlo', () => {
+  test('rechaza un fichero de más de 25 MB (límite del servidor web) sin subirlo', () => {
     render(<DocumentUploader expeditionId="exp123" onUploaded={vi.fn()} />)
 
     const grande = pdf()
-    Object.defineProperty(grande, 'size', { value: 50 * 1024 * 1024 + 1 })
+    Object.defineProperty(grande, 'size', { value: 25 * 1024 * 1024 + 1 })
     selectFile(grande)
     fireEvent.click(screen.getByText('expeditions.uploadButton'))
 

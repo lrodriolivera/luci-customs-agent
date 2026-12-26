@@ -64,7 +64,7 @@ describe('DraftDocuments', () => {
 
   test('no sube un archivo que supera el limite de tamaño', async () => {
     const grande = archivo('grande.pdf')
-    Object.defineProperty(grande, 'size', { value: 51 * 1024 * 1024 })
+    Object.defineProperty(grande, 'size', { value: 26 * 1024 * 1024 })
     render(<DraftDocuments {...props()} />)
 
     elegir([grande])

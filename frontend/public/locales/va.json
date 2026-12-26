@@ -1,5 +1,6 @@
 {
   "common": {
+    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}",
     "loading": "Carregant...",
     "error": "Error",
     "save": "Guardar",
@@ -344,7 +345,7 @@
     "validationErrors": "Errors de validacio:",
     "createError": "Error en crear expedient",
     "notFound": "Expedient no trobat",
-    "loadError": "Error en carregar expedient",
+    "loadError": "No s'han pogut carregar els expedients",
     "suggestDocs": "Suggerir Documents",
     "analyzeRisk": "Analitzar Risc",
     "detectInconsistencies": "Detectar Inconsistencies",
@@ -539,7 +540,7 @@
     "uploadSuccess": "Document pujat",
     "uploadError": "No s'ha pogut pujar el document",
     "uploadSelectFile": "Selecciona un fitxer",
-    "uploadTooLarge": "El fitxer supera el màxim de 50 MB",
+    "uploadTooLarge": "El fitxer supera el màxim de 25 MB",
     "docType": {
       "commercial_invoice": "Factura comercial",
       "proforma_invoice": "Factura proforma",
@@ -893,6 +894,7 @@
     "fullRoute": "Vore la ruta completa del codi"
   },
   "declarations": {
+    "noExpeditionsMatch": "Cap expedient d'este tipus coincidix amb la cerca",
     "title": "Generador de Declaracions",
     "subtitle": "Genere declaracions H1 (importacio) o AES (exportacio) amb ajuda d'IA",
     "h1Import": "H1 - Importacio",
@@ -1830,6 +1832,8 @@
     "usersCount": "{{count}} usuaris"
   },
   "portal": {
+    "fileTooLarge": "supera el màxim de 10 MB i no s'ha pujat",
+    "fileTypeNotAllowed": "format no admés, no s'ha pujat",
     "welcome": "Benvingut,",
     "importExpedition": "Expedient d'Importacio",
     "exportExpedition": "Expedient d'Exportacio",
