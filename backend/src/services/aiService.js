@@ -22,6 +22,9 @@ const MAX_BYTES_DOCUMENTO_MODELO = 4.5 * 1024 * 1024;
 // cuando el codigo devuelto no es declarable.
 const MAX_CANDIDATOS_CATALOGO = 15;
 const MAX_ALTERNATIVAS_CATALOGO = 20;
+// Hojas entre las que se concreta la terminacion de un codigo inexistente: hay
+// subpartidas (baterias, acero) con bastantes mas de 20.
+const MAX_HOJAS_TERMINACION = 80;
 const MAX_DESCRIPCION_BUSQUEDA = 500;
 // La ruta mas larga del catalogo ronda los 400 caracteres; 600 la deja entera
 // sin que un dato anomalo dispare el tamano del prompt.
@@ -52,7 +55,11 @@ const INSTRUCCIONES_NIVELES = 'RAZONA POR NIVELES antes de dar un codigo:\n' +
   '3. Subpartida (6 digitos) del SA y luego subpartida NC (8 digitos).\n' +
   '4. Subdivision TARIC (10 digitos): entre los candidatos cuya ruta coincide con los niveles anteriores.\n' +
   'Devuelve solo codigos declarables del catalogo TARIC vigente (10 digitos, ultimo nivel de la ruta), ' +
-  'preferentemente de la lista de candidatos. En "reasoning" indica el capitulo, la partida y la subpartida elegidos.';
+  'preferentemente de la lista de candidatos. En "reasoning" indica el capitulo, la partida y la subpartida elegidos.\n' +
+  'Una subdivision reservada a caracteristicas concretas (medidas, tension, uso, tapon, composicion) solo vale si la ' +
+  'descripcion las acredita: si no constan, propon la linea residual («los demas») y pide el dato en "additionalInfoNeeded".\n' +
+  'Si la descripcion contiene varios articulos que no forman un surtido (RGI 3 b), dilo en "warnings" indicando que ' +
+  'cada articulo va en su propia partida, y no des a ningun codigo unico una confianza superior a 40.';
 
 // Regla comun de los prompts de analitica: el modelo solo puede citar cifras que
 // vengan en los datos que se le pasan.
@@ -732,10 +739,10 @@ CONTEXTO DEL EXPEDIENTE:
    * Clave de cache de una clasificacion.
    *
    * Normaliza la descripcion (mayusculas, acentos y espacios sobrantes) para
-   * que el mismo articulo escrito por dos operarios comparta entrada. Material
-   * y origen entran en la clave porque cambian el resultado: una camiseta de
-   * algodon y una de poliester no son la misma partida, y el origen decide el
-   * arancel aplicable.
+   * que el mismo articulo escrito por dos operarios comparta entrada. Material,
+   * uso, composicion y origen entran en la clave porque cambian el resultado:
+   * una camiseta de algodon y una de poliester no son la misma partida, y el
+   * origen decide el arancel aplicable.
    *
    * El contexto del expediente NO entra: el transporte no cambia el TARIC de
    * la mercancia, y meterlo partiria la cache sin motivo.
@@ -747,12 +754,12 @@ CONTEXTO DEL EXPEDIENTE:
       .replace(/\s+/g, ' ')
       .trim();
 
-    const material = String(additionalInfo?.material || '').toLowerCase().trim();
-    const origen = String(additionalInfo?.origin || '').toLowerCase().trim();
+    const datos = ['material', 'origin', 'use', 'composition']
+      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim());
 
     const huella = require('crypto')
       .createHash('sha256')
-      .update(`${normalizada}|${material}|${origen}`)
+      .update([normalizada, ...datos].join('|'))
       .digest('hex')
       .substring(0, 32);
 
@@ -760,7 +767,9 @@ CONTEXTO DEL EXPEDIENTE:
     // pueden llevar los digitos 9-10 inventados; cambiar el prefijo las descarta.
     // v3: el prompt lleva la ruta jerarquica de los candidatos y pide razonar
     // por niveles; las respuestas del prompt anterior no deben servirse.
-    return `taric_class_v3_${huella}`;
+    // v4: la clave incluye el uso y la composicion, y se guardan tambien los
+    // avisos de la IA (antes solo la lista de sugerencias).
+    return `taric_class_v4_${huella}`;
   }
 
   /**
@@ -833,7 +842,7 @@ CONTEXTO DEL EXPEDIENTE:
             code: new RegExp(`^${escapeRegex(code.slice(0, longitud))}`),
             isActive: true,
             isLeaf: true
-          }).sort({ code: 1 }).limit(MAX_ALTERNATIVAS_CATALOGO).lean();
+          }).sort({ code: 1 }).limit(MAX_HOJAS_TERMINACION).lean();
           if (alternativas.length > 0) break;
         }
 
@@ -843,13 +852,99 @@ CONTEXTO DEL EXPEDIENTE:
           verified: false,
           alternatives: alternativas.map(a => ({
             code: a.code,
-            description: String(a.description?.es || a.description?.en || '').slice(0, 300)
+            description: String(a.description?.es || a.description?.en || '').slice(0, 300),
+            ...(a.legalDescription ? { ruta: String(a.legalDescription).slice(0, MAX_RUTA_CANDIDATO) } : {})
           }))
         };
       }));
     } catch (error) {
       logger.warn(`Clasificacion: no se pudo verificar contra el catalogo TARIC: ${error.message}`);
       return suggestions;
+    }
+  }
+
+  /** Deja en las alternativas las que se muestran a la agente. */
+  _recortarAlternativas(sugerencias) {
+    return sugerencias.map(s => (s.alternatives
+      ? { ...s, alternatives: s.alternatives.slice(0, MAX_ALTERNATIVAS_CATALOGO) }
+      : s));
+  }
+
+  /**
+   * Concreta los codigos que la IA termina en cifras que no existen
+   * (4202929100): se quedaban tachados y se aplicaba una alternativa de poca
+   * confianza (UAT por IA, 26/Dic/2026).
+   *
+   *  - Si de esa subpartida NC (8 digitos) solo cuelga un codigo declarable, es ese.
+   *  - Si hay varios, se pregunta a la IA cual, solo para la propuesta de mayor
+   *    confianza, y unicamente se acepta uno de los codigos reales.
+   *
+   * Si no se puede decidir, la sugerencia sigue sin verificar y con sus
+   * alternativas: elige la agente.
+   */
+  async _concretarTerminaciones(sugerencias, descripcion, additionalInfo = {}) {
+    const concretar = (sugerencia, hoja, extra = {}) => {
+      const { alternatives, ...resto } = sugerencia;
+      return { ...resto, ...extra, code: hoja.code, verified: true, codigoPropuestoIA: sugerencia.code };
+    };
+    const confianza = (s) => Number(s.confidence) || 0;
+
+    const unicas = sugerencias.map(s => {
+      const hojas = s.verified === false ? (s.alternatives || []) : [];
+      const esLaUnica = hojas.length === 1 && hojas[0].code.startsWith(String(s.code).slice(0, 8));
+      return esLaUnica ? concretar(s, hojas[0]) : s;
+    });
+
+    const principal = unicas.reduce((mejor, s) => (!mejor || confianza(s) > confianza(mejor) ? s : mejor), null);
+    const pendiente = principal?.verified === false && principal.alternatives?.length > 0;
+    const eleccion = pendiente ? await this._elegirTerminacion(principal, descripcion, additionalInfo) : null;
+    const resueltas = eleccion
+      ? unicas.map(s => (s === principal ? concretar(s, eleccion.hoja, eleccion.datos) : s))
+      : unicas;
+
+    // Dos propuestas pueden acabar en el mismo codigo: queda la de mas confianza.
+    const repetida = (s, i) => resueltas.some((otra, j) => j !== i && otra.code === s.code &&
+      (confianza(otra) > confianza(s) || (confianza(otra) === confianza(s) && j < i)));
+    return resueltas.filter((s, i) => !repetida(s, i));
+  }
+
+  /** Pregunta a la IA cual de los codigos reales corresponde. Null si ninguno o si falla. */
+  async _elegirTerminacion(sugerencia, descripcion, additionalInfo = {}) {
+    const datos = [
+      additionalInfo?.material && `Material: ${additionalInfo.material}`,
+      additionalInfo?.use && `Uso: ${additionalInfo.use}`,
+      additionalInfo?.composition && `Composicion: ${additionalInfo.composition}`
+    ].filter(Boolean).join('\n');
+    const prompt = `Has propuesto el codigo ${sugerencia.code}, que no es declarable en el TARIC vigente.
+
+PRODUCTO: ${descripcion}
+${datos}
+Tu razonamiento: ${sugerencia.reasoning || 'no consta'}
+
+Codigos declarables reales de esa subpartida:
+${sugerencia.alternatives.map(a => `- ${a.code}: ${a.description}${a.ruta ? `\n  Ruta: ${a.ruta}` : ''}`).join('\n')}
+
+Elige el que corresponde al producto. Un codigo reservado a caracteristicas concretas solo vale si la descripcion las acredita; si no, elige la linea residual («los demas») que corresponda. Si no se puede decidir, responde con "code": null.
+Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "reasoning": "motivo breve" }`;
+
+    try {
+      const result = await this.callClaude(FAST_MODEL, SYSTEM_PROMPTS.classification, prompt);
+      const respuesta = this._parseJsonRespuesta(result.content);
+      const elegido = String(respuesta?.code || '').replace(/[\s.]/g, '');
+      const hoja = sugerencia.alternatives.find(a => a.code === elegido);
+      if (!hoja) return null;
+      // La confianza nunca sube por concretar la terminacion.
+      const confianzas = [sugerencia.confidence, respuesta.confidence].filter(c => typeof c === 'number');
+      return {
+        hoja,
+        datos: {
+          ...(confianzas.length > 0 ? { confidence: Math.min(...confianzas) } : {}),
+          reasoning: [sugerencia.reasoning, respuesta.reasoning].filter(Boolean).join(' ')
+        }
+      };
+    } catch (error) {
+      logger.warn(`Clasificacion: no se pudo concretar la terminacion de ${sugerencia.code}: ${error.message}`);
+      return null;
     }
   }
 
@@ -880,8 +975,17 @@ CONTEXTO DEL EXPEDIENTE:
 
   /**
    * Clasificar producto - Sugerir codigo TARIC
+   *
+   * Devuelve la lista de sugerencias; con `conAvisos`, el objeto
+   * { suggestions, warnings, additionalInfoNeeded } con los avisos de la IA.
    */
-  async classifyProduct({ description, additionalInfo, expeditionContext }) {
+  async classifyProduct({ conAvisos = false, ...peticion }) {
+    const resultado = await this._clasificar(peticion);
+    return conAvisos ? resultado : resultado.suggestions;
+  }
+
+  async _clasificar({ description, additionalInfo, expeditionContext }) {
+    const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
     // e-commerce el mismo articulo se repite entre expedientes.
     const cacheKey = this._classificationCacheKey(description, additionalInfo);
@@ -896,6 +1000,7 @@ CONTEXTO DEL EXPEDIENTE:
     if (additionalInfo) {
       if (additionalInfo.material) prompt += `\nMaterial: ${additionalInfo.material}`;
       if (additionalInfo.use) prompt += `\nUso: ${additionalInfo.use}`;
+      if (additionalInfo.composition) prompt += `\nComposicion: ${additionalInfo.composition}`;
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
     }
 
@@ -924,34 +1029,43 @@ CONTEXTO DEL EXPEDIENTE:
 
       const parsed = JSON.parse(jsonContent);
       const verificadas = await this._verificarContraCatalogo(parsed.suggestions || []);
-      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(verificadas, candidatos));
+      const concretadas = this._recortarAlternativas(
+        await this._concretarTerminaciones(verificadas, description, additionalInfo)
+      );
+      const suggestions = this._ordenarDeclarablesPrimero(this._marcarCandidatos(concretadas, candidatos));
+      const textos = (lista) => (Array.isArray(lista) ? lista.filter(t => typeof t === 'string' && t.trim()) : []);
+      const resultado = {
+        suggestions,
+        warnings: textos(parsed.warnings),
+        additionalInfoNeeded: textos(parsed.additionalInfoNeeded)
+      };
 
       // Solo se guarda lo aprovechable. Cachear una respuesta vacia o el
       // 0000000000 del catch dejaria servida una clasificacion invalida
       // durante dias, y aqui un codigo erroneo es un error aduanero.
       if (suggestions.length > 0 && suggestions[0].code && suggestions[0].code !== '0000000000') {
-        await this.classificationCache.set(cacheKey, suggestions, CLASSIFICATION_CACHE_TTL);
+        await this.classificationCache.set(cacheKey, resultado, CLASSIFICATION_CACHE_TTL);
       }
 
-      return suggestions;
+      return resultado;
     } catch (e) {
       // Si no es JSON valido, intentar extraer codigo TARIC del texto
       const codeMatch = result.content.match(/\b(\d{10})\b/);
       const confidenceMatch = result.content.match(/confidence["\s:]+(\d+)/i);
 
       if (codeMatch) {
-        return [{
+        return soloSugerencias([{
           code: codeMatch[1],
           confidence: confidenceMatch ? parseInt(confidenceMatch[1]) : 70,
           reasoning: result.content.substring(0, 500)
-        }];
+        }]);
       }
 
-      return [{
+      return soloSugerencias([{
         code: '0000000000',
         confidence: 50,
         reasoning: result.content
-      }];
+      }]);
     }
   }
 
@@ -3917,7 +4031,7 @@ Responde en JSON:
       const verificadas = await this._verificarContraCatalogo(
         item.suggestions.map(s => ({ ...s, code: s.taricCode }))
       );
-      const suggestions = this._ordenarDeclarablesPrimero(verificadas)
+      const suggestions = this._ordenarDeclarablesPrimero(this._recortarAlternativas(verificadas))
         .map(({ code, ...resto }) => ({ ...resto, taricCode: code }));
       return { ...item, suggestions };
     }));
@@ -6663,6 +6777,7 @@ Responde en JSON:
         additionalInfo: {
           material: productData.material,
           use: productData.use,
+          origin: productData.origin,
           composition: productData.composition
         }
       });
@@ -6675,12 +6790,18 @@ Responde en JSON:
           : Promise.resolve(null)
       ]);
 
-      // 3. Consolidar sugerencias
-      const consolidatedSuggestions = this._consolidateTaricSuggestions(
+      // 3. Consolidar sugerencias y contrastarlas con el catalogo: se
+      //    recomendaba como «Listo para usar» un codigo que se subdivide
+      //    (UAT por IA, 26/Dic/2026).
+      const consolidadas = this._consolidateTaricSuggestions(
         baseSuggestions,
         historyBased?.suggestions || [],
         feedbackImproved?.improvedSuggestions || []
       );
+      const consolidatedSuggestions = this._recortarAlternativas(await this._verificarContraCatalogo(
+        consolidadas.map(s => ({ ...s, code: s.taricCode }))
+      )).map(({ code, ...resto }) => resto);
+      const noDeclarable = consolidatedSuggestions[0]?.verified === false;
 
       // 4. Validar la mejor sugerencia con normativa (si está habilitado y aún
       //    queda presupuesto de tiempo antes del corte del proxy).
@@ -6731,7 +6852,7 @@ Responde en JSON:
           recommendedCode: consolidatedSuggestions[0]?.taricCode || null,
           confidence: finalScore.confidence,
           confidenceLevel: finalScore.confidence >= 85 ? 'HIGH' : finalScore.confidence >= 70 ? 'MEDIUM' : 'LOW',
-          readyToUse: finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
+          readyToUse: !noDeclarable && finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
           factors: finalScore.factors
         },
 
@@ -7073,6 +7194,18 @@ Responde en JSON:
     }
 
     const topSuggestion = suggestions[0];
+
+    // Alerta: el codigo no se puede declarar tal cual
+    if (topSuggestion.verified === false) {
+      const reales = (topSuggestion.alternatives || []).map(a => a.code);
+      alerts.push({
+        type: 'WARNING',
+        message: `El código ${topSuggestion.taricCode} no es declarable en el TARIC vigente`,
+        action: reales.length > 0
+          ? `Concretar los últimos dígitos. Códigos declarables: ${reales.join(', ')}`
+          : 'Buscar el código declarable en el árbol TARIC'
+      });
+    }
 
     // Alerta: Confianza muy baja
     if (topSuggestion.confidence < 50) {

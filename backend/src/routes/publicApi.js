@@ -321,7 +321,9 @@ router.post(
 
       const result = await aiService.classifyProduct({
         description,
-        additionalInfo: { material, use, origin }
+        additionalInfo: { material, use, origin },
+        // Sin esto classifyProduct devuelve solo la lista y la respuesta salia vacia.
+        conAvisos: true
       });
 
       res.json({
