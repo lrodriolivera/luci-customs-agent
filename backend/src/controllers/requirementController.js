@@ -7,7 +7,17 @@ const Requirement = require('../models/Requirement');
 const Expedition = require('../models/Expedition');
 const aeatRealService = require('../services/aeat/aeatRealService');
 const certificateService = require('../services/aeat/certificateService');
+const deadlineService = require('../services/deadlineService');
 const logger = require('../config/logger');
+
+/** El vencimiento del requerimiento, en «Plazos». Si falla, no se pierde el requerimiento. */
+async function reflejarEnPlazos(requirement, userId) {
+  try {
+    await deadlineService.syncRequirement(requirement, userId);
+  } catch (error) {
+    logger.error(`Requerimiento ${requirement.requirementNumber} sin reflejar en Plazos: ${error.message}`);
+  }
+}
 
 /**
  * Obtener todos los requerimientos con filtros
@@ -142,6 +152,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline,
+      receivedAt,
       requestedItems,
       customsOffice,
       inspector,
@@ -186,11 +197,17 @@ exports.createRequirement = async (req, res) => {
       });
     }
 
-    // Calcular deadline si no se proporciona (por defecto 10 dias habiles)
-    let deadlineDate = deadline ? new Date(deadline) : null;
-    if (!deadlineDate) {
-      deadlineDate = new Date();
-      deadlineDate.setDate(deadlineDate.getDate() + 14); // 14 dias naturales ~ 10 habiles
+    // El plazo lo fija la aduana en el requerimiento: no se supone ninguno.
+    const deadlineDate = deadline ? new Date(deadline) : null;
+    if (!deadlineDate || Number.isNaN(deadlineDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Indique la fecha límite para responder que figura en el requerimiento de la aduana'
+      });
+    }
+    const recibido = receivedAt ? new Date(receivedAt) : new Date();
+    if (Number.isNaN(recibido.getTime()) || recibido > new Date()) {
+      return res.status(400).json({ success: false, message: 'La fecha de recepción no es válida o es futura' });
     }
 
     // Crear requerimiento
@@ -207,6 +224,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline: deadlineDate,
+      receivedAt: recibido,
       requestedItems: requestedItems || [],
       customsOffice,
       inspector,
@@ -224,6 +242,7 @@ exports.createRequirement = async (req, res) => {
     });
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     // Actualizar estado del expediente
     const expeditionStatus = channel === 'red' ? 'red_channel' : 'orange_channel';
@@ -276,6 +295,8 @@ exports.updateRequirement = async (req, res) => {
 
     // Actualizar campos
     Object.assign(requirement, updates);
+    // Una fecha escrita por el agente deja de ser provisional.
+    if (updates.deadline) requirement.deadlineProvisional = false;
 
     // Agregar timeline si cambio el estado
     if (updates.status && updates.status !== estadoAnterior) {
@@ -288,6 +309,7 @@ exports.updateRequirement = async (req, res) => {
     }
 
     await requirement.save();
+    if (updates.deadline || updates.status) await reflejarEnPlazos(requirement, req.user._id);
 
     res.json({
       success: true,
@@ -616,6 +638,7 @@ exports.resolveRequirement = async (req, res) => {
       penaltyAmount,
       confirmedBy: req.user.name
     }, req.user._id);
+    await reflejarEnPlazos(requirement, req.user._id);
 
     // Actualizar expediente
     const expedition = await Expedition.findById(requirement.expeditionId);

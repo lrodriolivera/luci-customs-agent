@@ -1558,6 +1558,12 @@
     "levanteDocWithdraw": "Goods may be collected from the customs enclosure"
   },
   "requirements": {
+    "receivedAt": "Date received",
+    "deadlineHint": "The one stated by customs in the request.",
+    "provisionalDeadline": "Provisional deadline set by LUCI: the customs deadline is not recorded yet. Enter the deadline stated in the request.",
+    "errorDeadline": "The deadline could not be saved",
+    "sedeGuide": "To reply on the AEAT website, open the detailed view of the declaration, attach the documents with “Anexar documentación” and, when finished, press “Solicitar despacho” so that customs receives them.",
+    "sedeLink": "Open Customs on the AEAT website",
     "title": "AEAT Requirements",
     "subtitle": "Requirements and controls management",
     "totalLabel": "Total",

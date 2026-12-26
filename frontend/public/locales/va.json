@@ -1557,6 +1557,12 @@
     "levanteDocWithdraw": "La mercaderia pot retirar-se del recinte duaner"
   },
   "requirements": {
+    "receivedAt": "Data de recepció",
+    "deadlineHint": "La que indica la duana en el requeriment.",
+    "provisionalDeadline": "Termini provisional posat per LUCI: encara no consta el de la duana. Escriu la data límit que indique el requeriment.",
+    "errorDeadline": "No s'ha pogut guardar la data límit",
+    "sedeGuide": "Per a respondre en la Seu de l'AEAT, obri la consulta detallada de la declaració, adjunta els documents amb «Anexar documentación» i, en acabar, prem «Solicitar despacho» perquè la duana els reba.",
+    "sedeLink": "Obrir Duanes en la Seu",
     "title": "Requeriments AEAT",
     "subtitle": "Gestio de requeriments i controls",
     "totalLabel": "Total",

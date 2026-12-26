@@ -345,6 +345,20 @@ class DeadlineService {
   }
 
   /**
+   * Deja en «Plazos» el vencimiento de un requerimiento: lo crea, mueve la
+   * fecha si cambia y lo completa cuando el requerimiento se resuelve.
+   */
+  async syncRequirement(requirement, userId = null) {
+    const actual = await Deadline.findOne({ 'references.requirementId': requirement._id, deadlineType: 'requirement_response' });
+    const cerrado = ['resolved', 'closed'].includes(requirement.status);
+    if (!actual) return cerrado ? null : this.createFromRequirement(requirement, userId);
+    if (cerrado) return actual.status === 'completed' ? actual : this.complete(actual._id, `Requerimiento ${requirement.requirementNumber} resuelto`, userId);
+    if (new Date(actual.dueDate).getTime() === new Date(requirement.deadline).getTime()) return actual;
+    actual.dueDate = requirement.deadline;
+    return actual.save();
+  }
+
+  /**
    * Crear deadline desde una garantía
    */
   async createFromGuarantee(guarantee, userId = null) {

@@ -1558,6 +1558,12 @@
     "levanteDocWithdraw": "La mercancía puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Fecha de recepción",
+    "deadlineHint": "La que indica la aduana en el requerimiento.",
+    "provisionalDeadline": "Plazo provisional puesto por LUCI: el de la aduana aún no consta. Escribe la fecha límite que indique el requerimiento.",
+    "errorDeadline": "No se pudo guardar la fecha límite",
+    "sedeGuide": "Para responder en la Sede de la AEAT, abre la consulta detallada de la declaración, adjunta los documentos con «Anexar documentación» y, al terminar, pulsa «Solicitar despacho» para que la aduana los reciba.",
+    "sedeLink": "Abrir Aduanas en la Sede",
     "title": "Requerimientos AEAT",
     "subtitle": "Gestión de requerimientos y controles",
     "totalLabel": "Total",

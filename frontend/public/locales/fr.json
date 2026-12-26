@@ -1557,6 +1557,12 @@
     "levanteDocWithdraw": "La mercancia puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Date de réception",
+    "deadlineHint": "Celle indiquée par la douane dans la demande.",
+    "provisionalDeadline": "Délai provisoire fixé par LUCI : celui de la douane n'est pas encore enregistré. Saisissez la date limite indiquée dans la demande.",
+    "errorDeadline": "Impossible d'enregistrer la date limite",
+    "sedeGuide": "Pour répondre sur le site de l'AEAT, ouvrez la consultation détaillée de la déclaration, joignez les documents avec « Anexar documentación » puis appuyez sur « Solicitar despacho » afin que la douane les reçoive.",
+    "sedeLink": "Ouvrir Douanes sur le site de l'AEAT",
     "title": "Demandes AEAT",
     "subtitle": "Gestion des demandes et controles",
     "totalLabel": "Total",

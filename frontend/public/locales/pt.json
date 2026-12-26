@@ -1557,6 +1557,12 @@
     "levanteDocWithdraw": "A mercadoria pode ser levantada do recinto aduaneiro"
   },
   "requirements": {
+    "receivedAt": "Data de receção",
+    "deadlineHint": "A indicada pela alfândega no pedido.",
+    "provisionalDeadline": "Prazo provisório definido pela LUCI: o da alfândega ainda não consta. Escreva a data-limite indicada no pedido.",
+    "errorDeadline": "Não foi possível guardar a data-limite",
+    "sedeGuide": "Para responder no site da AEAT, abra a consulta detalhada da declaração, anexe os documentos com «Anexar documentación» e, no fim, prima «Solicitar despacho» para que a alfândega os receba.",
+    "sedeLink": "Abrir Alfândega no site da AEAT",
     "title": "Requisitos AEAT",
     "subtitle": "Gestao de requisitos e controlos",
     "totalLabel": "Total",
