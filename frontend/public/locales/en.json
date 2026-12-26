@@ -3932,6 +3932,14 @@
     "applyError": "The data could not be applied",
     "locked": "The declaration has already been lodged: the data cannot be applied.",
     "field": {
+      "exporterNif": "Exporter tax ID",
+      "exporterEori": "Exporter EORI",
+      "consigneeName": "Consignee",
+      "consigneeAddress": "Consignee address",
+      "consigneeCity": "Consignee city",
+      "consigneePostalCode": "Consignee postcode",
+      "consigneeCountry": "Country of destination",
+      "seals": "Seals",
       "taricCode": "TARIC code",
       "originCountry": "Country of origin",
       "packagesQuantity": "Packages",
@@ -3967,6 +3975,7 @@
     "deleteError": "The document could not be deleted"
   },
   "draftDocs": {
+    "sealsHint": "Separated by commas. With several containers: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Start from the documents",
     "intro": "Upload the invoice, the packing list and the transport document. LUCI reads them and fills in the form; you review it before creating the file. The documents stay attached to the file.",
     "selectFiles": "Select documents",

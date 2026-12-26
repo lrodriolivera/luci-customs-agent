@@ -3916,6 +3916,14 @@
     "applyError": "Impossibile applicare i dati",
     "locked": "La dichiarazione è già stata presentata: i dati non possono essere applicati.",
     "field": {
+      "exporterNif": "NIF dell'esportatore",
+      "exporterEori": "EORI dell'esportatore",
+      "consigneeName": "Destinatario",
+      "consigneeAddress": "Indirizzo del destinatario",
+      "consigneeCity": "Città del destinatario",
+      "consigneePostalCode": "CAP del destinatario",
+      "consigneeCountry": "Paese di destinazione",
+      "seals": "Sigilli",
       "taricCode": "Codice TARIC",
       "originCountry": "Paese di origine",
       "packagesQuantity": "Colli",
@@ -3951,6 +3959,7 @@
     "deleteError": "Impossibile eliminare il documento"
   },
   "draftDocs": {
+    "sealsHint": "Separati da virgole. Con più contenitori: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Iniziare dalla documentazione",
     "intro": "Carica la fattura, la packing list e il documento di trasporto. LUCI li legge e compila il modulo; tu controlli prima di creare la pratica. I documenti restano allegati alla pratica.",
     "selectFiles": "Seleziona documenti",

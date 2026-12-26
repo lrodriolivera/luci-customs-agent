@@ -41,6 +41,17 @@ export default function TransportDetailsFields({ value, onChange }) {
         />
         <p className="text-xs text-gray-500 mt-1">{t('draftDocs.containersHint')}</p>
       </div>
+      <div className="md:col-span-2">
+        <label className="label" htmlFor="transport-seals">{t('docReading.field.seals')}</label>
+        <input
+          id="transport-seals"
+          type="text"
+          value={value?.seals || ''}
+          onChange={(e) => onChange('seals', e.target.value.toUpperCase())}
+          className="input"
+        />
+        <p className="text-xs text-gray-500 mt-1">{t('draftDocs.sealsHint')}</p>
+      </div>
     </fieldset>
   )
 }

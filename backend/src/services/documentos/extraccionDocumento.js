@@ -33,7 +33,9 @@ Tu unica tarea es TRANSCRIBIR los datos que figuran en el documento adjunto. Reg
 - "indicacionesCarga": transcribe tal cual las expresiones del documento que indiquen como va la carga: terminos de servicio (CY/CY, CFS/CFS, FCL/FCL, LCL), clausulas («SHIPPER'S LOAD, COUNT AND SEAL», «SLAC», «CONSOLIDATED», «GROUPAGE», «PART OF CONTAINER») y el tipo y tamaño de cada contenedor (20GP, 40HC, 45G1). Si no hay ninguna, [].
 - "medio" es el NOMBRE del medio de transporte: nombre del buque, numero de vuelo o matricula del camion. El modo (maritimo, aereo, carretera) NO es un medio: en ese caso, null. En una carta de porte aereo (AWB) el medio es el numero del PRIMER vuelo (casillas Flight/Date, «5X 1441/23» -> "5X 1441", sin el dia); si hay mas vuelos, anotalos en "notas".
 - "numeroDocumento" es el numero del documento de transporte principal (BL o AWB master, MAWB). "documentoHijo" es el del documento hijo si figura: HAWB («HAWB No», «House AWB») en un AWB o HBL en un BL; si no hay hijo, null.
-- "contenedores" son SOLO matriculas de contenedor ISO 6346: cuatro letras (la cuarta U, J o Z) y siete cifras («MAGU5599236»), sin el tipo (40HQ, 20GP). Los numeros de precinto (Seal No., precinto, sello) van en "precintos", nunca en "contenedores": en la casilla «Container No. / Seal No.» de un BL suelen ir alternados.
+- "contenedores" son SOLO matriculas de contenedor ISO 6346: cuatro letras (la cuarta U, J o Z) y siete cifras («MAGU5599236»), sin el tipo (40HQ, 20GP). Los numeros de precinto (Seal No., precinto, sello) van en "precintos", nunca en "contenedores": en la casilla «Container No. / Seal No.» de un BL suelen ir alternados. Copia cada numero ENTERO, tal como esta impreso, aunque tenga cifras de mas o de menos: nunca lo recortes ni lo completes para que parezca una matricula valida.
+- "precintosPorContenedor": que precintos lleva cada contenedor, SOLO si el documento lo deja claro (misma linea o casilla); si no, [].
+- "identificacionFiscal" de cada parte es su EORI si figura («EORI: ES…») y, si no, su NIF, CIF o VAT, tal como aparece.
 - "confianza" es un entero de 0 a 100: cuanto de completo y legible esta el documento.
 - "legible": false si el documento esta en blanco, es ilegible o no es un documento de comercio exterior. En ese caso explica el motivo en "notas".
 - "cantidad" es el numero de unidades de la linea (columnas Qty, Quantity, Cantidad, Uds, Pcs). "unidad" es la unidad que figura junto a ella (PCE, PCS, KG...); si la columna no lleva unidad, null. El numero de bultos (packages, cartons, pallets: «54 PACKAGES») va en "bultos" y "tipoBulto"; los bultos NUNCA son la "cantidad": si el documento no da unidades de mercancia, "cantidad" y "unidad" son null.
@@ -51,10 +53,10 @@ Responde UNICAMENTE con un JSON con esta forma exacta:
   "tipoDetectado": "commercial_invoice | proforma_invoice | packing_list | bill_of_lading | air_waybill | cmr | transit_document | certificate_origin | other",
   "confianza": 0,
   "notas": [],
-  "exportador": { "nombre": null, "direccion": null, "ciudad": null, "codigoPostal": null, "pais": null, "telefono": null, "email": null },
+  "exportador": { "nombre": null, "identificacionFiscal": null, "direccion": null, "ciudad": null, "codigoPostal": null, "pais": null, "telefono": null, "email": null },
   "importador": { "nombre": null, "identificacionFiscal": null, "direccion": null, "ciudad": null, "codigoPostal": null, "pais": null, "telefono": null, "email": null },
   "factura": { "numero": null, "fecha": null, "moneda": null, "importeTotal": null, "incoterm": null, "lugarIncoterm": null },
-  "transporte": { "numeroDocumento": null, "medio": null, "puertoCarga": null, "puertoDescarga": null, "contenedores": [], "precintos": [], "documentoHijo": null, "tipoCarga": null, "indicacionesCarga": [], "nacionalidadMedio": null, "imo": null, "remolque": null },
+  "transporte": { "numeroDocumento": null, "medio": null, "puertoCarga": null, "puertoDescarga": null, "contenedores": [], "precintos": [], "precintosPorContenedor": [ { "contenedor": null, "precintos": [] } ], "documentoHijo": null, "tipoCarga": null, "indicacionesCarga": [], "nacionalidadMedio": null, "imo": null, "remolque": null },
   "transito": { "mrn": null, "oficinaPartida": null, "oficinaDestino": null, "garantia": null },
   "partidas": [ { "descripcion": null, "codigoMercancia": null, "paisOrigen": null, "cantidad": null, "unidad": null, "bultos": null, "tipoBulto": null, "pesoBrutoKg": null, "pesoNetoKg": null, "importe": null } ],
   "totales": { "bultos": null, "pesoBrutoKg": null, "pesoNetoKg": null }
@@ -199,9 +201,20 @@ const NOMBRE_HIJO = { air_waybill: 'AWB hija (HAWB)', bill_of_lading: 'BL hijo (
 
 // Avisos que se añaden a las notas del modelo: lo que la lectura ha separado
 // o no tiene sitio en el expediente, para que el agente lo vea.
-const notaCifrasDeMas = ({ leido, numero, digitoCorrecto }) =>
-  `El documento trae el contenedor ${leido} con cifras de más: se ha tomado ${numero} (4 letras y 7 cifras, ISO 6346); ` +
-  (digitoCorrecto ? 'su dígito de control cuadra.' : 'su dígito de control no cuadra: compruébalo con el documento.');
+// Recortarlo hasta que parezca valido declararia un numero que nadie escribio.
+const notaCifrasDeMas = ({ leido }) =>
+  `El documento trae el contenedor ${leido}, que no es un número válido (4 letras y 7 cifras, ISO 6346): no se ha rellenado. Pide el número correcto.`;
+
+/** Precintos de cada contenedor, si el documento lo aclara o solo hay uno. */
+const equiposLeidos = (contenedores, precintos, leidos, hayInvalidos) => {
+  if (contenedores.length === 1 && !hayInvalidos) return [{ numero: contenedores[0], precintos }];
+  const asignados = lista(leidos).map(objeto).map((e) => separarContenedoresYPrecintos([e.contenedor], lista(e.precintos)))
+    .filter((e) => e.contenedores.length === 1);
+  return contenedores.map((numeroContenedor) => ({
+    numero: numeroContenedor,
+    precintos: asignados.filter((e) => e.contenedores[0] === numeroContenedor).flatMap((e) => e.precintos).filter((p) => precintos.includes(p))
+  }));
+};
 
 const notasDelMedio = ({ nacionalidad, imo, remolque, mrn, transito }) => [
   ...(nacionalidad.signo ? [`Nacionalidad del medio leída del signo distintivo «${nacionalidad.signo}» de la matrícula: ${nacionalidad.pais}.`] : []),
@@ -263,7 +276,8 @@ function normalizarExtraccion(bruto, { tipoDeclarado } = {}) {
     literal: texto(tra.tipoCarga),
     indicaciones: tra.indicacionesCarga,
     leidosContenedor: [...lista(tra.contenedores), ...lista(tra.precintos)],
-    contenedores,
+    // Un numero mal impreso no se rellena, pero el documento si trae contenedor.
+    contenedores: [...contenedores, ...cifrasDeMas.map(c => c.leido)],
     tipo,
     embalajes: lista(r.partidas).map((p) => p && p.tipoBulto)
   });
@@ -294,7 +308,7 @@ function normalizarExtraccion(bruto, { tipoDeclarado } = {}) {
     confianza: escalaConfianza(r.confianza),
     notas: [...notasModelo, ...notasNuevas],
     exportador: {
-      nombre: texto(exp.nombre), direccion: texto(exp.direccion), ...ubicacion(exp),
+      nombre: texto(exp.nombre), identificacionFiscal: texto(exp.identificacionFiscal), direccion: texto(exp.direccion), ...ubicacion(exp),
       telefono: telefono(exp.telefono), email: correo(exp.email)
     },
     importador: {
@@ -315,7 +329,7 @@ function normalizarExtraccion(bruto, { tipoDeclarado } = {}) {
     transporte: {
       numeroDocumento, documentoHijo, medio: vuelo,
       puertoCarga: texto(tra.puertoCarga), puertoDescarga: texto(tra.puertoDescarga),
-      contenedores, precintos, tipoCarga,
+      contenedores, precintos, equipos: equiposLeidos(contenedores, precintos, tra.precintosPorContenedor, cifrasDeMas.length > 0), tipoCarga,
       nacionalidadMedio: nacionalidad.pais, imo: imo ? imo.numero : null, remolque
     },
     transito,
@@ -349,6 +363,37 @@ const iguales = (a, b) => {
   if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
   return String(a).trim().toUpperCase() === String(b ?? '').trim().toUpperCase();
 };
+
+/** Precintos leidos de un contenedor, como los guarda el expediente («A1, A2»). */
+const precintosLeidos = (datos, numeroContenedor) =>
+  ((datos.transporte.equipos || []).find((e) => e.numero === numeroContenedor)?.precintos || []).join(', ');
+
+/** «ESB12345674» -> { nif, eori }; un NIF suelto -> { nif }; otra cosa -> {}. */
+const nifYEori = (valor) => {
+  const limpio = String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (/^ES[A-Z0-9]{9}$/.test(limpio)) return { nif: limpio.slice(2), eori: limpio };
+  return /^(?:[A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])$/.test(limpio) ? { nif: limpio } : {};
+};
+
+// En una exportacion el exportador es el cliente del expediente y el
+// importador del documento, el destinatario: proponerlos como `exporter`
+// dejaba el NIF sin leer y los datos donde el AES no los usa.
+function proponerPartesExportacion(expedition, datos, proponer) {
+  const cliente = expedition.client || {};
+  const { nif, eori } = nifYEori(datos.exportador.identificacionFiscal);
+  proponer('client.companyName', 'exportador', 'exporterName', cliente.companyName, datos.exportador.nombre);
+  proponer('client.nif', 'exportador', 'exporterNif', cliente.nif, nif);
+  proponer('client.eori', 'exportador', 'exporterEori', cliente.eori, eori);
+  proponer('client.address.street', 'exportador', 'exporterAddress', cliente.address?.street, datos.exportador.direccion);
+  proponer('client.address.city', 'exportador', 'exporterCity', cliente.address?.city, datos.exportador.ciudad);
+  proponer('client.address.postalCode', 'exportador', 'exporterPostalCode', cliente.address?.postalCode, datos.exportador.codigoPostal);
+  const destinatario = expedition.consignee || {};
+  proponer('consignee.companyName', 'destinatario', 'consigneeName', destinatario.companyName, datos.importador.nombre);
+  proponer('consignee.address.street', 'destinatario', 'consigneeAddress', destinatario.address?.street, datos.importador.direccion);
+  proponer('consignee.address.city', 'destinatario', 'consigneeCity', destinatario.address?.city, datos.importador.ciudad);
+  proponer('consignee.address.postalCode', 'destinatario', 'consigneePostalCode', destinatario.address?.postalCode, datos.importador.codigoPostal);
+  proponer('consignee.address.country', 'destinatario', 'consigneeCountry', destinatario.address?.country, datos.importador.pais);
+}
 
 /**
  * Campos del expediente en los que el documento aporta un dato distinto.
@@ -428,10 +473,13 @@ function proponerCambios(expedition, datos, tipoDocumento) {
   }
   const contenedoresActuales = (transport.containers || []).map(c => c.number).filter(Boolean);
   const contenedoresNuevos = datos.transporte.contenedores || [];
-  if (contenedoresNuevos.length > 0 && contenedoresNuevos.join(',') !== contenedoresActuales.join(',')) {
+  const precintosDe = (n) => precintosLeidos(datos, n);
+  const faltaPrecinto = contenedoresNuevos.some((n) => precintosDe(n) && !(transport.containers || []).find((c) => c.number === n)?.sealNumber);
+  if (contenedoresNuevos.length > 0 && (contenedoresNuevos.join(',') !== contenedoresActuales.join(',') || faltaPrecinto)) {
     cambios.push({
       clave: 'transport.containers', grupo: 'transporte', campo: 'containers',
-      actual: contenedoresActuales.join(', ') || null, nuevo: contenedoresNuevos.join(', ')
+      actual: contenedoresActuales.join(', ') || null,
+      nuevo: contenedoresNuevos.map((n) => (precintosDe(n) ? `${n} (precintos ${precintosDe(n)})` : n)).join(', ')
     });
   }
 
@@ -442,6 +490,11 @@ function proponerCambios(expedition, datos, tipoDocumento) {
   proponer('incoterm.place', 'condiciones', 'incotermPlace', incoterm.place, datos.factura.lugarIncoterm);
   // Numero de factura: lo pide la tarjeta «Datos del H1» (casilla N380 del H1 CAU).
   proponer('invoiceNumber', 'condiciones', 'invoiceNumber', expedition.invoiceNumber, datos.factura.numero);
+
+  if (expedition.operationType === 'export') {
+    proponerPartesExportacion(expedition, datos, proponer);
+    return cambios;
+  }
 
   const exporter = expedition.exporter || {};
   proponer('exporter.companyName', 'exportador', 'exporterName', exporter.companyName, datos.exportador.nombre);
@@ -476,7 +529,11 @@ function aplicarCambios(expedition, datos, tipoDocumento, claves) {
     if (cambio.clave === 'transport.containers') {
       const actuales = expedition.transport?.containers || [];
       expedition.set('transport.containers', datos.transporte.contenedores.map(
-        numeroContenedor => actuales.find(c => c.number === numeroContenedor) || { number: numeroContenedor }
+        numeroContenedor => {
+          const actual = actuales.find(c => c.number === numeroContenedor) || { number: numeroContenedor };
+          const sealNumber = actual.sealNumber || precintosLeidos(datos, numeroContenedor);
+          return { ...(actual.toObject ? actual.toObject() : actual), ...(sealNumber ? { sealNumber } : {}) };
+        }
       ));
     } else {
       expedition.set(cambio.clave, cambio.nuevo);
@@ -501,7 +558,12 @@ function aplicarCambios(expedition, datos, tipoDocumento, claves) {
 // resto de la propuesta sigue esperando a que el agente la aplique. El tipo de
 // carga y los contenedores, solo desde un documento de transporte.
 // Origen: UAT 16/Nov/2026, EXP-2026-74AEEBBC (documentos subidos despues del alta).
-const CLAVES_H1 = ['invoiceNumber', 'exporter.postalCode', 'exporter.address', 'exporter.city', 'exporter.country'];
+const CLAVES_H1 = [
+  'invoiceNumber', 'exporter.postalCode', 'exporter.address', 'exporter.city', 'exporter.country',
+  // Exportacion (AES): identificacion del exportador y destinatario.
+  'client.nif', 'client.eori', 'client.address.street', 'client.address.city', 'client.address.postalCode',
+  'consignee.companyName', 'consignee.address.street', 'consignee.address.city', 'consignee.address.postalCode', 'consignee.address.country'
+];
 const CLAVES_H1_TRANSPORTE = ['transport.loadType', 'transport.containers'];
 
 // La nacionalidad del medio solo se rellena sola si el documento es del modo
@@ -531,8 +593,12 @@ function rellenarHuecosH1(expedition, datos, tipoDocumento) {
     ...(TIPOS_TRANSPORTE.includes(tipoDocumento) ? CLAVES_H1_TRANSPORTE : []),
     ...(nacionalidadDelModo(expedition, tipoDocumento) ? ['transport.vehicleNationality'] : [])
   ];
-  const claves = proponerCambios(expedition, datos, tipoDocumento)
-    .filter(c => c.actual === null && permitidas.includes(c.clave))
+  const propuesta = proponerCambios(expedition, datos, tipoDocumento);
+  // Si el documento es de otra empresa, su NIF o direccion no se ponen solos.
+  const deOtra = (parte) => propuesta.some(c => c.clave === `${parte}.companyName` && c.actual !== null);
+  const otras = ['client', 'consignee'].filter(deOtra);
+  const claves = propuesta
+    .filter(c => c.actual === null && permitidas.includes(c.clave) && !otras.includes(c.clave.split('.')[0]))
     .map(c => c.clave);
   return claves.length > 0 ? aplicarCambios(expedition, datos, tipoDocumento, claves) : [];
 }

@@ -3932,6 +3932,14 @@
     "applyError": "No se pudieron aplicar los datos",
     "locked": "La declaración ya está presentada: los datos no se pueden aplicar.",
     "field": {
+      "exporterNif": "NIF del exportador",
+      "exporterEori": "EORI del exportador",
+      "consigneeName": "Destinatario",
+      "consigneeAddress": "Dirección del destinatario",
+      "consigneeCity": "Ciudad del destinatario",
+      "consigneePostalCode": "Código postal del destinatario",
+      "consigneeCountry": "País de destino",
+      "seals": "Precintos",
       "taricCode": "Código TARIC",
       "originCountry": "País de origen",
       "packagesQuantity": "Bultos",
@@ -3967,6 +3975,7 @@
     "deleteError": "No se pudo eliminar el documento"
   },
   "draftDocs": {
+    "sealsHint": "Separados por comas. Con varios contenedores: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Empezar por la documentación",
     "intro": "Sube la factura, el packing list y el documento de transporte. LUCI los lee y rellena el alta; tú revisas antes de crear el expediente. Los documentos quedan adjuntos al expediente.",
     "selectFiles": "Seleccionar documentos",

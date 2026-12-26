@@ -3916,6 +3916,14 @@
     "applyError": "Impossible d'appliquer les données",
     "locked": "La déclaration est déjà déposée : les données ne peuvent pas être appliquées.",
     "field": {
+      "exporterNif": "NIF de l'exportateur",
+      "exporterEori": "EORI de l'exportateur",
+      "consigneeName": "Destinataire",
+      "consigneeAddress": "Adresse du destinataire",
+      "consigneeCity": "Ville du destinataire",
+      "consigneePostalCode": "Code postal du destinataire",
+      "consigneeCountry": "Pays de destination",
+      "seals": "Scellés",
       "taricCode": "Code TARIC",
       "originCountry": "Pays d'origine",
       "packagesQuantity": "Colis",
@@ -3951,6 +3959,7 @@
     "deleteError": "Le document n'a pas pu être supprimé"
   },
   "draftDocs": {
+    "sealsHint": "Séparés par des virgules. Avec plusieurs conteneurs : MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Commencer par les documents",
     "intro": "Téléversez la facture, la liste de colisage et le document de transport. LUCI les lit et remplit le formulaire ; vous vérifiez avant de créer le dossier. Les documents restent joints au dossier.",
     "selectFiles": "Sélectionner des documents",

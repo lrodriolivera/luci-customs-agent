@@ -3916,6 +3916,14 @@
     "applyError": "No s'han pogut aplicar les dades",
     "locked": "La declaració ja està presentada: les dades no es poden aplicar.",
     "field": {
+      "exporterNif": "NIF de l'exportador",
+      "exporterEori": "EORI de l'exportador",
+      "consigneeName": "Destinatari",
+      "consigneeAddress": "Adreça del destinatari",
+      "consigneeCity": "Ciutat del destinatari",
+      "consigneePostalCode": "Codi postal del destinatari",
+      "consigneeCountry": "País de destinació",
+      "seals": "Precintes",
       "taricCode": "Codi TARIC",
       "originCountry": "País d'origen",
       "packagesQuantity": "Embalums",
@@ -3951,6 +3959,7 @@
     "deleteError": "No s'ha pogut eliminar el document"
   },
   "draftDocs": {
+    "sealsHint": "Separats per comes. Amb diversos contenidors: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Començar per la documentació",
     "intro": "Puja la factura, el packing list i el document de transport. LUCI els llegeix i emplena l'alta; tu ho revises abans de crear l'expedient. Els documents queden adjunts a l'expedient.",
     "selectFiles": "Seleccionar documents",

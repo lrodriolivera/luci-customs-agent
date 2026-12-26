@@ -226,7 +226,7 @@ describe('prerrellenarAlta', () => {
     expect(desdeDefecto.transportMode).toBe('SEA')
     expect(desdeDefecto.loadType).toBe('LCL')
     expect(desdeDefecto.transportDetails).toEqual({
-      documentType: 'BL', documentNumber: 'MEDUSZ123456', vehicleId: 'MSC OSCAR', vehicleNationality: '', departurePort: 'Yantian', arrivalPort: 'Valencia', containers: 'MSCU1150584'
+      documentType: 'BL', documentNumber: 'MEDUSZ123456', vehicleId: 'MSC OSCAR', vehicleNationality: '', departurePort: 'Yantian', arrivalPort: 'Valencia', containers: 'MSCU1150584', seals: ''
     })
     expect(rellenados.length).toBeGreaterThan(0)
   })
@@ -322,6 +322,19 @@ describe('prerrellenarAlta', () => {
     expect(formData.exporter.companyName).toBe('')
   })
 
+  test('en exportacion rellena el NIF y el EORI del exportador', () => {
+    const factura = { ...FACTURA, exportador: { ...FACTURA.exportador, identificacionFiscal: 'ESB12345674' } }
+    const { formData } = prerrellenarAlta(formulario({ operationType: 'EXPORT' }), factura, {})
+    expect(formData.client).toMatchObject({ nif: 'B12345674', eori: 'ESB12345674' })
+  })
+
+  test('los precintos leidos se rellenan junto a su contenedor', () => {
+    const uno = { transporte: { contenedores: ['TGHU8842217'], equipos: [{ numero: 'TGHU8842217', precintos: ['P1', 'P2'] }] } }
+    expect(prerrellenarAlta(formulario(), uno, {}).formData.transportDetails.seals).toBe('P1, P2')
+    const dos = { transporte: { contenedores: ['TGHU8842217', 'TXGU7359270'], equipos: [{ numero: 'TGHU8842217', precintos: [] }, { numero: 'TXGU7359270', precintos: ['P3'] }] } }
+    expect(prerrellenarAlta(formulario(), dos, {}).formData.transportDetails.seals).toBe('TXGU7359270: P3')
+  })
+
   test('un documento ilegible o no leido no cambia nada', () => {
     const base = formulario()
     expect(prerrellenarAlta(base, { ...FACTURA, legible: false }, {})).toEqual({ formData: base, rellenados: [], avisos: [] })
@@ -366,6 +379,12 @@ describe('transporteParaAlta', () => {
     expect(transporteParaAlta(datos)).toEqual({
       loadType: 'LCL', documentNumber: 'MEDU1', documentType: 'BL', containers: [{ number: 'MSCU1150584' }, { number: 'TGHU8842217' }]
     })
+  })
+
+  test('envia cada precinto con su contenedor', () => {
+    const con = (containers, seals) => transporteParaAlta(formulario({ transportDetails: { ...transporteVacio(), containers, seals } })).containers
+    expect(con('TGHU8842217', 'p1, p2')).toEqual([{ number: 'TGHU8842217', sealNumber: 'P1, P2' }])
+    expect(con('TGHU8842217, TXGU7359270', 'TXGU7359270: P3')).toEqual([{ number: 'TGHU8842217' }, { number: 'TXGU7359270', sealNumber: 'P3' }])
   })
 
   test('sin nada informado no envia transporte', () => {

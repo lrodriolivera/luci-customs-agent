@@ -3916,6 +3916,14 @@
     "applyError": "Não foi possível aplicar os dados",
     "locked": "A declaração já foi apresentada: os dados não podem ser aplicados.",
     "field": {
+      "exporterNif": "NIF do exportador",
+      "exporterEori": "EORI do exportador",
+      "consigneeName": "Destinatário",
+      "consigneeAddress": "Morada do destinatário",
+      "consigneeCity": "Cidade do destinatário",
+      "consigneePostalCode": "Código postal do destinatário",
+      "consigneeCountry": "País de destino",
+      "seals": "Selos",
       "taricCode": "Código TARIC",
       "originCountry": "País de origem",
       "packagesQuantity": "Volumes",
@@ -3951,6 +3959,7 @@
     "deleteError": "Não foi possível eliminar o documento"
   },
   "draftDocs": {
+    "sealsHint": "Separados por vírgulas. Com vários contentores: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Começar pela documentação",
     "intro": "Carregue a fatura, a packing list e o documento de transporte. A LUCI lê-os e preenche o formulário; você revê antes de criar o processo. Os documentos ficam anexados ao processo.",
     "selectFiles": "Selecionar documentos",
