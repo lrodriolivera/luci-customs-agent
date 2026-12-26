@@ -63,19 +63,20 @@ async function main() {
   await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/luci');
   console.log(`Sincronizando contingentes de ${opciones.ano}${opciones.seco ? ' (SIMULACION, no escribe)' : ''}`);
 
-  const { sinCambios, escritos, inexistentes, fallidos } = await sincronizarContingentes({ ...opciones, alAvanzar });
+  const { sinCambios, escritos, inexistentes, fallidos, cortado, pendientes } = await sincronizarContingentes({ ...opciones, alAvanzar });
 
   console.log('\nResumen');
   console.log(`  sin cambios   : ${sinCambios}`);
   console.log(`  sincronizados : ${escritos.length}`);
   console.log(`  inexistentes  : ${inexistentes.length}${inexistentes.length ? ` (${inexistentes.slice(0, 10).join(', ')}...)` : ''}`);
   console.log(`  fallidos      : ${fallidos.length}`);
+  if (cortado) console.log(`  CORTADA (${cortado}): quedan ${pendientes} sin pedir`);
   // Los fallidos se listan siempre: un contingente que no se pudo traer no debe
   // quedarse en silencio con el dato viejo en la base.
   fallidos.forEach((f) => console.log(`    ${f.orden}: ${f.error}`));
 
   await mongoose.disconnect();
-  process.exit(fallidos.length ? 1 : 0);
+  process.exit(fallidos.length || cortado ? 1 : 0);
 }
 
 main().catch(async (err) => {

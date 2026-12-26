@@ -267,6 +267,9 @@ async function consultarContingente(orderNumber, year, cookieDada) {
  *    contingente con varios periodos de validez ocupa una fila por periodo. Ese
  *    no es el final del listado: cortar ahi devolvia 1.125 de las ~1.960 filas.
  *    El final se reconoce por una pagina SIN FILAS.
+ *
+ * `opciones.limiteEn` (milisegundos de epoca) corta la paginacion con un error:
+ * con la fuente lenta, cada pagina puede tardar hasta TIMEOUT_MS.
  */
 async function listarAno(year, opciones = {}) {
   let cookie = opciones.cookie || await abrirSesion();
@@ -274,6 +277,7 @@ async function listarAno(year, opciones = {}) {
   const filasTodas = [];
 
   for (let pagina = 0; pagina < tope; pagina++) {
+    if (Date.now() >= (opciones.limiteEn ?? Infinity)) throw new Error(`QUOTA: plazo agotado leyendo el listado (página ${pagina + 1})`);
     const offset = pagina * POR_PAGINA;
     const url = `${BASE}quota_list.jsp?Lang=es&Year=${year}&Expand=true&Offset=${offset}`;
 
