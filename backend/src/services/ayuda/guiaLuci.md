@@ -105,7 +105,7 @@ Herramienta «Declaraciones» > «Clasificación TARIC»:
 
 Están solo dentro del detalle del expediente, en la tarjeta «Controles Paraduaneros» (no tienen pantalla propia).
 1. Al abrir el expediente, si no tiene controles, LUCI analiza las partidas solo; también puedes pulsar «Analizar». Las partidas sin código TARIC no se analizan.
-2. Si hacen falta controles («Se requieren N control(es) paraduanero(s)»), pulsa «Crear Controles» para darlos de alta. Organismos que contempla: SOIVRE, MAPA (veterinario, fitosanitario, piensos), Sanidad, MITERD (CITES, residuos, REACH), AEMPS y AESAN.
+2. Si hacen falta controles («Se requieren N control(es) paraduanero(s)»), pulsa «Crear Controles» para darlos de alta. Organismos que contempla: SOIVRE, MAPA (veterinario, fitosanitario, piensos, alimentos de origen no animal), Sanidad, MITERD (CITES, residuos, REACH), AEMPS (medicamentos, productos sanitarios, cosméticos), Interior (pirotecnia y precursores de explosivos) y AEAT (precursores de drogas).
 3. Cada control muestra estado, mercancías afectadas y «Documentos requeridos» (con «Marcar proporcionado»). Se cierra a mano con «Aprobar» o «Rechazar».
 4. Debajo, «Medidas de control de la UE (TARIC oficial)» lista los certificados a declarar y avisa de sanciones, prohibiciones por origen o doble uso. No incluye los controles nacionales.
 
@@ -120,6 +120,7 @@ Está en el detalle de los expedientes de importación. Campos:
 - «Código postal del exportador».
 - «Autorización de despacho del representante»: «Por operación, sin registro electrónico en la AEAT», «Por operación, con registro electrónico en la AEAT» o «Global, registrada en la AEAT». No se usa en autodespacho; con autorización global no se declara ningún documento.
 - «Flete y seguro hasta la entrada en la UE»: importe y divisa de cada uno. Aparecen o no según el Incoterm (con EXW o FOB hay que indicarlos, escribe 0 si no hubo; con CIF ya están incluidos).
+- «Régimen solicitado y precedente (casilla 37.1)» y «Régimen adicional (casilla 37.2)»: listas oficiales, no solo el 40. Entre otros, 07.00 (depósito distinto del aduanero, sin pagar IVA ni impuestos especiales), 42.00, 44.00 (destino final), 45.00 (depósito distinto del aduanero, pagando solo IVA o solo impuestos especiales), 51.00, 53.00, 61.00 y 40.71 (procedente de depósito aduanero). Con el 44.00 LUCI pide la autorización: admite la nacional (1503) en la casilla 44; las de la Unión (N990, C990, D019) aún no las declara. Para importar en suspensión de impuestos especiales, comprueba en la partida que «Impuesto especial» admita la suspensión: si solo ofrece la importación con pago, ese caso no se puede presentar con LUCI.
 - «Cambio aplicado: 1 EUR = … {divisa}»: solo si la factura está en una divisa que el BCE no cotiza (ver «Divisas»).
 
 Pulsa «Guardar». Debajo, LUCI dice «El expediente tiene todos los datos que exige el H1.» o lista lo que falta («Faltan datos para presentar el H1:»), por ejemplo el EORI, la ubicación de las mercancías, la sumaria y su partida, el código postal del importador o los TARIC de 10 dígitos.
