@@ -105,11 +105,13 @@ const create = async (req, res) => {
       } else if (client.address && typeof client.address === 'object') {
         clientAddress = client.address;
       }
+      // El pais del alta llega suelto: sin el, se deducia un EORI espanol a un cliente extranjero.
+      const eoriCliente = eoriDe({ ...client, address: clientAddress });
       const transformedClient = {
         companyName: client.companyName,
         nif: client.nif?.toUpperCase(),
-        eori: eoriDe(client) || '',
-        eoriDeducido: !String(client.eori || '').trim() && !!eoriDe(client),
+        eori: eoriCliente || '',
+        eoriDeducido: !String(client.eori || '').trim() && !!eoriCliente,
         address: clientAddress,
         contact: {
           name: client.contactPerson || client.contact?.name || '',

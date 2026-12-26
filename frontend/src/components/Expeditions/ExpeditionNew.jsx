@@ -85,6 +85,8 @@ function CodigoInexistente({ suggestion, currentCode, onApply, t }) {
 const PAISES_ADUANA = ['ES', 'NL']
 // Por debajo de esta confianza el codigo se ofrece, pero lo aplica la agente.
 const CONFIANZA_MINIMA_APLICAR = 60
+// Al cambiar de aduana, el país del cliente la sigue solo si nadie lo ha cambiado (H1-19).
+const conPaisDeAduana = ({ client, country }, nuevo) => (client.country && client.country !== country ? client : { ...client, country: nuevo })
 // Sentido y destino para la clasificación; el servidor solo admite el código del país.
 const sentidoDeLaOperacion = ({ operationType, consignee }) => {
   if (operationType === 'IMPORT') return { operationType: 'import' }
@@ -421,7 +423,7 @@ export default function ExpeditionNew() {
                       ...prev,
                       country: 'ES',
                       customsOffice: '',
-                      client: { ...prev.client, country: 'ES' }
+                      client: conPaisDeAduana(prev, 'ES')
                     }))
                   }}
                   className={`flex-1 p-3 rounded-xl border-2 transition-colors flex items-center gap-3 ${
@@ -444,7 +446,7 @@ export default function ExpeditionNew() {
                       ...prev,
                       country: 'NL',
                       customsOffice: 'NL000399',
-                      client: { ...prev.client, country: 'NL' }
+                      client: conPaisDeAduana(prev, 'NL')
                     }))
                   }}
                   className={`flex-1 p-3 rounded-xl border-2 transition-colors flex items-center gap-3 ${

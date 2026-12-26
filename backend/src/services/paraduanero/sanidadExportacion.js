@@ -32,7 +32,7 @@ const nombrePais = (iso) => new Intl.DisplayNames(['es'], { type: 'region' }).of
 /** Que dice la lista de ese destino para el codigo: { documento, nota } o null si no pide nada. */
 function exigenciaDelDestino(codigo, destino) {
   const segunLista = `según la lista orientativa de Sanidad Exterior (versión ${lista.version.split('-').reverse().join('/')})`;
-  if (!destino) return { documento: CSE, nota: 'Depende del país de destino, que falta en el expediente: indíquelo.' };
+  if (!destino) return { documento: CSE, nota: 'Depende del país de destino, que falta en el expediente o no lleva el código de dos letras: indíquelo.' };
   const pais = lista.entradas[destino];
   if (!pais) return null;
   const nombre = nombrePais(destino);
@@ -58,7 +58,9 @@ function exigenciaDelDestino(codigo, destino) {
 const necesitaRegistroEnChina = (codigo, destino) =>
   destino === 'CN' && empiezaPor(codigo, [...china.subpartidas, ...china.partidasSinLista]);
 
-function certificacionSanidadExterior(codigo, destino) {
+function certificacionSanidadExterior(codigo, paisDestino) {
+  // Un nombre escrito a mano («China») no se puede buscar en la lista: se pide el codigo.
+  const destino = /^[A-Z]{2}$/.test(paisDestino || '') ? paisDestino : undefined;
   // 2106: la aduana lo controla antes de exportar; sin certificado, declaracion de exencion.
   // https://www.sanidad.gob.es/areas/sanidadExterior/exportacion/operadores/exentas/home.htm
   const controlaLaAduana = empiezaPor(codigo, ['2106']);

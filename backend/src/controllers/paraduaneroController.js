@@ -3,6 +3,7 @@
  * Controlador para gestion de controles paraduaneros
  */
 
+const { esControlProhibido } = require('../services/paraduanero/prohibido');
 const { ParaduaneroControl, Expedition } = require('../models');
 const logger = require('../config/logger');
 const paraduaneroService = require('../services/paraduaneroService');
@@ -449,7 +450,7 @@ exports.changeStatus = async (req, res) => {
     if (!ensureSameTenant(control, req, res, { resource: 'Control' })) return;
 
     // Una prohibicion no se aprueba: ni un certificado ni la agente la levantan.
-    if (control.prohibited && ['approved', 'conditional'].includes(status)) {
+    if (esControlProhibido(control) && ['approved', 'conditional'].includes(status)) {
       return res.status(409).json({ success: false, error: 'Mercancía prohibida: este control no se puede aprobar' });
     }
 

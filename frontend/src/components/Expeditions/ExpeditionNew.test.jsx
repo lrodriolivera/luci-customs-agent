@@ -103,6 +103,17 @@ describe('<ExpeditionNew />', () => {
       expect(nlButton).toHaveClass('bg-orange-50')
     })
 
+    test('elegir la aduana no pisa el país del cliente ya escrito (H1-19)', () => {
+      renderComponent()
+      const pais = () => document.getElementById('client-country')
+      const pulsar = (texto) => fireEvent.click(screen.getByText(texto).closest('button'))
+      pulsar('Países Bajos (NL)')
+      expect(pais().value).toBe('NL')
+      fireEvent.change(pais(), { target: { value: 'CH' } })
+      pulsar('España (ES)')
+      expect(pais().value).toBe('CH')
+    })
+
     test('el enlace del panel de Países Bajos abre el alta con NL (HUMO-14)', () => {
       renderComponent('/expeditions/new?country=NL&type=H1')
       expect(screen.getByText('Países Bajos (NL)').closest('button').className).toMatch(/border-(?!gray)\w+-500/)

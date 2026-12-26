@@ -394,6 +394,16 @@ describe('H1 CAU: aduana de despacho sin ubicación de las mercancías', () => {
   });
 });
 
+describe('H1 CAU: importador de otro país sin EORI', () => {
+  test('pide el EORI y no declara su NIF como identificador', () => {
+    const base = expediente();
+    const exp = { ...base, client: { ...base.client, eori: '', nif: 'CHE123456', address: { ...base.client.address, country: 'CH' } } };
+    let error;
+    try { datos(exp); } catch (e) { error = e; }
+    expect(error?.faltan?.join(' ')).toContain('EORI del importador');
+  });
+});
+
 describe('H1 CAU: ayudantes', () => {
   test('los identificadores llevan prefijo de país', () => {
     expect(conPais('B12345674')).toBe('ESB12345674');

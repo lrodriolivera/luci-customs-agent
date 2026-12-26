@@ -286,6 +286,7 @@ describe('exportación: solo controles de salida', () => {
 
     test('sin país de destino se pide que se indique', async () => {
       expect((await sanidad('1509200010', undefined)).notes).toContain('falta en el expediente');
+      expect((await sanidad('1509200010', 'China')).notes).toContain('código de dos letras');
     });
   });
 

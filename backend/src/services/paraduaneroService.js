@@ -14,6 +14,7 @@ const { buscarRohsRaee, buscarSoivreSeguridad, VERSIONES } = require('./paraduan
 const { medidasUeDe } = require('./paraduanero/medidasUe');
 const { calidadComercial } = require('./paraduanero/calidadComercial');
 const { productosRegulados } = require('./paraduanero/productosRegulados');
+const { esControlProhibido } = require('./paraduanero/prohibido');
 const { controlCites } = require('./paraduanero/cites');
 const { reglasImportacion } = require('./paraduanero/reglasImportacion');
 const { reglasExportacion } = require('./paraduanero/reglasExportacion');
@@ -176,6 +177,8 @@ class ParaduaneroService {
         subType: controlData.subType
       });
       const yaCubierta = (good) => existentes.some((c) =>
+        // Si la partida pasa a estar prohibida, el control anterior no la cubre.
+        esControlProhibido(c) === Boolean(controlData.prohibited) &&
         (c.affectedGoods || []).some((g) => g.itemNumber === good.itemNumber && g.taricCode === good.taricCode));
       const affectedGoods = controlData.affectedGoods.filter((good) => !yaCubierta(good));
 
@@ -315,7 +318,7 @@ class ParaduaneroService {
    */
   async recordInspectionResult(controlId, resultData, userId) {
     const control = await _loadOwnedControl(controlId, userId);
-    if (control.prohibited && ['approved', 'conditional'].includes(resultData.result)) {
+    if (esControlProhibido(control) && ['approved', 'conditional'].includes(resultData.result)) {
       throw new Error('Mercancía prohibida: este control no se puede aprobar');
     }
 

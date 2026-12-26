@@ -16,7 +16,9 @@ const mismoLugar = (a, b) => Boolean(sinAcentos(a)) && sinAcentos(a) === sinAcen
 const texto = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
 /** El lugar escrito es el puerto de salida o la ciudad del exportador: esta en el pais de expedicion. */
-const esLugarDeSalida = (expedition, lugar) => mismoLugar(lugar, expedition?.transport?.departurePort) || mismoLugar(lugar, expedition?.exporter?.city);
+const esLugarDeSalida = (expedition, lugar) => mismoLugar(lugar, expedition?.transport?.departurePort) ||
+  // Hay ciudades con el mismo nombre (Cartagena): si es el puerto de llegada, es el destino.
+  (mismoLugar(lugar, expedition?.exporter?.city) && !mismoLugar(lugar, expedition?.transport?.arrivalPort));
 
 /**
  * Aviso (no impide presentar): con C y D el lugar que se declara es el puerto o

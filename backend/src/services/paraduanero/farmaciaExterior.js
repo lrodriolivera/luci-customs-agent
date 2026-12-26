@@ -21,7 +21,8 @@ const SANITARIOS_SEGUN_USO = ['900110', '900140', '900150', '9003', '9004', '900
 
 /** Vacuna veterinaria, o medicamento que la descripcion dice que es de uso veterinario. */
 const esVeterinario = (codigo, descripcion) => empiezaPor(codigo, VACUNAS_VETERINARIAS)
-  || (empiezaPor(codigo, ['3003', '3004']) && /veterinari/i.test(descripcion || ''));
+  || (empiezaPor(codigo, ['3003', '3004']) && /veterinari/i.test(descripcion || '')
+    && !/\bno\s+(?:es\s+)?(?:de\s+)?(?:uso\s+)?veterinari|uso\s+humano/i.test(descripcion));
 
 const DOIFE_IMPORT = { code: 'DOIFE-IMPORT', name: 'DOIFE-IMPORT: documento oficial de inspección farmacéutica (importación)', mandatory: true };
 

@@ -591,6 +591,8 @@ async function _valorEnEuros(expediente) {
   return _facturaEnEuros(expediente);
 }
 
+const H7_SIN_PRESENTAR = ['draft', 'validating', 'pending'];
+
 /**
  * Valor de la mercancia de las declaraciones PRESENTADAS en el periodo (H7, H1
  * y AES), en euros. Es la unica definicion: la usan la pantalla de analitica y
@@ -602,7 +604,7 @@ async function _valorEnEuros(expediente) {
 async function valorMercancia(tenantId, { desde, hasta } = {}) {
   const [filasH7, expedientes] = await Promise.all([
     H7Declaration.aggregate([
-      { $match: _conRango(_filtro(tenantId, { deletedAt: null }), desde, hasta) },
+      { $match: _conRango(_filtro(tenantId, { deletedAt: null, status: { $nin: H7_SIN_PRESENTAR } }), desde, hasta) },
       { $group: { _id: null, total: { $sum: '$totals.customsValue' }, n: { $sum: 1 } } }
     ]),
     Expedition.aggregate([

@@ -27,6 +27,12 @@ function expediente(incoterm, costs = {}) {
   };
 }
 
+test('una ciudad del exportador que se llama como el puerto de llegada es el destino', () => {
+  const exp = { ...expediente({ code: 'CIF', place: 'Cartagena' }), exporter: { country: 'CO', city: 'Cartagena' }, transport: { arrivalPort: 'CARTAGENA' } };
+  expect(lugarDeEntrega(exp, 'CO').pais).toBe('ES');
+  expect(avisoLugarDeEntrega(exp)).toBeNull();
+});
+
 describe('h1Generator: país del lugar del incoterm', () => {
   test('FOB: el lugar está en el país de expedición', () => {
     const { data } = h1Generator.generate(expediente({ code: 'FOB', place: 'Shanghai' }, { freight: 0, insurance: 0 }), {}, { tenant: TENANT });

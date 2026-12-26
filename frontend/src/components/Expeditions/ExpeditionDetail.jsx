@@ -1136,7 +1136,7 @@ export default function ExpeditionDetail() {
                       onApply={canEditGoods && item._id ? (medida, grupo) => handleApplyAeatRates(item._id, medida, grupo) : undefined}
                       applying={applyingAeat === item._id}
                       onLoaded={(datos) => setMedidasAeatPorPartida((prev) => ({ ...prev, [item._id]: datos }))}
-                      autoLoad={(expedition.goods?.length || 0) <= MAX_PARTIDAS_CONSULTA_AUTOMATICA}
+                      autoLoad={(expedition.goods?.length || 0) <= MAX_PARTIDAS_CONSULTA_AUTOMATICA && (expedition.operationType !== 'export' || /^[A-Z]{2}$/i.test(expedition.consignee?.address?.country || ''))}
                       className="mt-3"
                     />
                   )}

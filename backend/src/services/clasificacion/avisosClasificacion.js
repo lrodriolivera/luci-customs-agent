@@ -8,11 +8,13 @@
 const { empiezaPor } = require('../paraduanero/codigos');
 const { FRUTOS_EXENTOS } = require('../paraduanero/reglasImportacion');
 
+// «La lista» a secas es la interna; con apellido (REACH, doble uso, CITES...) es una
+// lista oficial y el aviso hace falta.
 const LISTA_INTERNA = new RegExp([
-  'lista\\s+(?:orientativa|facilitada|suministrada|proporcionada|recibida|de\\s+(?:c[oó]digos|candidat[oa]s))',
+  'lista\\s+(?:orientativa|facilitada|suministrada|proporcionada|recibida|de\\s+(?:c[oó]digos|candidatos))',
   'cat[aá]logo\\s+(?:orientativo|facilitado|suministrado|proporcionado)',
-  'c[oó]digos?\\s+(?:\\d+\\s+)?de\\s+la\\s+lista(?!\\s+de)', 'c[oó]digos?\\s+candidatos?', '\\b(?:los|las|el|ning[uú]n|otros?)\\s+candidat[oa]s?\\b', 'ninguno\\s+de\\s+los\\s+candidatos',
-  '(?:fuera|est[aá]n?|figura(?:n|ba|ban)?|aparecen?|proceden?|incluid[oa]s?)\\s+(?:de|en)\\s+(?:la|esa|esta)\\s+lista',
+  'c[oó]digos?\\s+(?:\\d+\\s+)?de\\s+la\\s+lista(?!\\s+de)', 'c[oó]digos?\\s+candidatos?', '\\b(?:los|las|el|ning[uú]n|otros?)\\s+candidatos?\\b', 'ninguno\\s+de\\s+los\\s+candidatos',
+  '(?:fuera|est[aá]n?|figura(?:n|ba|ban)?|aparecen?|proceden?|incluid[oa]s?)\\s+(?:de|en)\\s+(?:la|esa|esta)\\s+lista(?=\\s*(?:[.,;:)]|$))',
   'confirmar\\s+con\\s+la\\s+lista'
 ].join('|'), 'i');
 const FITOSANITARIO = /fitosanitari/i;

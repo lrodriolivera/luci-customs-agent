@@ -223,6 +223,9 @@ describe('create: transformaciones de datos', () => {
     }, res);
     expect(res.statusCode).toBe(201);
     expect(res.body.data.client.address).toMatchObject({ city: 'Gruyères', postalCode: '1663', country: 'CH' });
+    // «ES» + su NIF no es un EORI: no se inventa a un cliente extranjero.
+    expect(res.body.data.client.eori || '').toBe('');
+    expect(res.body.data.client.eoriDeducido).toBe(false);
   });
 
   test('consignee sin calle: se guardan la ciudad y el pais de destino', async () => {

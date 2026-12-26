@@ -22,6 +22,11 @@ describe('avisos de la clasificacion para la agente', () => {
   test.each([
     'Requieren que el país tercero figure en la lista correspondiente (Reglamento (UE) 2021/405).',
     'Uso predominante, con catálogo o ficha técnica con fotografías.',
+    'La sustancia está en la lista de sustancias candidatas SVHC de REACH: informe al cliente.',
+    'El ftalato figura en la lista de candidatas de REACH (SVHC).',
+    'El producto figura en la lista de doble uso (Reglamento (UE) 2021/821): requiere autorización de exportación.',
+    'Si la especie está en la lista CITES necesita permiso.',
+    'Los productores que no aparecen en la lista del reglamento pagan el derecho residual.',
     'El CBD figura en el Catálogo de Nuevos Alimentos como nuevo alimento.',
     'Clasificación 9405.41 frente a 3926.40: pida una IAV.'
   ])('no toca avisos que hablan de otras listas o catalogos: %s', (aviso) => {

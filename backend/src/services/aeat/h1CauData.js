@@ -10,7 +10,7 @@
  * un CMR con el numero del expediente) que la AEAT ya no debe recibir.
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
-const { ErrorValidacion, eoriDe, formaRepresentacionDe } = require('../forms/identificadorAduanero');
+const { ErrorValidacion, eoriDe, esEspanola, formaRepresentacionDe } = require('../forms/identificadorAduanero');
 const { cambioObligatorio, aEuros } = require('../divisas/cambioDelExpediente');
 const { lugarDeEntrega } = require('../forms/lugarDeEntrega');
 const { ajustesDelValor, ajustesDeLaPartida, valorConAjustes, CODIGO_TRANSPORTE_TRAS_LA_ENTRADA, CODIGO_BASE_IVA } = require('../forms/ajustesDelValor');
@@ -137,8 +137,8 @@ function exportadorDe(exporter, faltan) {
  */
 function partes(expedition, declarante, faltan) {
   const cliente = expedition.client || {};
-  const idImportador = conPais(eoriDe(cliente) || cliente.taxId || cliente.nif);
-  if (!idImportador) faltan.push('EORI o NIF del importador');
+  const idImportador = conPais(eoriDe(cliente) || (esEspanola(cliente) && (cliente.taxId || cliente.nif)));
+  if (!idImportador) faltan.push(esEspanola(cliente) ? 'EORI o NIF del importador' : 'EORI del importador (no está en España: su NIF no sirve)');
   const idAgente = conPais(declarante?.eori);
   if (!idAgente) faltan.push('EORI del representante');
   const forma = formaRepresentacionDe(declarante, cliente);

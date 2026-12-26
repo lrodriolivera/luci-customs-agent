@@ -161,7 +161,7 @@ const ESTADO_PROHIBIDO = { label: 'Prohibido', color: 'red', icon: XCircleIcon }
 const motivoDe = (control) => control.reason ||
   control.timeline?.find((e) => e.action === 'control_created')?.description?.split(/ creado - (.*)/s)[1] || ''
 
-const estaProhibido = (control) => Boolean(control.prohibited) || motivoDe(control).startsWith('PROHIBIDO')
+const estaProhibido = (control) => Boolean(control.prohibited) || motivoDe(control).includes('PROHIBIDO')
 
 const partidasDe = (goods = []) => goods.map((g) => g.itemNumber).filter(Boolean).join(', ')
 
