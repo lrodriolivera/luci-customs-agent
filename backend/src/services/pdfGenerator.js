@@ -8,7 +8,8 @@
 
 const PDFDocument = require('pdfkit');
 const logger = require('../config/logger');
-const { eoriDe, representanteDelTenant } = require('./forms/identificadorAduanero');
+const { representanteDelTenant } = require('./forms/identificadorAduanero');
+const { datosPdfH1 } = require('./datosPdfH1');
 
 // Colores corporativos
 const COLORS = {
@@ -206,35 +207,23 @@ class PDFGenerator {
     // (antes salia siempre un nombre y un NIF fijos).
     const tenant = options.tenant
       || (expedition.tenantId ? await require('../models/Tenant').findById(expedition.tenantId).lean() : null);
-    const rep = expedition.representative || {};
-    const delTenant = representanteDelTenant(tenant);
-    const eoriDeclarante = eoriDe(rep) || delTenant.eori;
-    const nombreDeclarante = rep.companyName || delTenant.companyName;
-    const declaranteTexto = eoriDeclarante && nombreDeclarante
-      ? `${nombreDeclarante}\n${eoriDeclarante}`
-      : 'Sin datos';
+    const datos = datosPdfH1(expedition, representanteDelTenant(tenant));
+    const { tributos } = datos;
+    const importe = (v) => (tributos.pendiente ? 'Sin calcular' : fmtMoney(v));
     const doc = new PDFDocument({ size: 'A4', margin: 30, autoFirstPage: true });
     const decl = expedition.declaration || {};
     const goods = expedition.goods || [];
-    const calc = expedition.calculations || {};
     const client = expedition.client || {};
     const transport = expedition.transport || {};
-    const g0 = goods[0] || {};
 
     const mx = doc.page.margins.left;
     const pw = doc.page.width - mx - doc.page.margins.right; // page width usable
     const col2 = mx + pw * 0.5;
     const col3 = mx + pw * 0.66;
 
-    const originCountry = g0.countryOfOrigin || expedition.origin?.country || '';
     const incoterm = typeof expedition.incoterm === 'object' ? (expedition.incoterm?.code || expedition.incoterm?.type || '') : (expedition.incoterm || '');
     const modeMap = { air: '4', sea: '1', road: '3', rail: '2', maritime: '1', AIR: '4', SEA: '1', ROAD: '3', RAIL: '2' };
     const transportMode = modeMap[expedition.transportMode] || expedition.transportMode || '';
-    const totalGoodsValue = goods.reduce((sum, g) => sum + (g.invoiceValue || g.value || 0), 0);
-    const customsValue = calc.customsValue || calc.invoiceTotal || totalGoodsValue || 0;
-    const totalDuties = calc.totalDuties || goods.reduce((sum, g) => sum + (g.dutyAmount || 0), 0);
-    const totalVat = calc.totalVat || goods.reduce((sum, g) => sum + (g.vatAmount || 0), 0);
-    const totalTaxes = calc.totalTaxes || (totalDuties + totalVat);
 
     // ===== CABECERA =====
     doc.rect(mx, mx, pw, 40).fill(COLORS.dark);
@@ -256,38 +245,38 @@ class PDFGenerator {
 
     // ===== FILA 1: Declaracion, Expedidor =====
     this._drawBox(doc, '1', 'DECLARACION', `IM  ${decl.declarationType || 'A'}`, mx, y, pw * 0.15, rh);
-    this._drawBox(doc, '2', 'EXPEDIDOR / EXPORTADOR', client.companyName || expedition.shipper?.name || '', mx + pw * 0.15, y, pw * 0.45, rh2);
+    this._drawBox(doc, '2', 'EXPEDIDOR / EXPORTADOR', datos.exportador, mx + pw * 0.15, y, pw * 0.45, rh2);
     this._drawBox(doc, '5', 'PARTIDAS', String(goods.length || 1), mx + pw * 0.6, y, pw * 0.1, rh);
-    this._drawBox(doc, '6', 'TOTAL BULTOS', fmt(expedition.packages || g0.numberOfPackages), mx + pw * 0.7, y, pw * 0.15, rh);
+    this._drawBox(doc, '6', 'TOTAL BULTOS', datos.bultos, mx + pw * 0.7, y, pw * 0.15, rh);
     this._drawBox(doc, '7', 'N. REF.', expedition.expeditionId, mx + pw * 0.85, y, pw * 0.15, rh);
     y += rh2;
 
     // ===== FILA 2: Destinatario, Representante =====
     this._drawBox(doc, '8', 'DESTINATARIO - EORI', `${client.companyName || ''}\n${client.taxId || client.nif || ''}`, mx, y, pw * 0.5, rh2);
-    this._drawBox(doc, '14', 'DECLARANTE / REPRESENTANTE', declaranteTexto, mx + pw * 0.5, y, pw * 0.5, rh2);
+    this._drawBox(doc, '14', 'DECLARANTE / REPRESENTANTE', datos.declarante, mx + pw * 0.5, y, pw * 0.5, rh2);
     y += rh2;
 
     // ===== FILA 3: Paises, transporte =====
-    this._drawBox(doc, '15', 'PAIS EXPEDICION', originCountry, mx, y, pw * 0.15, rh);
+    this._drawBox(doc, '15', 'PAIS EXPEDICION', datos.paisExpedicion, mx, y, pw * 0.15, rh);
     this._drawBox(doc, '17', 'PAIS DESTINO', 'ES', mx + pw * 0.15, y, pw * 0.15, rh);
     this._drawBox(doc, '18', 'IDENT. MEDIO TRANSPORTE', fmt(transport.vehicleId || transport.vesselName || transport.flightNumber), mx + pw * 0.3, y, pw * 0.25, rh);
-    this._drawBox(doc, '19', 'CTR', transport.containerNumber ? 'SI' : 'NO', mx + pw * 0.55, y, pw * 0.08, rh);
+    this._drawBox(doc, '19', 'CTR', datos.contenedores ? 'SI' : 'NO', mx + pw * 0.55, y, pw * 0.08, rh);
     this._drawBox(doc, '20', 'COND. ENTREGA', incoterm, mx + pw * 0.63, y, pw * 0.12, rh);
-    this._drawBox(doc, '22', 'DIVISA / IMPORTE', `EUR ${fmtMoney(customsValue)}`, mx + pw * 0.75, y, pw * 0.25, rh);
+    this._drawBox(doc, '22', 'DIVISA / IMPORTE', `${datos.divisa} ${fmtMoney(datos.importeFactura).replace(/ EUR$/, '')}`.trim(), mx + pw * 0.75, y, pw * 0.25, rh);
     y += rh;
 
     // ===== FILA 4: Transporte, Aduana =====
     this._drawBox(doc, '25', 'MODO TRANSP.', transportMode, mx, y, pw * 0.1, rh);
-    this._drawBox(doc, '26', 'TRANSP. INTERIOR', transportMode, mx + pw * 0.1, y, pw * 0.1, rh);
+    this._drawBox(doc, '26', 'TRANSP. INTERIOR', '', mx + pw * 0.1, y, pw * 0.1, rh);
     this._drawBox(doc, '29', 'ADUANA PRESENTACION', fmt(decl.customsOffice), mx + pw * 0.2, y, pw * 0.25, rh);
-    this._drawBox(doc, '30', 'LOCALIZACION MERCANCIAS', fmt(transport.warehouseCode || decl.goodsLocation), mx + pw * 0.45, y, pw * 0.25, rh);
+    this._drawBox(doc, '30', 'LOCALIZACION MERCANCIAS', datos.ubicacion, mx + pw * 0.45, y, pw * 0.25, rh);
     this._drawBox(doc, '36', 'PREFERENCIA', fmt(decl.preference || '100'), mx + pw * 0.7, y, pw * 0.15, rh);
     this._drawBox(doc, '37', 'REGIMEN', fmt(decl.regime || '40') + ' ' + fmt(decl.additionalProcedure || '000'), mx + pw * 0.85, y, pw * 0.15, rh);
     y += rh;
 
     // ===== FILA 5: Documento transporte =====
     this._drawBox(doc, '40', 'DOC. CARGO / DOC. PRECEDENTE', fmt(transport.documentNumber || transport.blNumber || transport.awbNumber), mx, y, pw * 0.5, rh);
-    this._drawBox(doc, '44', 'INDICACIONES ESPECIALES / DOCS', (decl.notes || expedition.notes || []).join(', ') || '', mx + pw * 0.5, y, pw * 0.5, rh);
+    this._drawBox(doc, '44', 'INDICACIONES ESPECIALES / DOCS', datos.documentos, mx + pw * 0.5, y, pw * 0.5, rh);
     y += rh;
 
     // ===== PARTIDAS (tabla) =====
@@ -323,7 +312,7 @@ class PDFGenerator {
         String(i + 1),
         fmt(g.taricCode),
         fmtDesc(g.description).substring(0, 22),
-        fmt(g.countryOfOrigin || originCountry),
+        fmt(g.originCountry || g.countryOfOrigin),
         g.grossWeight ? `${g.grossWeight}` : '-',
         g.netWeight ? `${g.netWeight}` : '-',
         g.invoiceValue || g.value ? `${Number(g.invoiceValue || g.value).toFixed(2)}` : '-',
@@ -358,7 +347,7 @@ class PDFGenerator {
     // A00 - Derechos
     doc.rect(mx, y, pw, 14).fill(COLORS.lightGray);
     tx = mx;
-    ['A00', fmtMoney(customsValue), g0.dutyRate != null ? `${g0.dutyRate}%` : '-', fmtMoney(totalDuties), 'A', ''].forEach((val, ci) => {
+    ['A00', importe(tributos.base), datos.tipoArancel != null ? `${datos.tipoArancel}%` : '-', importe(tributos.arancel), tributos.medioDePago || '-', ''].forEach((val, ci) => {
       doc.font('Helvetica').fontSize(7).fillColor(COLORS.dark)
          .text(val, tx + 3, y + 3, { width: tCols2[ci].w - 6, lineBreak: false });
       tx += tCols2[ci].w;
@@ -368,8 +357,7 @@ class PDFGenerator {
     // B00 - IVA
     doc.rect(mx, y, pw, 14).fill(COLORS.white);
     tx = mx;
-    const vatBase = customsValue + totalDuties;
-    ['B00', fmtMoney(vatBase), g0.vatRate != null ? `${g0.vatRate}%` : '21%', fmtMoney(totalVat), 'A', ''].forEach((val, ci) => {
+    ['B00', importe(tributos.baseIva), datos.tipoIva != null ? `${datos.tipoIva}%` : '-', importe(tributos.iva), tributos.medioDePago || '-', ''].forEach((val, ci) => {
       doc.font('Helvetica').fontSize(7).fillColor(COLORS.dark)
          .text(val, tx + 3, y + 3, { width: tCols2[ci].w - 6, lineBreak: false });
       tx += tCols2[ci].w;
@@ -381,14 +369,14 @@ class PDFGenerator {
     doc.font('Helvetica-Bold').fontSize(9).fillColor(COLORS.white)
        .text('TOTAL A INGRESAR', mx + 5, y + 4, { lineBreak: false });
     doc.font('Helvetica-Bold').fontSize(11).fillColor(COLORS.white)
-       .text(fmtMoney(totalTaxes), mx + pw * 0.5, y + 3, { width: pw * 0.48, align: 'right', lineBreak: false });
+       .text(importe(tributos.total), mx + pw * 0.5, y + 3, { width: pw * 0.48, align: 'right', lineBreak: false });
     y += 22;
 
     // ===== PIE: Estado, Firma =====
     const statusText = { draft: 'BORRADOR', pending: 'PENDIENTE', submitted: 'PRESENTADA', accepted: 'ACEPTADA', rejected: 'RECHAZADA', ready_for_declaration: 'BORRADOR' };
     const channelColors = { green: COLORS.green, orange: COLORS.amber, red: COLORS.red };
 
-    this._drawBox(doc, '54', 'LUGAR, FECHA Y FIRMA DEL DECLARANTE', `${fmtDate(decl.declarationDate || expedition.createdAt)}  -  STRIX AI SL`, mx, y, pw * 0.5, rh);
+    this._drawBox(doc, '54', 'LUGAR, FECHA Y FIRMA DEL DECLARANTE', `${fmtDate(decl.declarationDate || expedition.createdAt)}${datos.firmante ? `  -  ${datos.firmante}` : ''}`, mx, y, pw * 0.5, rh);
 
     // Canal/Estado
     doc.rect(mx + pw * 0.5, y, pw * 0.25, rh).lineWidth(0.5).strokeColor(COLORS.border).stroke();
