@@ -12,6 +12,7 @@ const { escapeRegex } = require('../utils/escapeRegex');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
 const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
+const { bloqueCriteriosOficiales } = require('./clasificacion/criteriosOficiales');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
 
@@ -200,7 +201,9 @@ FORMATO DE RESPUESTA (JSON):
 IMPORTANTE:
 - Proporciona 2-3 sugerencias ordenadas por confianza
 - Explica el razonamiento detalladamente
-- Indica si hay ambiguedad o necesitas mas informacion`,
+- Indica si hay ambiguedad o necesitas mas informacion
+
+${bloqueCriteriosOficiales()}`,
 
   documentValidation: `Eres un experto en validacion de documentos de comercio exterior.
 
