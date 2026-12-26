@@ -1030,6 +1030,7 @@ class AEATStatusMonitorService extends EventEmitter {
   async predictInspectionChannel({ operationData = {}, goods = [], transport = {} } = {}) {
     try {
       const predictionsService = require('../analytics/predictionsService');
+      const { NOTA_ESTIMACION } = require('../analytics/estimacionCircuito');
 
       const declarationData = {
         type: operationData.operationType === 'export' ? 'export' : 'import',
@@ -1056,7 +1057,7 @@ class AEATStatusMonitorService extends EventEmitter {
           ? Object.fromEntries(Object.entries(result.probabilities).map(([c, p]) => [c, p / 100]))
           : undefined,
         luciAnalysis: result?.factors ? {
-          summary: 'Estimación por reglas de riesgo (origen, valor y código). No es un modelo entrenado ni una respuesta de la AEAT.',
+          summary: NOTA_ESTIMACION,
           factors: result.factors.map(f => f.factor)
         } : undefined,
         predictedAt: new Date().toISOString(),

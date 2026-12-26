@@ -374,7 +374,7 @@ describe('<MLInsights />', () => {
     await user.click(predictBtn)
     await waitFor(() => expect(mlAPI.channel.predict).toHaveBeenCalled(), { timeout: 3000 })
     expect(await screen.findByText('verde', {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(screen.getByText('Confianza: 92%')).toBeInTheDocument()
+    expect(screen.getByText('Probabilidad estimada: 92%')).toBeInTheDocument()
     expect(toast.success).toHaveBeenCalledWith('Prediccion completada')
   })
 
@@ -401,7 +401,7 @@ describe('<MLInsights />', () => {
     await waitForStatsLoaded()
     await user.click(screen.getByRole('button', { name: /ml.channelPrediction/i }))
     await user.click(await screen.findByRole('button', { name: /predecir circuito/i }))
-    expect(await screen.findByText('Confianza: 45%')).toBeInTheDocument()
+    expect(await screen.findByText('Probabilidad estimada: 45%')).toBeInTheDocument()
     expect(screen.getAllByText('amarillo')).toHaveLength(2) // predicho y su barra
     expect(screen.getAllByText('naranja')).toHaveLength(1)
   })
@@ -438,7 +438,7 @@ describe('<MLInsights />', () => {
     await screen.findByText('Prediccion de Circuito', {}, { timeout: 3000 })
     const predictBtn = screen.getByRole('button', { name: /predecir circuito/i }, { timeout: 3000 })
     await user.click(predictBtn)
-    expect(await screen.findByText('Confianza: 88%', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('Probabilidad estimada: 88%', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   test('tab channel: con probabilities muestra barras', async () => {
