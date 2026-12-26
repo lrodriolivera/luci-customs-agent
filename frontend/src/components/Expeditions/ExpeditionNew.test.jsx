@@ -92,25 +92,25 @@ describe('<ExpeditionNew />', () => {
       expect(screen.getByText('expeditions.newTitle')).toBeInTheDocument()
       expect(screen.getByText('expeditions.stepTypeClient')).toBeInTheDocument()
       // Verifica que el botón ES está seleccionado (clase bg-blue-50)
-      const esButton = screen.getByText('Espana (ES)').closest('button')
+      const esButton = screen.getByText('España (ES)').closest('button')
       expect(esButton).toHaveClass('bg-blue-50')
     })
 
     test('renderiza el step 1 con país NL cuando localStorage lo indica', () => {
       localStorage.setItem('activeCustomsCountry', 'NL')
       renderComponent()
-      const nlButton = screen.getByText('Paises Bajos (NL)').closest('button')
+      const nlButton = screen.getByText('Países Bajos (NL)').closest('button')
       expect(nlButton).toHaveClass('bg-orange-50')
     })
 
     test('el enlace del panel de Países Bajos abre el alta con NL (HUMO-14)', () => {
       renderComponent('/expeditions/new?country=NL&type=H1')
-      expect(screen.getByText('Paises Bajos (NL)').closest('button').className).toMatch(/border-(?!gray)\w+-500/)
+      expect(screen.getByText('Países Bajos (NL)').closest('button').className).toMatch(/border-(?!gray)\w+-500/)
     })
 
     test('permite cambiar de ES a NL y muestra campos NL específicos', () => {
       renderComponent()
-      const nlButton = screen.getByText('Paises Bajos (NL)').closest('button')
+      const nlButton = screen.getByText('Países Bajos (NL)').closest('button')
       fireEvent.click(nlButton)
       // Aparece el select de aduana NL
       expect(screen.getByText('Aduana de entrada (NL) *')).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('<ExpeditionNew />', () => {
     test('permite cambiar de NL a ES', () => {
       localStorage.setItem('activeCustomsCountry', 'NL')
       renderComponent()
-      const esButton = screen.getByText('Espana (ES)').closest('button')
+      const esButton = screen.getByText('España (ES)').closest('button')
       fireEvent.click(esButton)
       // Los campos NL desaparecen
       expect(screen.queryByText('Aduana de entrada (NL) *')).not.toBeInTheDocument()
@@ -197,6 +197,14 @@ describe('<ExpeditionNew />', () => {
       expect(nifInput).not.toHaveClass('border-red-500')
       expect(screen.queryByText('expeditions.nifValidation')).not.toBeInTheDocument()
     })
+  })
+
+  test('el país del importador se puede indicar en el alta (H1-19)', () => {
+    renderComponent()
+    const pais = screen.getByLabelText('expeditions.parties.country *')
+    expect(pais).toHaveValue('ES')
+    fireEvent.change(pais, { target: { value: 'ch' } })
+    expect(pais).toHaveValue('CH')
   })
 
   describe('Gestión de goods items', () => {
@@ -746,7 +754,7 @@ describe('<ExpeditionNew />', () => {
       renderComponent()
       expect(screen.queryByPlaceholderText('IMNL000000123')).not.toBeInTheDocument()
 
-      const nlButton = screen.getByText('Paises Bajos (NL)').closest('button')
+      const nlButton = screen.getByText('Países Bajos (NL)').closest('button')
       fireEvent.click(nlButton)
       expect(screen.getByPlaceholderText('IMNL000000123')).toBeInTheDocument()
     })

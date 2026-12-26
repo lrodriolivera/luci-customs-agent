@@ -692,6 +692,7 @@
       "eoriAuto": "Leave empty for ES + tax ID",
       "required": "The importer needs a company name and tax ID.",
       "countryInvalid": "The exporter's country is a two-letter code (e.g. CN).",
+      "clientCountryInvalid": "The company country is a two-letter code (e.g. ES or CH).",
       "regenerateHint": "If you already generated the H1, generate it again so it carries these details.",
       "saved": "Party details saved",
       "error": "Could not save the party details"
@@ -4125,6 +4126,7 @@
       "clientAddress": "Client address",
       "clientCity": "Client city",
       "clientPostalCode": "Client postal code",
+      "clientCountry": "Client country",
       "clientPhone": "Client phone",
       "clientEmail": "Client email",
       "counterpartName": "Exporter / consignee",

@@ -692,6 +692,7 @@
       "eoriAuto": "Vide : ES + NIF",
       "required": "L'importateur doit avoir une raison sociale et un NIF.",
       "countryInvalid": "Le pays de l'exportateur est un code à deux lettres (ex. CN).",
+      "clientCountryInvalid": "Le pays de l'entreprise est un code à deux lettres (p. ex. ES ou CH).",
       "regenerateHint": "Si vous avez déjà généré le H1, générez-le à nouveau pour qu'il reprenne ces données.",
       "saved": "Données des parties enregistrées",
       "error": "Impossible d'enregistrer les données des parties"
@@ -4109,6 +4110,7 @@
       "clientAddress": "Adresse du client",
       "clientCity": "Ville du client",
       "clientPostalCode": "Code postal du client",
+      "clientCountry": "Pays du client",
       "clientPhone": "Téléphone du client",
       "clientEmail": "E-mail du client",
       "counterpartName": "Exportateur / destinataire",

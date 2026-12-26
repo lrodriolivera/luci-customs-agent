@@ -692,6 +692,7 @@
       "eoriAuto": "Si el deixes buit, ES + NIF",
       "required": "L'importador necessita raó social i NIF.",
       "countryInvalid": "El país de l'exportador és un codi de dues lletres (p. ex. CN).",
+      "clientCountryInvalid": "El país de l'empresa és un codi de dues lletres (p. ex. ES o CH).",
       "regenerateHint": "Si ja has generat l'H1, torna'l a generar perquè porti aquestes dades.",
       "saved": "Dades de les parts desades",
       "error": "No s'han pogut desar les dades de les parts"
@@ -4109,6 +4110,7 @@
       "clientAddress": "Adreça del client",
       "clientCity": "Ciutat del client",
       "clientPostalCode": "Codi postal del client",
+      "clientCountry": "País del client",
       "clientPhone": "Telèfon del client",
       "clientEmail": "Correu del client",
       "counterpartName": "Exportador / destinatari",

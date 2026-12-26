@@ -94,12 +94,13 @@ const create = async (req, res) => {
     // Transform client structure if needed (frontend sends flat structure, API can send nested)
     if (client) {
       let clientAddress;
-      if (client.address && typeof client.address === 'string') {
+      // Sin calle tambien se guardan ciudad, codigo postal y pais (el pais decide la regla del art. 170.2 CAU).
+      if (!(client.address && typeof client.address === 'object') && (client.address || client.city || client.postalCode || client.country)) {
         clientAddress = {
-          street: client.address,
+          street: client.address || '',
           city: client.city || '',
           postalCode: client.postalCode || '',
-          country: client.country || 'ES'
+          country: String(client.country || 'ES').trim().toUpperCase()
         };
       } else if (client.address && typeof client.address === 'object') {
         clientAddress = client.address;

@@ -76,6 +76,10 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
       setError(t(esImportacion ? 'expeditions.parties.required' : 'expeditions.parties.requiredExporter'))
       return
     }
+    if (form.country.trim() && !/^[A-Za-z]{2}$/.test(form.country.trim())) {
+      setError(t('expeditions.parties.clientCountryInvalid'))
+      return
+    }
     if (form.exporterCountry && !/^[A-Za-z]{2}$/.test(form.exporterCountry.trim())) {
       setError(t('expeditions.parties.countryInvalid'))
       return
@@ -137,6 +141,7 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
               <Dato etiqueta={t('expeditions.companyName')} valor={c.companyName} />
               <Dato etiqueta={t('expeditions.nifCif')} valor={c.nif} />
               <Dato etiqueta={t('expeditions.eori')} valor={c.eori} />
+              <Dato etiqueta={t('expeditions.parties.address')} valor={[c.address?.street, c.address?.postalCode, c.address?.city, c.address?.country].filter(Boolean).join(', ')} />
               <div>
                 <p className="text-sm text-gray-500">{t('expeditions.contact')}</p>
                 <p className="font-medium">{c.contact?.name || 'N/A'}</p>
@@ -175,6 +180,7 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
             <Campo id="parte-calle" etiqueta={t('expeditions.parties.address')} valor={form.street} onChange={cambiar('street')} maxLength={200} />
             <Campo id="parte-ciudad" etiqueta={t('expeditions.parties.city')} valor={form.city} onChange={cambiar('city')} maxLength={100} />
             <Campo id="parte-cp" etiqueta={t('expeditions.parties.postalCode')} valor={form.postalCode} onChange={cambiar('postalCode')} maxLength={17} />
+            <Campo id="parte-pais" etiqueta={t('expeditions.parties.country')} valor={form.country} onChange={cambiar('country')} maxLength={2} />
             <Campo id="parte-contacto" etiqueta={t('expeditions.contact')} valor={form.contactName} onChange={cambiar('contactName')} maxLength={100} />
             <Campo id="parte-email" etiqueta={t('expeditions.parties.email')} valor={form.contactEmail} onChange={cambiar('contactEmail')} type="email" maxLength={200} />
           </fieldset>

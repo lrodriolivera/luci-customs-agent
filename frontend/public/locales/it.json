@@ -692,6 +692,7 @@
       "eoriAuto": "Se vuoto, ES + codice fiscale",
       "required": "L'importatore deve avere ragione sociale e codice fiscale.",
       "countryInvalid": "Il paese dell'esportatore è un codice di due lettere (es. CN).",
+      "clientCountryInvalid": "Il paese dell'azienda è un codice di due lettere (es. ES o CH).",
       "regenerateHint": "Se hai già generato l'H1, generalo di nuovo perché riporti questi dati.",
       "saved": "Dati delle parti salvati",
       "error": "Impossibile salvare i dati delle parti"
@@ -4109,6 +4110,7 @@
       "clientAddress": "Indirizzo del cliente",
       "clientCity": "Città del cliente",
       "clientPostalCode": "CAP del cliente",
+      "clientCountry": "Paese del cliente",
       "clientPhone": "Telefono del cliente",
       "clientEmail": "E-mail del cliente",
       "counterpartName": "Esportatore / destinatario",

@@ -211,6 +211,20 @@ describe('create: transformaciones de datos', () => {
     expect(res.body.data.consignee.address.city).toBe('Sevilla');
   });
 
+  test('importador sin calle: se guardan la ciudad y el pais (H1-19)', async () => {
+    const res = crearRes();
+    await ctrl.create({
+      body: {
+        operationType: 'import', transportMode: 'road',
+        client: { companyName: 'Fromage SA', nif: 'n1234567a', address: '', city: 'Gruyères', postalCode: '1663', country: 'ch' },
+        goods: [{ description: 'Item', quantity: 1, invoiceValue: 100 }]
+      },
+      user: usuario()
+    }, res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.client.address).toMatchObject({ city: 'Gruyères', postalCode: '1663', country: 'CH' });
+  });
+
   test('consignee sin calle: se guardan la ciudad y el pais de destino', async () => {
     const res = crearRes();
     await ctrl.create({

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import PartiesCard from './PartiesCard'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k }) }))
@@ -25,7 +25,7 @@ describe('PartiesCard', () => {
 
     fireEvent.change(screen.getByLabelText('expeditions.nifCif'), { target: { value: '89890010f' } })
     fireEvent.change(screen.getByLabelText('expeditions.eori'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('expeditions.parties.country'), { target: { value: 'cn' } })
+    fireEvent.change(within(screen.getByRole('group', { name: 'expeditions.parties.supplier' })).getByLabelText('expeditions.parties.country'), { target: { value: 'cn' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
     await waitFor(() => expect(onSave).toHaveBeenCalled())
@@ -33,6 +33,25 @@ describe('PartiesCard', () => {
     expect(client).toMatchObject({ companyName: 'Distribuciones Iberica del Levante S.L.', nif: '89890010F', eori: '', address: { city: 'Valencia', country: 'ES' } })
     expect(exporter).toMatchObject({ companyName: 'Shanghai Hongtai', postalCode: '200120', country: 'CN' })
     expect(screen.queryByRole('button', { name: 'common.save' })).not.toBeInTheDocument()
+  })
+
+  test('el país del importador se ve y se puede cambiar; un código mal escrito no se guarda (H1-19)', async () => {
+    const onSave = vi.fn().mockResolvedValue()
+    render(<PartiesCard expedition={EXP} onSave={onSave} />)
+    expect(screen.getByText('Calle 1, 46001, Valencia, ES')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'common.edit' }))
+    const pais = within(screen.getByRole('group', { name: 'expeditions.importer' })).getByLabelText('expeditions.parties.country')
+    expect(pais).toHaveValue('ES')
+
+    fireEvent.change(pais, { target: { value: 'C1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('expeditions.parties.clientCountryInvalid')
+    expect(onSave).not.toHaveBeenCalled()
+
+    fireEvent.change(pais, { target: { value: 'ch' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(onSave.mock.calls[0][0].client.address).toMatchObject({ city: 'Valencia', country: 'CH' })
   })
 
   test('exportación: muestra y deja cambiar el destinatario y el país de destino', async () => {

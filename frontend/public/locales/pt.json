@@ -692,6 +692,7 @@
       "eoriAuto": "Se ficar vazio, ES + NIF",
       "required": "O importador precisa de denominação e NIF.",
       "countryInvalid": "O país do exportador é um código de duas letras (p. ex. CN).",
+      "clientCountryInvalid": "O país da empresa é um código de duas letras (p. ex. ES ou CH).",
       "regenerateHint": "Se já gerou o H1, gere-o de novo para incluir estes dados.",
       "saved": "Dados das partes guardados",
       "error": "Não foi possível guardar os dados das partes"
@@ -4109,6 +4110,7 @@
       "clientAddress": "Morada do cliente",
       "clientCity": "Cidade do cliente",
       "clientPostalCode": "Código postal do cliente",
+      "clientCountry": "País do cliente",
       "clientPhone": "Telefone do cliente",
       "clientEmail": "E-mail do cliente",
       "counterpartName": "Exportador / destinatário",
