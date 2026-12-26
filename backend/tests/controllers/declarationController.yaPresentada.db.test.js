@@ -214,3 +214,47 @@ describe('generar de nuevo antes de presentar', () => {
     expect((await Expedition.findById(exp._id)).toObject().declaration).toMatchObject({ officeOfExit: 'ES001101', goodsLocation: '2801AAAAAC' });
   });
 });
+
+describe('una declaración presentada no se modifica', () => {
+  // [método, cuerpo, dato que cambia]
+  const EDICIONES = [
+    ['updateDeclaration', { regime: '51', goodsLocation: '2801AAAAAC' }, (e) => e.declaration.regime, '51'],
+    ['applyRegimeSuggestion', { regime: '51', preference: '300' }, (e) => e.declaration.regime, '51'],
+    ['updateH1Data', { invoiceNumber: 'FAC-NUEVA' }, (e) => e.invoiceNumber, 'FAC-NUEVA']
+  ];
+  const editar = async (metodo, body, declaration, status = 'declaration_submitted') => {
+    const user = usuario();
+    const exp = await expedienteImportacion(user, { status, ...(declaration ? { declaration: { type: 'H1', regime: '40', ...declaration } } : {}) });
+    const res = crearRes();
+    await ctrl[metodo]({ params: { expeditionId: exp._id }, body, user }, res);
+    return { res, exp };
+  };
+
+  test.each(EDICIONES)('%s: 409 con MRN vigente y el expediente intacto', async (metodo, body, leer) => {
+    const { res, exp } = await editar(metodo, body, PRESENTADA);
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ success: false, code: 'DECLARACION_YA_PRESENTADA', mrn: PRESENTADA.mrn });
+    expect(res.body.error).toMatch(/no se pueden cambiar/);
+    await comprobarIntacta(exp._id);
+    const guardado = (await Expedition.findById(exp._id)).toObject();
+    expect(leer(guardado)).toBe(metodo === 'updateH1Data' ? undefined : '40');
+  });
+
+  const CORREGIBLES = [
+    ['rechazada', { status: 'rejected' }],
+    ['rechazada que conserva un MRN', { status: 'rejected', mrn: PRESENTADA.mrn }],
+    ['con error de envío', { status: 'submission_error' }],
+    ['borrador sin MRN', { status: 'draft' }],
+    ['anulada', { ...PRESENTADA, cancelledAt: new Date() }]
+  ];
+  test.each(EDICIONES.flatMap((e) => CORREGIBLES.map(([caso, d]) => [e[0], caso, d, e])))('%s: %s sí se corrige', async (metodo, _caso, declaracion, [, body, leer, esperado]) => {
+    const { res, exp } = await editar(metodo, body, declaracion, 'documents_validated');
+    expect(res.statusCode).toBe(200);
+    expect(leer((await Expedition.findById(exp._id)).toObject())).toBe(esperado);
+  });
+
+  test('sin declaración todavía se pueden guardar los datos del H1', async () => {
+    const { res } = await editar('updateH1Data', { invoiceNumber: 'F1' }, null, 'documents_validated');
+    expect(res.statusCode).toBe(200);
+  });
+});

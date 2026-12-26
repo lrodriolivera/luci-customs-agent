@@ -282,16 +282,24 @@ exports.createRequirement = async (req, res) => {
 };
 
 /**
+ * Lo que se puede cambiar a mano. Empresa, expediente, MRN, historial,
+ * respuestas, inspeccion, resolucion y comunicacion con la AEAT los escribe el
+ * servidor o tienen su propia ruta.
+ */
+const CAMPOS_EDITABLES = [
+  'status', 'priority', 'deadline', 'receivedAt', 'subject', 'description', 'legalBasis', 'requirementType',
+  'channel', 'issuingAuthority', 'requestedItems', 'customsOffice', 'inspector', 'lrn', 'internalNotes'
+];
+
+/**
  * Actualizar requerimiento
  */
 exports.updateRequirement = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
-
-    // Campos que no se pueden actualizar directamente
-    const protectedFields = ['requirementNumber', 'expeditionId', 'mrn', 'createdBy', 'createdAt'];
-    protectedFields.forEach(field => delete updates[field]);
+    const updates = Object.fromEntries(
+      CAMPOS_EDITABLES.filter((campo) => req.body?.[campo] !== undefined).map((campo) => [campo, req.body[campo]])
+    );
 
     const requirement = await Requirement.findById(id);
     if (!ensureSameTenant(requirement, req, res, { resource: 'Requerimiento' })) return;

@@ -146,7 +146,7 @@ function _motivoMercanciaNoConforme(transit) {
 
 /**
  * Tenant que presenta (firmante del CC013C/CC014C/CC170C): el del transito o,
- * si el transito no lo guarda (create no lo fija), el del usuario. Sin tenant,
+ * si es antiguo y no lo guarda, el del usuario. Sin tenant,
  * aeatSubmitService responde 422 por falta de EORI del representante.
  */
 async function _ctxAduanero(transit, userId) {
@@ -240,6 +240,28 @@ function _cambiosCC013(transit, data = {}) {
   return cambios;
 }
 
+/**
+ * Lo que puede escribir el usuario en un borrador. El resto (empresa,
+ * propietario, MRN, estado, mensajes, fechas y plazos, resultado de control...)
+ * lo pone el servidor: con `...data` se podía crear un tránsito ya «aceptado»,
+ * con un MRN inventado o a nombre de otra empresa.
+ */
+const _EDITABLES = [
+  'reference', 'transitType', 'additionalDeclarationType', 'principal', 'departureOffice', 'destinationOffice',
+  'transitOffices', 'transport', 'guarantee', 'route', 'goodsItems', 'consigneeEORI', 'consigneeName',
+  'locationAuthorisationNumber', 'authorisationNumber', 'numeroSumariaRecepcion', 'documents', 'tir', 'notes', 'expeditionId'
+];
+
+const _soloEditables = (data) => Object.fromEntries(
+  _EDITABLES.filter((campo) => data[campo] !== undefined).map((campo) => [campo, data[campo]])
+);
+
+/** Empresa del usuario que escribe; nunca la que venga en la petición. */
+async function _tenantDelUsuario(userId) {
+  const user = await User.findById(userId).select('tenantId').lean();
+  return user?.tenantId || undefined;
+}
+
 const _codigo = (v) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase() : v);
 
 /** Codigos en mayusculas y sin espacios, y la matricula donde la guarda el modelo. */
@@ -262,10 +284,8 @@ const transitService = {
    * Crear nuevo transito
    */
   async create(data, userId) {
-    // Generar LRN si no existe
-    if (!data.lrn) {
-      data.lrn = this.generateLRN();
-    }
+    // El LRN lo puede elegir quien declara; si no lo da, se genera.
+    const lrn = data.lrn || this.generateLRN();
 
     // El formulario de la UI manda los precintos en la raiz (`seals`) y el modelo
     // los guarda en `transport.seals`: Mongoose descartaba la clave desconocida sin
@@ -279,10 +299,9 @@ const transitService = {
         data.transport.seals = precintos;
         data.transport.sealCount = precintos.length;
       }
-      delete data.seals;
     }
 
-    data = _normalizar(data);
+    data = _normalizar(_soloEditables(data));
 
     // Vincular expedicion si existe
     if (data.expeditionId) {
@@ -298,6 +317,8 @@ const transitService = {
 
     const transit = new Transit({
       ...data,
+      lrn,
+      tenantId: await _tenantDelUsuario(userId),
       owner: userId,
       statusHistory: [{
         status: 'draft',
@@ -384,14 +405,12 @@ const transitService = {
       throw new Error('Solo se pueden editar transitos en estado borrador');
     }
 
-    // Campos no editables
-    delete data.mrn;
-    delete data.lrn;
-    delete data.owner;
-    delete data.statusHistory;
-    delete data.messages;
+    const cambios = _normalizar(_soloEditables(data));
+    if (cambios.expeditionId) await _loadOwnedExpedition(cambios.expeditionId, userId);
 
-    Object.assign(transit, _normalizar(data));
+    Object.assign(transit, cambios);
+    // Los borradores antiguos se guardaron sin empresa.
+    if (!transit.tenantId) transit.tenantId = await _tenantDelUsuario(userId);
     await transit.save();
 
     return transit;

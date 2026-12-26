@@ -8,6 +8,18 @@
 const express = require('express');
 const router = express.Router();
 const regulationController = require('../controllers/regulationController');
+const { auth } = require('../middleware/auth');
+const { limitadorPorUsuario } = require('../utils/limitadorPorUsuario');
+
+// Sin sesión, cualquiera podía gastar la IA de LUCI y usarla de proxy del BOE.
+router.use(auth);
+
+// Las tres rutas que llaman a la IA comparten el cupo de cada usuario.
+const limiteIA = limitadorPorUsuario({
+  prefijo: 'rl:regulations-ia:',
+  max: 40,
+  mensaje: 'Has hecho muchas consultas de normativa seguidas. Espera unos minutos y vuelve a intentarlo.'
+});
 
 // ============================================
 // Search Endpoints
@@ -47,12 +59,12 @@ router.get('/article', regulationController.searchArticle);
 // ============================================
 
 // POST /api/regulations/analyze - Analyze regulation with LUCI
-router.post('/analyze', regulationController.analyzeRegulation);
+router.post('/analyze', limiteIA, regulationController.analyzeRegulation);
 
 // POST /api/regulations/analyze-classification - Analyze TARIC classification
-router.post('/analyze-classification', regulationController.analyzeClassification);
+router.post('/analyze-classification', limiteIA, regulationController.analyzeClassification);
 
 // POST /api/regulations/query - Quick query about regulations
-router.post('/query', regulationController.queryRegulations);
+router.post('/query', limiteIA, regulationController.queryRegulations);
 
 module.exports = router;

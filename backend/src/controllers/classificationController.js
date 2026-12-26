@@ -15,6 +15,7 @@ const { consultarArancelIntegrado, ArancelIntegradoError } = require('../service
 const { soloExportacion } = require('../services/aeat/medidasExportacion');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
+const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
 /**
  * Sugerir codigo TARIC basado en descripcion
  * POST /api/classification/suggest
@@ -619,6 +620,7 @@ const applyClassification = async (req, res) => {
     // Escribe el codigo TARIC en el expediente: sin guard se podia modificar
     // la clasificacion de otro cliente conociendo su id.
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     if (!expedition.goods[itemIndex]) {
       return res.status(404).json({

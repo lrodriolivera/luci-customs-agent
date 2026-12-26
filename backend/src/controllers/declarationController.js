@@ -189,17 +189,20 @@ function datosDeLaAgente(declaration) {
   return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
 }
 
+const NO_GENERAR_OTRA = 'no se puede generar otra. Para presentar una nueva, antes hay que anular la presentada.';
+const NO_MODIFICAR = 'sus datos ya no se pueden cambiar, porque dejarían de coincidir con lo que tiene la aduana. Para corregirla, antes hay que anularla.';
+
 /**
  * Generar de nuevo una declaracion presentada borraba el MRN y permitia
  * presentar un duplicado (UAT 26/12/2026). Responde 409 y devuelve true.
  */
-function responderSiYaPresentada(res, expedition) {
+function responderSiYaPresentada(res, expedition, motivo = NO_GENERAR_OTRA) {
   if (!yaPresentada(expedition)) return false;
   const { type, mrn } = expedition.declaration;
   res.status(409).json({
     success: false,
     code: 'DECLARACION_YA_PRESENTADA',
-    error: `La declaración ${type || ''} de este expediente ya está presentada${mrn ? ` (MRN ${mrn})` : ''}: no se puede generar otra. Para presentar una nueva, antes hay que anular la presentada.`.replace('  ', ' '),
+    error: `La declaración ${type || ''} de este expediente ya está presentada${mrn ? ` (MRN ${mrn})` : ''}: ${motivo}`.replace('  ', ' '),
     mrn: mrn || null
   });
   return true;
@@ -500,6 +503,7 @@ const updateH1Data = async (req, res) => {
   try {
     const expedition = await Expedition.findById(req.params.expeditionId);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     const { invoiceNumber, vehicleNationality, dispatchAuthorizationScope, exporterPostalCode, paymentMethod } = req.body || {};
     const errores = [];
@@ -984,6 +988,7 @@ const updateDeclaration = async (req, res) => {
         error: 'No hay declaracion para actualizar'
       });
     }
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     // Campos actualizables
     const allowedFields = [
@@ -2298,6 +2303,8 @@ const applyRegimeSuggestion = async (req, res) => {
 
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
 
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
+
     if (!expedition.declaration) {
       // Si no hay declaración, crear una básica
       expedition.declaration = {
@@ -2480,6 +2487,9 @@ const verifySummaryDeclaration = async (req, res) => {
 };
 
 module.exports = {
+  yaPresentada,
+  responderSiYaPresentada,
+  NO_MODIFICAR,
   activateH1,
   verifySummaryDeclaration,
   generateH1,

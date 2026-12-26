@@ -9,6 +9,33 @@ const regulationService = require('../services/regulationService');
 const aiService = require('../services/aiService');
 const logger = require('../config/logger');
 
+// Tope de cada texto que llega a la IA. Del documento solo se usan los primeros
+// 8.000 caracteres (buildAnalysisPrompt); el tope evita recibir varios megas.
+const MAX_CARACTERES = {
+  question: 2000,
+  content: 100000,
+  context: 4000,
+  documentId: 200,
+  productDescription: 5000,
+  proposedCode: 50
+};
+const MAX_NORMAS = 50;
+const MAX_TITULO_NORMA = 500;
+
+/** Mensaje de error si algún texto no es texto o se pasa del tope; si no, null. */
+function errorDeTextos(body, campos) {
+  for (const campo of campos) {
+    const valor = body[campo];
+    if (valor === undefined || valor === null) continue;
+    if (typeof valor !== 'string') return `El campo ${campo} tiene que ser texto`;
+    if (valor.length > MAX_CARACTERES[campo]) {
+      const nombre = campo === 'question' ? 'La pregunta' : `El campo ${campo}`;
+      return `${nombre} admite hasta ${MAX_CARACTERES[campo]} caracteres`;
+    }
+  }
+  return null;
+}
+
 /**
  * Search BOE regulations
  * GET /api/regulations/boe/search
@@ -241,6 +268,8 @@ const analyzeRegulation = async (req, res) => {
         error: 'Se requiere documentId y question'
       });
     }
+    const errorTextos = errorDeTextos(req.body, ['documentId', 'question', 'content', 'context']);
+    if (errorTextos) return res.status(400).json({ success: false, error: errorTextos });
 
     // Get document content if needed
     let documentContent = req.body.content;
@@ -301,6 +330,11 @@ const analyzeClassification = async (req, res) => {
         error: 'Se requiere descripción del producto'
       });
     }
+    const errorTextos = errorDeTextos(req.body, ['productDescription', 'proposedCode', 'context']);
+    if (errorTextos) return res.status(400).json({ success: false, error: errorTextos });
+    if (regulations !== undefined && regulations !== null && (!Array.isArray(regulations) || regulations.length > MAX_NORMAS)) {
+      return res.status(400).json({ success: false, error: `La normativa de referencia es una lista de hasta ${MAX_NORMAS} normas` });
+    }
 
     // Build prompt for classification analysis
     const prompt = buildClassificationPrompt(productDescription, proposedCode, regulations, context);
@@ -347,6 +381,8 @@ const queryRegulations = async (req, res) => {
         error: 'Se requiere una pregunta'
       });
     }
+    const errorTextos = errorDeTextos(req.body, ['question']);
+    if (errorTextos) return res.status(400).json({ success: false, error: errorTextos });
 
     // Use LUCI to answer the question
     const response = await aiService.askLuci(
@@ -416,7 +452,7 @@ function buildClassificationPrompt(productDescription, proposedCode, regulations
   if (regulations && regulations.length > 0) {
     prompt += `\nNORMATIVA DE REFERENCIA:\n`;
     regulations.forEach(reg => {
-      prompt += `- ${reg.title || reg.id}\n`;
+      prompt += `- ${String(reg?.title || reg?.id || '').slice(0, MAX_TITULO_NORMA)}\n`;
     });
   }
 

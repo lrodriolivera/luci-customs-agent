@@ -5,8 +5,10 @@
 const express = require('express');
 const router = express.Router();
 const guaranteeController = require('../controllers/guaranteeController');
-const { requireAuth } = require('../middleware/auth');
-const { auth } = require('../middleware/auth');
+const { auth, requireAuth, requireRole } = require('../middleware/auth');
+
+// Un `viewer` consulta y calcula, pero no cambia garantias.
+const puedeEscribir = requireRole('admin', 'supervisor', 'agent');
 
 // Explicito, no por accidente: sin esto el 401 solo llegaba porque el
 // controller reventaba al leer req.user._id, y cualquier ruta que no lo
@@ -58,32 +60,32 @@ router.get('/find-suitable', guaranteeController.findSuitable);
 
 // CRUD
 router.get('/', guaranteeController.list);
-router.post('/', guaranteeController.create);
+router.post('/', puedeEscribir, guaranteeController.create);
 router.get('/:id', guaranteeController.get);
-router.put('/:id', guaranteeController.update);
+router.put('/:id', puedeEscribir, guaranteeController.update);
 
 // Movimientos
 router.get('/:id/movements', guaranteeController.getMovements);
 
 // Acciones de estado
-router.post('/:id/activate', guaranteeController.activate);
-router.post('/:id/renew', guaranteeController.renew);
-router.post('/:id/suspend', guaranteeController.suspend);
-router.post('/:id/cancel', guaranteeController.cancel);
+router.post('/:id/activate', puedeEscribir, guaranteeController.activate);
+router.post('/:id/renew', puedeEscribir, guaranteeController.renew);
+router.post('/:id/suspend', puedeEscribir, guaranteeController.suspend);
+router.post('/:id/cancel', puedeEscribir, guaranteeController.cancel);
 
 // Consumo y liberacion
-router.post('/:id/consume', guaranteeController.consume);
-router.post('/:id/release', guaranteeController.release);
+router.post('/:id/consume', puedeEscribir, guaranteeController.consume);
+router.post('/:id/release', puedeEscribir, guaranteeController.release);
 
 // Vinculacion con expedientes
-router.post('/:id/link-expedition', guaranteeController.linkExpedition);
-router.post('/:id/release-expedition', guaranteeController.releaseExpedition);
+router.post('/:id/link-expedition', puedeEscribir, guaranteeController.linkExpedition);
+router.post('/:id/release-expedition', puedeEscribir, guaranteeController.releaseExpedition);
 
 // Documentos
-router.post('/:id/document', guaranteeController.addDocument);
+router.post('/:id/document', puedeEscribir, guaranteeController.addDocument);
 
 // Alertas
-router.post('/:id/alerts/:alertId/acknowledge', guaranteeController.acknowledgeAlert);
+router.post('/:id/alerts/:alertId/acknowledge', puedeEscribir, guaranteeController.acknowledgeAlert);
 
 // ===========================================
 // AI ENDPOINTS - LUCI Integration

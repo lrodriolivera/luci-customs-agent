@@ -9,6 +9,7 @@ const axios = require('axios');
 const logger = require('../config/logger');
 
 const { escapeRegex } = require('../utils/escapeRegex');
+const { CacheAcotada } = require('../utils/cacheAcotada');
 // BOE API Configuration
 const BOE_API_BASE = 'https://www.boe.es/datosabiertos/api';
 const BOE_LEGISLATION_ENDPOINT = '/legislacion-consolidada';
@@ -225,10 +226,12 @@ const CAU_REGULATIONS = {
   }
 };
 
+// Un reglamento consolidado ocupa entre 1 y 3 millones de caracteres.
+const CACHE_DOCUMENTOS = { maxEntradas: 50, maxTamano: 20_000_000, caducidadMs: 30 * 60 * 1000 };
+
 class RegulationService {
   constructor() {
-    this.cache = new Map();
-    this.cacheTimeout = 30 * 60 * 1000; // 30 minutes
+    this.cache = new CacheAcotada(CACHE_DOCUMENTOS);
   }
 
   /**
@@ -613,12 +616,8 @@ class RegulationService {
     const cacheKey = `${source}:${id}`;
 
     // Check cache
-    if (this.cache.has(cacheKey)) {
-      const cached = this.cache.get(cacheKey);
-      if (Date.now() - cached.timestamp < this.cacheTimeout) {
-        return cached.data;
-      }
-    }
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
 
     try {
       let content;
@@ -632,10 +631,7 @@ class RegulationService {
       }
 
       // Cache result
-      this.cache.set(cacheKey, {
-        data: content,
-        timestamp: Date.now()
-      });
+      this.cache.set(cacheKey, content, content.content.length);
 
       return content;
 

@@ -7,6 +7,10 @@ const specialRegimeService = require('../services/specialRegimeService');
 
 const regimenAsesorService = require('../services/regimenAsesorService');
 
+// Cada mercancia consulta el arancel en la base de datos. 999 es el maximo de
+// partidas de una declaracion en la AEAT.
+const MAX_MERCANCIAS = 999;
+
 /** Endpoint del asistente IA: responde con el codigo HTTP que traiga el error. */
 const conAsesor = (funcion) => async (req, res) => {
   try {
@@ -405,6 +409,12 @@ const specialRegimeController = {
         return res.status(400).json({
           success: false,
           error: 'Se requieren goods (array) y regimeCode'
+        });
+      }
+      if (goods.length > MAX_MERCANCIAS) {
+        return res.status(400).json({
+          success: false,
+          error: `Se pueden calcular hasta ${MAX_MERCANCIAS} mercancías a la vez`
         });
       }
 

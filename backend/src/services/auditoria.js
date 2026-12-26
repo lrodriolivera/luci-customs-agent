@@ -16,8 +16,27 @@ const MAX_PAGINA = 1000;
 const ACCIONES_DE_ACCESO = ['login', 'login_failed', 'logout', 'register', 'password_changed', 'cognito_session'];
 const ACCION_POR_METODO = { POST: 'CREATE', PUT: 'UPDATE', PATCH: 'UPDATE', DELETE: 'DELETE' };
 const TEXTO_ACCION = { CREATE: 'Alta o acción en', UPDATE: 'Cambio en', DELETE: 'Borrado en', SUBMIT: 'Envío en' };
-// Peticiones POST que solo consultan o preguntan a la IA: no cambian nada.
-const SOLO_CONSULTA = new Set(['chat', 'calculation', 'classification', 'ml', 'ai', 'knowledge', 'analytics', 'predictions', 'notifications']);
+// Peticiones POST que solo consultan o preguntan a la IA: no cambian nada. Va
+// ruta a ruta: excluir el modulo entero dejaba sin rastro escrituras como
+// aplicar un codigo TARIC, borrar un informe o cambiar el objetivo de un KPI.
+const CONSULTAS = [
+  /^chat(\/[^/]+)?$/,
+  /^calculation\/(duties|vat|total|validate-duty)$/,
+  /^classification\/(suggest|validate|calculate-duties)$/,
+  /^classification\/ai\/(improve-with-feedback|suggest-from-history|cross-validate|full-analysis)$/,
+  /^ml\/(predict-channel|predict-channel\/batch|fraud\/analyze|fraud\/quick-check|classify|recommendations|auto-response|auto-response\/preview)$/,
+  /^analytics\/(query|reports\/preview|predictions\/[^/]+|ai\/[^/]+)$/,
+  /^regulations\/(analyze|analyze-classification|query)$/,
+  /^special-regimes\/(calculate-duties|ai\/advise|ai\/validate-yield)$/
+];
+// Estas dos guardan el resultado en el expediente cuando se les indica uno.
+const GUARDAN_CON_EXPEDIENTE = new Set(['calculation/total', 'classification/suggest']);
+
+/** ¿La peticion solo consulta? `ruta` va sin /api/, sin parametros y sin barra final. */
+function esConsulta(req, ruta) {
+  if (req.method !== 'POST' || !CONSULTAS.some((patron) => patron.test(ruta))) return false;
+  return !(GUARDAN_CON_EXPEDIENTE.has(ruta) && req.body?.expeditionId);
+}
 
 /** Entradas que puede ver el usuario: las de su empresa, o todas el super admin. */
 function ambito(user) {
@@ -122,7 +141,7 @@ function registrarEscrituras(req, res, next) {
     const ruta = String(req.originalUrl || '').split('?')[0].replace(/^\/api\//, '');
     const partes = ruta.split('/').filter(Boolean);
     // /api/admin/* registra sus acciones con mas detalle (registrarAdmin).
-    if (!partes.length || partes[0] === 'admin' || SOLO_CONSULTA.has(partes[0])) return;
+    if (!partes.length || partes[0] === 'admin' || esConsulta(req, partes.join('/'))) return;
     const action = partes.includes('submit') ? 'SUBMIT' : accion;
     auditService.log({
       req,
