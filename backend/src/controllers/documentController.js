@@ -436,7 +436,7 @@ const validateAll = async (req, res) => {
 // Con la declaracion presentada, los datos del expediente son los que constan
 // ante la AEAT: la lectura de un documento ya no puede cambiarlos.
 const ESTADOS_SIN_CAMBIOS = [
-  'declaration_submitted', 'green_channel', 'orange_channel', 'red_channel', 'levante', 'completed', 'cancelled'
+  'declaration_submitted', 'green_channel', 'yellow_channel', 'orange_channel', 'red_channel', 'levante', 'completed', 'cancelled'
 ];
 
 /**

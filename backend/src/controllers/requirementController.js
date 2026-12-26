@@ -23,6 +23,11 @@ async function reflejarEnPlazos(requirement, userId) {
 const diaDe = (fecha) => fecha.toISOString().slice(0, 10);
 const hoyEnMadrid = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
+const ESTADO_POR_CIRCUITO = {
+  green: 'green_channel', yellow: 'yellow_channel', orange: 'orange_channel', red: 'red_channel'
+};
+const ESTADOS_TERMINADOS = ['levante', 'completed', 'cancelled'];
+
 /**
  * Obtener todos los requerimientos con filtros
  */
@@ -252,9 +257,12 @@ exports.createRequirement = async (req, res) => {
     await requirement.save();
     await reflejarEnPlazos(requirement, req.user._id);
 
-    // Actualizar estado del expediente
-    const expeditionStatus = channel === 'red' ? 'red_channel' : 'orange_channel';
-    await expedition.updateStatus(expeditionStatus, req.user._id);
+    // Actualizar estado del expediente: el del circuito que asigno la aduana,
+    // no el del requerimiento. Un expediente ya terminado no vuelve atras.
+    const nuevoEstado = ESTADO_POR_CIRCUITO[expedition.declaration?.channel || channel];
+    if (!ESTADOS_TERMINADOS.includes(expedition.status) && expedition.status !== nuevoEstado) {
+      await expedition.updateStatus(nuevoEstado, req.user._id);
+    }
 
     // Agregar timeline al expediente
     await expedition.addTimelineEvent(

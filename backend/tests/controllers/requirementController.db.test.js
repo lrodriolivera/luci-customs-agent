@@ -295,6 +295,29 @@ describe('requirementController (BD real)', () => {
       expect(plazos[0].status).toBe('completed');
     });
 
+    it.each([
+      // [circuito real, estado previo, circuito del requerimiento, estado esperado]
+      ['yellow', 'declaration_submitted', 'orange', 'yellow_channel'],
+      ['green', 'green_channel', 'orange', 'green_channel'],
+      ['red', 'red_channel', 'orange', 'red_channel'],
+      ['green', 'completed', 'red', 'completed'],
+      [undefined, 'declaration_submitted', 'yellow', 'yellow_channel']
+    ])('el estado no contradice el circuito real (%s, %s, requerimiento %s) (HUMO-08)', async (circuito, status, channel, esperado) => {
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      exp.status = status;
+      if (circuito) exp.declaration.channel = circuito;
+      await exp.save();
+
+      const res = crearRes();
+      await controller.createRequirement(
+        { body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel, subject: 'Factura', description: 'Aporte factura', deadline: '2099-01-15' }, user },
+        res
+      );
+      expect(res.statusCode).toBe(201);
+      expect((await Expedition.findById(exp._id)).status).toBe(esperado);
+    });
+
     it('canal rojo transiciona el expediente a red_channel', async () => {
       const user = usuario(TENANT_A);
       const exp = await crearExpediente(TENANT_A);
