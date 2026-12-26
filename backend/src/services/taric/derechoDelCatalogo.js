@@ -14,6 +14,16 @@ function noEsPorcentajeSimple(duties) {
     || conImporte(duties.specific) || conImporte(duties.minimo) || conImporte(duties.maximo)));
 }
 
+/**
+ * Porcentajes posibles de un derecho que depende del codigo adicional, si todas
+ * las variantes son porcentajes simples; null si alguna es por peso o compuesta.
+ */
+function porcentajesDeLasVariantes(duties) {
+  const variantes = duties?.variantes || [];
+  const simple = (v) => typeof v.thirdCountry === 'number' && !conImporte(v.specific) && !conImporte(v.minimo) && !conImporte(v.maximo);
+  return variantes.length > 0 && variantes.every(simple) ? [...new Set(variantes.map((v) => v.thirdCountry))] : null;
+}
+
 /** Texto del derecho para enseñarlo: el oficial si se guardo, o compuesto con sus partes. */
 function textoDelDerecho(duties) {
   const guardado = duties.formula?.texto || duties.origen?.textoOficial;
@@ -61,4 +71,4 @@ function derechoDelCatalogo(good, duties) {
   return { importe: liquidacion.totalDuty, tipo: noEsPorcentajeSimple(duties) ? null : duties.thirdCountry };
 }
 
-module.exports = { derechoDelCatalogo, noEsPorcentajeSimple, textoDelDerecho };
+module.exports = { derechoDelCatalogo, noEsPorcentajeSimple, porcentajesDeLasVariantes, textoDelDerecho };
