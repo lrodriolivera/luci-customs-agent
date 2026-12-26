@@ -149,7 +149,7 @@ const PREFERENTIAL_AGREEMENTS = {
     name: 'EU-Vietnam Free Trade Agreement',
     type: 'FTA',
     countries: ['VN'],
-    certificate: 'EUR.1 / Statement on Origin',
+    certificate: 'EUR.1 / declaración de origen',
     proofKind: 'certificate',
     // Access2Markets (UE-Vietnam), consultado el 26/12/2026.
     proofValidity: '12 meses desde su expedición',
