@@ -19,6 +19,21 @@ const logger = require('../config/logger');
 const { getEntryOffice, listEntryOffices } = require('../config/entryOffices');
 
 const { escapeRegex } = require('../utils/escapeRegex');
+const { soloCampos } = require('../utils/soloCampos');
+
+// Lo que rellena quien declara. La empresa, el MRN, el estado, las fechas y las
+// respuestas de la aduana los pone el servidor.
+const CAMPOS_DEL_DECLARANTE = [
+  'lrn', 'transportMode', 'entryOffice', 'carrier', 'transportMeans', 'consignment',
+  'consignor', 'consignee', 'houseConsignments', 'goods', 'documents', 'expedition'
+];
+
+/** El expediente existe y es de la empresa del usuario. */
+async function _esExpedientePropio(expeditionId, tenantId) {
+  if (!tenantId || !/^[a-f0-9]{24}$/i.test(String(expeditionId))) return false;
+  return Boolean(await Expedition.exists({ _id: String(expeditionId), tenantId }));
+}
+
 /**
  * Carga una declaracion ENS comprobando que pertenece a quien la pide.
  * Las escrituras (submitToAEAT, amend, cancel, notifyArrival) pasaban el id
@@ -144,11 +159,18 @@ class ENSService {
       const User = require('../models/User');
       const user = await User.findById(userId).select('tenantId').lean();
 
+      if (data.expedition && !(await _esExpedientePropio(data.expedition, user?.tenantId))) {
+        return {
+          success: false,
+          errors: [{ field: 'expedition', code: 'ENS_EXPEDITION_NOT_FOUND', message: 'Expediente no encontrado' }]
+        };
+      }
+
       // Crear declaracion
       const declaration = new ENSDeclaration({
-        ...data,
+        ...soloCampos(data, CAMPOS_DEL_DECLARANTE),
         createdBy: userId,
-        tenantId: data.tenantId || user?.tenantId,
+        tenantId: user?.tenantId,
         status: 'draft'
       });
 

@@ -39,6 +39,9 @@ const logger = require('../config/logger');
 const { ErrorValidacion } = require('./forms/identificadorAduanero');
 const { simulacionPermitida, MENSAJE_SIMULACION_NO_PERMITIDA } = require('../utils/simulacionAduanas');
 
+const { soloCampos } = require('../utils/soloCampos');
+const { CAMPOS_H7_DEL_DECLARANTE } = require('../constants/camposH7');
+
 // Estados desde los que se puede (re)presentar: un H7 rechazado se corrige y se vuelve a enviar.
 const ESTADOS_PRESENTABLES = ['draft', 'pending', 'rejected'];
 // Intentos cuyo resultado en la AEAT se desconoce (pudo registrarla): reenviar
@@ -509,7 +512,7 @@ class H7Service {
     for (let i = 0; i < declarations.length; i++) {
       try {
         const data = {
-          ...declarations[i],
+          ...soloCampos(declarations[i], CAMPOS_H7_DEL_DECLARANTE),
           tenantId,
           batch: {
             id: batchId,

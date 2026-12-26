@@ -6,6 +6,8 @@ const { H7Declaration } = require('../models');
 const h7Service = require('../services/h7Service');
 const logger = require('../config/logger');
 
+const { soloCampos } = require('../utils/soloCampos');
+const { CAMPOS_H7_DEL_DECLARANTE } = require('../constants/camposH7');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { filtroTenantOPlataforma } = require('../utils/tenantGuard');
 /**
@@ -116,7 +118,7 @@ exports.getStats = async (req, res) => {
  */
 exports.create = async (req, res) => {
   try {
-    const data = { ...req.body, tenantId: req.user.tenantId || req.user.organizationId };
+    const data = { ...soloCampos(req.body, CAMPOS_H7_DEL_DECLARANTE), tenantId: req.user.tenantId || req.user.organizationId };
     const result = await h7Service.createDeclaration(data, req.user._id);
 
     if (!result.success) {
