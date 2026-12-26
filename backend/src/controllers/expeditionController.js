@@ -9,6 +9,7 @@ const borradores = require('../services/documentos/borradoresDocumento');
 const { autorizacionVigente, aplicarAutorizacionVigente } = require('../services/documentos/autorizacionDespacho');
 const { DOCUMENT_TYPES } = require('../middleware/validators');
 
+const { filtroExpedientesVisibles } = require('../utils/expedientesVisibles');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { TaricCode } = require('../models');
 const { consultarArancelIntegrado } = require('../services/aeat/arancelIntegrado');
@@ -239,6 +240,8 @@ const create = async (req, res) => {
   }
 };
 
+const LIMITE_MAXIMO_LISTA = 100;
+
 /**
  * Listar expedientes
  * GET /api/expeditions
@@ -246,8 +249,6 @@ const create = async (req, res) => {
 const list = async (req, res) => {
   try {
     const {
-      page = 1,
-      limit = 20,
       status,
       operationType,
       transportMode,
@@ -256,6 +257,8 @@ const list = async (req, res) => {
       sortOrder = 'desc',
       assignedTo
     } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(LIMITE_MAXIMO_LISTA, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
     // Construir query
     const query = {};
@@ -289,32 +292,19 @@ const list = async (req, res) => {
       });
     }
 
-    // Scope by tenant (all roles)
-    if (req.user.tenantId) {
-      query.tenantId = req.user.tenantId;
-    }
+    // Empresa del usuario y, si no es admin, solo sus expedientes. Un admin sin
+    // empresa se quedaba sin filtro y veia los de todas.
+    const { $or: soloPropios, ...empresa } = filtroExpedientesVisibles(req.user);
+    Object.assign(query, empresa);
+    if (soloPropios) andConditions.push({ $or: soloPropios });
+    if (andConditions.length > 0) query.$and = andConditions;
 
-    // Non-admins only see their own expeditions
-    if (req.user.role !== 'admin') {
-      andConditions.push({
-        $or: [
-          { assignedTo: req.user._id },
-          { createdBy: req.user._id }
-        ]
-      });
-    }
-
-    if (andConditions.length > 0) {
-      query.$and = andConditions;
-    }
-
-    const sort = {};
-    sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    const sort = { [sortBy]: sortOrder === 'asc' ? 1 : -1, _id: -1 };
 
     const expeditions = await Expedition.find(query)
       .sort(sort)
       .skip((page - 1) * limit)
-      .limit(parseInt(limit))
+      .limit(limit)
       .populate('assignedTo', 'name email')
       .lean();
 
@@ -337,8 +327,8 @@ const list = async (req, res) => {
       data: {
         expeditions: expeditionsWithStats,
         pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
+          page,
+          limit,
           total,
           pages: Math.ceil(total / limit)
         }

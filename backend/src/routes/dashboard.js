@@ -8,9 +8,27 @@ const router = express.Router();
 const { Expedition, Requirement, Guarantee, SpecialRegime, ParaduaneroControl } = require('../models');
 const logger = require('../config/logger');
 const { auth } = require('../middleware/auth');
+const { filtroTenantOPlataforma } = require('../utils/tenantGuard');
+const { filtroExpedientesVisibles } = require('../utils/expedientesVisibles');
 
 // Expone datos operativos y de clientes: exige sesion.
 router.use(auth);
+
+/**
+ * Ambito de cada consulta del panel. Sin el, las alertas y los contadores
+ * sumaban los datos de TODAS las empresas.
+ *
+ * Garantias y regimenes especiales no llevan tenantId: su dueno es el usuario
+ * (owner), que es tambien como los listan sus pantallas.
+ */
+const ambito = (user) => ({
+  tenant: filtroTenantOPlataforma(user),
+  expedientes: filtroExpedientesVisibles(user),
+  propios: { owner: user._id }
+});
+
+const COLOR_CANAL = { orange: 'naranja', red: 'rojo' };
+const nombreGarantia = (g) => g.grn || g.reference || g.name || `Garantía ${String(g._id).slice(-6)}`;
 
 /**
  * @openapi
@@ -26,10 +44,12 @@ router.get('/alerts', async (req, res) => {
   try {
     const alerts = [];
     const now = new Date();
+    const { tenant, expedientes, propios } = ambito(req.user);
 
     // 1. Requerimientos por vencer (proximos 3 dias)
     const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
     const urgentRequirements = await Requirement.find({
+      ...tenant,
       status: { $in: ['pending', 'in_progress', 'awaiting_client'] },
       deadline: { $lte: threeDaysFromNow, $gte: now }
     }).populate('expeditionId', 'expeditionId client');
@@ -41,7 +61,7 @@ router.get('/alerts', async (req, res) => {
         type: 'requirement_deadline',
         severity: daysLeft <= 1 ? 'critical' : 'warning',
         title: `Requerimiento por vencer`,
-        message: `${req.requirementNumber} vence en ${daysLeft} dia(s)`,
+        message: `${req.requirementNumber} vence en ${daysLeft} día(s)`,
         expeditionId: req.expeditionId?._id,
         expeditionNumber: req.expeditionId?.expeditionId,
         client: req.expeditionId?.client?.companyName,
@@ -53,6 +73,7 @@ router.get('/alerts', async (req, res) => {
 
     // 2. Requerimientos vencidos
     const overdueRequirements = await Requirement.find({
+      ...tenant,
       status: { $in: ['pending', 'in_progress', 'awaiting_client'] },
       deadline: { $lt: now }
     }).populate('expeditionId', 'expeditionId client');
@@ -64,9 +85,9 @@ router.get('/alerts', async (req, res) => {
         type: 'requirement_overdue',
         severity: 'critical',
         title: `Requerimiento VENCIDO`,
-        message: `${req.requirementNumber} vencio hace ${daysOverdue} dia(s)`,
+        message: `${req.requirementNumber} venció hace ${daysOverdue} día(s)`,
         expeditionId: req.expeditionId?._id,
-        expeditionNumber: req.expeditionId?.expedientId,
+        expeditionNumber: req.expeditionId?.expeditionId,
         client: req.expeditionId?.client?.companyName,
         deadline: req.deadline,
         link: `/expeditions/${req.expeditionId?._id}`,
@@ -76,6 +97,7 @@ router.get('/alerts', async (req, res) => {
 
     // 3. Expedientes en canal naranja/rojo sin atender
     const channelExpeditions = await Expedition.find({
+      ...expedientes,
       status: { $in: ['orange_channel', 'red_channel'] },
       'declaration.channelAssignedAt': { $lte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }
     });
@@ -87,7 +109,7 @@ router.get('/alerts', async (req, res) => {
         type: exp.status === 'red_channel' ? 'red_channel_pending' : 'orange_channel_pending',
         severity: exp.status === 'red_channel' ? 'critical' : 'warning',
         title: exp.status === 'red_channel' ? 'Canal ROJO pendiente' : 'Canal NARANJA pendiente',
-        message: `${exp.expeditionId} lleva ${hoursInChannel}h en canal ${exp.declaration.channel}`,
+        message: `${exp.expeditionId} lleva ${hoursInChannel}h en canal ${COLOR_CANAL[exp.declaration.channel] || exp.declaration.channel}`,
         expeditionId: exp._id,
         expeditionNumber: exp.expeditionId,
         client: exp.client?.companyName,
@@ -99,30 +121,27 @@ router.get('/alerts', async (req, res) => {
 
     // 4. Garantias con saldo bajo (<20%)
     const lowBalanceGuarantees = await Guarantee.find({
+      ...propios,
       status: 'active',
-      $expr: {
-        $lt: [
-          '$balance.available',
-          { $multiply: ['$amount', 0.2] }
-        ]
-      }
+      totalAmount: { $gt: 0 },
+      $expr: { $lt: ['$availableAmount', { $multiply: ['$totalAmount', 0.2] }] }
     });
 
     lowBalanceGuarantees.forEach(g => {
-      const available = g.balance?.available ?? 0;
-      const amount = g.amount || 1;
+      const available = g.availableAmount;
+      const amount = g.totalAmount;
       const percentUsed = Math.round((1 - available / amount) * 100);
-      const grn = g.guaranteeNumber || g.GRN || g.referenceNumber || `Garantia ${String(g._id).slice(-6)}`;
+      const grn = nombreGarantia(g);
       alerts.push({
         id: g._id,
         type: 'guarantee_low_balance',
         severity: available < amount * 0.1 ? 'critical' : 'warning',
-        title: 'Garantia con saldo bajo',
+        title: 'Garantía con saldo bajo',
         message: `${grn}: ${percentUsed}% utilizado`,
         guaranteeNumber: grn,
         available: available,
         total: amount,
-        link: `/guarantees/${g._id}`,
+        link: `/guarantees?id=${g._id}`,
         createdAt: g.updatedAt
       });
     });
@@ -130,52 +149,55 @@ router.get('/alerts', async (req, res) => {
     // 5. Garantias por vencer (proximos 30 dias)
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const expiringGuarantees = await Guarantee.find({
+      ...propios,
       status: 'active',
-      expirationDate: { $lte: thirtyDaysFromNow, $gte: now }
+      validUntil: { $lte: thirtyDaysFromNow, $gte: now }
     });
 
     expiringGuarantees.forEach(g => {
-      const daysLeft = Math.ceil((new Date(g.expirationDate) - now) / (1000 * 60 * 60 * 24));
-      const grn = g.guaranteeNumber || g.GRN || g.referenceNumber || `Garantia ${String(g._id).slice(-6)}`;
+      const daysLeft = Math.ceil((new Date(g.validUntil) - now) / (1000 * 60 * 60 * 24));
+      const grn = nombreGarantia(g);
       alerts.push({
         id: g._id,
         type: 'guarantee_expiring',
         severity: daysLeft <= 7 ? 'critical' : 'warning',
-        title: 'Garantia por vencer',
-        message: `${grn} vence en ${daysLeft} dias`,
+        title: 'Garantía por vencer',
+        message: `${grn} vence en ${daysLeft} días`,
         guaranteeNumber: grn,
-        expirationDate: g.expirationDate,
-        link: `/guarantees/${g._id}`,
+        expirationDate: g.validUntil,
+        link: `/guarantees?id=${g._id}`,
         createdAt: g.updatedAt
       });
     });
 
     // 6. Regimenes especiales por vencer
     const expiringRegimes = await SpecialRegime.find({
-      status: 'active',
-      'authorization.expirationDate': { $lte: thirtyDaysFromNow, $gte: now }
-    }).populate('expeditionId', 'expeditionId client');
+      ...propios,
+      status: { $in: ['active', 'authorized'] },
+      deadlineDate: { $lte: thirtyDaysFromNow, $gte: now }
+    }).populate('expedition', 'expeditionId client');
 
     expiringRegimes.forEach(r => {
-      const daysLeft = Math.ceil((new Date(r.authorization.expirationDate) - now) / (1000 * 60 * 60 * 24));
+      const daysLeft = Math.ceil((new Date(r.deadlineDate) - now) / (1000 * 60 * 60 * 24));
       alerts.push({
         id: r._id,
         type: 'regime_expiring',
         severity: daysLeft <= 7 ? 'critical' : 'warning',
-        title: `Regimen ${r.regimeCode} por vencer`,
-        message: `${r.authorizationNumber} vence en ${daysLeft} dias`,
+        title: `Régimen ${r.regimeCode} por vencer`,
+        message: `${r.reference || 'Sin referencia'} vence en ${daysLeft} días`,
         regimeCode: r.regimeCode,
-        expeditionId: r.expeditionId?._id,
-        expeditionNumber: r.expeditionId?.expeditionId,
-        expirationDate: r.authorization.expirationDate,
-        link: `/special-regimes/${r._id}`,
+        expeditionId: r.expedition?._id,
+        expeditionNumber: r.expedition?.expeditionId,
+        expirationDate: r.deadlineDate,
+        link: '/special-regimes',
         createdAt: r.updatedAt
       });
     });
 
     // 7. Controles paraduaneros pendientes
     const pendingControls = await ParaduaneroControl.find({
-      overallStatus: { $in: ['pending', 'documents_pending', 'inspection_scheduled'] }
+      ...tenant,
+      status: { $in: ['pending', 'documents_required', 'inspection_pending', 'inspection_scheduled'] }
     }).populate('expeditionId', 'expeditionId client');
 
     pendingControls.forEach(c => {
@@ -186,8 +208,8 @@ router.get('/alerts', async (req, res) => {
           type: 'paraduanero_pending',
           severity: hoursWaiting > 48 ? 'warning' : 'info',
           title: `Control ${c.controlType} pendiente`,
-          message: `${c.expeditionId?.expeditionId}: ${c.authority} esperando ${hoursWaiting}h`,
-          authority: c.authority,
+          message: `${c.expeditionId?.expeditionId}: ${c.controlType} esperando ${hoursWaiting}h`,
+          authority: c.controlType,
           controlType: c.controlType,
           expeditionId: c.expeditionId?._id,
           expeditionNumber: c.expeditionId?.expeditionId,
@@ -247,9 +269,12 @@ router.get('/stats', async (req, res) => {
   try {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const { tenant, expedientes, propios } = ambito(req.user);
 
     // Estadisticas de expedientes
     const expeditionStats = await Expedition.aggregate([
+      // aggregate no pasa por el filtro de borrados de utils/softDelete.
+      { $match: { ...expedientes, deletedAt: null } },
       {
         $facet: {
           total: [{ $count: 'count' }],
@@ -265,7 +290,7 @@ router.get('/stats', async (req, res) => {
             { $count: 'count' }
           ],
           pendingDocs: [
-            { $match: { status: 'pending_docs' } },
+            { $match: { status: 'pending_documents' } },
             { $count: 'count' }
           ]
         }
@@ -274,6 +299,7 @@ router.get('/stats', async (req, res) => {
 
     // Estadisticas de requerimientos
     const requirementStats = await Requirement.aggregate([
+      { $match: tenant },
       {
         $facet: {
           total: [{ $count: 'count' }],
@@ -300,6 +326,7 @@ router.get('/stats', async (req, res) => {
 
     // Estadisticas de garantias
     const guaranteeStats = await Guarantee.aggregate([
+      { $match: propios },
       {
         $facet: {
           active: [
@@ -308,7 +335,7 @@ router.get('/stats', async (req, res) => {
           ],
           totalAmount: [
             { $match: { status: 'active' } },
-            { $group: { _id: null, total: { $sum: '$amount' }, available: { $sum: '$balance.available' } } }
+            { $group: { _id: null, total: { $sum: '$totalAmount' }, available: { $sum: '$availableAmount' } } }
           ]
         }
       }

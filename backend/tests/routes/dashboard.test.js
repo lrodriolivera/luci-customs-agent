@@ -207,8 +207,8 @@ describe('Dashboard Routes', () => {
       const lowBalanceGuarantee = {
         _id: 'guar123',
         guaranteeNumber: 'GUAR-001',
-        amount: 10000,
-        balance: { available: 500 }, // 5% available
+        totalAmount: 10000,
+        availableAmount: 500, // 5% available
         updatedAt: new Date()
       };
 
