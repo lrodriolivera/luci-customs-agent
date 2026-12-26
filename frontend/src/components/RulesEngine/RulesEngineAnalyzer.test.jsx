@@ -55,6 +55,24 @@ describe('RulesEngineAnalyzer', () => {
     expect(screen.getByText(/Complete el formulario y haga clic en "Analizar Operación" para ver los resultados/i)).toBeInTheDocument()
   })
 
+  it('una exportación (impuestos vacíos) muestra el análisis en vez de tirar la página', async () => {
+    // Forma real que devuelve el motor al exportar: el total llega a null.
+    api.post.mockResolvedValue({ data: { success: true, data: {
+      summary: { eligible: true, alerts: [], warnings: [], requirements: [] },
+      controls: { customs: [], paracustoms: [], sanctions: null, dual_use: null },
+      taxes: { tariff: null, vat: null, excise: null, total: null },
+      quotas: [],
+      documentation: [{ code: 'N380', name: 'Factura Comercial', mandatory: true }]
+    } } })
+    const { container } = render(<RulesEngineAnalyzer />)
+    fireEvent.change(container.querySelectorAll('select')[0], { target: { value: 'export' } })
+    fireEvent.change(screen.getByPlaceholderText('Código TARIC'), { target: { value: '8712003000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Analizar Operación/i }))
+    expect(await screen.findByText('Factura Comercial')).toBeInTheDocument()
+    expect(screen.getByText(/No se calculan impuestos de importación/)).toBeInTheDocument()
+    expect(screen.queryByText('TOTAL:')).not.toBeInTheDocument()
+  })
+
   it('cambia el tipo de operación', () => {
     const { container } = render(<RulesEngineAnalyzer />)
     const selects = container.querySelectorAll('select')
