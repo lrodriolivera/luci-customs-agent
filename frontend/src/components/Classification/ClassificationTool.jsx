@@ -883,6 +883,10 @@ export default function ClassificationTool() {
                     </div>
                   )}
 
+                  {/^\d{10}$/.test(taricLookupResult.code || '') && (
+                    <MedidasAeat key={taricLookupResult.code} code={taricLookupResult.code} origin={additionalInfo.origin} />
+                  )}
+
                   {/* Additional Info */}
                   {(Array.isArray(taricLookupResult.notes) ? taricLookupResult.notes.length > 0 : taricLookupResult.notes) && (
                     <div className="card bg-yellow-50 border-yellow-200">
