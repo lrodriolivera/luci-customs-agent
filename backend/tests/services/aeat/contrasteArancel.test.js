@@ -69,3 +69,41 @@ describe('tiposParaAplicar', () => {
       .toThrow(expect.objectContaining({ codigo: 'SIN_ARANCEL' }));
   });
 });
+
+// UAT 26/12/2026 (3ce063): las preferencias de grupos de países (SPG, América
+// Central…) se descartaban y Bangladés y Pakistán salían «No Elegible».
+describe('preferencias de grupos de países', () => {
+  const con = (origen, ...medidas) => ({ ...CN, areaGeografica: origen, medidas: [...CN.medidas, ...medidas] });
+  const SPGE = 'SPGE GSP+ (régimen especial de estímulo del desarrollo sostenible y la gobernanza)';
+  const SPGL = 'SPGL SPG - Régimen general';
+  // Kenia, 26/12/2026: la AEAT devuelve la del país y la del grupo.
+  const KE = con('KE', medida('142-PREF', '6,900%', { areaGeografica: SPGL }), medida('142-PREF', '0%', { areaGeografica: 'KE Kenia' }));
+
+  test('SPG+ de Pakistán: es preferencia, no diferencia y se puede aplicar', () => {
+    const PK = con('PK', medida('142-PREF', '0%', { areaGeografica: SPGE }));
+    expect(tiposAeat(PK).preferencias).toEqual([{ codigo: '142-PREF', tipo: 0, grupo: SPGE, spg: true }]);
+    expect(diferencias({ dutyRate: 0, vatRate: 21 }, PK)).toEqual([]);
+    expect(tiposParaAplicar(PK, '142-PREF')).toEqual({ dutyRate: 0, vatRate: 21, medidaArancel: '142-PREF', grupoMedida: SPGE });
+  });
+  test('EBA por el código del TARIC y América Central, que no es SPG', () => {
+    expect(tiposAeat(con('BD', medida('142-PREF', '0%', { areaGeografica: '2005 GSP-EBA' }))).preferencias[0]).toMatchObject({ tipo: 0, spg: true });
+    expect(tiposAeat(con('CR', medida('142-PREF', '0%', { areaGeografica: 'CAMER América Central' }))).preferencias[0]).toMatchObject({ tipo: 0, spg: false });
+  });
+  test('con dos preferencias del mismo código se aplica la elegida; sin decir grupo, la del país', () => {
+    expect(tiposAeat(KE).preferencias.map((p) => p.tipo)).toEqual([0, 6.9]);
+    expect(tiposParaAplicar(KE, '142-PREF')).toEqual({ dutyRate: 0, vatRate: 21, medidaArancel: '142-PREF' });
+    expect(tiposParaAplicar(KE, '142-PREF', SPGL)).toMatchObject({ dutyRate: 6.9, grupoMedida: SPGL });
+  });
+  test('no lo son: el país excluido del grupo, otro país, erga omnes, mercancías reimportadas ni otras medidas 1xx', () => {
+    const IN = con('IN',
+      medida('142-PREF', '9,600%', { areaGeografica: SPGL, exclusiones: 'India (IN)' }),
+      medida('142-PREF', '0%', { areaGeografica: 'KR Corea del Sur' }),
+      medida('119-AIRWO', '0%'),
+      medida('142-PREF', '0%', { areaGeografica: '1006 Acuerdo UE-Canada: bienes reimportados' }),
+      medida('122-KC', '0%', { areaGeografica: 'ALLTC Todos los paises terceros' }));
+    expect(tiposAeat(IN).preferencias).toEqual([]);
+  });
+  test('sin país de origen no hay preferencias', () => {
+    expect(tiposAeat(con('1011', medida('142-PREF', '0%', { areaGeografica: SPGL }))).preferencias).toEqual([]);
+  });
+});

@@ -1,0 +1,408 @@
+{
+ "fuente": {
+  "nombre": "TARIC - composición de áreas geográficas (grupos del SPG)",
+  "editor": "Comisión Europea, DG TAXUD (CIRCABC, «TARIC data»)",
+  "fichero": "Geographical areas composition.xlsx",
+  "mes": "2026-12",
+  "enlace": "https://circabc.europa.eu/rest/download/ec687c93-56b5-4eb4-94da-f72433e7b1f6",
+  "extraido": "2026-12-26"
+ },
+ "grupos": {
+  "2005": {
+   "AF": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "AO": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "BD": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "BF": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "BI": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "BJ": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "BT": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "CD": [
+    {
+     "desde": "1998-01-01",
+     "hasta": null
+    }
+   ],
+   "CF": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "DJ": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "ER": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "ET": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "GM": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "GN": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "GW": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "HT": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "KH": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "KI": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "KM": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "LA": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "LR": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "LS": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "MG": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "ML": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "MM": [
+    {
+     "desde": "1999-07-01",
+     "hasta": null
+    }
+   ],
+   "MR": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "MW": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "MZ": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "NE": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "NP": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "RW": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "SB": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "SD": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "SL": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "SN": [
+    {
+     "desde": "2001-12-29",
+     "hasta": null
+    }
+   ],
+   "SO": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "SS": [
+    {
+     "desde": "2013-01-01",
+     "hasta": null
+    }
+   ],
+   "ST": [
+    {
+     "desde": "1997-01-01",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "TD": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "TG": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "TL": [
+    {
+     "desde": "2004-10-25",
+     "hasta": null
+    }
+   ],
+   "TV": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "TZ": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "UG": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "YE": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ],
+   "ZM": [
+    {
+     "desde": "1997-01-01",
+     "hasta": null
+    }
+   ]
+  },
+  "2020": {
+   "CG": [
+    {
+     "desde": "1984-01-01",
+     "hasta": null
+    }
+   ],
+   "CK": [
+    {
+     "desde": "2001-01-01",
+     "hasta": null
+    }
+   ],
+   "FM": [
+    {
+     "desde": "1984-01-01",
+     "hasta": null
+    }
+   ],
+   "ID": [
+    {
+     "desde": "1984-01-01",
+     "hasta": "2026-12-31"
+    }
+   ],
+   "IN": [
+    {
+     "desde": "1984-01-01",
+     "hasta": null
+    }
+   ],
+   "KE": [
+    {
+     "desde": "2014-10-01",
+     "hasta": "2026-12-31"
+    }
+   ],
+   "NG": [
+    {
+     "desde": "1984-01-01",
+     "hasta": null
+    }
+   ],
+   "NU": [
+    {
+     "desde": "2001-01-01",
+     "hasta": null
+    }
+   ],
+   "SY": [
+    {
+     "desde": "1984-01-01",
+     "hasta": null
+    }
+   ],
+   "TJ": [
+    {
+     "desde": "1993-01-01",
+     "hasta": null
+    }
+   ],
+   "VU": [
+    {
+     "desde": "2025-01-01",
+     "hasta": null
+    }
+   ]
+  },
+  "2027": {
+   "BO": [
+    {
+     "desde": "1997-01-01",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "CV": [
+    {
+     "desde": "2012-01-01",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "KG": [
+    {
+     "desde": "2016-01-27",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "LK": [
+    {
+     "desde": "2017-05-19",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "MN": [
+    {
+     "desde": "2005-07-01",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "PH": [
+    {
+     "desde": "2014-12-25",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "PK": [
+    {
+     "desde": "2014-01-01",
+     "hasta": "2028-12-31"
+    }
+   ],
+   "UZ": [
+    {
+     "desde": "2021-04-10",
+     "hasta": "2028-12-31"
+    }
+   ]
+  }
+ }
+}

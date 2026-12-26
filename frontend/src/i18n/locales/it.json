@@ -917,6 +917,7 @@
     "aeat": {
       "dutySpecific": "Il dazio AEAT per i paesi terzi è {{aeat}}, non una percentuale. LUCI non può salvarlo nella partita né dichiararlo nell'H1: non accettare un dazio pari a 0.",
       "dutyPreferenceSpecific": "Il dazio della pratica ({{aeat}} %) è una preferenza di questa origine; quello generale è {{general}}. Richiede la prova di origine.",
+      "dutyPreferenceNotChosen": "Il dazio della pratica ({{aeat}} %) coincide con una preferenza di questa origine, ma nessuno l'ha scelta; quello generale è {{general}}. Usa quello generale o, se c'è la prova di origine, scegli la preferenza.",
       "dutyMissing": "Il dazio di questo articolo non è calcolato. Il dazio dell'AEAT per i paesi terzi è {{aeat}}%: applicalo o scegli una preferenza.",
       "dutyUnknown": "L'AEAT non ha fornito un dazio generale per questo codice: il dazio non è stato verificato.",
       "vatMissing": "La partita non ha IVA salvata e l'H1 userebbe il 21 %; l'AEAT indica {{aeat}} %.",

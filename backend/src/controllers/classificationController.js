@@ -13,6 +13,7 @@ const { tipoOficial, aEuros } = require('../services/divisas/tiposCambioOficiale
 const { controlesPara } = require('../services/taric/controles/controlesOficiales');
 const { consultarArancelIntegrado, ArancelIntegradoError } = require('../services/aeat/arancelIntegrado');
 const { soloExportacion } = require('../services/aeat/medidasExportacion');
+const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
@@ -770,7 +771,7 @@ const getAeatTariff = async (req, res) => {
   const pais = (esExportacion ? destination : origin) || undefined;
   try {
     const resultado = await consultarArancelIntegrado({ codigo: code, origen: pais });
-    res.json({ success: true, data: esExportacion ? soloExportacion(resultado) : resultado });
+    res.json({ success: true, data: esExportacion ? soloExportacion(resultado) : { ...resultado, preferencias: tiposAeat(resultado).preferencias } });
   } catch (error) {
     logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${pais || 'erga omnes'}): ${error.message}`);
     const motivo = error instanceof ArancelIntegradoError && error.codigo === 'FORMATO'

@@ -1155,9 +1155,10 @@ const applyTaricSuggestion = async (req, res) => {
 /**
  * Usar en una partida el arancel y el IVA del Arancel Integrado de la AEAT.
  * Los tipos los obtiene el servidor de la AEAT (no se aceptan del cliente).
- * POST /api/expeditions/:id/goods/:goodId/aeat-rates   body: { medida? }
+ * POST /api/expeditions/:id/goods/:goodId/aeat-rates   body: { medida?, grupo? }
  * `medida`: codigo de una preferencia del origen (p. ej. 142-PREF); sin ella,
- * el derecho general de terceros paises (103).
+ * el derecho general de terceros paises (103). `grupo`: grupo de paises de esa
+ * preferencia, tal como lo da la AEAT («SPGL SPG - Régimen general»).
  */
 const applyAeatRates = async (req, res) => {
   try {
@@ -1179,6 +1180,10 @@ const applyAeatRates = async (req, res) => {
     if (medida !== undefined && !/^1\d\d-[A-Za-z]+$/.test(String(medida))) {
       return res.status(400).json({ success: false, error: 'Medida preferencial no válida' });
     }
+    const grupo = req.body?.grupo;
+    if (grupo !== undefined && (typeof grupo !== 'string' || grupo.length > 300)) {
+      return res.status(400).json({ success: false, error: 'Grupo de países no válido' });
+    }
 
     let resultado;
     try {
@@ -1193,7 +1198,7 @@ const applyAeatRates = async (req, res) => {
 
     let tipos;
     try {
-      tipos = tiposParaAplicar(resultado, medida);
+      tipos = tiposParaAplicar(resultado, medida, grupo);
     } catch (error) {
       return res.status(422).json({ success: false, error: error.message, code: error.codigo });
     }
@@ -1205,6 +1210,7 @@ const applyAeatRates = async (req, res) => {
       fechaConsulta: resultado.fechaConsulta,
       areaGeografica: resultado.areaGeografica,
       medidaArancel: tipos.medidaArancel,
+      grupoMedida: tipos.grupoMedida,
       codigoConUnidadSuplementaria: resultado.medidas.some((m) => m.codigo.startsWith('109')) ? partida.taricCode : undefined,
       dutyRate: tipos.dutyRate,
       vatRate: tipos.vatRate ?? undefined,

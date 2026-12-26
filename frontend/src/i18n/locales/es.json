@@ -917,6 +917,7 @@
     "aeat": {
       "dutySpecific": "El derecho de la AEAT para terceros países es {{aeat}}, no un porcentaje. LUCI no puede guardarlo en la partida ni declararlo en el H1: no des por bueno un arancel de 0.",
       "dutyPreferenceSpecific": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}}. Exige prueba de origen.",
+      "dutyPreferenceNotChosen": "El arancel del expediente ({{aeat}} %) coincide con una preferencia de este origen, pero nadie la ha elegido; el general es {{general}}. Usa el general o, si hay prueba de origen, elige la preferencia.",
       "dutyMissing": "El arancel de esta partida no está calculado. El derecho de la AEAT para terceros países es {{aeat}} %: aplícalo o elige una preferencia.",
       "dutyUnknown": "La AEAT no ha dado un derecho general para este código: no se ha podido contrastar el arancel.",
       "vatMissing": "La partida no tiene IVA guardado y el H1 usaría el 21 %; la AEAT da {{aeat}} %.",

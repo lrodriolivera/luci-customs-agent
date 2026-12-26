@@ -917,6 +917,7 @@
     "aeat": {
       "dutySpecific": "Le droit pays tiers de l'AEAT est de {{aeat}}, et non un pourcentage. LUCI ne peut ni l'enregistrer sur l'article ni le déclarer dans le H1 : n'acceptez pas un droit nul.",
       "dutyPreferenceSpecific": "Le droit du dossier ({{aeat}} %) est une préférence de cette origine ; le droit général est de {{general}}. Preuve d'origine exigée.",
+      "dutyPreferenceNotChosen": "Le droit du dossier ({{aeat}} %) correspond à une préférence de cette origine, mais personne ne l'a choisie ; le droit général est de {{general}}. Utilisez le droit général ou, s'il existe une preuve d'origine, choisissez la préférence.",
       "dutyMissing": "Le droit de cet article n'est pas calculé. Le droit pays tiers de l'AEAT est de {{aeat}} % : appliquez-le ou choisissez une préférence.",
       "dutyUnknown": "L'AEAT n'a pas donné de droit général pour ce code : le droit n'a pas pu être vérifié.",
       "vatMissing": "L'article n'a pas de TVA enregistrée et le H1 utiliserait 21 % ; l'AEAT indique {{aeat}} %.",

@@ -917,6 +917,7 @@
     "aeat": {
       "dutySpecific": "El dret de l'AEAT per a tercers països és {{aeat}}, no un percentatge. LUCI no el pot desar a la partida ni declarar-lo a l'H1: no donis per bo un aranzel de 0.",
       "dutyPreferenceSpecific": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}}. Exigeix prova d'origen.",
+      "dutyPreferenceNotChosen": "L'aranzel de l'expedient ({{aeat}} %) coincideix amb una preferència d'aquest origen, però ningú no l'ha triada; el general és {{general}}. Fes servir el general o, si hi ha prova d'origen, tria la preferència.",
       "dutyMissing": "L'aranzel d'aquesta partida no està calculat. El dret de l'AEAT per a tercers països és {{aeat}} %: aplica'l o tria una preferència.",
       "dutyUnknown": "L'AEAT no ha donat un dret general per a aquest codi: no s'ha pogut contrastar l'aranzel.",
       "vatMissing": "La partida no té IVA desat i l'H1 faria servir el 21 %; l'AEAT dona {{aeat}} %.",

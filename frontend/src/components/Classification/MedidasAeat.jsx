@@ -39,7 +39,8 @@ function tiposAeat(datos) {
     general,
     // Derecho por peso o compuesto («124,500 EUR/100 KG»): no cabe en un porcentaje.
     generalNoPorcentual: derechoGeneral && general === null ? derechoGeneral : null,
-    preferencias: medidas
+    // El servidor las da ya resueltas, tambien las de grupos de paises (SPG…).
+    preferencias: datos?.preferencias || medidas
       .filter((m) => /^1\d\d/.test(m.codigo) && !m.codigo.startsWith('103') && datos.areaGeografica && m.areaGeografica?.startsWith(datos.areaGeografica))
       .map((m) => ({ codigo: m.codigo, tipo: porcentaje(m.derecho) }))
       .filter((p) => p.tipo !== null),
@@ -48,10 +49,22 @@ function tiposAeat(datos) {
 }
 
 /**
+ * La agente ha elegido una preferencia para la partida: aplico la medida
+ * preferencial de la AEAT o declara una preferencia (2xx, 3xx o 4xx). Un 0 %
+ * que solo coincide con el tipo preferencial no lo es (H1-17).
+ */
+export const preferenciaElegida = (declaration, good) => {
+  const { medidaArancel, dutyRate } = good?.aeatTariff || {}
+  if (medidaArancel && dutyRate === good.dutyRate) return !medidaArancel.startsWith('103')
+  return /^[234]/.test(String(declaration?.preference || ''))
+}
+
+/**
  * Compara el arancel y el IVA del expediente con los de la AEAT.
  * Arancel general: medida 103. Una preferencia (1xx distinta de 103) solo
  * cuenta si su area es el origen consultado; si el expediente usa ese tipo,
- * no es un error, pero exige prueba de origen.
+ * no es un error, pero exige prueba de origen. Con `preferenciaElegida: false`
+ * (expediente) el tipo coincide por casualidad: se pide que se elija.
  * @returns {{ clave: string, valores: object, aviso: boolean }[]}
  */
 function contrastar(datos, compare) {
@@ -60,15 +73,16 @@ function contrastar(datos, compare) {
   const { general, generalNoPorcentual, preferencias: prefs, iva: ivaAeat } = tiposAeat(datos)
   const preferencias = prefs.map((p) => p.tipo)
   const arancel = typeof compare.dutyRate === 'number' ? compare.dutyRate : null
+  const sinElegir = compare.preferenciaElegida === false
   if (arancel !== null && general !== null) {
     if (preferencias.includes(arancel) && arancel !== general) {
-      resultado.push({ clave: 'dutyPreference', valores: { aeat: arancel, general }, aviso: false })
+      resultado.push({ clave: sinElegir ? 'dutyPreferenceNotChosen' : 'dutyPreference', valores: { aeat: arancel, general: sinElegir ? `${general} %` : general }, aviso: sinElegir })
     } else if (arancel !== general) {
       resultado.push({ clave: 'dutyMismatch', valores: { expediente: arancel, aeat: general }, aviso: true })
     }
   } else if (generalNoPorcentual) {
     resultado.push(preferencias.includes(arancel)
-      ? { clave: 'dutyPreferenceSpecific', valores: { aeat: arancel, general: generalNoPorcentual }, aviso: false }
+      ? { clave: sinElegir ? 'dutyPreferenceNotChosen' : 'dutyPreferenceSpecific', valores: { aeat: arancel, general: generalNoPorcentual }, aviso: sinElegir }
       : { clave: 'dutySpecific', valores: { aeat: generalNoPorcentual }, aviso: true })
   } else if (general !== null) {
     resultado.push({ clave: 'dutyMissing', valores: { aeat: general }, aviso: true })
@@ -134,7 +148,7 @@ function Medida({ medida, t }) {
  * Con `compare` ({ dutyRate, vatRate } del expediente) avisa si el arancel o
  * el IVA que usa LUCI no coinciden con los de la AEAT.
  *
- * Con `onApply(medida?)` ofrece guardar en la partida el arancel y el IVA de
+ * Con `onApply(medida?, grupo?)` ofrece guardar en la partida el arancel y el IVA de
  * la AEAT (sin medida, el general; con ella, esa preferencia del origen).
  *
  * En una exportacion (`operation="export"`) se consulta el pais de destino y no
@@ -192,8 +206,8 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
       ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate ?? '—' }) }]
       : []),
     ...tipos.preferencias
-      .filter((p) => p.tipo !== compare?.dutyRate)
-      .map((p) => ({ medida: p.codigo, etiqueta: t('classification.aeat.usePreference', { medida: p.codigo, arancel: p.tipo }) }))
+      .filter((p) => p.tipo !== compare?.dutyRate || (compare?.preferenciaElegida === false && p.tipo !== tipos.general))
+      .map((p) => ({ medida: p.codigo, grupo: p.grupo, etiqueta: t('classification.aeat.usePreference', { medida: p.grupo ? `${p.codigo} · ${p.grupo}` : p.codigo, arancel: p.tipo }) }))
   ] : []
   const origenTexto = !datos || datos.areaGeografica === AREA_ERGA_OMNES
     ? t('classification.aeat.ergaOmnes')
@@ -265,11 +279,11 @@ export default function MedidasAeat({ code, origin, operation, destination, comp
 
           {opciones.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {opciones.map(({ medida, etiqueta }) => (
+              {opciones.map(({ medida, grupo, etiqueta }) => (
                 <button
-                  key={medida || 'general'}
+                  key={`${medida || 'general'}-${grupo || ''}`}
                   type="button"
-                  onClick={() => onApply(medida)}
+                  onClick={() => onApply(medida, ...(grupo ? [grupo] : []))}
                   disabled={applying}
                   className="btn-primary text-xs"
                 >

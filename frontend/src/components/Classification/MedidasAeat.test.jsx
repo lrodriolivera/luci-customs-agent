@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
-import MedidasAeat from './MedidasAeat'
+import MedidasAeat, { preferenciaElegida } from './MedidasAeat'
 import { classificationAPI } from '../../services/api'
 
 vi.mock('react-i18next', () => ({
@@ -156,6 +156,20 @@ describe('MedidasAeat', () => {
       expect(onApply).toHaveBeenCalledWith('142-PREF')
     })
 
+    test('ofrece la preferencia del grupo de países que da el servidor (SPG; 3ce063)', async () => {
+      const grupo = 'SPGL SPG - Régimen general'
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { data: {
+        ...RESPUESTA, areaGeografica: 'KE', preferencias: [{ codigo: '142-PREF', tipo: 0 }, { codigo: '142-PREF', tipo: 6.9, grupo, spg: true }]
+      } } })
+      const onApply = vi.fn()
+      render(<MedidasAeat code="6302210089" origin="KE" compare={{ dutyRate: 12, vatRate: 21 }} onApply={onApply} />)
+      consultar()
+
+      fireEvent.click(await screen.findByRole('button', { name: /usePreference.*SPGL SPG - Régimen general.*6.9/ }))
+      expect(onApply).toHaveBeenCalledWith('142-PREF', grupo)
+      expect(screen.getAllByRole('button', { name: /usePreference/ })).toHaveLength(2)
+    })
+
     test('si ya coinciden y no hay preferencia no ofrece nada', async () => {
       classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: RESPUESTA } })
       render(<MedidasAeat code="6302210089" origin="CN" compare={{ dutyRate: 12, vatRate: 21 }} onApply={vi.fn()} />)
@@ -290,6 +304,32 @@ describe('MedidasAeat', () => {
       expect(await screen.findByText(/dutySpecific.*124,500 EUR\/100 KG/)).toBeInTheDocument()
       expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /useAeat/ })).not.toBeInTheDocument()
+    })
+
+    test.each([['124,500 EUR/100 KG'], ['12,000%']])('un 0 %% que nadie ha elegido no es una preferencia (general %s; H1-17)', async (derecho) => {
+      const medidas = [general(derecho), iva('4,000%'), { codigo: '142-PREF', tipo: 'ue', areaGeografica: 'CN China', descripcion: 'Preferencia', derecho: '0%', documentos: [] }]
+      con(medidas)
+      const { unmount } = render(<MedidasAeat code="1509200010" compare={{ dutyRate: 0, vatRate: 4, preferenciaElegida: false }} onApply={vi.fn()} />)
+      consultar()
+      expect(await screen.findByText(/dutyPreferenceNotChosen/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /usePreference/ })).toBeInTheDocument()
+      unmount()
+
+      render(<MedidasAeat code="1509200010" compare={{ dutyRate: 0, vatRate: 4, preferenciaElegida: true }} onApply={vi.fn()} />)
+      consultar()
+      expect(await screen.findByText(/classification\.aeat\.dutyPreference/)).toBeInTheDocument()
+      expect(screen.queryByText(/dutyPreferenceNotChosen/)).not.toBeInTheDocument()
+    })
+
+    test.each([
+      [{ preference: '100' }, { dutyRate: 0 }, false],
+      [undefined, { dutyRate: 0 }, false],
+      [{ preference: '300' }, { dutyRate: 0 }, true],
+      [{ preference: '100' }, { dutyRate: 0, aeatTariff: { medidaArancel: '142-PREF', dutyRate: 0 } }, true],
+      [{ preference: '300' }, { dutyRate: 12, aeatTariff: { medidaArancel: '103-APPL', dutyRate: 12 } }, false],
+      [{ preference: '100' }, { dutyRate: 5, aeatTariff: { medidaArancel: '142-PREF', dutyRate: 0 } }, false]
+    ])('preferenciaElegida(%o, %o) -> %s', (declaration, good, esperado) => {
+      expect(preferenciaElegida(declaration, good)).toBe(esperado)
     })
 
     test('partida sin arancel ni IVA: avisa y ofrece los de la AEAT', async () => {

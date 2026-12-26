@@ -32,7 +32,7 @@ import { textoEvento } from '../../utils/historialExpediente'
 import GoodsEditor from './GoodsEditor'
 import PartiesCard from './PartiesCard'
 import EnviarPago031 from './EnviarPago031'
-import MedidasAeat from '../Classification/MedidasAeat'
+import MedidasAeat, { preferenciaElegida } from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
 import { propuestasC44, esDeOtraOperacion } from './propuestasC44'
@@ -667,10 +667,10 @@ export default function ExpeditionDetail() {
 
   // «Usar los datos de la AEAT»: el servidor vuelve a consultar la AEAT y
   // guarda en la partida su arancel e IVA (no se envian desde aqui).
-  const handleApplyAeatRates = async (goodId, medida) => {
+  const handleApplyAeatRates = async (goodId, medida, grupo) => {
     setApplyingAeat(goodId)
     try {
-      const response = await expeditionsAPI.applyAeatRates(id, goodId, medida)
+      const response = await expeditionsAPI.applyAeatRates(id, goodId, medida, ...(grupo ? [grupo] : []))
       setExpedition(response.data?.data || response.data)
       toast.success(t('expeditions.aeatRatesApplied'))
     } catch (error) {
@@ -1137,8 +1137,8 @@ export default function ExpeditionDetail() {
                       origin={item.originCountry}
                       operation={expedition.operationType}
                       destination={expedition.consignee?.address?.country}
-                      compare={{ dutyRate: item.dutyRate, vatRate: item.vatRate }}
-                      onApply={canEditGoods && item._id ? (medida) => handleApplyAeatRates(item._id, medida) : undefined}
+                      compare={{ dutyRate: item.dutyRate, vatRate: item.vatRate, preferenciaElegida: preferenciaElegida(expedition.declaration, item) }}
+                      onApply={canEditGoods && item._id ? (medida, grupo) => handleApplyAeatRates(item._id, medida, grupo) : undefined}
                       applying={applyingAeat === item._id}
                       onLoaded={(datos) => setMedidasAeatPorPartida((prev) => ({ ...prev, [item._id]: datos }))}
                       autoLoad={(expedition.goods?.length || 0) <= MAX_PARTIDAS_CONSULTA_AUTOMATICA}

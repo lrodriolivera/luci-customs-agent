@@ -145,7 +145,7 @@ export const expeditionsAPI = {
   removeImpuestoEspecial: (id, goodId) => api.delete(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/impuesto-especial`),
   // Documentos de la casilla 44 de una partida (sustituye la lista entera).
   setDocumentosC44: (id, goodId, documentos) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/documentos-c44`, { documentos }),
-  applyAeatRates: (id, goodId, medida) => api.post(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/aeat-rates`, medida ? { medida } : {}),
+  applyAeatRates: (id, goodId, medida, grupo) => api.post(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/aeat-rates`, medida ? { medida, ...(grupo ? { grupo } : {}) } : {}),
   delete: (id) => api.delete(`/api/expeditions/${seg(id)}`),
   getChecklist: (id) => api.get(`/api/expeditions/${seg(id)}/checklist`),
   sendPortalLink: (id, email) => api.post(`/api/expeditions/${seg(id)}/send-portal-link`, { email }),

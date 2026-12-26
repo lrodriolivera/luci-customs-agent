@@ -225,6 +225,28 @@ describe('Preferences Service', () => {
       expect(result.eligible).toBe(false);
     });
 
+    // UAT 26/12/2026 (3ce063): salían «No Elegible» porque la medida es del grupo, no del país.
+    test.each([
+      ['BD', '2005 GSP-EBA', 'EBA'],
+      ['PK', 'SPGE GSP+ (régimen especial de estímulo del desarrollo sostenible y la gobernanza)', 'GSP_PLUS']
+    ])('%s con la preferencia de su grupo del SPG es elegible', async (origen, grupo, acuerdo) => {
+      consultarArancelIntegrado.mockResolvedValue({
+        existe: true,
+        areaGeografica: origen,
+        medidas: [
+          { codigo: '103-APPL', areaGeografica: 'TODOS ERGA OMNES', derecho: '12,000%' },
+          { codigo: '142-PREF', areaGeografica: grupo, derecho: '0%' }
+        ]
+      });
+
+      const result = await preferencesService.checkEligibility({
+        originCountry: origen,
+        goods: [{ taricCode: '6109100010', customsValue: 6100 }]
+      });
+
+      expect(result).toMatchObject({ eligible: true, standardRate: 12, preferentialRate: 0, savings: 732, recommended: { key: acuerdo } });
+    });
+
     test('con varias preferencias del origen se toma la mas favorable', async () => {
       consultarArancelIntegrado.mockResolvedValue({
         existe: true,
