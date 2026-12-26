@@ -804,7 +804,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
    * El contexto del expediente NO entra: el transporte no cambia el TARIC de
    * la mercancia, y meterlo partiria la cache sin motivo.
    */
-  _classificationCacheKey(description, additionalInfo = {}) {
+  _classificationCacheKey(description, additionalInfo = {}, operacion = {}) {
     const normalizada = String(description || '')
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase()
@@ -812,7 +812,8 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       .trim();
 
     const datos = ['material', 'origin', 'use', 'composition']
-      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim());
+      .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim())
+      .concat(operacion.operationType || '', operacion.destinationCountry || '');
 
     const huella = require('crypto')
       .createHash('sha256')
@@ -826,7 +827,9 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     // por niveles; las respuestas del prompt anterior no deben servirse.
     // v4: la clave incluye el uso y la composicion, y se guardan tambien los
     // avisos de la IA (antes solo la lista de sugerencias).
-    return `taric_class_v4_${huella}`;
+    // v5: criterios oficiales, revision de la terminacion, avisos sin la lista
+    // interna y sentido de la operacion.
+    return `taric_class_v5_${huella}`;
   }
 
   /**
@@ -1041,11 +1044,16 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
     return conAvisos ? resultado : resultado.suggestions;
   }
 
-  async _clasificar({ description, additionalInfo, expeditionContext }) {
+  async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry }) {
     const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
     // e-commerce el mismo articulo se repite entre expedientes.
-    const cacheKey = this._classificationCacheKey(description, additionalInfo);
+    const operacion = {
+      operationType: operationType || expeditionContext?.operationType,
+      destinationCountry: /^[A-Z]{2}$/i.test(destinationCountry || '') ? destinationCountry.toUpperCase() : undefined
+    };
+    const exportacion = operacion.operationType === 'export';
+    const cacheKey = this._classificationCacheKey(description, additionalInfo, operacion);
     const cacheada = await this.classificationCache.get(cacheKey);
     if (cacheada) {
       logger.debug(`Clasificacion desde cache: ${cacheKey}`);
@@ -1061,9 +1069,13 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
     }
 
-    if (expeditionContext) {
-      prompt += `\n\nContexto: ${expeditionContext.operationType === 'import' ? 'Importacion' : 'Exportacion'} via ${expeditionContext.transportMode}`;
+    if (exportacion) {
+      prompt += `\n\nOPERACION: exportacion desde la Union Europea${operacion.destinationCountry ? ` con destino ${operacion.destinationCountry}` : ''}. ` +
+        'No preguntes el sentido de la operacion ni hables de Intrastat, de movimientos dentro de la UE ni de derechos o requisitos de importacion en la UE.';
+    } else if (operacion.operationType === 'import') {
+      prompt += '\n\nOPERACION: importacion en la Union Europea. No preguntes el sentido de la operacion.';
     }
+    if (expeditionContext?.transportMode) prompt += `\nModo de transporte: ${expeditionContext.transportMode}`;
 
     const candidatos = await this._candidatosCatalogo(description, additionalInfo);
     if (candidatos.length > 0) {
@@ -6854,7 +6866,9 @@ Responde en JSON:
           use: productData.use,
           origin: productData.origin,
           composition: productData.composition
-        }
+        },
+        operationType: productData.operationType,
+        destinationCountry: productData.destinationCountry
       });
 
       // 2. Ejecutar análisis en paralelo
