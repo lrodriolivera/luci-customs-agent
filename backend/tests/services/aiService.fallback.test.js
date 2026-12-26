@@ -135,7 +135,9 @@ describe('aiService.callClaude — fallback entre cuentas', () => {
 
     const enviado = fallbackSend.mock.calls[0][0].input;
     expect(enviado.modelId).toBe('us.anthropic.claude-opus-5');
-    expect(enviado.system[0].text).toBe('prompt sistema');
+    expect(enviado).toEqual(aiService.client.send.mock.calls[0][0].input);
+    // Al prompt se le añade la fecha de hoy.
+    expect(enviado.system[0].text).toMatch(/^prompt sistema\n\nFECHA DE HOY: /);
     expect(enviado.messages[0].content[0].text).toBe('mensaje');
   });
 });

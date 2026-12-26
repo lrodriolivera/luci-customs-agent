@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { ChatBubbleLeftRightIcon, XMarkIcon, PaperAirplaneIcon, SparklesIcon } from '@heroicons/react/24/outline'
 import { chatAPI } from '../../services/api'
+import { turnosAnteriores } from '../../utils/historialAsistente'
 import ChatMessageText from '../common/ChatMessageText'
 
 export default function FloatingAssistant() {
@@ -45,12 +46,13 @@ export default function FloatingAssistant() {
     try {
       const response = await chatAPI.send({
         message: userMsg,
-        context: 'agent'
+        context: 'agent',
+        historial: turnosAnteriores(conversation)
       })
       const reply = response.data.data?.message || response.data.message || response.data?.response || t('floating.noProcessResponse')
       setMessages(prev => [...prev, { role: 'assistant', content: reply }])
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: t('floating.errorMessage') }])
+      setMessages(prev => [...prev, { role: 'assistant', content: t('floating.errorMessage'), isError: true }])
     } finally {
       setLoading(false)
     }

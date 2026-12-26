@@ -456,10 +456,10 @@ export const portalAPI = {
 // El backend responde { success, data: { answer, model, confidence, sources } }.
 // Se aplana a data.message / data.model / data.confidence, que es lo que leen
 // ChatAssistant y FloatingAssistant.
-const askLuci = async (question) => {
+const askLuci = async (question, historial = []) => {
   const response = await api.post(
     '/api/chat/ask-luci',
-    { question, language: i18n.language },
+    { question, language: i18n.language, ...(historial.length > 0 ? { history: historial } : {}) },
     // Opus razona antes de responder: supera con facilidad los 30 s por defecto.
     { timeout: 90000 }
   )
@@ -477,7 +477,7 @@ const askLuci = async (question) => {
 }
 
 export const chatAPI = {
-  send: (data) => askLuci(data?.message),
+  send: (data) => askLuci(data?.message, data?.historial),
   ask: (question) => askLuci(question)
 }
 

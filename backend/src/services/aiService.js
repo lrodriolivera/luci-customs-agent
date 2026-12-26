@@ -10,6 +10,7 @@ const { eoriDe } = require('./forms/identificadorAduanero');
 const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
+const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 
 const BEDROCK_REGION = process.env.BEDROCK_REGION || 'us-east-1';
 
@@ -69,6 +70,44 @@ function getLanguageInstruction(lang) {
   return LANGUAGE_INSTRUCTIONS[lang] || LANGUAGE_INSTRUCTIONS['es'];
 }
 
+/** Fecha de hoy en Madrid: el modelo la desconoce y daba por futuras fechas ya pasadas. */
+function fechaDeHoy() {
+  return new Intl.DateTimeFormat('es-ES', {
+    timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date());
+}
+
+const conFecha = (systemPrompt) =>
+  `${systemPrompt}\n\nFECHA DE HOY: ${fechaDeHoy()}. Úsala para plazos, vigencias y para decidir si una fecha es pasada o futura.`;
+
+// Memoria del asistente: lo que se arrastra de la conversacion.
+const MAX_TURNOS_HISTORIAL = 12;
+const MAX_CARACTERES_TURNO = 4000;
+const MAX_PARTIDAS_CHAT = 20;
+
+/**
+ * Mensajes para el modelo: los turnos anteriores validos y el mensaje actual.
+ * El historial llega del navegador, asi que solo pasan turnos de texto del
+ * usuario y del asistente. El modelo exige empezar por el usuario y alternar.
+ */
+function mensajesConHistorial(historial, mensaje) {
+  const validos = (Array.isArray(historial) ? historial : [])
+    .filter(t => ['user', 'assistant'].includes(t?.role) && typeof t.content === 'string' && t.content.trim())
+    .slice(-MAX_TURNOS_HISTORIAL)
+    .map(t => ({ role: t.role, texto: t.content.trim().slice(0, MAX_CARACTERES_TURNO) }));
+  const desdeUsuario = validos.slice(Math.max(0, validos.findIndex(t => t.role === 'user')));
+  const turnos = desdeUsuario[0]?.role === 'user' ? desdeUsuario : [];
+
+  return [...turnos, { role: 'user', texto: mensaje }]
+    .reduce((lista, turno) => {
+      const ultimo = lista[lista.length - 1];
+      return ultimo?.role === turno.role
+        ? [...lista.slice(0, -1), { ...ultimo, texto: `${ultimo.texto}\n\n${turno.texto}` }]
+        : [...lista, turno];
+    }, [])
+    .map(({ role, texto }) => ({ role, content: [{ text: texto }] }));
+}
+
 // System prompts especializados
 const SYSTEM_PROMPTS = {
   chatClient: (lang) => `Eres LUCI, un asistente virtual experto en comercio exterior y aduanas para STRIX AI.
@@ -107,7 +146,9 @@ CONTEXTO:
 - Los agentes son profesionales con conocimiento del sector
 - Puedes usar terminologia tecnica
 - Prioriza precision sobre simplificacion
-- ${getLanguageInstruction(lang)}`,
+- ${getLanguageInstruction(lang)}
+
+${bloqueNormativaVigente()}`,
 
   // Asistente de los agentes (chat flotante, /assistant y chat del expediente).
   // Antes usaba chatAgent, que solo hablaba de normativa: a "como paso un enlace
@@ -529,8 +570,8 @@ class AIService {
 
     const command = new ConverseCommand({
       modelId: model,
-      system: [{ text: systemPrompt }],
-      messages: [{ role: 'user', content: [{ text: userMessage }] }],
+      system: [{ text: conFecha(systemPrompt) }],
+      messages: mensajesConHistorial(options.historial, userMessage),
       ...(effort ? { additionalModelRequestFields: { output_config: { effort } } } : {}),
       inferenceConfig: {
         // Opus razona antes de responder y ese razonamiento consume el mismo
@@ -557,7 +598,7 @@ class AIService {
 
     const command = new ConverseCommand({
       modelId: model,
-      system: [{ text: systemPrompt }],
+      system: [{ text: conFecha(systemPrompt) }],
       messages: [{ role: 'user', content: [contentBlock, { text: userMessage }] }],
       ...(effort ? { additionalModelRequestFields: { output_config: { effort } } } : {}),
       inferenceConfig: {
@@ -683,9 +724,13 @@ class AIService {
       expeditionContext = `
 CONTEXTO DEL EXPEDIENTE:
 - ID: ${expedition.expeditionId}
-- Tipo: ${expedition.operationType === 'import' ? 'Importacion' : 'Exportacion'}
+- Tipo: ${{ import: 'Importacion', transit: 'Transito' }[expedition.operationType] || 'Exportacion'}
 - Transporte: ${expedition.transportMode}
+- Incoterm: ${expedition.incoterm || 'Sin datos'}
 - Cliente: ${expedition.client?.companyName}
+- Destinatario: ${expedition.consignee?.companyName || 'Sin datos'}; país de destino: ${expedition.consignee?.address?.country || 'Sin datos'}
+- Partidas:
+${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}. ${g.description} | TARIC ${g.taricCode || 'sin clasificar'} | origen ${g.originCountry || 'sin datos'} | valor ${g.invoiceValue ?? 'sin datos'} ${g.currency || ''}`).join('\n') || '  Ninguna'}
 - Estado: ${expedition.status}
 - Documentos pendientes: ${expedition.documentChecklist?.filter(d => d.required && !d.received).map(d => d.documentName).join(', ') || 'Ninguno'}
 `;
@@ -693,8 +738,13 @@ CONTEXTO DEL EXPEDIENTE:
 
     // Construir historial de conversacion
     let history = '';
-    if (conversationHistory && conversationHistory.length > 0) {
-      history = '\nHISTORIAL RECIENTE:\n' + conversationHistory.map(m =>
+    // getConversation devuelve lo mas reciente primero e incluye el mensaje
+    // que se acaba de guardar, que ya va como mensaje actual.
+    const anteriores = [...(conversationHistory || [])]
+      .sort((a, b) => (a.createdAt && b.createdAt ? new Date(a.createdAt) - new Date(b.createdAt) : 0))
+      .filter((m, i, todos) => !(i === todos.length - 1 && m.sender !== 'luci' && m.content === message));
+    if (anteriores.length > 0) {
+      history = '\nHISTORIAL RECIENTE:\n' + anteriores.map(m =>
         `${m.sender === 'client' ? 'Cliente' : m.sender === 'luci' ? 'LUCI' : 'Agente'}: ${m.content}`
       ).join('\n');
     }
@@ -716,12 +766,15 @@ CONTEXTO DEL EXPEDIENTE:
   /**
    * Preguntar a LUCI sin contexto de expediente
    */
-  async askLuci(question, language = 'es') {
+  async askLuci(question, language = 'es', historial = []) {
     const selectedModel = this._selectModel(question, 'chat');
     const result = await this.callClaude(
       selectedModel,
       SYSTEM_PROMPTS.asistenteAgente(language),
-      question
+      question,
+      // La memoria viaja en cada peticion y no se guarda: no puede mezclarse
+      // entre usuarios ni empresas.
+      ...(historial.length > 0 ? [{ historial }] : [])
     );
 
     return {

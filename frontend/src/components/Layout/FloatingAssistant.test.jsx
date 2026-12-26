@@ -47,7 +47,35 @@ describe('FloatingAssistant', () => {
     await waitFor(() => expect(screen.getByText('El H1 es la declaración de importación.')).toBeInTheDocument())
     expect(screen.getByText(BIENVENIDA)).toBeInTheDocument()
     expect(screen.getByText('¿Qué es el H1?')).toBeInTheDocument()
-    expect(chatAPI.send).toHaveBeenCalledWith({ message: '¿Qué es el H1?', context: 'agent' })
+    expect(chatAPI.send).toHaveBeenCalledWith({ message: '¿Qué es el H1?', context: 'agent', historial: [] })
+  })
+
+  // UAT por IA, 26/Dic/2026: cada pregunta iba suelta y no recordaba la anterior.
+  test('la segunda pregunta lleva los turnos anteriores, sin los avisos de error', async () => {
+    traducciones = { 'floating.placeholder': 'Escribe tu consulta...' }
+    chatAPI.send
+      .mockRejectedValueOnce(new Error('red'))
+      .mockResolvedValueOnce({ data: { message: 'Respuesta uno' } })
+      .mockResolvedValueOnce({ data: { message: 'Respuesta dos' } })
+    montar()
+    abrir()
+    const preguntar = (texto) => {
+      const campo = screen.getByPlaceholderText('Escribe tu consulta...')
+      fireEvent.change(campo, { target: { value: texto } })
+      fireEvent.submit(campo.closest('form'))
+    }
+    preguntar('Fallida')
+    await screen.findByText('floating.errorMessage')
+    preguntar('Uno')
+    await screen.findByText('Respuesta uno')
+    preguntar('Dos')
+    await screen.findByText('Respuesta dos')
+
+    expect(chatAPI.send.mock.calls[2][0].historial).toEqual([
+      { role: 'user', content: 'Fallida' },
+      { role: 'user', content: 'Uno' },
+      { role: 'assistant', content: 'Respuesta uno' }
+    ])
   })
 
   // El backend devuelve Markdown (**negrita**, listas con "-"); antes se
