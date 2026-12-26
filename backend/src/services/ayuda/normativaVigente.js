@@ -73,7 +73,7 @@ const NORMATIVA_VIGENTE = Object.freeze([
   {
     tema: 'Origen preferencial UE-Japón',
     texto: 'La prueba es la comunicación (o declaración) sobre el origen que hace el exportador en la factura u otro documento comercial con el texto del anexo 3-D, o el conocimiento del importador; no hay EUR.1. Puede hacerse antes, durante o después de la exportación. Vale 12 meses desde que se hace y sirve para un envío o para varios de productos idénticos dentro de un período de hasta 12 meses. El exportador de la UE se identifica con su número REX y el japonés con su Japan Corporate Number.',
-    fuente: 'Acuerdo UE-Japón, arts. 3.16 a 3.18 (http://data.europa.eu/eli/dec/2018/1907/oj) y guía de la Comisión https://taxation-customs.ec.europa.eu/system/files/2019-12/eu-japan-epa-guidance-statements-on-origin.pdf'
+    fuente: 'http://data.europa.eu/eli/dec/2018/1907/oj (Acuerdo UE-Japón, arts. 3.16 a 3.18) y guía de la Comisión https://taxation-customs.ec.europa.eu/system/files/2019-12/eu-japan-epa-guidance-statements-on-origin.pdf'
   },
   {
     tema: 'Destino final (régimen 44)',
@@ -88,7 +88,7 @@ const NORMATIVA_VIGENTE = Object.freeze([
   {
     tema: 'Documento CITES en la declaración',
     texto: 'Al importar, el código del permiso o certificado CITES en el TARIC es C400. Si la especie no está incluida en CITES, se declara Y900. La ficha del expediente enseña los códigos de la medida oficial de cada partida, en «Medidas de control de la UE (TARIC oficial)».',
-    fuente: 'TARIC de la Comisión, medida 710 (certificados C400 e Y900)'
+    fuente: 'http://data.europa.eu/eli/reg/1997/338/oj y TARIC de la Comisión, medida 710 (certificados C400 e Y900)'
   },
   {
     tema: 'Zona franca',

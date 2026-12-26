@@ -71,7 +71,7 @@ describe('asistente: fecha, memoria y normativa', () => {
     const sistema = entrada().system[0].text;
     expect(NORMATIVA_VIGENTE.length).toBeGreaterThan(0);
     NORMATIVA_VIGENTE.forEach((n) => {
-      expect(n.fuente).toMatch(/^https?:\/\/(data\.europa\.eu|www\.boe\.es|trade\.ec\.europa\.eu)\//);
+      expect(n.fuente).toMatch(/^https?:\/\/(data\.europa\.eu|www\.boe\.es|trade\.ec\.europa\.eu|sede\.agenciatributaria\.gob\.es)\//);
       expect(sistema).toContain(n.texto);
     });
     expect(sistema).toContain('9OR');
