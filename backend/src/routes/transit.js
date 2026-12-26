@@ -8,8 +8,9 @@ const router = express.Router();
 const transitController = require('../controllers/transitController');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
-// Presentar algo ante la AEAT en nombre del tenant: no un `viewer`.
-const puedePresentar = requireRole('admin', 'supervisor', 'agent');
+// Escribir en un transito o presentar algo ante la AEAT en nombre del tenant:
+// no un `viewer`. Las consultas a la IA que no guardan nada quedan abiertas.
+const puedeEscribir = requireRole('admin', 'supervisor', 'agent');
 
 // Todas las rutas requieren autenticacion
 router.use(requireAuth);
@@ -47,7 +48,7 @@ router.get('/stats', transitController.getStats);
  */
 router.get('/overdue', transitController.getOverdue);
 
-router.post('/', transitController.create);
+router.post('/', puedeEscribir, transitController.create);
 
 /**
  * @openapi
@@ -59,48 +60,48 @@ router.post('/', transitController.create);
 router.get('/:id', transitController.getById);
 
 // Actualizar transito
-router.put('/:id', transitController.update);
+router.put('/:id', puedeEscribir, transitController.update);
 
 // Eliminar transito
-router.delete('/:id', transitController.delete);
+router.delete('/:id', puedeEscribir, transitController.delete);
 
 // === FLUJO NCTS ===
 
 // Enviar declaracion a NCTS (IE015)
-router.post('/:id/submit', transitController.submit);
+router.post('/:id/submit', puedeEscribir, transitController.submit);
 
 // Mensajes del operador en la aduana de partida (guia NCTS6 v1.21, tabla 4.3):
 // presentacion de la predeclaracion (CC170C, solo PA), modificacion (CC013C,
 // solo PA) y anulacion (CC014C, PA o PG).
-router.post('/:id/present', puedePresentar, transitController.presentGoods);
-router.post('/:id/amend', puedePresentar, transitController.amend);
-router.post('/:id/invalidate', puedePresentar, transitController.invalidate);
+router.post('/:id/present', puedeEscribir, transitController.presentGoods);
+router.post('/:id/amend', puedeEscribir, transitController.amend);
+router.post('/:id/invalidate', puedeEscribir, transitController.invalidate);
 
 // Liberar mercancias en partida (IE029)
-router.post('/:id/release-departure', transitController.releaseAtDeparture);
+router.post('/:id/release-departure', puedeEscribir, transitController.releaseAtDeparture);
 
 // Iniciar transito
-router.post('/:id/start', transitController.startTransit);
+router.post('/:id/start', puedeEscribir, transitController.startTransit);
 
 // Registrar paso por aduana de transito
-router.post('/:id/transit-office', transitController.recordTransitOfficePassage);
+router.post('/:id/transit-office', puedeEscribir, transitController.recordTransitOfficePassage);
 
 // Notificar llegada a destino (IE160)
-router.post('/:id/arrival', transitController.notifyArrival);
+router.post('/:id/arrival', puedeEscribir, transitController.notifyArrival);
 
 // Registrar resultado de control (IE143)
-router.post('/:id/control', transitController.recordControlResult);
+router.post('/:id/control', puedeEscribir, transitController.recordControlResult);
 
 // Liberar mercancias en destino
-router.post('/:id/release-goods', transitController.releaseGoods);
+router.post('/:id/release-goods', puedeEscribir, transitController.releaseGoods);
 
 // Completar transito
-router.post('/:id/complete', transitController.complete);
+router.post('/:id/complete', puedeEscribir, transitController.complete);
 
 // === PROCEDIMIENTOS ESPECIALES ===
 
 // Iniciar procedimiento de busqueda (IE118)
-router.post('/:id/enquiry', transitController.initiateEnquiry);
+router.post('/:id/enquiry', puedeEscribir, transitController.initiateEnquiry);
 
 // ===========================================
 // AI ENDPOINTS - LUCI Integration
@@ -122,7 +123,7 @@ router.post('/:id/ai/suggest-guarantee', transitController.aiSuggestGuarantee);
 router.post('/:id/ai/full-analysis', transitController.aiFullAnalysis);
 
 // Aplicar sugerencia de auto-completado
-router.post('/:id/ai/apply-suggestion', transitController.aiApplySuggestion);
+router.post('/:id/ai/apply-suggestion', puedeEscribir, transitController.aiApplySuggestion);
 
 // === PDF ===
 const pdfGenerator = require('../services/pdfGenerator');
@@ -146,6 +147,6 @@ router.get('/:id/pdf', async (req, res) => {
 // === NCTS LIFECYCLE ===
 
 // Observaciones de descarga (CC044)
-router.post('/:id/unloading', transitController.notifyUnloading);
+router.post('/:id/unloading', puedeEscribir, transitController.notifyUnloading);
 
 module.exports = router;
