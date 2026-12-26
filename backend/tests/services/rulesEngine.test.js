@@ -495,6 +495,28 @@ describe('analyzeOperation', () => {
     expect(permiso.type).toBe('prohibited');
   });
 
+  test('una mercancía prohibida no recibe ahorro, EUR.1 ni contingente (44c9b5)', async () => {
+    preferencesService.checkEligibility.mockResolvedValue({
+      eligible: true, agreements: [{ certificate: 'EUR.1' }], recommended: { name: 'UE-Marruecos', certificate: 'EUR.1' },
+      savings: 100, requirements: [], warnings: []
+    });
+    const patata = { taricCode: '0701100000', description: 'Patata de siembra', quantity: 1 };
+    const tomate = { taricCode: '0702000099', description: 'Tomate', quantity: 1 };
+
+    const sola = await rulesEngine.analyzeOperation({ type: 'import', originCountry: 'MA', goods: [patata] });
+    expect(sola.summary.eligible).toBe(false);
+    expect(sola.preferences).toBeNull();
+    expect(sola.recommendations).toEqual([]);
+    expect(sola.documentation.some((d) => d.name === 'EUR.1')).toBe(false);
+    expect(preferencesService.checkEligibility).not.toHaveBeenCalled();
+    expect(quotaService.checkQuotaAvailability).not.toHaveBeenCalled();
+
+    // Con otra mercancia que si puede entrar, la preferencia se mira solo para ella.
+    const mixta = await rulesEngine.analyzeOperation({ type: 'import', originCountry: 'MA', goods: [patata, tomate] });
+    expect(preferencesService.checkEligibility.mock.calls[0][0].goods).toEqual([tomate]);
+    expect(mixta.recommendations.map((x) => x.type)).toEqual(['cost_saving']);
+  });
+
   test('producto controlado (no prohibido): registra permiso pero sigue elegible', async () => {
     // 2939 (alcaloides) -> controlled / AEMPS / required, restriction != prohibited
     const analysis = await rulesEngine.analyzeOperation({

@@ -170,6 +170,7 @@ function evaluarMercancias(operation, codigos, medidasPorCodigo, r) {
     if (!importa) continue;
     if (esPatataDeSiembraProhibida(codigo, operation.originCountry)) {
       r.bloquea = true;
+      r.prohibidos.push(codigo);
       const texto = 'la patata de siembra tiene prohibida la entrada en la Unión desde terceros países, excepto Suiza (Reglamento de Ejecución (UE) 2019/2072, anexo VI, punto 15)';
       r.alerts.push(aviso('critical', 'PROHIBITED', `${codigo}: ${texto}.`));
       r.documentos.push(documento(null, `No se puede despachar: ${texto}`, 'Sanidad vegetal'));
@@ -177,6 +178,7 @@ function evaluarMercancias(operation, codigos, medidasPorCodigo, r) {
     if (PAISES_SANCIONADOS[operation.originCountry]) continue;
     for (const m of (medidasPorCodigo.get(codigo) || []).filter((x) => x.prohibicion)) {
       r.bloquea = true;
+      r.prohibidos.push(codigo);
       r.alerts.push(aviso('critical', 'PROHIBITED',
         `El TARIC recoge una prohibición de importación para ${codigo} con origen ${operation.originCountry} (${m.sancion?.norma || m.baseLegal}).`));
     }
@@ -186,10 +188,10 @@ function evaluarMercancias(operation, codigos, medidasPorCodigo, r) {
 /**
  * Evalua una operacion.
  * @returns {Promise<{ sanctions: object|null, bloquea: boolean, embargo: boolean,
- *   alerts: object[], warnings: object[], documentos: object[] }>}
+ *   alerts: object[], warnings: object[], documentos: object[], prohibidos: string[] }>}
  */
 async function evaluarRestricciones(operation) {
-  const r = { sanctions: null, bloquea: false, embargo: false, alerts: [], warnings: [], documentos: [] };
+  const r = { sanctions: null, bloquea: false, embargo: false, alerts: [], warnings: [], documentos: [], prohibidos: [] };
   const codigos = [...new Set((operation.goods || []).map((g) => g?.taricCode).filter(Boolean))];
   const paises = operation.type === 'export'
     ? [operation.destinationCountry, operation.originCountry]

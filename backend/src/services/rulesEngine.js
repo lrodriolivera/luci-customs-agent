@@ -175,6 +175,8 @@ class RulesEngine {
       // Con un embargo no hay despacho: ni impuestos, ni preferencia, ni contingente.
       const calculaImportacion = operation.type === 'import' && !restricciones.embargo;
 
+      const prohibidos = new Set(restricciones.prohibidos);
+
       // 2. Verificar productos prohibidos/restringidos
       for (const good of operation.goods || []) {
         const restriction = this.checkRestrictions(good.taricCode);
@@ -188,6 +190,7 @@ class RulesEngine {
           });
 
           if (restriction.restriction === 'prohibited') {
+            prohibidos.add(good.taricCode);
             analysis.summary.eligible = false;
             analysis.summary.alerts.push({
               severity: 'critical',
@@ -226,10 +229,16 @@ class RulesEngine {
         }
       }
 
+      // Una mercancia prohibida no se despacha: ni ahorro ni contingente que recomendar.
+      const conVentajas = (operation.goods || []).filter((good) => !prohibidos.has(good.taricCode));
+      const ofreceVentajas = calculaImportacion && (conVentajas.length > 0 || prohibidos.size === 0);
+
       // 5. Verificar preferencias arancelarias (usando preferencesService completo)
-      if (calculaImportacion) {
+      if (ofreceVentajas) {
         try {
-          const eligibility = await preferencesService.checkEligibility(operation);
+          const eligibility = await preferencesService.checkEligibility(
+            prohibidos.size > 0 ? { ...operation, goods: conVentajas } : operation
+          );
 
           analysis.preferences = {
             available: eligibility.eligible,
@@ -274,8 +283,8 @@ class RulesEngine {
       // el sistema de contingentes (esta en la medida de TARIC del codigo y el
       // origen concretos) y este motor no lo tiene. La version anterior leia un
       // `duty.savings` que salia de un catalogo cableado.
-      if (calculaImportacion) {
-        for (const good of operation.goods || []) {
+      if (ofreceVentajas) {
+        for (const good of conVentajas) {
           const quotaCheck = await quotaService.checkQuotaAvailability(
             good.taricCode,
             operation.originCountry,
