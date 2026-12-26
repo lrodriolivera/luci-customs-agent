@@ -340,8 +340,11 @@ describe('exportReport: los 4 formatos', () => {
     expect(exp.contentType).toBe('application/pdf');
     expect(exp.filename).toMatch(/\.pdf$/);
 
-    // El PDF es un Buffer de JSON estructurado con metadata y pages
-    const pdfContent = JSON.parse(exp.data.toString());
+    // Un PDF de verdad: antes era un JSON con extension .pdf (HUMO-03)
+    expect(exp.data.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(exp.data.toString('latin1')).toContain('%%EOF');
+
+    const pdfContent = reports._contenidoPdf((await reports.getReport(gen.report.id, actor)).report);
     expect(pdfContent.metadata.title).toBeDefined();
     expect(pdfContent.pages.length).toBeGreaterThan(0);
     const titlePage = pdfContent.pages.find(p => p.type === 'title');
@@ -355,8 +358,11 @@ describe('exportReport: los 4 formatos', () => {
     expect(exp.success).toBe(true);
     expect(exp.contentType).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     expect(exp.filename).toMatch(/\.xlsx$/);
+    const partes = require('fflate').unzipSync(new Uint8Array(exp.data));
+    expect(Object.keys(partes)).toEqual(expect.arrayContaining(['[Content_Types].xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']));
+    expect(Buffer.from(partes['xl/worksheets/sheet1.xml']).toString()).toMatch(/<t [^>]*>Informe</);
 
-    const workbook = JSON.parse(exp.data.toString());
+    const workbook = reports._libroExcel((await reports.getReport(gen.report.id, actor)).report);
     expect(workbook.sheets.length).toBeGreaterThan(0);
     const resumen = workbook.sheets.find(s => s.name === 'Resumen');
     expect(resumen).toBeDefined();
@@ -530,7 +536,7 @@ describe('formateadores: _formatPeriodName y _formatSectionName', () => {
     const actor = crearActor();
     const r = await generar('executive_summary', actor);
     const exp = await reports.exportReport(r.report.id, 'pdf', actor);
-    const pdf = JSON.parse(exp.data.toString());
+    const pdf = reports._contenidoPdf((await reports.getReport(r.report.id, actor)).report);
     const sectionPages = pdf.pages.filter(p => p.type === 'section');
     // overview -> Visión General, kpis -> KPIs, trends -> Tendencias
     const names = sectionPages.map(p => p.name);
@@ -546,7 +552,7 @@ describe('exportToExcel: secciones', () => {
     const actor = crearActor();
     const r = await generar('financial_report', actor);
     const exp = await reports.exportReport(r.report.id, 'xlsx', actor);
-    const wb = JSON.parse(exp.data.toString());
+    const wb = reports._libroExcel((await reports.getReport(r.report.id, actor)).report);
 
     const duties = wb.sheets.find(s => s.name === 'Derechos');
     expect(duties).toBeDefined();
@@ -557,7 +563,7 @@ describe('exportToExcel: secciones', () => {
     const actor = crearActor();
     const r = await generar('financial_report', actor);
     const exp = await reports.exportReport(r.report.id, 'xlsx', actor);
-    const wb = JSON.parse(exp.data.toString());
+    const wb = reports._libroExcel((await reports.getReport(r.report.id, actor)).report);
 
     const ahorros = wb.sheets.find(s => s.name === 'Ahorros');
     expect(ahorros.data).toEqual([['estado', 'Sin datos']]);
@@ -662,7 +668,7 @@ describe('exportToPDF: pagina de insights cuando existe', () => {
     const actor = crearActor();
     const r = await generar('executive_summary', actor, { includeLuciAnalysis: true });
     const exp = await reports.exportReport(r.report.id, 'pdf', actor);
-    const pdf = JSON.parse(exp.data.toString());
+    const pdf = reports._contenidoPdf((await reports.getReport(r.report.id, actor)).report);
 
     const insightsPage = pdf.pages.find(p => p.type === 'insights');
     expect(insightsPage).toBeDefined();

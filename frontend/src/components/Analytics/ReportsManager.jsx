@@ -19,6 +19,7 @@ import {
   DocumentDuplicateIcon,
   SparklesIcon
 } from '@heroicons/react/24/outline'
+import { descargarBlob, nombreDeDescarga } from '../../utils/descargarBlob'
 import { analyticsAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -158,7 +159,8 @@ export default function ReportsManager() {
   const handleDownloadReport = async (reportId, format) => {
     try {
       const response = await analyticsAPI.reports.download(reportId, format)
-      // In production, this would trigger a file download
+      const extension = format === 'excel' ? 'xlsx' : format || 'pdf'
+      descargarBlob(response.data, nombreDeDescarga(response, `informe_${reportId}.${extension}`))
       toast.success('Descarga iniciada')
     } catch (error) {
       toast.error('Error descargando informe')

@@ -410,9 +410,14 @@ async function scheduleReport(req, res) {
 
 /**
  * Datos reales del tenant para los KPI. Los valores nunca vienen de la query
- * (se podrian forzar cifras y alertas): solo `days` (ventana en dias) se lee de ella.
+ * (se podrian forzar cifras y alertas): solo `period` (el selector de la pantalla)
+ * o `days` (ventana en dias) se leen de ella.
  */
 const datosKPIsDe = (req) => {
+  const periodo = req.query?.period;
+  if (periodo !== undefined) {
+    return datosParaKPIs(ambitoTenant(req.user), { ...rangoDeLaQuery({ period: periodo }), periodo });
+  }
   const dias = Number.parseInt(req.query?.days, 10);
   return datosParaKPIs(ambitoTenant(req.user), Number.isNaN(dias) ? {} : { dias });
 };
@@ -426,8 +431,7 @@ async function getKPIDashboard(req, res) {
     const result = await kpiService.getKPIDashboard(ambitoTenant(req.user), await datosKPIsDe(req));
     res.json(result);
   } catch (error) {
-    logger.error(`[AnalyticsController] KPI dashboard error: ${error.message}`);
-    res.status(500).json({ success: false, error: error.message });
+    responderError(res, error, 'KPI dashboard');
   }
 }
 
@@ -440,8 +444,7 @@ async function getKPIAnalysis(req, res) {
     const result = await kpiService.getKPIAnalysis(ambitoTenant(req.user), await datosKPIsDe(req));
     res.json(result);
   } catch (error) {
-    logger.error(`[AnalyticsController] KPI analysis error: ${error.message}`);
-    res.status(500).json({ success: false, error: error.message });
+    responderError(res, error, 'KPI analysis');
   }
 }
 
