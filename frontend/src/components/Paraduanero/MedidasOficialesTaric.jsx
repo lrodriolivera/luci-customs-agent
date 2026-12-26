@@ -12,9 +12,12 @@ const fechaLegible = (iso) => String(iso || '').split('-').reverse().join('/')
  * los ficheros oficiales de la Comisión Europea; los controles nacionales
  * (SOIVRE, etc.) no están ahí.
  *
- * @param {{ partidas?: Array<{ itemNumber?: number, taricCode: string, originCountry: string, source?: { mes?: string }, measures: object[] }> }} props
+ * En una exportacion LUCI no tiene cargadas las medidas de salida del TARIC: se
+ * dice, en vez de afirmar que no hay ninguna.
+ *
+ * @param {{ exportacion?: boolean, partidas?: Array<{ itemNumber?: number, taricCode: string, originCountry: string, source?: { mes?: string }, measures: object[] }> }} props
  */
-export default function MedidasOficialesTaric({ partidas = [] }) {
+export default function MedidasOficialesTaric({ partidas = [], exportacion = false }) {
   const { t } = useTranslation()
   const conMedidas = partidas.filter((p) => p.measures?.length > 0 || p.dualUse?.length > 0)
   const conSanciones = partidas.some((p) => p.measures?.some((m) => m.sancion))
@@ -35,7 +38,13 @@ export default function MedidasOficialesTaric({ partidas = [] }) {
         </p>
       )}
 
-      {conMedidas.length === 0 && (
+      {exportacion && (
+        <p className="mt-3 text-sm text-blue-900">
+          LUCI no tiene las medidas de exportación del TARIC (licencias, prohibiciones y sanciones de salida): compruébalas en el Arancel Integrado de la AEAT.
+        </p>
+      )}
+
+      {!exportacion && conMedidas.length === 0 && (
         <p className="mt-3 text-sm text-blue-900">El TARIC no aplica medidas de control a estas partidas.</p>
       )}
 

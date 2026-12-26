@@ -11,10 +11,12 @@ const { controlesPara } = require('../services/taric/controles/controlesOficiale
 
 /**
  * Medidas de control del TARIC que alcanzan a cada partida con codigo y pais
- * de origen. Si la consulta falla, el analisis sigue sin ellas.
+ * de origen. Si la consulta falla, el analisis sigue sin ellas. Son medidas de
+ * importacion: en una exportacion solo se devuelve el posible doble uso.
  */
 async function medidasOficialesDe(expedition) {
   const partidas = [];
+  const exportacion = expedition.operationType === 'export';
   // Sin conexion a Mongo la consulta se quedaria esperando: se omite.
   if (require('mongoose').connection.readyState !== 1) return partidas;
   for (const good of expedition.goods || []) {
@@ -26,7 +28,7 @@ async function medidasOficialesDe(expedition) {
         taricCode: consulta.codigo,
         originCountry: consulta.origen,
         source: consulta.fuente,
-        measures: consulta.medidas,
+        measures: exportacion ? [] : consulta.medidas,
         dualUse: consulta.dobleUso,
         dualUseSource: consulta.fuenteDobleUso
       });
@@ -64,6 +66,7 @@ exports.analyzeExpedition = async (req, res) => {
       success: true,
       data: {
         expeditionId: expedition.expeditionId,
+        operationType: expedition.operationType,
         totalGoods: expedition.goods?.length || 0,
         controlsRequired: requiredControls.length,
         controls: requiredControls,

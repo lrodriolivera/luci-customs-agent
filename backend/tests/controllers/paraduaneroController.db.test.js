@@ -108,6 +108,29 @@ describe('paraduaneroController (BD real en memoria)', () => {
       expect(partida.dualUseSource).toMatchObject({ fecha: '2026-09-21' });
     });
 
+    test('en una exportación no se devuelven medidas de importación del TARIC, sí el posible doble uso', async () => {
+      const TaricControlMeasure = require('../../src/models/TaricControlMeasure');
+      const TaricReference = require('../../src/models/TaricReference');
+      await TaricReference.create({ clase: 'dobleUso', codigo: '847130', datos: { entradas: [{ categoria: '5A002', nota: 'DU229' }] } });
+      await TaricControlMeasure.create({ codigo: '8471300000', prefijo: '847130', origen: 'CN', tipo: '410', tipoNombre: 'Veterinary control', baseLegal: 'Regulation 0632/21', lote: 'l1' });
+      const exp = await sembrarExpedition(ORG_A);
+      exp.goods[0].taricCode = '8471300000';
+      exp.goods[0].originCountry = 'CN';
+      paraduaneroService.analyzeExpedition.mockResolvedValue([]);
+      const medidas = async (operationType) => {
+        exp.operationType = operationType;
+        await exp.save();
+        const res = mockRes();
+        await ctrl.analyzeExpedition(reqA({ params: { expeditionId: exp._id.toString() } }), res);
+        expect(res.body.data.operationType).toBe(operationType);
+        return res.body.data.officialMeasures[0];
+      };
+      expect((await medidas('import')).measures).toHaveLength(1);
+      const salida = await medidas('export');
+      expect(salida.measures).toEqual([]);
+      expect(salida.dualUse[0].categoria).toBe('5A002');
+    });
+
     test('404 si el expediente es de otro tenant (guard)', async () => {
       const exp = await sembrarExpedition(ORG_B);
       const res = mockRes();

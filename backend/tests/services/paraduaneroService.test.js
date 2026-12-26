@@ -62,8 +62,8 @@ describe('Paraduanero Service', () => {
       });
       expect(controls[0].documents).toContainEqual(
         expect.objectContaining({
-          code: 'C620',
-          name: expect.stringContaining('Veterinario')
+          code: 'C640',
+          name: expect.stringContaining('DSCE-A')
         })
       );
     });
@@ -89,7 +89,7 @@ describe('Paraduanero Service', () => {
       expect(phytoControl).toBeDefined();
       expect(phytoControl.documents).toContainEqual(
         expect.objectContaining({
-          code: 'C633',
+          code: 'N851',
           name: expect.stringContaining('Fitosanitario')
         })
       );
@@ -116,7 +116,7 @@ describe('Paraduanero Service', () => {
       expect(citesControl.priority).toBe('critical');
       expect(citesControl.documents).toContainEqual(
         expect.objectContaining({
-          code: 'Y926',
+          code: 'C400',
           name: expect.stringContaining('CITES')
         })
       );
@@ -213,11 +213,11 @@ describe('Paraduanero Service', () => {
 
       const controls = await paraduaneroService.analyzeExpedition(expedition);
 
-      // Should detect both phytosanitary and sanitary controls
+      // La carne en conserva es de origen animal: control veterinario del MAPA.
       expect(controls.length).toBeGreaterThan(0);
       const controlTypes = controls.map(c => c.subType);
       expect(controlTypes).toContain('phytosanitary');
-      expect(controlTypes).toContain('food_safety');
+      expect(controlTypes).toContain('veterinary');
     });
 
     test('should increase priority for high-risk origin countries', async () => {
@@ -448,7 +448,7 @@ describe('Paraduanero Service', () => {
       const juguetes = controls.find(c => c.subType === 'toys');
 
       expect(juguetes).toMatchObject({ controlType: 'SOIVRE', inspectionRequired: true });
-      expect(juguetes.documents.map(d => d.code)).toEqual(['C057', 'Y925', 'N380', 'N785']);
+      expect(juguetes.documents.map(d => d.code)).toEqual(['DOC-CE', 'ENSAYO-EN71', 'N380', 'N785']);
       expect(juguetes.reason).toContain('grupo JUGUETES');
     });
 
@@ -636,14 +636,14 @@ describe('Paraduanero Service', () => {
   });
 
   // Nombres de documento que ve el agente en pantalla: deben llevar las tildes
-  // correctas sin cambiar los codigos oficiales (Y923, C057, ROHS, RAEE...).
+  // correctas. El codigo solo es el oficial del TARIC cuando existe.
   describe('tildes en los nombres de documento (texto de pantalla)', () => {
     test('quimicos (REACH, capitulo 28/29): "Declaracion" -> "Declaración"', async () => {
       const controls = await paraduaneroService.analyzeExpedition({
         expeditionId: 'EXP-TILDE-REACH',
         goods: [{ itemNumber: 1, description: 'Reactivo', taricCode: '2901100000', originCountry: 'DE', quantity: 1, unit: 'KGM', grossWeight: 1 }]
       });
-      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'Y923', name: 'Declaración REACH' }));
+      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'REACH', name: expect.stringContaining('Declaración REACH') }));
     });
 
     test('medicamentos (capitulo 30): "Autorizacion de importacion" -> "Autorización de importación"', async () => {
@@ -651,7 +651,7 @@ describe('Paraduanero Service', () => {
         expeditionId: 'EXP-TILDE-AEMPS',
         goods: [{ itemNumber: 1, description: 'Medicamento', taricCode: '3004900000', originCountry: 'CH', quantity: 1, unit: 'KGM', grossWeight: 1 }]
       });
-      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'C057', name: 'Autorización de importación AEMPS' }));
+      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'AUT-AEMPS', name: 'Autorización de importación AEMPS' }));
     });
 
     test('cosmeticos (capitulo 33): "Notificacion CPNP" -> "Notificación CPNP"', async () => {
@@ -659,7 +659,7 @@ describe('Paraduanero Service', () => {
         expeditionId: 'EXP-TILDE-CPNP',
         goods: [{ itemNumber: 1, description: 'Crema', taricCode: '3304990000', originCountry: 'FR', quantity: 1, unit: 'KGM', grossWeight: 1 }]
       });
-      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'C057', name: 'Notificación CPNP' }));
+      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'CPNP', name: 'Notificación CPNP' }));
     });
 
     // Guantes de proteccion (4203291000): grupo TEXTIL de la lista oficial SOIVRE.
@@ -668,7 +668,7 @@ describe('Paraduanero Service', () => {
         expeditionId: 'EXP-TILDE-TEXTIL',
         goods: [{ itemNumber: 1, description: 'Guantes', taricCode: '4203291000', originCountry: 'CN', quantity: 1, unit: 'NAR', grossWeight: 1 }]
       });
-      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'Y923', name: 'Composición fibras' }));
+      expect(controls[0].documents).toContainEqual(expect.objectContaining({ code: 'COMPOSICION', name: 'Composición fibras' }));
     });
   });
 });

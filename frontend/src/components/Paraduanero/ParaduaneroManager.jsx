@@ -29,7 +29,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-blue-200',
     textColor: 'text-blue-700',
     icon: ShieldCheckIcon,
-    description: 'Productos industriales, juguetes, electricos, textiles'
+    description: 'Seguridad de productos, RoHS/RAEE y calidad comercial'
   },
   MAPA: {
     label: 'MAPA',
@@ -39,7 +39,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-green-200',
     textColor: 'text-green-700',
     icon: BeakerIcon,
-    description: 'Control veterinario, fitosanitario, piensos'
+    description: 'Control veterinario, fitosanitario, alimentos y piensos'
   },
   SANIDAD: {
     label: 'SANIDAD',
@@ -49,7 +49,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-red-200',
     textColor: 'text-red-700',
     icon: DocumentCheckIcon,
-    description: 'Productos alimentarios, cosmeticos, farmaceuticos'
+    description: 'Productos de origen humano'
   },
   MITERD: {
     label: 'MITERD',
@@ -69,7 +69,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-indigo-200',
     textColor: 'text-indigo-700',
     icon: BeakerIcon,
-    description: 'Medicamentos, productos sanitarios'
+    description: 'Medicamentos, productos sanitarios y cosméticos'
   },
   AESAN: {
     label: 'AESAN',
@@ -80,8 +80,47 @@ const CONTROL_TYPES = {
     textColor: 'text-orange-700',
     icon: DocumentCheckIcon,
     description: 'Seguridad alimentaria'
+  },
+  INTERIOR: {
+    label: 'INTERIOR',
+    fullName: 'Ministerio del Interior',
+    color: 'indigo',
+    bgLight: 'bg-indigo-50',
+    borderColor: 'border-indigo-200',
+    textColor: 'text-indigo-700',
+    icon: ExclamationTriangleIcon,
+    description: 'Precursores de explosivos y pirotecnia'
+  },
+  AEAT: {
+    label: 'AEAT',
+    fullName: 'Departamento de Aduanas e Impuestos Especiales',
+    color: 'purple',
+    bgLight: 'bg-purple-50',
+    borderColor: 'border-purple-200',
+    textColor: 'text-purple-700',
+    icon: ExclamationTriangleIcon,
+    description: 'Precursores de drogas'
   }
 }
+
+// Nombre en pantalla de los subtipos; los que faltan salen con su clave.
+const SUBTIPOS = {
+  commercial_quality: 'Calidad comercial',
+  food_safety: 'Seguridad alimentaria',
+  veterinary: 'Control veterinario',
+  phytosanitary: 'Control fitosanitario',
+  animal_feed: 'Piensos',
+  explosive_precursors: 'Precursores de explosivos',
+  drug_precursors: 'Precursores de drogas',
+  pyrotechnics: 'Pirotecnia',
+  cosmetics: 'Cosméticos',
+  pharmaceuticals: 'Medicamentos',
+  medical_devices: 'Productos sanitarios'
+}
+
+// Solo se ensena el codigo si es un certificado del TARIC (casilla 44): los
+// demas documentos llevan una clave interna que podria tomarse por oficial.
+const CODIGO_OFICIAL = /^[A-Z]\d{3}$/
 
 // Estados con colores
 const STATUS_CONFIG = {
@@ -141,7 +180,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
       setAnalysis(response.data?.data)
       if (silencioso) return
       if (response.data?.data?.controlsRequired === 0) {
-        toast.success('No se requieren controles paraduaneros')
+        toast('No se han encontrado controles para estos códigos. Compruebe las medidas en la AEAT.')
       } else {
         toast.success(`Se detectaron ${response.data?.data?.controlsRequired} controles necesarios`)
       }
@@ -158,7 +197,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
     ? 'Pulse "Analizar" para detectar si se requieren controles'
     : analysis.controlsRequired > 0
       ? 'Use «Crear Controles» para darlos de alta en el expediente'
-      : 'El análisis no ha encontrado controles para esta mercancía'
+      : 'El análisis no ha encontrado controles para estos códigos. No sustituye a la consulta de medidas en la AEAT.'
 
   const handleCreateControls = async () => {
     setCreating(true)
@@ -271,7 +310,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
       )}
 
       {/* Medidas de control de la UE por partida, con sus certificados (TARIC oficial) */}
-      {analysis && <MedidasOficialesTaric partidas={analysis.officialMeasures || []} />}
+      {analysis && <MedidasOficialesTaric partidas={analysis.officialMeasures || []} exportacion={analysis.operationType === 'export'} />}
 
       {/* Lista de controles existentes */}
       {controls.length === 0 ? (
@@ -318,7 +357,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                           </span>
                         </div>
                         <p className="text-sm text-gray-600">
-                          {control.subType?.replace(/_/g, ' ')}
+                          {SUBTIPOS[control.subType] || control.subType?.replace(/_/g, ' ')}
                         </p>
                       </div>
                     </div>
@@ -386,7 +425,9 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                                 )}
                                 <div>
                                   <span className="text-sm font-medium">{doc.name}</span>
-                                  <span className="text-xs text-gray-500 ml-2">({doc.code})</span>
+                                  {CODIGO_OFICIAL.test(doc.code) && (
+                                    <span className="text-xs text-gray-500 ml-2">({doc.code})</span>
+                                  )}
                                   {doc.mandatory && (
                                     <span className="text-xs text-red-500 ml-1">*</span>
                                   )}

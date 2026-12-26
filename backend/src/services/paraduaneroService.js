@@ -11,6 +11,12 @@
 
 const logger = require('../config/logger');
 const { buscarRohsRaee, buscarSoivreSeguridad, VERSIONES } = require('./paraduanero/listasOficiales');
+const { medidasUeDe } = require('./paraduanero/medidasUe');
+const { calidadComercial } = require('./paraduanero/calidadComercial');
+const { productosRegulados } = require('./paraduanero/productosRegulados');
+const { controlCites } = require('./paraduanero/cites');
+const { reglasImportacion } = require('./paraduanero/reglasImportacion');
+const { reglasExportacion } = require('./paraduanero/reglasExportacion');
 const { Expedition, ParaduaneroControl, Document } = require('../models');
 
 /**
@@ -30,144 +36,37 @@ async function _loadOwnedControl(id, userId) {
 }
 
 
-// Reglas de controles por capitulo TARIC
-const TARIC_CONTROL_RULES = {
-  // Capitulo 01: Animales vivos
-  '01': {
-    controls: ['MAPA'],
-    subType: 'veterinary',
-    documents: [
-      { code: 'C620', name: 'Certificado Veterinario', mandatory: true },
-      { code: 'N851', name: 'DVCE (Documento Veterinario Común de Entrada)', mandatory: true }
-    ],
-    inspection: true,
-    notes: 'Control veterinario obligatorio'
-  },
+// Los controles por mercancia estan en services/paraduanero/: reglasImportacion,
+// reglasExportacion, productosRegulados, cites, calidadComercial y, para el
+// SOIVRE de seguridad y RoHS/RAEE, listasOficiales.
 
-  // Capitulo 02-05: Carnes, pescados, lacteos, huevos
-  '02': { controls: ['SANIDAD', 'MAPA'], subType: 'veterinary', documents: [
-    { code: 'C620', name: 'Certificado Sanitario Veterinario', mandatory: true },
-    { code: 'N851', name: 'DVCE', mandatory: true }
-  ], inspection: true },
-  '03': { controls: ['SANIDAD', 'MAPA'], subType: 'food_safety', documents: [
-    { code: 'C620', name: 'Certificado Sanitario', mandatory: true }
-  ], inspection: true },
-  '04': { controls: ['SANIDAD', 'MAPA'], subType: 'veterinary', documents: [
-    { code: 'C620', name: 'Certificado Veterinario', mandatory: true }
-  ], inspection: true },
-  '05': { controls: ['MAPA'], subType: 'veterinary', documents: [
-    { code: 'C620', name: 'Certificado Sanitario', mandatory: false }
-  ], inspection: false },
-
-  // Capitulo 06-14: Productos vegetales
-  '06': { controls: ['MAPA'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: true }
-  ], inspection: true, notes: 'Plantas vivas - control fitosanitario' },
-  '07': { controls: ['MAPA', 'SANIDAD'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: true }
-  ], inspection: true },
-  '08': { controls: ['MAPA', 'SANIDAD'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: true }
-  ], inspection: true },
-  '09': { controls: ['SANIDAD'], subType: 'food_safety', documents: [
-    { code: 'C620', name: 'Certificado Sanitario', mandatory: false }
-  ], inspection: false },
-  '10': { controls: ['MAPA'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: true }
-  ], inspection: false },
-  '11': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '12': { controls: ['MAPA'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: false }
-  ], inspection: false },
-
-  // Capitulos 15-24: Productos alimenticios procesados
-  '15': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '16': { controls: ['SANIDAD'], subType: 'food_safety', documents: [
-    { code: 'C620', name: 'Certificado Sanitario', mandatory: true }
-  ], inspection: true },
-  '17': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '18': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '19': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '20': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '21': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '22': { controls: ['SANIDAD'], subType: 'food_safety', documents: [], inspection: false },
-  '23': { controls: ['MAPA'], subType: 'animal_feed', documents: [
-    { code: 'C620', name: 'Certificado para piensos', mandatory: true }
-  ], inspection: false },
-
-  // Capitulo 28-38: Productos quimicos
-  '28': { controls: ['MITERD'], subType: 'chemicals_reach', documents: [
-    { code: 'Y923', name: 'Declaración REACH', mandatory: false }
-  ], inspection: false },
-  '29': { controls: ['MITERD'], subType: 'chemicals_reach', documents: [
-    { code: 'Y923', name: 'Declaración REACH', mandatory: true }
-  ], inspection: false },
-  '30': { controls: ['AEMPS', 'SANIDAD'], subType: 'pharmaceuticals', documents: [
-    { code: 'C057', name: 'Autorización de importación AEMPS', mandatory: true }
-  ], inspection: true, notes: 'Medicamentos - requiere autorizacion AEMPS' },
-  '33': { controls: ['SANIDAD'], subType: 'cosmetics', documents: [
-    { code: 'C057', name: 'Notificación CPNP', mandatory: true }
-  ], inspection: false },
-  '38': { controls: ['MITERD'], subType: 'chemicals_reach', documents: [
-    { code: 'Y923', name: 'Declaración REACH', mandatory: true },
-    { code: 'Y922', name: 'Ficha de seguridad SDS', mandatory: true }
-  ], inspection: false },
-
-  // Capitulo 39-40: Plasticos y caucho
-  '39': { controls: ['MITERD'], subType: 'waste', checkWaste: true, documents: [], inspection: false },
-  '40': { controls: [], subType: null, documents: [], inspection: false },
-
-  // Capitulo 44: Madera
-  '44': { controls: ['MAPA'], subType: 'phytosanitary', documents: [
-    { code: 'C633', name: 'Certificado Fitosanitario', mandatory: true },
-    { code: 'Y926', name: 'Certificado FLEGT/CITES', mandatory: false }
-  ], inspection: true, notes: 'Madera - posible control CITES' },
-
-  // Los controles del SOIVRE (seguridad de productos y RoHS/RAEE) NO se deciden
-  // por capitulo: salen de las listas oficiales por codigo TARIC, ver
-  // services/paraduanero/listasOficiales.js.
-
-  // Capitulo 90: Instrumentos medicos
-  '90': { controls: ['AEMPS'], subType: 'medical_devices', documents: [
-    { code: 'C057', name: 'Marcado CE productos sanitarios', mandatory: true }
-  ], inspection: false }
-};
-
-// Codigos TARIC especificos que requieren CITES
-const CITES_TARIC_PREFIXES = [
-  '0106', // Animales vivos CITES
-  '0301', // Peces ornamentales
-  '0508', // Coral, conchas
-  '1211', // Plantas CITES
-  '4103', '4104', // Pieles CITES
-  '9601', '9602'  // Marfil, hueso
-];
-
-// Grupo de producto de la lista SOIVRE -> subtipo del control y documentos.
+// Grupo de producto de la lista SOIVRE -> subtipo del control y documentos. No
+// llevan codigo de certificado: C057, Y923 e Y925, que se ponian aqui, son del
+// TARIC para gases fluorados, residuos y mercurio de laboratorio.
 const SOIVRE_POR_GRUPO = {
   TEXTIL: { subType: 'textiles', documents: [
-    { code: 'Y923', name: 'Composición fibras', mandatory: true },
-    { code: 'C057', name: 'Etiquetado conforme', mandatory: true }
+    { code: 'COMPOSICION', name: 'Composición fibras', mandatory: true },
+    { code: 'ETIQUETADO', name: 'Etiquetado conforme', mandatory: true }
   ] },
   CALZADO: { subType: 'industrial_products', documents: [
-    { code: 'C057', name: 'Etiquetado conforme', mandatory: true }
+    { code: 'ETIQUETADO', name: 'Etiquetado conforme', mandatory: true }
   ] },
   JUGUETES: { subType: 'toys', inspection: true, documents: [
-    { code: 'C057', name: 'Declaración CE conformidad', mandatory: true },
-    { code: 'Y925', name: 'Informe de ensayo EN 71', mandatory: true }
+    { code: 'DOC-CE', name: 'Declaración CE conformidad', mandatory: true },
+    { code: 'ENSAYO-EN71', name: 'Informe de ensayo EN 71', mandatory: true }
   ] },
   'PEQUEÑO ELECTRODOMESTICO': { subType: 'electrical', documents: [
-    { code: 'C057', name: 'Declaración CE conformidad', mandatory: true }
+    { code: 'DOC-CE', name: 'Declaración CE conformidad', mandatory: true }
   ] },
   PME: { subType: 'electrical', documents: [
-    { code: 'C057', name: 'Declaración CE conformidad', mandatory: true }
+    { code: 'DOC-CE', name: 'Declaración CE conformidad', mandatory: true }
   ] }
 };
 const SOIVRE_EPI = { subType: 'ppe', documents: [
-  { code: 'C057', name: 'Declaración UE de conformidad (EPI)', mandatory: true }
+  { code: 'DOC-CE', name: 'Declaración UE de conformidad (EPI)', mandatory: true }
 ] };
 const SOIVRE_OTROS = { subType: 'industrial_products', documents: [
-  { code: 'C057', name: 'Documentación de conformidad del producto', mandatory: true }
+  { code: 'DOC-CE', name: 'Documentación de conformidad del producto', mandatory: true }
 ] };
 
 // La medida TARIC de RoHS/RAEE (ROS, «todos erga omnes») excluye estos
@@ -197,6 +96,8 @@ const DOCUMENTO_TRANSPORTE_SOIVRE_POR_MODO = {
 };
 const DOCUMENTO_TRANSPORTE_SOIVRE_GENERICO = { code: 'N785', name: 'Documento de transporte (BL/AWB/CMR)' };
 
+const PRIORIDADES = ['low', 'normal', 'high', 'critical'];
+
 // Paises con restricciones especiales
 const HIGH_RISK_COUNTRIES = {
   veterinary: ['CN', 'BR', 'AR', 'IN', 'TH', 'VN'],
@@ -217,106 +118,24 @@ class ParaduaneroService {
   async analyzeExpedition(expedition) {
     logger.info(`Analyzing paraduanero controls for expedition ${expedition.expeditionId}`);
 
-    const controls = [];
-    const analyzedTypes = new Set(); // Evitar duplicados
+    const exportacion = expedition.operationType === 'export';
+    const destino = expedition.consignee?.address?.country?.toUpperCase();
+    const porClave = new Map();
 
     for (const good of expedition.goods || []) {
-      const taricCode = good.taricCode;
-      if (!taricCode) continue;
-
-      const chapter = taricCode.substring(0, 2);
-      const heading = taricCode.substring(0, 4);
-      const origin = good.originCountry;
-
-      // Verificar reglas por capitulo
-      const rule = TARIC_CONTROL_RULES[chapter];
-      if (rule && rule.controls.length > 0) {
-        for (const controlType of rule.controls) {
-          const key = `${controlType}-${rule.subType}`;
-          if (!analyzedTypes.has(key)) {
-            analyzedTypes.add(key);
-
-            controls.push({
-              controlType,
-              subType: rule.subType,
-              reason: `Capitulo TARIC ${chapter} requiere control ${controlType}`,
-              documents: rule.documents || [],
-              inspectionRequired: rule.inspection || false,
-              priority: this._calculatePriority(controlType, origin),
-              affectedGoods: [{
-                itemNumber: good.itemNumber,
-                description: good.description,
-                taricCode: good.taricCode,
-                quantity: good.quantity,
-                unit: good.unit,
-                weight: good.grossWeight
-              }],
-              notes: rule.notes
-            });
-          } else {
-            // Agregar mercancia al control existente
-            const existing = controls.find(c => c.controlType === controlType && c.subType === rule.subType);
-            if (existing) {
-              existing.affectedGoods.push({
-                itemNumber: good.itemNumber,
-                description: good.description,
-                taricCode: good.taricCode,
-                quantity: good.quantity,
-                unit: good.unit,
-                weight: good.grossWeight
-              });
-            }
-          }
-        }
-      }
-
-      // Controles del SOIVRE segun las listas oficiales por codigo TARIC
-      for (const control of this._controlesSoivre(good, expedition.transportMode)) {
-        const key = `${control.controlType}-${control.subType}`;
-        if (!analyzedTypes.has(key)) {
-          analyzedTypes.add(key);
-          controls.push(control);
-        } else {
-          const existing = controls.find(c => c.controlType === control.controlType && c.subType === control.subType);
-          if (existing) existing.affectedGoods.push(...control.affectedGoods);
-        }
-      }
-
-      // Verificar CITES
-      if (this._requiresCites(taricCode)) {
-        const citesKey = 'MITERD-cites';
-        if (!analyzedTypes.has(citesKey)) {
-          analyzedTypes.add(citesKey);
-          controls.push({
-            controlType: 'MITERD',
-            subType: good.taricCode.startsWith('01') ? 'cites_fauna' : 'cites_flora',
-            reason: 'Producto potencialmente CITES',
-            documents: [
-              { code: 'Y926', name: 'Permiso CITES', mandatory: true },
-              { code: 'C400', name: 'Certificado CITES exportación', mandatory: true }
-            ],
-            inspectionRequired: true,
-            priority: 'critical',
-            affectedGoods: [{
-              itemNumber: good.itemNumber,
-              description: good.description,
-              taricCode: good.taricCode
-            }],
-            notes: 'ATENCION: Verificar inclusion en apendices CITES'
-          });
-        }
-      }
-
-      // Verificar riesgo por pais de origen
-      if (this._isHighRiskOrigin(origin, rule?.subType)) {
-        const control = controls.find(c => c.subType === rule?.subType);
-        if (control) {
-          control.priority = 'high';
-          control.inspectionRequired = true;
-          control.notes = (control.notes || '') + ` | Origen alto riesgo: ${origin}`;
-        }
+      if (!good.taricCode) continue;
+      const contexto = {
+        exportacion,
+        destino,
+        transportMode: expedition.transportMode,
+        consulta: exportacion ? null : await medidasUeDe(good)
+      };
+      for (const control of this._controlesDe(good, contexto)) {
+        const clave = `${control.controlType}-${control.subType}`;
+        porClave.set(clave, porClave.has(clave) ? this._fusionar(porClave.get(clave), control) : control);
       }
     }
+    const controls = [...porClave.values()];
 
     logger.info(`Found ${controls.length} paraduanero controls for expedition ${expedition.expeditionId}`);
     return controls;
@@ -364,7 +183,8 @@ class ParaduaneroService {
         controlType: controlData.controlType,
         subType: controlData.subType,
         affectedGoods: controlData.affectedGoods,
-        status: 'documents_required',
+        // Sin documentos conocidos no se puede decir que falten.
+        status: controlData.documents.length > 0 ? 'documents_required' : 'pending',
         priority: controlData.priority,
         requiredDocuments: controlData.documents.map(d => ({
           code: d.code,
@@ -598,6 +418,79 @@ class ParaduaneroService {
 
   // --- Metodos auxiliares ---
 
+  /** Todos los controles que proceden para una partida, segun el sentido de la operacion. */
+  _controlesDe(good, contexto) {
+    const afectada = {
+      itemNumber: good.itemNumber,
+      description: good.description,
+      taricCode: good.taricCode,
+      quantity: good.quantity,
+      unit: good.unit,
+      weight: good.grossWeight
+    };
+    const reglas = [
+      ...(contexto.exportacion ? reglasExportacion(good) : reglasImportacion(good, contexto.consulta)),
+      ...productosRegulados(good, contexto),
+      controlCites(good, contexto)
+    ].filter(Boolean).map((regla) => {
+      const altoRiesgo = !contexto.exportacion && this._isHighRiskOrigin(good.originCountry, regla.subType);
+      return {
+        controlType: regla.controlType,
+        subType: regla.subType,
+        reason: regla.reason,
+        documents: regla.documents,
+        inspectionRequired: regla.inspection || altoRiesgo,
+        priority: regla.priority || (altoRiesgo ? 'high' : this._calculatePriority(regla.controlType, good.originCountry)),
+        affectedGoods: [afectada],
+        notes: [regla.notes, altoRiesgo && `Origen de alto riesgo: ${good.originCountry}`].filter(Boolean).join(' | ') || undefined
+      };
+    });
+    // RD 330/2008: seguridad y RoHS/RAEE se controlan antes de importar.
+    const seguridad = contexto.exportacion ? [] : this._controlesSoivre(good, contexto.transportMode);
+    return [...reglas, ...seguridad, ...this._calidadComercial(good, contexto, afectada)];
+  }
+
+  /**
+   * Une el mismo control de dos partidas: antes solo quedaban los documentos y
+   * el motivo de la primera (unos bovinos vivos tapaban los de la carne).
+   */
+  _fusionar(a, b) {
+    const documentos = new Map(a.documents.map((d) => [d.code, d]));
+    for (const d of b.documents) {
+      const previo = documentos.get(d.code);
+      documentos.set(d.code, previo ? { ...previo, mandatory: previo.mandatory || d.mandatory } : d);
+    }
+    const unir = (x, y) => (!y || (x || '').includes(y) ? x : [x, y].filter(Boolean).join(' | '));
+    return {
+      ...a,
+      reason: unir(a.reason, b.reason),
+      notes: unir(a.notes, b.notes),
+      documents: [...documentos.values()],
+      inspectionRequired: a.inspectionRequired || b.inspectionRequired,
+      priority: PRIORIDADES.indexOf(b.priority) > PRIORIDADES.indexOf(a.priority) ? b.priority : a.priority,
+      affectedGoods: [...a.affectedGoods, ...b.affectedGoods]
+    };
+  }
+
+  /** Control de calidad comercial del SOIVRE (Orden PRE/3026/2003), en los dos sentidos. */
+  _calidadComercial(good, { exportacion, transportMode }, afectada) {
+    const calidad = calidadComercial(good.taricCode, exportacion);
+    if (!calidad) return [];
+    return [{
+      controlType: 'SOIVRE',
+      subType: 'commercial_quality',
+      reason: `Inspección de calidad comercial del SOIVRE a la ${exportacion ? 'exportación' : 'importación'} (Orden PRE/3026/2003, anexo)`,
+      documents: this._documentosSoivreConFacturaYTransporte([], transportMode),
+      inspectionRequired: !calidad.soloOrigen,
+      priority: this._calculatePriority('SOIVRE', exportacion ? undefined : good.originCountry),
+      affectedGoods: [afectada],
+      notes: [
+        calidad.soloOrigen && 'Solo se comprueba la indicación del país de origen',
+        calidad.condicion && `Partida ${good.itemNumber ?? good.taricCode}: ${calidad.condicion}`
+      ].filter(Boolean).join(' | ') || undefined
+    }];
+  }
+
   /**
    * Controles del SOIVRE que proceden para una partida segun las listas
    * oficiales: seguridad de productos (RD 330/2008) y RoHS/RAEE. Devuelve []
@@ -693,10 +586,6 @@ class ParaduaneroService {
     return documentos;
   }
 
-  _requiresCites(taricCode) {
-    return CITES_TARIC_PREFIXES.some(prefix => taricCode.startsWith(prefix));
-  }
-
   _isHighRiskOrigin(country, subType) {
     if (!country || !subType) return false;
     const highRisk = HIGH_RISK_COUNTRIES[subType] || [];
@@ -722,6 +611,8 @@ class ParaduaneroService {
       'MITERD': 7,
       'AEMPS': 10,
       'AESAN': 3,
+      'INTERIOR': 10,
+      'AEAT': 7,
       'appeal': 30
     };
     const deadline = new Date();

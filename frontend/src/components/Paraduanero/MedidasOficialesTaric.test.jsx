@@ -22,6 +22,12 @@ describe('<MedidasOficialesTaric />', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  test('en una exportación no afirma que no haya medidas: dice que no las tiene', () => {
+    render(<MedidasOficialesTaric exportacion partidas={[partida([])]} />)
+    expect(screen.getByText(/LUCI no tiene las medidas de exportación del TARIC/)).toBeInTheDocument()
+    expect(screen.queryByText(/no aplica medidas de control/)).not.toBeInTheDocument()
+  })
+
   test('muestra la medida, su base legal y los certificados entre los que elegir', () => {
     render(<MedidasOficialesTaric partidas={[partida([veterinario])]} />)
 
