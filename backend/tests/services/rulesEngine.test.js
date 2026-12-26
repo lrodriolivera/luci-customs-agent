@@ -65,11 +65,11 @@ describe('checkSanctions', () => {
     expect(r.action).toBe('block_operation');
   });
 
-  test('sancion sectorial solo requiere autorizacion, no bloquea', () => {
+  test('sancion sectorial: hay que mirar la medida de cada codigo, no pedir una autorizacion generica', () => {
     const r = rulesEngine.checkSanctions('RU');
 
     expect(r.sanctioned).toBe(true);
-    expect(r.action).toBe('require_authorization');
+    expect(r.action).toBe('check_measures');
   });
 });
 
@@ -228,6 +228,12 @@ describe('determineParacustomsControls', () => {
     expect(c.some(x => x.type === 'veterinary' && x.authority === 'MAPA')).toBe(true);
   });
 
+  test('la carne lleva DSCE-P (N853) y el animal vivo DSCE-A (C640), sin mezclarse', async () => {
+    const controls = await rulesEngine.determineParacustomsControls({ goods: [{ taricCode: '0201300090' }, { taricCode: '0102211000' }] });
+    const codigos = controls.flatMap(c => c.documents).map(d => d.split(' - ')[0]);
+    expect(codigos).toEqual(['N853', 'C640']);
+  });
+
   test('los controles duplicados (mismo tipo y autoridad) se colapsan en uno', async () => {
     // Dos mercancias del mismo capitulo generan un solo control.
     const c = await rulesEngine.determineParacustomsControls({
@@ -265,47 +271,25 @@ describe('determineDocumentation', () => {
     expect(docs.some(d => d.code === 'C501' && d.name === 'EUR.1')).toBe(true);
   });
 
-  /**
-   * `checkSanctions` marca `action: 'require_authorization'` para los paises
-   * sancionados parcialmente (RU, nivel sectorial), pero esa autorizacion no
-   * llegaba NUNCA a la documentacion. Detectado en produccion el 10/Ago/2026:
-   * una importacion textil desde Rusia salia "con Restricciones" y a la vez
-   * listaba como documentacion solo Factura + BL/AWB + Packing List, omitiendo
-   * el unico requisito que impide despacharla.
-   */
-  test('una sancion que exige autorizacion la anade a la documentacion', () => {
+  test('lo que exigen las sanciones encabeza la lista, sin la autorizacion generica C990', () => {
+    const exigencia = { code: 'L142 / Y874', name: 'Excepción o autorización', mandatory: true };
     const docs = rulesEngine.determineDocumentation({}, {
       ...baseAnalysis,
-      controls: {
-        paracustoms: [],
-        sanctions: { sanctioned: true, country: 'RU', level: 'sectorial', reason: 'Rusia - sanciones por conflicto Ucrania', action: 'require_authorization' }
-      }
+      controls: { paracustoms: [], sanctions: { sanctioned: true, country: 'RU', action: 'check_measures' }, restrictionDocuments: [exigencia] }
     });
 
-    const autorizacion = docs.find(d => /Autorizacion de importacion/i.test(d.name));
-    expect(autorizacion).toBeTruthy();
-    expect(autorizacion.mandatory).toBe(true);
-    expect(autorizacion.name).toContain('RU');
+    expect(docs[0]).toEqual(exigencia);
+    expect(docs.some(d => d.code === 'C990')).toBe(false);
   });
 
-  test('sin sancion no se anade ninguna autorizacion', () => {
+  test('con un embargo total solo se dice que no se puede despachar', () => {
+    const bloqueo = { code: null, name: 'No se puede despachar: embargo', mandatory: true };
     const docs = rulesEngine.determineDocumentation({}, {
       ...baseAnalysis,
-      controls: { paracustoms: [], sanctions: { sanctioned: false } }
+      controls: { paracustoms: [], sanctions: { sanctioned: true, country: 'KP', action: 'block_operation' }, restrictionDocuments: [bloqueo] }
     });
 
-    expect(docs.some(d => /Autorizacion de importacion/i.test(d.name))).toBe(false);
-  });
-
-  // Una sancion TOTAL bloquea la operacion (`block_operation`): no procede pedir
-  // una autorizacion para algo que no se puede importar.
-  test('una sancion total no pide autorizacion: bloquea', () => {
-    const docs = rulesEngine.determineDocumentation({}, {
-      ...baseAnalysis,
-      controls: { paracustoms: [], sanctions: { sanctioned: true, country: 'KP', level: 'total', action: 'block_operation' } }
-    });
-
-    expect(docs.some(d => /Autorizacion de importacion/i.test(d.name))).toBe(false);
+    expect(docs).toEqual([bloqueo]);
   });
 
   test('desglosa los documentos de los controles paraduaneros', () => {
@@ -393,7 +377,7 @@ describe('determineParacustomsControls (ramas restantes)', () => {
 
     expect(fito).toBeTruthy();
     expect(fito.authority).toBe('MAPA');
-    expect(fito.documents).toContain('C633 - Certificado Fitosanitario');
+    expect(fito.documents).toContain('N851 - Certificado Fitosanitario');
   });
 
   test('conservas de pescado (cap. 16) exigen control sanitario de SANIDAD', async () => {
@@ -462,6 +446,37 @@ describe('analyzeOperation', () => {
     expect(analysis.summary.eligible).toBe(false);
     expect(analysis.controls.sanctions.sanctioned).toBe(true);
     expect(analysis.summary.alerts.some(a => a.code === 'SANCTIONS' && a.severity === 'critical')).toBe(true);
+  });
+
+  test('con embargo no se calculan impuestos ni se ofrecen preferencias o contingentes', async () => {
+    const analysis = await rulesEngine.analyzeOperation({
+      type: 'import', originCountry: 'KP', goods: [{ taricCode: '6109100010', customsValue: 1000 }]
+    });
+    expect(analysis.taxes.total).toBeNull();
+    expect(quotaService.checkQuotaAvailability).not.toHaveBeenCalled();
+    expect(analysis.documentation).toHaveLength(1);
+    expect(analysis.documentation[0].name).toMatch(/^No se puede despachar/);
+  });
+
+  test('la exportacion a Rusia avisa de las sanciones del destino', async () => {
+    const analysis = await rulesEngine.analyzeOperation({
+      type: 'export', originCountry: 'ES', destinationCountry: 'RU', goods: [{ taricCode: '8712003000', customsValue: 80000 }]
+    });
+    expect(analysis.summary.eligible).toBe(false);
+    expect(analysis.summary.alerts.some(a => a.code === 'SANCTIONS')).toBe(true);
+  });
+
+  test('un impuesto especial que no se puede calcular se avisa: no se omite', async () => {
+    exciseDutiesService.calculateTotalExciseDuties.mockReturnValue({
+      total: 0, byCategory: {},
+      items: [{ taricCode: '2402209000', excise: { applicable: false, category: 'TOBACCO', categoryName: 'Labores del Tabaco', error: 'Se requiere quantity y price' } }]
+    });
+    const analysis = await rulesEngine.analyzeOperation({
+      type: 'import', originCountry: 'CN', goods: [{ taricCode: '2402209000', customsValue: 16000, quantity: 1000 }]
+    });
+    const aviso = analysis.summary.warnings.find(w => w.code === 'EXCISE_NOT_CALCULATED');
+    expect(aviso.message).toContain('Labores del Tabaco');
+    expect(aviso.message).toContain('no está incluido en el total');
   });
 
   test('producto prohibido: no elegible, alerta PROHIBITED y permiso requerido', async () => {
