@@ -705,12 +705,14 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(global.URL.createObjectURL).toHaveBeenCalled())
   })
 
-  test('en una exportación no consulta el arancel de importación de la AEAT', async () => {
+  test('en una exportación consulta las medidas de salida para el destino y no ofrece aranceles (AES-22 a 35)', async () => {
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { data: { existe: true, operacion: 'export', medidas: [{ codigo: 'VEX-VETEX', tipo: 'nacional', descripcion: 'Control VETERINARIO de productos a la EXPORTACIÓN' }] } } })
     const goods = [{ ...mockExpedition.goods[0], taricCode: '6109100010', originCountry: 'ES' }]
-    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, goods, operationType: 'export' } } })
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, goods, operationType: 'export', consignee: { address: { country: 'MA' } } } } })
     renderExpeditionDetail()
-    expect((await screen.findAllByText(/common.export/)).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: 'classification.aeat.consult' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Control VETERINARIO de productos a la EXPORTACIÓN')).toBeInTheDocument()
+    expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6109100010', undefined, { operation: 'export', destination: 'MA' })
+    expect(screen.queryByText('classification.aeat.useAeat')).not.toBeInTheDocument()
   })
 
   test('renderiza badge de status correcto según operationType', async () => {

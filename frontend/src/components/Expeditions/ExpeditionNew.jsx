@@ -794,9 +794,9 @@ export default function ExpeditionNew() {
                         {item.dutyRate !== undefined && ` - ${t('expeditions.tariff')}: ${item.dutyRate}%`}
                       </p>
                     )}
-                    {formData.operationType === 'IMPORT' && /^\d{10}$/.test(item.taricCode || '') && (
+                    {/^\d{10}$/.test(item.taricCode || '') && (
                       <MedidasAeat
-                        key={`${item.taricCode}-${item.originCountry}`}
+                        key={`${item.taricCode}-${item.originCountry}-${formData.operationType}-${formData.consignee.country}`}
                         code={item.taricCode}
                         origin={item.originCountry}
                         operation={formData.operationType}

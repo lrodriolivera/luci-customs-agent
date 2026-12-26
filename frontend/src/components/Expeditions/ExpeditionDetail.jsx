@@ -1129,10 +1129,11 @@ export default function ExpeditionDetail() {
                   {/* Capa nacional espanola de la partida (IVA, impuestos
                       especiales, controles) segun la AEAT, contrastada con el
                       arancel y el IVA del expediente. */}
-                  {/* Solo en importacion: consulta medidas de importacion. */}
-                  {expedition.operationType !== 'export' && /^\d{10}$/.test(item.taricCode || '') && (
+                  {/* En exportacion el servidor deja solo las medidas de salida
+                      para el pais de destino, sin arancel ni IVA. */}
+                  {/^\d{10}$/.test(item.taricCode || '') && (
                     <MedidasAeat
-                      key={`${item.taricCode}-${item.originCountry}`}
+                      key={`${item.taricCode}-${item.originCountry}-${expedition.consignee?.address?.country || ''}`}
                       code={item.taricCode}
                       origin={item.originCountry}
                       operation={expedition.operationType}
