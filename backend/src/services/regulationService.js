@@ -743,11 +743,10 @@ class RegulationService {
 
       // El encabezado es «Artículo 74 Métodos…»: detras va el titulo, en
       // mayuscula. Una cita («artículo 74, apartado 1») no lo es.
-      const numero = escapeRegex(article);
       const patrones = [
-        new RegExp(`Artículo\\s*${numero}\\.?\\s+(?=[A-ZÁÉÍÓÚÑ«])`),
-        new RegExp(`Artículo\\s*${numero}[^0-9]`, 'i'),
-        new RegExp(`Art\\.?\\s*${numero}[^0-9]`, 'i')
+        new RegExp(`Artículo\\s*${escapeRegex(article)}\\.?\\s+(?=[A-ZÁÉÍÓÚÑ«])`),
+        new RegExp(`Artículo\\s*${escapeRegex(article)}[^0-9]`, 'i'),
+        new RegExp(`Art\\.?\\s*${escapeRegex(article)}[^0-9]`, 'i')
       ];
 
       const inicio = patrones.map((p) => doc.content.search(p)).find((i) => i >= 0) ?? -1;
