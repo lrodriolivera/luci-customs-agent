@@ -759,6 +759,16 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(screen.getByText('expeditions.statusGreenChannel')).toBeInTheDocument())
   })
 
+  test.each([
+    ['orange_channel', 'expeditions.statusOrangeChannel'], ['yellow_channel', 'expeditions.statusYellowChannel'],
+    ['red_channel', 'expeditions.statusRedChannel'], ['on_hold', 'expeditions.statusOnHold'], ['cancelled', 'expeditions.statusCancelled']
+  ])('el estado %s no sale en inglés en la cabecera (HUMO-08)', async (status, clave) => {
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, status } } })
+    renderExpeditionDetail()
+    expect(await screen.findByText(clave)).toBeInTheDocument()
+    expect(screen.queryByText(status)).not.toBeInTheDocument()
+  })
+
   test('copia link del portal al portapapeles', async () => {
     expeditionsAPI.sendPortalLink.mockResolvedValue({
       data: { data: { portalUrl: 'https://portal.strixai.ai/exp123' } }

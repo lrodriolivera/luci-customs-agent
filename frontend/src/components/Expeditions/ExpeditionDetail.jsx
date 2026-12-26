@@ -47,6 +47,7 @@ import AnuladaPorLaAduana from './AnuladaPorLaAduana'
 import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
 import AesResultadoSalida from './AesResultadoSalida'
+import { estadoDeclaracion, estadoExpediente } from '../../constants/estadosExpediente'
 import { infoCanal } from '../../utils/canalAeat'
 import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
@@ -55,10 +56,17 @@ import DocumentReader from './DocumentReader'
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
 const MAX_PARTIDAS_CONSULTA_AUTOMATICA = 10
 
+const ICONOS_ESTADO = {
+  documents_received: DocumentTextIcon, ready_for_declaration: DocumentTextIcon, declaration_draft: DocumentTextIcon,
+  validating_documents: ExclamationCircleIcon, orange_channel: ExclamationCircleIcon, red_channel: ExclamationCircleIcon,
+  documents_validated: CheckCircleIcon, declaration_submitted: CheckCircleIcon, green_channel: CheckCircleIcon,
+  levante: CheckCircleIcon, completed: CheckCircleIcon
+}
+
 // Con la declaracion ya presentada, la mercancia del expediente es la que
 // consta ante la AEAT: no se edita desde aqui.
 const STATUSES_GOODS_LOCKED = [
-  'declaration_submitted', 'green_channel', 'orange_channel', 'red_channel',
+  'declaration_submitted', 'green_channel', 'yellow_channel', 'orange_channel', 'red_channel',
   'levante', 'completed', 'cancelled'
 ]
 
@@ -935,25 +943,12 @@ export default function ExpeditionDetail() {
   }
 
   const getStatusBadge = (status) => {
-    const statusMap = {
-      'draft': { label: t('expeditions.statusDraft'), class: 'bg-gray-100 text-gray-800', icon: ClockIcon },
-      'pending_documents': { label: t('expeditions.statusPendingDocs'), class: 'bg-yellow-100 text-yellow-800', icon: ClockIcon },
-      'documents_received': { label: t('expeditions.statusDocsReceived'), class: 'bg-blue-100 text-blue-800', icon: DocumentTextIcon },
-      'validating_documents': { label: t('expeditions.statusValidating'), class: 'bg-purple-100 text-purple-800', icon: ExclamationCircleIcon },
-      'documents_validated': { label: t('expeditions.statusDocsValidated'), class: 'bg-indigo-100 text-indigo-800', icon: CheckCircleIcon },
-      'ready_for_declaration': { label: t('expeditions.statusDeclarationReady'), class: 'bg-cyan-100 text-cyan-800', icon: DocumentTextIcon },
-      'declaration_submitted': { label: t('expeditions.statusSubmitted'), class: 'bg-orange-100 text-orange-800', icon: CheckCircleIcon },
-      'declaration_draft': { label: t('expeditions.statusDeclarationDraft'), class: 'bg-slate-100 text-slate-800', icon: DocumentTextIcon },
-      'levante': { label: t('expeditions.statusLevante'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'green_channel': { label: t('expeditions.statusGreenChannel'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'completed': { label: t('expeditions.statusCompleted'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon }
-    }
-    const config = statusMap[status] || { label: status, class: 'bg-gray-100 text-gray-800', icon: ClockIcon }
-    const Icon = config.icon
+    const { label, badge } = estadoExpediente(status, t)
+    const Icon = ICONOS_ESTADO[status] || ClockIcon
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.class} flex items-center gap-1`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${badge} flex items-center gap-1`}>
         <Icon className="w-4 h-4" />
-        {config.label}
+        {label}
       </span>
     )
   }
@@ -1340,7 +1335,7 @@ export default function ExpeditionDetail() {
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
                   <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                    {expedition.declaration?.status === 'draft' ? t('expeditions.statusDraft') : expedition.declaration?.status}
+                    {estadoDeclaracion(expedition.declaration?.status, t)}
                   </span>
                 </div>
               </div>

@@ -14,6 +14,7 @@ import {
   ShieldCheckIcon,
   CalendarDaysIcon
 } from '@heroicons/react/24/outline'
+import { estadoRequerimiento } from '../../constants/estadosExpediente'
 import InspectionScheduler from './InspectionScheduler'
 
 export default function ChannelStatus({ expeditionId, channel: propChannel, onStatusChange }) {
@@ -293,7 +294,7 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
                         req.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
                         'bg-gray-100 text-gray-800'
                       }`}>
-                        {req.status}
+                        {estadoRequerimiento(req.status, t)}
                       </span>
                     </div>
                     {req.deadline && (
