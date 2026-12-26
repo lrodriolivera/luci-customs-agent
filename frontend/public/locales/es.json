@@ -1757,7 +1757,8 @@
     "newTransit": "Nuevo Tránsito",
     "allTypes": "Todos los tipos",
     "allStatuses": "Todos los estados",
-    "noTransits": "No hay tránsitos registrados"
+    "noTransits": "No hay tránsitos registrados",
+    "placeOfLoading": "Lugar de carga (ciudad)"
   },
   "billing": {
     "title": "Facturación",

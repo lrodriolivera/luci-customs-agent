@@ -945,6 +945,18 @@ describe('submitNCTS', () => {
     expect(soapEnviado()).not.toContain('26ES0002800000010');
   });
 
+  test('sin lugar de carga: en producción lo exige y en PRE manda el de prueba; nunca «STRIX AI SL»', async () => {
+    const principal = { eori: 'ESB22477020' };
+    await submitService.submitNCTS(transit({ principal }));
+    expect(soapEnviado()).toContain('<ent:location>Valencia</ent:location>');
+    expect(soapEnviado()).not.toContain('STRIX AI SL');
+    process.env.AEAT_ENVIRONMENT = 'production';
+    const tenant = { businessInfo: { eori: 'ESB22477020' }, primaryContact: { name: 'Ana Ruiz', phone: '+34960000001', email: 'ana@agencia.es' } };
+    await expect(submitService.submitNCTS(transit({ principal }), { tenant })).rejects.toMatchObject({ code: 'LUGAR_CARGA_FALTANTE' });
+    await submitService.submitNCTS(transit({ principal, placeOfLoading: { location: 'Algeciras' } }), { tenant });
+    expect(aeatTransport.sendSoap.mock.calls.at(-1)[0]).toContain('<ent:location>Algeciras</ent:location>');
+  });
+
   test('declara bultos con marcas, importe de garantía, precintos y contenedor', async () => {
     const base = transit();
     await submitService.submitNCTS(transit({

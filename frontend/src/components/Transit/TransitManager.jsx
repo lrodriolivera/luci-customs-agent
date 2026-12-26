@@ -1613,6 +1613,7 @@ function TransitControlForm({ transit, onClose, onRecorded }) {
 
 // ==================== Create Form Component with AI Auto-Complete ====================
 function TransitCreateForm({ transit = null, onClose, onCreated }) {
+  const { t } = useTranslation()
   const [formData, setFormData] = useState(() => (transit ? transitoAFormulario(transit) : formularioVacio()))
   const [loading, setLoading] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
@@ -1902,6 +1903,21 @@ function TransitCreateForm({ transit = null, onClose, onCreated }) {
               onChange={(e) => {
                 const valor = e.target.value.toUpperCase()
                 setFormData(f => ({ ...f, locationAuthorisationNumber: valor }))
+              }}
+              className="w-full border rounded-lg px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="transit-lugar-carga" className="block text-sm text-gray-600 mb-1">{t('transit.placeOfLoading')}</label>
+            <input
+              id="transit-lugar-carga"
+              type="text"
+              maxLength={35}
+              value={formData.placeOfLoading.location}
+              onChange={(e) => {
+                const location = e.target.value
+                setFormData(f => ({ ...f, placeOfLoading: { ...f.placeOfLoading, location } }))
               }}
               className="w-full border rounded-lg px-3 py-2"
             />

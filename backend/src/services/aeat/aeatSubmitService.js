@@ -622,7 +622,7 @@ function _titularNCTS(transit, tenant) {
 // Datos Jose Antonio AEAT PRE (2/Mar/2026): solo en entorno test. GRN
 // 26ES0002800000010, autorizacion de expedicion ESACR02026000002, ubicacion
 // verde 2801AAAAAC (10 chars, sin prefijo ES).
-const NCTS_PRE = { grn: '26ES0002800000010', autorizacion: 'ESACR02026000002', ubicacion: '2801AAAAAC' };
+const NCTS_PRE = { grn: '26ES0002800000010', autorizacion: 'ESACR02026000002', ubicacion: '2801AAAAAC', lugarCarga: 'Valencia' };
 const _esPRE = () => process.env.AEAT_ENVIRONMENT !== 'production';
 
 /**
@@ -641,6 +641,13 @@ function _datosNCTS(transit, tenant) {
   if (!isPRE && !(contacto.name && contacto.phone)) {
     throw new ErrorValidacion('Falta la persona de contacto (nombre y teléfono) de la agencia: complétala en Ajustes', { code: 'CONTACTO_FALTANTE' });
   }
+  // Igual con el lugar de carga: el de prueba solo vale en preproduccion, donde
+  // la revision del transito avisa de que se enviara.
+  const lugarCarga = String(transit.placeOfLoading?.location || principal.address?.city || (isPRE ? NCTS_PRE.lugarCarga : '')).trim();
+  if (!lugarCarga) {
+    throw new ErrorValidacion('Falta el lugar de carga de la mercancía: complétalo en el tránsito', { code: 'LUGAR_CARGA_FALTANTE' });
+  }
+  const consigneeName = transit.consigneeName || transit.consignee?.name || principal.name || holderNameDefault;
   const nctsGuaranteeGRNDefault = isPRE ? NCTS_PRE.grn : '';
   const nctsAuthDefault = isPRE ? NCTS_PRE.autorizacion : '';
   const nctsLocationDefault = isPRE ? NCTS_PRE.ubicacion : '';
@@ -657,7 +664,7 @@ function _datosNCTS(transit, tenant) {
     holderEORI: holderEORI,
     holderName: principal.name || holderNameDefault,
     holderStreet: principal.address?.street || '',
-    holderCity: principal.address?.city || 'Valencia',
+    holderCity: principal.address?.city || '',
     holderPostcode: principal.address?.postalCode || '',
     holderCountry: principal.address?.country || 'ES',
     holderContactName: contacto.name || '',
@@ -671,20 +678,20 @@ function _datosNCTS(transit, tenant) {
     authorisationNumber: transit.authorisationNumber || nctsAuthDefault,
     locationAuthorisationNumber: transit.locationAuthorisationNumber || nctsLocationDefault,
     placeOfLoadingCountry: transit.placeOfLoading?.country || 'ES',
-    placeOfLoadingLocation: transit.placeOfLoading?.location || principal.address?.city || 'Valencia',
+    placeOfLoadingLocation: lugarCarga,
     referenceNumberUCR: transit.referenceNumberUCR || transit.lrn || ('UCR' + Date.now().toString().slice(-14)),
     // Consignee a nivel de HouseConsignment (AEAT regla CSRDT009: si no hay Consignee
     // en Consignment, debe haber uno por HouseConsignment). Fallback al principal
     // si el transit no trae consignee separado: en T1/T2 es habitual que coincidan.
     consigneeEORI: transit.consigneeEORI || transit.consignee?.eori || holderEORI,
-    consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
+    consigneeName,
     consignment: {
       transportMode: transit.transport?.mode || '3',
       contenedores: (transit.transport?.containers || []).filter(c => c?.number)
         .map(c => ({ numero: c.number, partidas: c.goodsItems })),
       precintos: (transit.transport?.seals || []).map(s => String(s?.number || '').trim()).filter(Boolean),
       consigneeEORI: transit.consigneeEORI || transit.consignee?.eori || holderEORI,
-      consigneeName: transit.consigneeName || transit.consignee?.name || principal.name || 'STRIX AI SL',
+      consigneeName,
       goodsItems: (transit.goodsItems || []).map(g => {
         const prevDoc = (g.previousDocuments && g.previousDocuments[0]) || {};
         return {

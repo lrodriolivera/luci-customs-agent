@@ -1756,7 +1756,8 @@
     "newTransit": "Nou transit",
     "noTransits": "No hi ha transits registrats",
     "subtitle": "Gestio d'operacions T1/T2/TIR",
-    "title": "Transits NCTS"
+    "title": "Transits NCTS",
+    "placeOfLoading": "Lloc de càrrega (ciutat)"
   },
   "billing": {
     "title": "Facturacio",
