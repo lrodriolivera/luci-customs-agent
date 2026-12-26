@@ -224,4 +224,15 @@ describe('GroupageCard', () => {
     expect(isMaritime({ transportMode: 'AIR' })).toBe(false)
     expect(isMaritime(undefined)).toBe(false)
   })
+
+  test('por carretera, avión o ferrocarril pide la sumaria sin preguntar el tipo de carga (H1-28)', () => {
+    const { onSave } = renderCard({ expedition: { ...expedition, transportMode: 'road' } })
+
+    expect(screen.queryByLabelText('groupage.loadType')).not.toBeInTheDocument()
+    change('groupage.summaryNumber', '26ES00280180000014')
+    change('groupage.summaryItem', '1')
+    fireEvent.click(screen.getByText('common.save'))
+
+    expect(onSave.mock.calls[0][0]).toMatchObject({ summaryDeclaration: { number: '26ES00280180000014', item: '1' } })
+  })
 })

@@ -978,6 +978,10 @@ export default function ExpeditionDetail() {
     return null
   }
 
+  // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide).
+  const mrnVigente = expedition.declaration?.cancelledAt ? null : expedition.declaration?.mrn
+  const esAes = expedition.declaration?.type === 'AES' && !h1Result
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -1021,7 +1025,8 @@ export default function ExpeditionDetail() {
           {expedition.operationType === 'import' && (
             <button
               onClick={handleGenerateH1}
-              disabled={generatingH1}
+              disabled={generatingH1 || Boolean(mrnVigente)}
+              title={mrnVigente ? t('expeditions.alreadySubmitted', { mrn: mrnVigente }) : undefined}
               className="btn-primary flex items-center gap-2"
             >
               <DocumentTextIcon className="w-5 h-5" />
@@ -1045,7 +1050,7 @@ export default function ExpeditionDetail() {
             <H1DataCard expedition={expedition} soloEstado={!canEditGoods} onCambio={reloadExpedition} />
           )}
 
-          {(isMaritime(expedition) || expedition.transport?.loadType) && canEditGoods && (
+          {(isMaritime(expedition) || expedition.transport?.loadType || expedition.operationType === 'import') && canEditGoods && (
             <GroupageCard
               expedition={expedition}
               isSaving={savingTransport}
@@ -1282,7 +1287,7 @@ export default function ExpeditionDetail() {
           {/* H1 Generation Result */}
           {(h1Result || expedition.declaration?.xmlContent) && (
             <div className="card border-2 border-green-200 bg-green-50">
-              <h2 className="text-lg font-semibold mb-4 text-green-800">{t('expeditions.h1Generated')}</h2>
+              <h2 className="text-lg font-semibold mb-4 text-green-800">{t(esAes ? 'expeditions.aesGenerated' : 'expeditions.h1Generated')}</h2>
 
               <div className="space-y-3 text-sm">
                 <div>
@@ -1291,7 +1296,7 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.declarationType')}</p>
-                  <p className="font-medium">{t('expeditions.h1Import')}</p>
+                  <p className="font-medium">{t(esAes ? 'expeditions.aesExport' : 'expeditions.h1Import')}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.customsOffice')}</p>
@@ -1299,12 +1304,12 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.regime')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - {t('expeditions.freeCirculation')}</p>
+                  <p className="font-medium">{esAes ? expedition.declaration.regime || '—' : `${h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - ${t('expeditions.freeCirculation')}`}</p>
                 </div>
-                <div>
+                {!esAes && <div>
                   <p className="text-gray-500">{t('expeditions.preference')}</p>
                   <p className="font-medium">{h1Result?.declaration?.preference || expedition.declaration?.preference || '100'}</p>
-                </div>
+                </div>}
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
                   <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">

@@ -1396,3 +1396,35 @@ describe('<ExpeditionDetail /> · impuesto especial de la partida', () => {
   })
 })
 
+
+describe('<ExpeditionDetail /> · declaración ya presentada y expedientes no marítimos (UAT dic/2026)', () => {
+  const abrir = (cambios) => {
+    vi.clearAllMocks()
+    expeditionsAPI.getChecklist.mockResolvedValue({ data: { data: [] } })
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, ...cambios } } })
+    renderExpeditionDetail()
+  }
+  const boton = async () => (await screen.findByText('expeditions.generateH1')).closest('button')
+
+  test('con MRN no se puede volver a generar el H1; anulada, sí', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', mrn: '26ES00280180000014', status: 'submitted' } })
+    expect(await boton()).toBeDisabled()
+    expect(await boton()).toHaveAttribute('title', expect.stringContaining('expeditions.alreadySubmitted'))
+  })
+
+  test('anulada, se puede generar otra vez', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', mrn: '26ES00280180000014', cancelledAt: '2026-12-01' } })
+    expect(await boton()).toBeEnabled()
+  })
+
+  test('una importación por carretera permite indicar la sumaria', async () => {
+    abrir({ operationType: 'import', transportMode: 'road', transport: {} })
+    expect(await screen.findByLabelText('groupage.summaryNumber')).toBeInTheDocument()
+  })
+
+  test('la tarjeta de un AES no dice que es un H1 de importación', async () => {
+    abrir({ operationType: 'export', declaration: { type: 'AES', regime: '10', lrn: 'L1', xmlContent: '<x/>' } })
+    expect(await screen.findByText('expeditions.aesGenerated')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.h1Import')).not.toBeInTheDocument()
+  })
+})
