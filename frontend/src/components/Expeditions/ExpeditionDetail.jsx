@@ -1120,6 +1120,8 @@ export default function ExpeditionDetail() {
                       key={`${item.taricCode}-${item.originCountry}`}
                       code={item.taricCode}
                       origin={item.originCountry}
+                      operation={expedition.operationType}
+                      destination={expedition.consignee?.address?.country}
                       compare={{ dutyRate: item.dutyRate, vatRate: item.vatRate }}
                       onApply={canEditGoods && item._id ? (medida) => handleApplyAeatRates(item._id, medida) : undefined}
                       applying={applyingAeat === item._id}

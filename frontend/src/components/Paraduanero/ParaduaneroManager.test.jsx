@@ -125,7 +125,8 @@ describe('ParaduaneroManager', () => {
       paraduaneroAPI.analyze.mockResolvedValue({ data: { data: { controlsRequired: 0, controls: [] } } })
       render(<ParaduaneroManager expeditionId={mockExpeditionId} onControlsChange={mockOnControlsChange} />)
 
-      expect(await screen.findByText('El análisis no ha encontrado controles para esta mercancía')).toBeInTheDocument()
+      // Un analisis sin resultados no prueba que no haga falta ningun control.
+      expect(await screen.findByText(/no ha encontrado controles para estos códigos\. No sustituye a la consulta/)).toBeInTheDocument()
     })
 
     it('si el análisis automático falla no muestra error: queda el botón', async () => {
@@ -186,7 +187,8 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(screen.getByText('Analizar'))
 
       await waitFor(() => {
-        expect(toast.success).toHaveBeenCalledWith('No se requieren controles paraduaneros')
+        expect(toast).toHaveBeenCalledWith(expect.stringContaining('No se han encontrado controles'))
+        expect(toast.success).not.toHaveBeenCalled()
       })
     })
 
@@ -490,7 +492,7 @@ describe('ParaduaneroManager', () => {
           status: 'documents_required',
           controlNumber: 'C001',
           requiredDocuments: [
-            { _id: 'd1', name: 'Certificado CE', code: 'CE-001', provided: true, mandatory: true },
+            { _id: 'd1', name: 'DSCE-P', code: 'N853', provided: true, mandatory: true },
             { _id: 'd2', name: 'Factura', code: 'INV-001', provided: false, mandatory: false }
           ]
         }
@@ -503,10 +505,11 @@ describe('ParaduaneroManager', () => {
       fireEvent.click(header)
 
       await screen.findByText('Documentos requeridos:')
-      expect(screen.getByText('Certificado CE')).toBeInTheDocument()
-      expect(screen.getByText('(CE-001)')).toBeInTheDocument()
+      expect(screen.getByText('DSCE-P')).toBeInTheDocument()
+      expect(screen.getByText('(N853)')).toBeInTheDocument()
+      // Una clave interna no se enseña: parecería un código oficial de la casilla 44.
+      expect(screen.queryByText('(INV-001)')).not.toBeInTheDocument()
       expect(screen.getByText('Factura')).toBeInTheDocument()
-      expect(screen.getByText('(INV-001)')).toBeInTheDocument()
     })
 
     it('shows "Marcar proporcionado" button for unprovided documents', async () => {

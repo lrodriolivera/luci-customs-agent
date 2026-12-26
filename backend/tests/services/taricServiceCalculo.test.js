@@ -197,16 +197,16 @@ describe('getRequiredDocuments', () => {
   });
 
   test('producto agricola desde origen de riesgo exige certificado fitosanitario', async () => {
-    // Platanos (cap 08 <= 24) desde Ecuador -> C400 obligatorio.
+    // Platanos (cap 08 <= 24) desde Ecuador -> N851 obligatorio.
     const r = await taric.getRequiredDocuments('0803901000', 'EC');
-    const c400 = r.documents.find(d => d.code === 'C400');
-    expect(c400).toBeDefined();
-    expect(c400.mandatory).toBe(true);
-    expect(c400.authority).toBe('SOIVRE');
+    const n851 = r.documents.find(d => d.code === 'N851');
+    expect(n851).toBeDefined();
+    expect(n851.mandatory).toBe(true);
+    expect(n851.authority).toBe('MAPA');
   });
 
   test('producto de origen animal exige documento veterinario', async () => {
-    // Cap 02 (carne) -> N851 (DVE). getRequiredDocuments corta antes si el
+    // Cap 02 (carne) -> N853 (DSCE-P). getRequiredDocuments corta antes si el
     // codigo no se resuelve, asi que insertamos la carne en la BD local (no
     // esta en el catalogo comun, que arranca en el cap 08).
     await TaricCode.create({
@@ -216,7 +216,7 @@ describe('getRequiredDocuments', () => {
       level: 10, isLeaf: true, isActive: true
     });
     const r = await taric.getRequiredDocuments('0201100000', 'AR');
-    expect(r.documents.some(d => d.code === 'N851')).toBe(true);
+    expect(r.documents.some(d => d.code === 'N853')).toBe(true);
   });
 
   test('textil desde origen bajo vigilancia genera warning', async () => {
@@ -227,7 +227,7 @@ describe('getRequiredDocuments', () => {
 
   test('electronica (cap 85) exige marcado CE', async () => {
     const r = await taric.getRequiredDocuments('8517120000', 'CN');
-    expect(r.documents.some(d => d.code === 'Y922')).toBe(true);
+    expect(r.documents.some(d => d.code === 'DOC-CE')).toBe(true);
   });
 
   test('codigo no encontrado devuelve aviso, no error', async () => {

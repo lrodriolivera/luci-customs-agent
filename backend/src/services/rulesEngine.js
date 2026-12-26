@@ -559,7 +559,8 @@ class RulesEngine {
   }
 
   /**
-   * Determinar controles paraduaneros
+   * Determinar controles paraduaneros. Codigos de la casilla 44 segun la lista
+   * del TARIC (Comision, dic. 2026); lo que no tiene codigo lleva una clave.
    */
   async determineParacustomsControls(operation) {
     const controls = [];
@@ -573,10 +574,11 @@ class RulesEngine {
           type: 'veterinary',
           authority: 'MAPA',
           required: true,
-          // Medida 410 del TARIC y códigos del documento de unión de la Comisión (dic-2026).
+          // Medida 410 del TARIC: el documento común de entrada y, además, el certificado
+          // oficial del país de origen, que no tiene código en la casilla 44.
           documents: [chapter === '01'
             ? 'C640 - Documento Sanitario Común de Entrada para animales (DSCE-A)'
-            : 'N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)'],
+            : 'N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)', 'CERT-SANITARIO - Certificado Veterinario'],
           taricCode: good.taricCode
         });
       }
@@ -598,7 +600,7 @@ class RulesEngine {
           type: 'food_safety',
           authority: 'SANIDAD',
           required: true,
-          documents: ['C620 - Certificado Sanitario'],
+          documents: chapter === '16' ? ['N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)', 'CERT-SANITARIO - Certificado Sanitario'] : ['CERT-SANITARIO - Certificado Sanitario'],
           taricCode: good.taricCode
         });
       }
@@ -609,7 +611,7 @@ class RulesEngine {
           type: 'industrial',
           authority: 'SOIVRE',
           required: false,
-          documents: ['C057 - Declaracion CE Conformidad'],
+          documents: ['DOC-CE - Declaración UE de conformidad'],
           taricCode: good.taricCode
         });
       }

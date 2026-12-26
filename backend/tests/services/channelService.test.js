@@ -119,7 +119,7 @@ describe('Canal Amarillo — certificados pendientes', () => {
     expect(r.channel).toBe('yellow');
     expect(r.success).toBe(true);
     // Cap 85 -> declaracion CE de conformidad pendiente
-    expect(r.pendingCertificates.some(c => c.code === 'C057')).toBe(true);
+    expect(r.pendingCertificates.some(c => c.code === 'DOC-CE')).toBe(true);
     expect(r.message).toMatch(/CANAL AMARILLO/);
 
     const guardado = await Expedition.findById(exp._id);
@@ -131,7 +131,7 @@ describe('Canal Amarillo — certificados pendientes', () => {
       goods: [{ description: 'Carne', taricCode: '0201100000', originCountry: 'AR', grossWeight: 500 }]
     });
     const r = await channelService.processChannelAssignment(exp._id, 'yellow', {}, usuario);
-    const sanitario = r.pendingCertificates.find(c => c.code === 'C620');
+    const sanitario = r.pendingCertificates.find(c => c.code === 'CERT-SANITARIO');
     expect(sanitario).toBeDefined();
     expect(sanitario.mandatory).toBe(true);
     expect(sanitario.authority).toBe('MAPA');
@@ -296,7 +296,7 @@ describe('helpers de configuracion y documentos', () => {
 
   test('_getTaricSpecificDocuments: textil (cap 61) exige composicion', () => {
     const items = channelService._getTaricSpecificDocuments({ goods: [{ taricCode: '6109100000' }] });
-    expect(items.some(i => i.code === 'Y923')).toBe(true);
+    expect(items.some(i => i.code === 'COMPOSICION')).toBe(true);
   });
 
   test('_hasDocument reconoce un documento validado', () => {

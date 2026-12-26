@@ -173,6 +173,73 @@ describe('MedidasAeat', () => {
     })
   })
 
+  describe('derechos antidumping y adicionales', () => {
+    const ANTIDUMPING = {
+      ...RESPUESTA,
+      medidas: [...RESPUESTA.medidas, { codigo: '552-DUMPD', tipo: 'ue', areaGeografica: 'CN China', descripcion: 'Derecho antidumping definitivo', derecho: '40,800%', detalle: 'Código adicional: C999', documentos: [] }]
+    }
+
+    test('con un antidumping no confirma que los tipos coinciden: avisa del derecho adicional', async () => {
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: ANTIDUMPING } })
+      render(<MedidasAeat code="3907300080" origin="CN" compare={{ dutyRate: 12, vatRate: 21 }} />)
+      consultar()
+
+      expect(await screen.findByText('classification.aeat.tradeDefence:{"medidas":"552-DUMPD (40,800%)"}')).toHaveAttribute('role', 'status')
+      expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+      expect(screen.getByText('Código adicional: C999')).toBeInTheDocument()
+    })
+
+    test('varios tipos del mismo antidumping (por empresa) se enseñan todos', async () => {
+      const otro = { ...ANTIDUMPING.medidas.at(-1), derecho: '17,300%', detalle: 'Código adicional: 89AB' }
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...ANTIDUMPING, medidas: [...ANTIDUMPING.medidas, otro] } } })
+      render(<MedidasAeat code="3907300080" origin="CN" />)
+      consultar()
+      const ue = await screen.findByRole('region', { name: 'classification.aeat.groupUe' })
+      expect(within(ue).getByText('40,800%')).toBeInTheDocument()
+      expect(within(ue).getByText('17,300%')).toBeInTheDocument()
+    })
+  })
+
+  describe('exportación', () => {
+    const EXPORTACION = {
+      ...RESPUESTA,
+      operacion: 'export',
+      areaGeografica: 'CH',
+      medidasDeImportacion: 4,
+      medidas: [{ codigo: 'SVX-SOVEX', tipo: 'nacional', areaGeografica: 'TODOS ERGA OMNES', descripcion: 'Inspección SOIVRE a la exportación', documentos: [] }]
+    }
+
+    test('consulta el país de destino y no compara ni ofrece usar aranceles', async () => {
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: EXPORTACION } })
+      render(<MedidasAeat code="0810100000" origin="ES" operation="export" destination="CH" compare={{ dutyRate: 8, vatRate: 21 }} onApply={vi.fn()} />)
+      consultar()
+
+      expect(await screen.findByText('Inspección SOIVRE a la exportación')).toBeInTheDocument()
+      expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('0810100000', undefined, { operation: 'export', destination: 'CH' })
+      expect(screen.getByText('classification.aeat.metaExport:{"fecha":"16-11-2026","destino":"CH"}')).toBeInTheDocument()
+      expect(screen.getByText('classification.aeat.exportOnly:{"count":4}')).toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /useAeat|usePreference/ })).not.toBeInTheDocument()
+    })
+
+    test('sin medidas lo dice y no enseña un error', async () => {
+      classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...EXPORTACION, medidas: [], medidasDeImportacion: 0 } } })
+      render(<MedidasAeat code="0810100000" operation="export" destination="CH" />)
+      consultar()
+      expect(await screen.findByText('classification.aeat.noExportMeasures')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
+  test('en una importación sin medidas para el país lo dice y no confirma los tipos', async () => {
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { success: true, data: { ...RESPUESTA, areaGeografica: 'ES', medidas: [] } } })
+    render(<MedidasAeat code="6302210089" origin="ES" compare={{ dutyRate: 12, vatRate: 21 }} />)
+    consultar()
+    expect(await screen.findByText('classification.aeat.noMeasures')).toBeInTheDocument()
+    expect(screen.queryByText('classification.aeat.ratesMatch')).not.toBeInTheDocument()
+  })
+
   test('con autoLoad consulta sola al abrirse y un fallo no salta como alerta', async () => {
     classificationAPI.aeatTariff.mockRejectedValue({ response: { data: { error: 'No se pudo consultar el Arancel Integrado de la AEAT' } } })
     render(<MedidasAeat code="6302210089" origin="CN" autoLoad />)

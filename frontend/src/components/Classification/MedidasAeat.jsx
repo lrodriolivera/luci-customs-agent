@@ -23,12 +23,13 @@ const porcentaje = (derecho) => {
 }
 
 /**
- * Compara el arancel y el IVA del expediente con los de la AEAT.
- * Arancel general: medida 103. Una preferencia (1xx distinta de 103) solo
- * cuenta si su area es el origen consultado; si el expediente usa ese tipo,
- * no es un error, pero exige prueba de origen.
- * @returns {{ clave: string, valores: object, aviso: boolean }[]}
+ * Derechos que se suman al arancel general: antidumping y compensatorios
+ * (551-554) y adicionales con importe (695, 696). El contraste solo mira el
+ * arancel general, asi que con ellos no se puede decir «coinciden».
  */
+const derechosAdicionales = (datos) => (datos?.medidas || [])
+  .filter((m) => /^55[1-4]/.test(m.codigo) || (/^69[56]/.test(m.codigo) && m.derecho))
+
 /** Arancel general (103), preferencias del origen e IVA segun la AEAT. */
 function tiposAeat(datos) {
   const medidas = datos?.medidas || []
@@ -46,6 +47,13 @@ function tiposAeat(datos) {
   }
 }
 
+/**
+ * Compara el arancel y el IVA del expediente con los de la AEAT.
+ * Arancel general: medida 103. Una preferencia (1xx distinta de 103) solo
+ * cuenta si su area es el origen consultado; si el expediente usa ese tipo,
+ * no es un error, pero exige prueba de origen.
+ * @returns {{ clave: string, valores: object, aviso: boolean }[]}
+ */
 function contrastar(datos, compare) {
   if (!compare || !datos?.existe) return []
   const resultado = []
@@ -99,6 +107,7 @@ function Medida({ medida, t }) {
       {medida.areaGeografica && !/ERGA OMNES/.test(medida.areaGeografica) && (
         <p className="text-xs text-gray-500 mt-0.5">{medida.areaGeografica}</p>
       )}
+      {medida.detalle && <p className="text-xs text-gray-500 mt-0.5">{medida.detalle}</p>}
       {medida.exclusiones && (
         <p className="text-xs text-gray-600 mt-0.5">
           {t('classification.aeat.exclusions')}: <span>{medida.exclusiones}</span>
@@ -128,19 +137,27 @@ function Medida({ medida, t }) {
  * Con `onApply(medida?)` ofrece guardar en la partida el arancel y el IVA de
  * la AEAT (sin medida, el general; con ella, esa preferencia del origen).
  *
- * @param {{ code: string, origin?: string, compare?: { dutyRate?: number, vatRate?: number }, onApply?: Function, applying?: boolean, className?: string }} props
+ * En una exportacion (`operation="export"`) se consulta el pais de destino y no
+ * se compara ni se ofrece ningun arancel: son derechos de entrada.
+ *
+ * @param {{ code: string, origin?: string, operation?: string, destination?: string, compare?: { dutyRate?: number, vatRate?: number }, onApply?: Function, applying?: boolean, className?: string }} props
  */
-export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, autoLoad = false, applying = false, className = 'mt-3 pl-9' }) {
+export default function MedidasAeat({ code, origin, operation, destination, compare: tiposExpediente, onApply, onLoaded, autoLoad = false, applying = false, className = 'mt-3 pl-9' }) {
   const { t } = useTranslation()
   const [estado, setEstado] = useState({ cargando: false, datos: null, error: null, automatica: false })
+
+  const esExportacion = String(operation || '').toLowerCase() === 'export'
+  const compare = esExportacion ? undefined : tiposExpediente
 
   const consultar = async (automatica = false) => {
     setEstado({ cargando: true, datos: null, error: null, automatica })
     try {
       // El origen del expediente se escribe a mano: solo se envia si es un
       // codigo ISO de dos letras; si no, se consulta para todos los paises.
-      const origen = /^[A-Za-z]{2}$/.test(String(origin || '').trim()) ? origin.trim().toUpperCase() : undefined
-      const respuesta = await classificationAPI.aeatTariff(code, origen)
+      const iso = (pais) => (/^[A-Za-z]{2}$/.test(String(pais || '').trim()) ? pais.trim().toUpperCase() : undefined)
+      const respuesta = esExportacion
+        ? await classificationAPI.aeatTariff(code, undefined, { operation: 'export', destination: iso(destination) })
+        : await classificationAPI.aeatTariff(code, iso(origin))
       setEstado({ cargando: false, datos: respuesta.data?.data, error: null, automatica })
       onLoaded?.(respuesta.data?.data)
     } catch (error) {
@@ -158,7 +175,7 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
   useEffect(() => {
     if (autoLoad) consultar(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLoad, code, origin])
+  }, [autoLoad, code, origin, operation, destination])
 
   const { cargando, datos, error } = estado
   const contraste = contrastar(datos, compare)
@@ -166,8 +183,10 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
   // expediente, que pasa onApply). El general si hay diferencias; cada
   // preferencia del origen aparte, porque exige prueba de origen.
   const tipos = datos?.existe ? tiposAeat(datos) : null
+  const adicionales = datos?.existe && !esExportacion ? derechosAdicionales(datos) : []
+  const sinMedidas = datos?.existe && !(datos.medidas?.length > 0)
   const hayDiferencias = contraste.some((c) => c.aviso)
-  const opciones = onApply && tipos ? [
+  const opciones = onApply && tipos && !esExportacion ? [
     ...(hayDiferencias && tipos.general !== null
       ? [{ medida: undefined, etiqueta: t('classification.aeat.useAeat', { arancel: tipos.general, iva: tipos.iva ?? compare?.vatRate ?? '—' }) }]
       : []),
@@ -212,8 +231,23 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
             </a>
           </div>
           <p className="text-xs text-gray-600 mt-0.5">
-            {t('classification.aeat.meta', { fecha: datos.fechaConsulta, origen: origenTexto })}
+            {esExportacion
+              ? t('classification.aeat.metaExport', { fecha: datos.fechaConsulta, destino: origenTexto })
+              : t('classification.aeat.meta', { fecha: datos.fechaConsulta, origen: origenTexto })}
           </p>
+          {esExportacion && datos.medidasDeImportacion > 0 && (
+            <p className="text-xs text-gray-600 mt-0.5">
+              {t('classification.aeat.exportOnly', { count: datos.medidasDeImportacion })}
+            </p>
+          )}
+
+          {adicionales.length > 0 && (
+            <p role="status" className="mt-2 text-sm rounded px-2 py-1 bg-amber-100 text-amber-900">
+              {t('classification.aeat.tradeDefence', {
+                medidas: adicionales.map((m) => (m.derecho ? `${m.codigo} (${m.derecho})` : m.codigo)).join(', ')
+              })}
+            </p>
+          )}
 
           {contraste.map(({ clave, valores, aviso }) => (
             <p
@@ -224,7 +258,7 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
               {t(`classification.aeat.${clave}`, valores)}
             </p>
           ))}
-          {compare && datos.existe && contraste.length === 0 && (
+          {compare && datos.existe && contraste.length === 0 && adicionales.length === 0 && (
             <p className="mt-2 text-sm text-green-700">{t('vatRate' in compare ? 'classification.aeat.ratesMatch' : 'classification.aeat.dutyMatch')}</p>
           )}
 
@@ -248,6 +282,12 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
             <p className="mt-2 text-sm text-amber-800">{t('classification.aeat.notFound')}</p>
           )}
 
+          {sinMedidas && (
+            <p className="mt-2 text-sm text-gray-700">
+              {t(esExportacion ? 'classification.aeat.noExportMeasures' : 'classification.aeat.noMeasures')}
+            </p>
+          )}
+
           {datos.existe && GRUPOS.map(({ clave, tipos }) => {
             const medidas = (datos.medidas || []).filter((m) => tipos.includes(m.tipo))
             if (medidas.length === 0) return null
@@ -258,8 +298,8 @@ export default function MedidasAeat({ code, origin, compare, onApply, onLoaded, 
                   {t(`classification.aeat.${clave}`)}
                 </h4>
                 <ul className="mt-1">
-                  {medidas.map((medida) => (
-                    <Medida key={`${medida.codigo}-${medida.areaGeografica}`} medida={medida} t={t} />
+                  {medidas.map((medida, i) => (
+                    <Medida key={`${medida.codigo}-${medida.areaGeografica}-${i}`} medida={medida} t={t} />
                   ))}
                 </ul>
               </section>

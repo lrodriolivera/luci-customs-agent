@@ -231,7 +231,8 @@ describe('determineParacustomsControls', () => {
   test('la carne lleva DSCE-P (N853) y el animal vivo DSCE-A (C640), sin mezclarse', async () => {
     const controls = await rulesEngine.determineParacustomsControls({ goods: [{ taricCode: '0201300090' }, { taricCode: '0102211000' }] });
     const codigos = controls.flatMap(c => c.documents).map(d => d.split(' - ')[0]);
-    expect(codigos).toEqual(['N853', 'C640']);
+    // Cada uno con el certificado oficial del país de origen, que no tiene código propio.
+    expect(codigos).toEqual(['N853', 'CERT-SANITARIO', 'C640', 'CERT-SANITARIO']);
   });
 
   test('los controles duplicados (mismo tipo y autoridad) se colapsan en uno', async () => {
@@ -295,12 +296,12 @@ describe('determineDocumentation', () => {
   test('desglosa los documentos de los controles paraduaneros', () => {
     const docs = rulesEngine.determineDocumentation({}, {
       ...baseAnalysis,
-      controls: { paracustoms: [{ required: true, authority: 'MAPA', documents: ['C620 - Certificado Veterinario'] }] }
+      controls: { paracustoms: [{ required: true, authority: 'MAPA', documents: ['N853 - DSCE-P'] }] }
     });
 
-    const vet = docs.find(d => d.code === 'C620');
+    const vet = docs.find(d => d.code === 'N853');
     expect(vet).toBeTruthy();
-    expect(vet.name).toBe('Certificado Veterinario');
+    expect(vet.name).toBe('DSCE-P');
     expect(vet.mandatory).toBe(true);
   });
 });

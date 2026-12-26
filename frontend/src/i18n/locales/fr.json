@@ -893,7 +893,12 @@
       "dutyPreference": "Le droit du dossier ({{aeat}} %) est une préférence pour cette origine ; le taux général est de {{general}} %. Une preuve d'origine est requise.",
       "ratesMatch": "Le droit et la TVA du dossier correspondent à ceux de l'AEAT.",
       "useAeat": "Utiliser les données de l'AEAT (droit {{arancel}} %, TVA {{iva}} %)",
-      "usePreference": "Utiliser la préférence {{medida}} ({{arancel}} %) : preuve d'origine requise"
+      "usePreference": "Utiliser la préférence {{medida}} ({{arancel}} %) : preuve d'origine requise",
+      "tradeDefence": "Droits additionnels au droit général pour ce code et cette origine : {{medidas}}. Ils ne sont pas inclus dans la comparaison : vérifiez-les avant de déposer.",
+      "metaExport": "Consultation du {{fecha}} · exportation · destination : {{destino}}",
+      "exportOnly": "Seules les mesures qui concernent l'exportation sont affichées. {{count}} autres s'appliquent à l'importation.",
+      "noExportMeasures": "L'AEAT ne renvoie aucune mesure d'exportation pour ce code et cette destination.",
+      "noMeasures": "L'AEAT ne renvoie aucune mesure pour ce code et ce pays."
     },
     "thirdCountryDuty": "Droit pays tiers",
     "fullRoute": "Voir le chemin complet du code"
