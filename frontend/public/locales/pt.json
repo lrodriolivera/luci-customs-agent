@@ -1509,6 +1509,10 @@
       "A00": "A00 · Direito aduaneiro",
       "F00": "F00 · Taxa da União (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "O IVA e o total não incluem o direito aduaneiro, que a LUCI não conseguiu calcular.",
+      "estimated": "Estimativa com o direito de países terceiros da TARIC. A liquidação definitiva é a da AEAT."
     }
   },
   "channels": {

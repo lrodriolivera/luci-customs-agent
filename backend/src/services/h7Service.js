@@ -36,6 +36,7 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 const aeatSubmitService = require('./aeat/aeatSubmitService');
 const { codigoAdicionalH7, validarPartidasH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
 const logger = require('../config/logger');
+const { conArancelDelCatalogo } = require('./arancelH7');
 const { ErrorValidacion } = require('./forms/identificadorAduanero');
 const { simulacionPermitida, MENSAJE_SIMULACION_NO_PERMITIDA } = require('../utils/simulacionAduanas');
 
@@ -212,7 +213,7 @@ class H7Service {
       }
 
       // Calcular valores
-      const calculatedData = this.calculateValues(data);
+      const calculatedData = await conArancelDelCatalogo(this.calculateValues(data));
 
       // Crear declaracion
       const declaration = new H7Declaration({

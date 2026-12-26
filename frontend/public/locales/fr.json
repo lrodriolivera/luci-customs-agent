@@ -1509,6 +1509,10 @@
       "A00": "A00 · Droit de douane",
       "F00": "F00 · Taxe de l'Union (UHF)",
       "B00": "B00 · TVA"
+    },
+    "tariffNote": {
+      "notIncluded": "La TVA et le total n'incluent pas le droit de douane, que LUCI n'a pas pu calculer.",
+      "estimated": "Estimation avec le droit pays tiers du TARIC. La liquidation définitive est celle de l'AEAT."
     }
   },
   "channels": {

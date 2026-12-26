@@ -1509,6 +1509,10 @@
       "A00": "A00 · Dret de duana",
       "F00": "F00 · Taxa de la Unió (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "L'IVA i el total no inclouen l'aranzel, que LUCI no ha pogut calcular.",
+      "estimated": "Estimació amb el dret de tercers països del TARIC. La liquidació definitiva és la de l'AEAT."
     }
   },
   "channels": {

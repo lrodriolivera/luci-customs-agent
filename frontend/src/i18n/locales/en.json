@@ -1510,6 +1510,10 @@
       "A00": "A00 · Customs duty",
       "F00": "F00 · Union handling fee (UHF)",
       "B00": "B00 · VAT"
+    },
+    "tariffNote": {
+      "notIncluded": "VAT and total do not include the customs duty, which LUCI could not calculate.",
+      "estimated": "Estimate based on the TARIC third country duty. The final assessment is made by the AEAT."
     }
   },
   "channels": {

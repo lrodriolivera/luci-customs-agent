@@ -1509,6 +1509,10 @@
       "A00": "A00 · Dazio doganale",
       "F00": "F00 · Tassa dell'Unione (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "L'IVA e il totale non includono il dazio, che LUCI non ha potuto calcolare.",
+      "estimated": "Stima con il dazio paesi terzi del TARIC. La liquidazione definitiva è quella dell'AEAT."
     }
   },
   "channels": {

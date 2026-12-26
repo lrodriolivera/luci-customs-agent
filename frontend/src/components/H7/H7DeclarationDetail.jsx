@@ -40,8 +40,16 @@ function modalidadIva(d) {
 function filaArancel(duties, conDerechoFijo) {
   const importe = `${Number(duties?.tariff?.amount || 0).toFixed(2)} €`
   if (conDerechoFijo) return ['Derecho fijo (3 € por artículo)', importe]
-  if (!duties?.tariff?.rate) return ['Arancel de la partida', 'Sin calcular: lo liquida la AEAT']
+  if (duties?.tariff?.pending === false && !duties.tariff.rate && duties.tariff.amount > 0) return ['Arancel de las partidas', importe]
+  if (duties?.tariff?.pending !== false && !duties?.tariff?.rate) return ['Arancel de la partida', 'Sin calcular: lo liquida la AEAT']
   return [`Arancel (${duties.tariff.rate}%)`, importe]
+}
+
+// Que incluye el total estimado cuando no se aplica el derecho fijo.
+function claveNotaArancel(d) {
+  if (d.duties?.aeatTaxes?.length > 0 || d.aplicarDerechoFijo2026) return null
+  const calculado = d.duties?.tariff?.pending === false || d.duties?.tariff?.rate > 0
+  return calculado ? 'h7.tariffNote.estimated' : 'h7.tariffNote.notIncluded'
 }
 
 function textoBotonEnvio(d, submitting) {
@@ -474,6 +482,7 @@ export default function H7DeclarationDetail() {
               <div className="flex justify-between"><span className="text-gray-500">Gestión del transportista (estimada)</span><span className="font-medium">{Number(d.duties.handlingFee).toFixed(2)} €</span></div>
             )}
             <div className="flex justify-between border-t pt-2"><span className="font-semibold">Total a pagar</span><span className="font-bold text-lg">{Number(d.duties?.totalDue || 0).toFixed(2)} €</span></div>
+            {claveNotaArancel(d) && <p className="text-xs text-gray-500">{t(claveNotaArancel(d))}</p>}
           </div>
         </div>
       </div>

@@ -19,6 +19,9 @@ jest.mock('../../src/models', () => ({
   }
 }));
 
+// El arancel del catalogo se prueba en arancelH7.db.test.js
+jest.mock('../../src/services/arancelH7', () => ({ conArancelDelCatalogo: async (calculado) => calculado }));
+
 // Mock aeatSubmitService
 jest.mock('../../src/services/aeat/aeatSubmitService', () => ({
   submitH7: jest.fn().mockResolvedValue({
