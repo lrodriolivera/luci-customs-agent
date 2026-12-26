@@ -38,6 +38,15 @@ async function medidasOficialesDe(expedition) {
 }
 
 /**
+ * El control de la ruta, si es de la organizacion del usuario. Si no, ya ha
+ * respondido 404 y devuelve null.
+ */
+async function controlDelTenant(req, res) {
+  const control = await ParaduaneroControl.findById(req.params.id);
+  return ensureSameTenant(control, req, res, { resource: 'Control' }) ? control : null;
+}
+
+/**
  * Analizar expediente para determinar controles necesarios
  * GET /api/paraduanero/analyze/:expeditionId
  */
@@ -161,6 +170,10 @@ exports.getByExpedition = async (req, res) => {
   try {
     const { expeditionId } = req.params;
 
+    // Sin este guard se leian los controles del expediente de otra organizacion.
+    const expedition = await Expedition.findById(expeditionId).select('tenantId');
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+
     const controls = await paraduaneroService.getControlsForExpedition(expeditionId);
 
     res.json({
@@ -254,6 +267,7 @@ exports.provideDocument = async (req, res) => {
     const { id, code } = req.params;
     const { documentId } = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.markDocumentProvided(
       id,
       code,
@@ -284,6 +298,7 @@ exports.scheduleInspection = async (req, res) => {
     const { id } = req.params;
     const inspectionData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.scheduleInspection(
       id,
       inspectionData,
@@ -313,6 +328,7 @@ exports.recordInspectionResult = async (req, res) => {
     const { id } = req.params;
     const resultData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.recordInspectionResult(
       id,
       resultData,
@@ -342,6 +358,7 @@ exports.issueCertificate = async (req, res) => {
     const { id } = req.params;
     const certificateData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.issueCertificate(
       id,
       certificateData,
@@ -370,7 +387,11 @@ exports.getStats = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
 
-    const stats = await paraduaneroService.getStats({ startDate, endDate });
+    const stats = await paraduaneroService.getStats({
+      startDate,
+      endDate,
+      tenant: filtroTenantOPlataforma(req.user)
+    });
 
     // Formatear estadisticas
     const formattedStats = {

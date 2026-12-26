@@ -571,10 +571,11 @@ class ParaduaneroService {
   }
 
   /**
-   * Obtener estadisticas de controles
+   * Obtener estadisticas de controles. `filters.tenant` es el filtro de la
+   * organizacion del usuario (utils/tenantGuard).
    */
   async getStats(filters = {}) {
-    const match = {};
+    const match = { ...filters.tenant };
     if (filters.startDate) match.createdAt = { $gte: new Date(filters.startDate) };
     if (filters.endDate) match.createdAt = { ...match.createdAt, $lte: new Date(filters.endDate) };
 

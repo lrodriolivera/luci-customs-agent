@@ -345,7 +345,8 @@ describe('Paraduanero Service', () => {
     test('should filter statistics by date range', async () => {
       const filters = {
         startDate: '2024-01-01',
-        endDate: '2024-12-31'
+        endDate: '2024-12-31',
+        tenant: { tenantId: 'org-a' }
       };
 
       ParaduaneroControl.aggregate.mockResolvedValue([]);
@@ -354,6 +355,7 @@ describe('Paraduanero Service', () => {
 
       const aggregateCall = ParaduaneroControl.aggregate.mock.calls[0][0];
       expect(aggregateCall[0].$match.createdAt).toBeDefined();
+      expect(aggregateCall[0].$match.tenantId).toBe('org-a');
     });
   });
 
