@@ -194,11 +194,10 @@ export default function InspectionManager() {
   const loadCalendar = async () => {
     try {
       setLoading(true)
-      const startDate = new Date()
-      startDate.setDate(1)
-      const endDate = new Date()
-      endDate.setMonth(endDate.getMonth() + 1)
-      endDate.setDate(0)
+      // El mes en curso completo, del primer al último minuto.
+      const hoy = new Date()
+      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
+      const endDate = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0, 23, 59, 59, 999)
 
       const response = await inspectionsAPI.getCalendar(
         startDate.toISOString(),
@@ -509,7 +508,13 @@ export default function InspectionManager() {
             No hay inspecciones que mostrar
           </div>
         )}
-        <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadInspections} />
+        {activeTab === 'calendar' ? (
+          <p className="px-4 py-3 text-sm text-gray-600">
+            Inspecciones de {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}: {conReciente(inspections, reciente, page).length}
+          </p>
+        ) : (
+          <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadInspections} />
+        )}
       </div>
     </div>
   )
