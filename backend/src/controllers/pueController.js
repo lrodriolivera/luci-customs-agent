@@ -260,6 +260,11 @@ exports.list = async (req, res) => {
   }
 };
 
+/** Mensaje en castellano con los campos que no valen, en vez del ingles de Mongoose. */
+const mensajeDeValidacion = (error) => (error.name === 'ValidationError'
+  ? `No se ha guardado. Revise estos datos: ${Object.keys(error.errors).join(', ')}`
+  : error.message);
+
 /**
  * POST /api/pue
  * Crear nueva solicitud PUE
@@ -283,9 +288,9 @@ exports.create = async (req, res) => {
     });
   } catch (error) {
     logger.error('PUE Controller: Error creating:', error);
-    res.status(500).json({
+    res.status(error.name === 'ValidationError' ? 400 : 500).json({
       success: false,
-      error: error.message
+      error: mensajeDeValidacion(error)
     });
   }
 };
@@ -336,7 +341,7 @@ exports.update = async (req, res) => {
     logger.error('PUE Controller: Error updating:', error);
     res.status(error.message.includes('no encontrada') ? 404 : 400).json({
       success: false,
-      error: error.message
+      error: mensajeDeValidacion(error)
     });
   }
 };

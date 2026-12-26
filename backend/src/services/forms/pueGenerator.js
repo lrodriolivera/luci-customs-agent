@@ -90,7 +90,7 @@ class PUEGenerator {
   ${this._buildSOIVREOffice(pueRequest)}
 
   <pue:GoodsItems>
-    ${pueRequest.goods.map((item, idx) => this._buildGoodsItem(item, idx + 1, pueRequest.pueType)).join('\n    ')}
+    ${pueRequest.goods.map((item, idx) => this._buildGoodsItem(item, idx + 1, pueRequest.pueType, pueRequest.merchandiseUnit)).join('\n    ')}
   </pue:GoodsItems>
 
   <pue:Totals>
@@ -391,12 +391,12 @@ class PUEGenerator {
   </pue:SOIVREOffice>`;
   }
 
-  _buildGoodsItem(item, sequence, pueType) {
+  _buildGoodsItem(item, sequence, pueType, unidad) {
     return `<pue:GoodsItem>
       <pue:SequenceNumber>${sequence}</pue:SequenceNumber>
       <pue:TARICCode>${item.taricCode}</pue:TARICCode>
       <pue:Description>${this._escapeXml(item.description)}</pue:Description>
-      ${item.quantity ? `<pue:Quantity unit="${item.unitOfMeasure || 'PCE'}">${item.quantity}</pue:Quantity>` : ''}
+      ${item.quantity ? `<pue:Quantity unit="${item.unitOfMeasure || unidad || 'PCE'}">${item.quantity}</pue:Quantity>` : ''}
       ${item.grossMass ? `<pue:GrossMass>${item.grossMass}</pue:GrossMass>` : ''}
       ${item.netMass ? `<pue:NetMass>${item.netMass}</pue:NetMass>` : ''}
       ${item.statisticalValue ? `<pue:StatisticalValue currency="EUR">${item.statisticalValue}</pue:StatisticalValue>` : ''}
