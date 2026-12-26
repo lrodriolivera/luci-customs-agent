@@ -304,6 +304,30 @@ describe('checkQuotaAvailability', () => {
   });
 });
 
+describe('checkQuotaAvailability — origen y saldo caducado', () => {
+  const buscar = (filas, pais, cantidad = 1000) => {
+    TariffQuota.find = jest.fn(() => cadena(filas));
+    return quotaService.checkQuotaAvailability('0302410000', pais, cantidad, 'kg', { year: 2026 });
+  };
+
+  test('no ofrece contingentes de otros paises y dice cuantos ha descartado', async () => {
+    const filas = [['091236', 'Túnez'], ['097016', 'América Central'], ['092452', 'Corea del Sur'], ['099999', 'Orígenes múltiples'], ['090006', 'ERGA OMNES']]
+      .map(([orderNumber, origins]) => contingente090006({ orderNumber, origins }));
+
+    const r = await buscar(filas, 'CR');
+
+    expect(r.quotas.map((q) => q.orderNumber)).toEqual(['097016', '099999', '090006']);
+    expect(r.excludedByOrigin).toBe(2);
+  });
+
+  test('un saldo caducado no se da por suficiente, pero si por insuficiente', async () => {
+    const viejo = [contingente090006({ syncedAt: new Date(Date.now() - 139 * 86400000) })];
+
+    expect((await buscar(viejo, 'NO')).quotas[0].available).toBeNull();
+    expect((await buscar(viejo, 'NO', 30000000)).quotas[0].available).toBe(false);
+  });
+});
+
 describe('getQuotaClaimData', () => {
   test('no presenta el dato como una reserva de cupo', async () => {
     // La version anterior devolvia `reservationId` y 30 dias de validez: no hay
