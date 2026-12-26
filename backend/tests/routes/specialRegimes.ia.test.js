@@ -1,6 +1,7 @@
 /** El asistente de regimenes fallaba siempre: su ruta no existia (UAT por IA, 26/Dic/2026). */
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../src/middleware/auth', () => ({
+  ...jest.requireActual('../../src/middleware/auth'),
   requireAuth: (req, res, next) => {
     if (!req.headers.authorization) return res.status(401).json({ success: false });
     req.user = { _id: req.headers.authorization };
