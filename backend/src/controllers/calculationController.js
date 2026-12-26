@@ -103,6 +103,7 @@ const calculateDuties = async (req, res) => {
         // Totales
         totalTaxes: calculation.totalTaxes,
         totalToPay: calculation.totalToPay,
+        totalPending: Boolean(calculation.totalPending),
 
         // Informacion adicional
         supplementaryUnit: calculation.supplementaryUnit,

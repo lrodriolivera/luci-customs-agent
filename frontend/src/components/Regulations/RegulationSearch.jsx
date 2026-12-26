@@ -253,6 +253,21 @@ export default function RegulationSearch() {
   const renderResults = () => {
     if (!results) return null
 
+    const total = (results.results?.length || 0) + (results.boe?.results?.length || 0) + (results.eurlex?.results?.length || 0)
+    if (total === 0) {
+      return (
+        <div role="status" className="text-gray-600 text-center py-4 space-y-1">
+          <p>{t('regulations.noResults')}</p>
+          {(results.unavailable || results.eurlex?.unavailable) && (
+            <p className="text-sm text-amber-800">
+              {t('regulations.eurlexUnavailable')}{' '}
+              <a href="https://eur-lex.europa.eu/advanced-search-form.html?locale=es" target="_blank" rel="noopener noreferrer" className="underline">EUR-Lex</a>
+            </p>
+          )}
+        </div>
+      )
+    }
+
     // Combined results
     if (results.boe || results.eurlex) {
       return (
@@ -289,17 +304,13 @@ export default function RegulationSearch() {
     }
 
     // Single source results
-    if (results.results?.length > 0) {
-      return (
-        <div className="space-y-2">
-          {results.results.map((item, idx) => (
-            <ResultCard key={idx} item={item} onSelect={handleSelectRegulation} isSelected={selectedRegulation?.id === item.id} />
-          ))}
-        </div>
-      )
-    }
-
-    return <p className="text-gray-500 text-center py-4">No se encontraron resultados</p>
+    return (
+      <div className="space-y-2">
+        {results.results.map((item, idx) => (
+          <ResultCard key={idx} item={item} onSelect={handleSelectRegulation} isSelected={selectedRegulation?.id === item.id} />
+        ))}
+      </div>
+    )
   }
 
   return (
@@ -758,6 +769,7 @@ export default function RegulationSearch() {
                 {articleResult.found ? (
                   <div className="text-sm text-gray-700 max-h-60 overflow-y-auto">
                     {articleResult.excerpt}
+                    {articleResult.note && <p className="mt-2 text-xs text-gray-500">{articleResult.note}</p>}
                   </div>
                 ) : (
                   <p className="text-sm text-amber-800">

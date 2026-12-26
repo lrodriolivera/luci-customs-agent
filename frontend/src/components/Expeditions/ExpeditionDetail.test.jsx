@@ -690,6 +690,14 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(global.URL.createObjectURL).toHaveBeenCalled())
   })
 
+  test('en una exportación no consulta el arancel de importación de la AEAT', async () => {
+    const goods = [{ ...mockExpedition.goods[0], taricCode: '6109100010', originCountry: 'ES' }]
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, goods, operationType: 'export' } } })
+    renderExpeditionDetail()
+    expect((await screen.findAllByText(/common.export/)).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'classification.aeat.consult' })).not.toBeInTheDocument()
+  })
+
   test('renderiza badge de status correcto según operationType', async () => {
     expeditionsAPI.get.mockResolvedValue({
       data: { data: { ...mockExpedition, operationType: 'export' } }

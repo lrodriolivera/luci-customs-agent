@@ -18,30 +18,36 @@ function porcentaje(derecho) {
 
 /**
  * Tipos que da la AEAT para el origen consultado.
- * @returns {{ general: number|null, preferencias: {codigo: string, tipo: number}[], iva: number|null }}
+ * `generalNoPorcentual`: texto del derecho general cuando no es un porcentaje («124,500 EUR/100 KG»).
+ * @returns {{ general: number|null, generalNoPorcentual?: string, preferencias: {codigo: string, tipo: number}[], iva: number|null }}
  */
 function tiposAeat(resultado) {
   const medidas = resultado?.medidas || [];
   const area = resultado?.areaGeografica || '';
-  const general = porcentaje(medidas.find((m) => m.codigo.startsWith('103'))?.derecho);
+  const derechoGeneral = medidas.find((m) => m.codigo.startsWith('103'))?.derecho;
+  const general = porcentaje(derechoGeneral);
   const preferencias = medidas
     .filter((m) => /^1\d\d/.test(m.codigo) && !m.codigo.startsWith('103') && area && m.areaGeografica?.startsWith(area))
     .map((m) => ({ codigo: m.codigo, tipo: porcentaje(m.derecho) }))
     .filter((p) => p.tipo !== null);
   const iva = porcentaje(medidas.find((m) => m.tipo === 'iva')?.derecho);
-  return { general, preferencias, iva };
+  return { general, ...(derechoGeneral && general === null ? { generalNoPorcentual: derechoGeneral } : {}), preferencias, iva };
 }
 
 /**
  * Diferencias entre la partida y la AEAT. Un arancel igual a una preferencia
  * del origen no es diferencia (la agente la eligio con su prueba de origen).
- * @returns {{ campo: 'arancel'|'iva', expediente: number, aeat: number }[]}
+ * @returns {{ campo: 'arancel'|'iva', expediente: number|string, aeat: number|string }[]}
  */
 function diferencias(partida, resultado) {
   if (!resultado?.existe) return [];
-  const { general, preferencias, iva } = tiposAeat(resultado);
+  const { general, generalNoPorcentual, preferencias, iva } = tiposAeat(resultado);
   const salida = [];
   const arancel = typeof partida?.dutyRate === 'number' ? partida.dutyRate : null;
+  // Un derecho por peso no cabe en el porcentaje de la partida: siempre hay que mirarlo.
+  if (arancel !== null && generalNoPorcentual && !preferencias.some((p) => p.tipo === arancel)) {
+    salida.push({ campo: 'arancel', expediente: arancel, aeat: generalNoPorcentual });
+  }
   if (arancel !== null && general !== null && arancel !== general && !preferencias.some((p) => p.tipo === arancel)) {
     salida.push({ campo: 'arancel', expediente: arancel, aeat: general });
   }
@@ -60,7 +66,7 @@ function diferencias(partida, resultado) {
  * @throws {Error} con `codigo` 'SIN_ARANCEL' o 'PREFERENCIA_NO_VALIDA'
  */
 function tiposParaAplicar(resultado, medida) {
-  const { general, preferencias, iva } = tiposAeat(resultado);
+  const { general, generalNoPorcentual, preferencias, iva } = tiposAeat(resultado);
   if (medida) {
     const preferencia = preferencias.find((p) => p.codigo === medida);
     if (!preferencia) {
@@ -71,7 +77,9 @@ function tiposParaAplicar(resultado, medida) {
     return { dutyRate: preferencia.tipo, vatRate: iva, medidaArancel: preferencia.codigo };
   }
   if (general === null) {
-    const error = new Error('La AEAT no da un derecho de terceros países en porcentaje para este código');
+    const error = new Error(generalNoPorcentual
+      ? `El derecho de terceros países de este código es ${generalNoPorcentual}, no un porcentaje: LUCI no puede guardarlo en la partida`
+      : 'La AEAT no da un derecho de terceros países en porcentaje para este código');
     error.codigo = 'SIN_ARANCEL';
     throw error;
   }

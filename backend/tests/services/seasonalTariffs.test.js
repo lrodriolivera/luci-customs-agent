@@ -26,6 +26,18 @@ test.each([
   expect(r.currentEntryPrice).toBe(precio);
 });
 
+// Reg. (UE) 2025/1926: la Emperador lleva el 8 % solo en enero y diciembre; las
+// clementinas monreales tienen un precio de entrada de 28,6 y las demás de 64,9.
+test.each([
+  ['0806101005', 1, 15, 8, null],
+  ['0806101005', 12, 15, 8, null],
+  ['0806101005', 8, 15, 14.1, 54.6],
+  ['0805220011', 1, 15, 16, 28.6],
+  ['0805220090', 1, 15, 16, 64.9]
+])('subdivisión TARIC %s, mes %i', (codigo, mes, dia, tipo, precio) => {
+  expect(en(codigo, mes, dia)).toMatchObject({ currentRate: tipo, currentEntryPrice: precio });
+});
+
 test('fuera de sus periodos no se toma el tipo de otra epoca', () => {
   expect(en('0701905000', 9, 1)).toBeNull();
   expect(hasSeasonalTariff('0701905000')).toBe(true);

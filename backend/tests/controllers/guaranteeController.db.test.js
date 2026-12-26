@@ -454,6 +454,20 @@ describe('aiAnalyzeNeeds y aiSmartCalculate: validan operation', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  test('aiSmartCalculate da el importe con los aranceles, el IVA y el nivel escritos', async () => {
+    const aiService = require('../../src/services/aiService');
+    const espia = jest.spyOn(aiService, 'calculateSmartGuaranteeAmount').mockResolvedValue({ calculation: { finalAmount: 0 }, summary: 'x' });
+    const operation = { regime: 'transit', subType: 'T1', dutyAmount: 1000, vatAmount: 2100, oeaStatus: 'AEOC', authorizedLevel: 50 };
+    const res = crearRes();
+    await ctrl.aiSmartCalculate({ user: usuario(), body: { operation } }, res);
+    expect(res.body.data.calculation).toMatchObject({ baseAmount: 3100, adjustedAmount: 1550 });
+
+    const sinImportes = crearRes();
+    await ctrl.aiSmartCalculate({ user: usuario(), body: { operation: { regime: 'transit' } } }, sinImportes);
+    expect(sinImportes.body.data.calculation.adjustedAmount).toBeNull();
+    espia.mockRestore();
+  });
+
   test('aiRecommendType exige operationDetails', async () => {
     const res = crearRes();
     await ctrl.aiRecommendType({ user: usuario(), body: {} }, res);

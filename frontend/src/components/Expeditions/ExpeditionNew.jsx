@@ -763,7 +763,7 @@ export default function ExpeditionNew() {
                         {item.dutyRate !== undefined && ` - ${t('expeditions.tariff')}: ${item.dutyRate}%`}
                       </p>
                     )}
-                    {/^\d{10}$/.test(item.taricCode || '') && (
+                    {formData.operationType === 'IMPORT' && /^\d{10}$/.test(item.taricCode || '') && (
                       <MedidasAeat
                         key={`${item.taricCode}-${item.originCountry}`}
                         code={item.taricCode}

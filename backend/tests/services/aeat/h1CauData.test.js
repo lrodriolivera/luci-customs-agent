@@ -617,6 +617,15 @@ describe('H1 CAU: unidades suplementarias que exige el código (error 50928)', (
     expect(d.envio.partidas[0].unidadesSuplementarias).toBe(480);
   });
 
+  test('con un derecho por peso no se presenta con arancel 0 (H1-17)', () => {
+    const exp = expediente();
+    const codigo = String(exp.goods[0].taricCode).replace(/\D/g, '');
+    const derechosNoPorcentuales = { [codigo]: { thirdCountry: 0, specific: { amount: 124.5, unit: 'EUR/100 kg' } } };
+    let error;
+    try { datos(exp, { derechosNoPorcentuales }); } catch (e) { error = e; }
+    expect(error?.faltan?.join(' ')).toMatch(/arancel de la partida 1: .*124,5 EUR\/100 kg/);
+  });
+
   test('si no se puede deducir, LUCI lo pide antes de enviar', () => {
     const base = expediente();
     const exp = expediente({ goods: [{ ...base.goods[0], taricCode: '8471300000', quantity: 864, unit: 'KG', supplementaryUnits: undefined }] });

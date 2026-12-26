@@ -25,7 +25,7 @@ import YieldValidator from './YieldValidator'
 import { useTranslation } from 'react-i18next'
 
 // Configuracion de tipos de regimen
-const REGIME_CONFIG = {
+export const REGIME_CONFIG = {
   '51': {
     code: '51',
     name: 'Perfeccionamiento Activo',
@@ -79,7 +79,7 @@ const REGIME_CONFIG = {
 }
 
 // Estados del regimen
-const STATUS_CONFIG = {
+export const STATUS_CONFIG = {
   draft: { label: 'Borrador', color: 'gray', icon: DocumentTextIcon },
   pending: { label: 'Pendiente', color: 'yellow', icon: ClockIcon },
   authorized: { label: 'Autorizado', color: 'blue', icon: CheckCircleIcon },
@@ -98,6 +98,7 @@ export default function SpecialRegimeManager() {
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({ regimeCode: '', status: '' })
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [initialCode, setInitialCode] = useState('51')
   const [showAdvisor, setShowAdvisor] = useState(false)
   const [showYieldValidator, setShowYieldValidator] = useState(false)
   const [selectedRegimeForYield, setSelectedRegimeForYield] = useState(null)
@@ -308,7 +309,7 @@ export default function SpecialRegimeManager() {
               <BanknotesIcon className="h-6 w-6 text-amber-600" />
             </div>
             <div>
-              <p className="text-sm text-gray-500">Derechos Suspendidos</p>
+              <p className="text-sm text-gray-500">Derechos Suspendidos {t('specialRegimes.withoutVat')}</p>
               <p className="text-2xl font-bold">
                 {(stats?.totals?.suspendedDuties || 0).toLocaleString('es-ES', {
                   style: 'currency',
@@ -384,7 +385,7 @@ export default function SpecialRegimeManager() {
                   <th className="px-4 py-3">Tipo</th>
                   <th className="px-4 py-3">Titular</th>
                   <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Derechos Susp.</th>
+                  <th className="px-4 py-3">{t('specialRegimes.totalWithVat')}</th>
                   <th className="px-4 py-3">Vencimiento</th>
                   <th className="px-4 py-3">Acciones</th>
                 </tr>
@@ -434,6 +435,9 @@ export default function SpecialRegimeManager() {
                           style: 'currency',
                           currency: 'EUR'
                         })}
+                        {regime.goods?.some((g) => g.suspendedDuties?.pending) && (
+                          <p className="text-xs text-amber-800">{t('specialRegimes.pendingDuty')}</p>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         {regime.deadlineDate ? (
@@ -528,6 +532,7 @@ export default function SpecialRegimeManager() {
         <CreateRegimeModal
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateRegime}
+          initialCode={initialCode}
           guarantees={guarantees}
         />
       )}
@@ -539,7 +544,7 @@ export default function SpecialRegimeManager() {
           onSelectRegime={(regimeCode, recommendation) => {
             setShowAdvisor(false)
             setShowCreateModal(true)
-            // Pre-fill the form with recommended regime
+            setInitialCode(regimeCode)
             toast.success(`Regimen ${regimeCode} seleccionado`)
           }}
         />
@@ -560,10 +565,18 @@ export default function SpecialRegimeManager() {
 }
 
 // Modal de Creacion de Regimen
-function CreateRegimeModal({ onClose, onCreate, guarantees }) {
+const regimeTypeMap = {
+  '51': 'inward_processing',
+  '53': 'temporary_admission',
+  '71': 'customs_warehouse',
+  'T1': 'external_transit',
+  'T2': 'internal_transit'
+}
+
+function CreateRegimeModal({ onClose, onCreate, initialCode = '51' }) {
   const [formData, setFormData] = useState({
-    regimeCode: '51',
-    regimeType: 'inward_processing',
+    regimeCode: initialCode,
+    regimeType: regimeTypeMap[initialCode] || 'inward_processing',
     declarant: { name: '', eori: '' },
     holder: { name: '', eori: '' },
     entryCustomsOffice: { code: '', name: '' },
@@ -577,14 +590,6 @@ function CreateRegimeModal({ onClose, onCreate, guarantees }) {
     }]
   })
   const [loading, setLoading] = useState(false)
-
-  const regimeTypeMap = {
-    '51': 'inward_processing',
-    '53': 'temporary_admission',
-    '71': 'customs_warehouse',
-    'T1': 'external_transit',
-    'T2': 'internal_transit'
-  }
 
   const handleChange = (field, value) => {
     setFormData(prev => {

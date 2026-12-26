@@ -8,6 +8,9 @@ const specialRegimeService = require('../../src/services/specialRegimeService');
 // Mock dependencies
 jest.mock('../../src/models/SpecialRegime');
 jest.mock('../../src/models/Guarantee');
+jest.mock('../../src/models/TaricCode', () => ({
+  findOne: () => ({ select: () => ({ lean: async () => ({ duties: { thirdCountry: 3 } }) }) })
+}));
 
 const SpecialRegime = require('../../src/models/SpecialRegime');
 const Guarantee = require('../../src/models/Guarantee');
@@ -89,11 +92,11 @@ describe('Special Regime Service', () => {
 
     test('should calculate suspended duties correctly', () => {
       const good = {
-        taricCode: '8471300000', // Computers - electronics rate
+        taricCode: '8471300000', 
         customsValue: 10000
       };
 
-      const suspendedDuties = specialRegimeService.calculateSuspendedDuties(good, '51');
+      const suspendedDuties = specialRegimeService.calculateSuspendedDuties(good, { thirdCountry: 3 });
 
       expect(suspendedDuties).toHaveProperty('tariff');
       expect(suspendedDuties).toHaveProperty('vat');
@@ -101,27 +104,31 @@ describe('Special Regime Service', () => {
       expect(suspendedDuties).toHaveProperty('total');
       expect(suspendedDuties.total).toBeGreaterThan(0);
 
-      // Electronics should have 3% tariff
+      // El tipo del catalogo
       expect(suspendedDuties.tariff).toBe(10000 * 0.03);
       // VAT should be 21% of (customs value + tariff)
       const expectedVAT = (10000 + suspendedDuties.tariff) * 0.21;
       expect(suspendedDuties.vat).toBe(Math.round(expectedVAT * 100) / 100);
     });
 
-    test('should apply correct tariff rates by TARIC chapter', () => {
-      const testCases = [
-        { taric: '0701000000', expectedRate: 0.15 }, // Agricultural
-        { taric: '5201000000', expectedRate: 0.12 }, // Textile
-        { taric: '8471000000', expectedRate: 0.03 }, // Electronics
-        { taric: '8703000000', expectedRate: 0.10 }, // Vehicles
-        { taric: '3926000000', expectedRate: 0.05 }  // Default
-      ];
+    test('usa el tipo del catálogo, no un porcentaje por capítulo (HUMO-10)', () => {
+      const d = specialRegimeService.calculateSuspendedDuties({ taricCode: '5208110000', customsValue: 10000 }, { thirdCountry: 8 });
+      expect(d).toMatchObject({ tariff: 800, vat: 2268, tariffRate: 8, vatRate: 21, pending: false });
+    });
 
-      testCases.forEach(test => {
-        const good = { taricCode: test.taric, customsValue: 1000 };
-        const duties = specialRegimeService.calculateSuspendedDuties(good, '51');
-        expect(duties.tariff).toBe(1000 * test.expectedRate);
-      });
+    test('derecho por peso: usa el peso neto y sin él lo pide', () => {
+      const duties = { thirdCountry: 0, specific: { amount: 10, unit: 'EUR/100kg' } };
+      const conPeso = specialRegimeService.calculateSuspendedDuties({ taricCode: '1701991000', customsValue: 1000, netWeight: 500 }, duties);
+      expect(conPeso.tariff).toBe(50);
+      const sinPeso = specialRegimeService.calculateSuspendedDuties({ taricCode: '1701991000', customsValue: 1000 }, duties);
+      expect(sinPeso).toMatchObject({ pending: true, tariff: 0 });
+      expect(sinPeso.note).toMatch(/peso neto/);
+    });
+
+    test('código que no está en el catálogo: no estima, lo dice', () => {
+      const d = specialRegimeService.calculateSuspendedDuties({ taricCode: '9999999999', customsValue: 1000 }, null);
+      expect(d.pending).toBe(true);
+      expect(d.note).toMatch(/no está en el catálogo/);
     });
   });
 

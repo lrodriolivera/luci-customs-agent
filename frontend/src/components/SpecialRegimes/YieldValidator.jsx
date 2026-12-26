@@ -100,7 +100,7 @@ export default function YieldValidator({ onClose, regimeData }) {
       }
     } catch (error) {
       console.error('Error:', error)
-      toast.error('Error al conectar con el servicio de IA')
+      toast.error(error.response?.data?.error || 'Error al conectar con el servicio de IA')
     } finally {
       setLoading(false)
     }

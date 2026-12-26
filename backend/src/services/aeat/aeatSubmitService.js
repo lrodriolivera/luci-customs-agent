@@ -12,6 +12,7 @@ const { cambioDelExpediente } = require('../divisas/cambioDelExpediente');
 const { cambiosDeLosGastos } = require('../forms/gastosHastaLaFrontera');
 const { expeditionToH1CauData, partes: partesH1Cau } = require('./h1CauData');
 const { exigenciasDeUnidades } = require('./unidadesSuplementariasH1');
+const { derechosNoPorcentuales } = require('./derechoPorPesoH1');
 const { buildAnulacionH1CauXML, interpretarAnulacionH1Cau, ENDPOINT_CC414A } = require('./h1CauAnulacion');
 const { buildActivacionH1CauXML, datosDeActivacion, ENDPOINT_CC432A } = require('./h1CauActivacion');
 const { buildH1CauXML, ENDPOINT_CC415A } = require('./h1CauXmlBuilder');
@@ -351,7 +352,9 @@ async function prepararH1Cau(expedition, ctx = {}) {
     // Predeclaracion (tipo D): modo de activacion «Aduanas» u «Operador».
     predeclaracion: ctx.predeclaracion || null,
     // Codigos que exigen unidades suplementarias (catalogo TARIC; error 50928).
-    unidadesExigidas: await exigenciasDeUnidades(expedition.goods)
+    unidadesExigidas: await exigenciasDeUnidades(expedition.goods),
+    // Derechos por peso o compuestos: la partida solo guarda un porcentaje.
+    derechosNoPorcentuales: await derechosNoPorcentuales(expedition.goods)
   });
   return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH1CauXML(datos), preparedAt: ahora, datos };
 }

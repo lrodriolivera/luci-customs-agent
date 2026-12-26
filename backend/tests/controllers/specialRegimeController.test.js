@@ -232,7 +232,7 @@ describe('calculateDuties (agregación en el controller)', () => {
 
   test('suma los derechos suspendidos de todas las mercancías', async () => {
     // El service calcula por mercancía; el controller totaliza.
-    svc.calculateSuspendedDuties
+    svc.derechosSuspendidos
       .mockReturnValueOnce({ tariff: 10, vat: 21, excise: 0, total: 31 })
       .mockReturnValueOnce({ tariff: 5, vat: 10.5, excise: 2, total: 17.5 });
     const res = mockRes();
@@ -252,18 +252,18 @@ describe('calculateDuties (agregación en el controller)', () => {
       excise: 2,
       total: 48.5
     });
-    expect(svc.calculateSuspendedDuties).toHaveBeenCalledWith({ customsValue: 100 }, '5100');
+    expect(svc.derechosSuspendidos).toHaveBeenCalledWith({ customsValue: 100 });
   });
 
   test('customsValue ausente cuenta como 0', async () => {
-    svc.calculateSuspendedDuties.mockReturnValue({ tariff: 0, vat: 0, excise: 0, total: 0 });
+    svc.derechosSuspendidos.mockReturnValue({ tariff: 0, vat: 0, excise: 0, total: 0 });
     const res = mockRes();
     await ctrl.calculateDuties(req({ body: { regimeCode: '5100', goods: [{}] } }), res);
     expect(res.body.data.totals.customsValue).toBe(0);
   });
 
   test('400 si el cálculo lanza', async () => {
-    svc.calculateSuspendedDuties.mockImplementation(() => { throw new Error('régimen desconocido'); });
+    svc.derechosSuspendidos.mockImplementation(() => { throw new Error('régimen desconocido'); });
     const res = mockRes();
     await ctrl.calculateDuties(req({ body: { regimeCode: 'XXX', goods: [{ customsValue: 1 }] } }), res);
     expect(res.statusCode).toBe(400);

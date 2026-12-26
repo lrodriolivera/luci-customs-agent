@@ -38,6 +38,8 @@ export default function DutyCalculator() {
   const [formData, setFormData] = useState({
     taricCode: '',
     value: '',
+    netWeight: '',
+    quantity: '',
     origin: '',
     preference: '100',
     incoterm: 'CIF',
@@ -66,6 +68,7 @@ export default function DutyCalculator() {
           ...prev,
           taricCode: partida.taricCode || prev.taricCode,
           value: partida.invoiceValue != null ? String(partida.invoiceValue) : prev.value,
+          netWeight: partida.netWeight != null ? String(partida.netWeight) : prev.netWeight,
           origin: partida.originCountry || prev.origin,
           incoterm: expedition.incoterm?.code || prev.incoterm
         }))
@@ -112,6 +115,8 @@ export default function DutyCalculator() {
       const response = await calculationsAPI.calculateDuties({
         taricCode: formData.taricCode,
         value: parseFloat(formData.value),
+        ...(formData.netWeight && { weight: parseFloat(formData.netWeight) }),
+        ...(formData.quantity && { quantity: parseFloat(formData.quantity) }),
         origin: formData.origin,
         preference: formData.preference,
         importDate: formData.importDate || null
@@ -185,6 +190,34 @@ export default function DutyCalculator() {
                     required
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="label" htmlFor="calc-net-weight">{t('calculator.netWeight')}</label>
+                <input
+                  id="calc-net-weight"
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={formData.netWeight}
+                  onChange={(e) => handleChange('netWeight', e.target.value)}
+                  className="input"
+                />
+                <p className="text-xs text-gray-500 mt-1">{t('calculator.netWeightHelp')}</p>
+              </div>
+
+              <div>
+                <label className="label" htmlFor="calc-quantity">{t('calculator.quantity')}</label>
+                <input
+                  id="calc-quantity"
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={formData.quantity}
+                  onChange={(e) => handleChange('quantity', e.target.value)}
+                  className="input"
+                />
+                <p className="text-xs text-gray-500 mt-1">{t('calculator.quantityHelp')}</p>
               </div>
 
               <div>
@@ -296,7 +329,7 @@ export default function DutyCalculator() {
                        result.data.source === 'estimated' ? t('calculator.estimated') : result.data.source}
                     </span>
                   )}
-                  {result.data.confidence && (
+                  {result.data.confidence && !result.data.totalPending && (
                     <span className={`text-xs px-2 py-1 rounded-full ${
                       result.data.confidence >= 90 ? 'bg-green-100 text-green-700' :
                       result.data.confidence >= 70 ? 'bg-yellow-100 text-yellow-700' :
@@ -328,6 +361,9 @@ export default function DutyCalculator() {
                     {(result.data.dutyAmount ?? result.data.duty_amount ?? 0).toFixed(2)} EUR
                   </p>
                   <p className="text-xs text-gray-500">{(result.data.dutyRate ?? result.data.effective_duty_rate ?? 0)}%</p>
+                  {result.data.totalPending && (
+                    <p className="text-xs font-medium text-amber-700">{t('calculator.dutyPending')}</p>
+                  )}
                   {result.data.seasonal && (
                     <span className="inline-flex items-center gap-1 text-xs mt-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full">
                       <SunIcon className="w-3 h-3" />
@@ -350,8 +386,8 @@ export default function DutyCalculator() {
                   )}
                 </div>
                 <div className="p-4 bg-green-50 rounded-xl text-center">
-                  <p className="text-sm text-gray-500">{t('calculator.totalToPay')}</p>
-                  <p className="text-xl font-bold text-green-600">
+                  <p className="text-sm text-gray-500">{t(result.data.totalPending ? 'calculator.totalMinimum' : 'calculator.totalToPay')}</p>
+                  <p className={`text-xl font-bold ${result.data.totalPending ? 'text-amber-700' : 'text-green-600'}`}>
                     {(result.data.totalToPay || result.data.total_to_pay)?.toFixed(2)} EUR
                   </p>
                 </div>

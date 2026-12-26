@@ -870,6 +870,12 @@
     "codeNotVerified": "Ce code n'existe pas dans le TARIC comme code déclarable : il ne peut pas être déclaré. Utilisez l'un des codes réels de la sous-position.",
     "codeAlternatives": "Codes déclarables de la même sous-position :",
     "aeat": {
+      "dutySpecific": "Le droit pays tiers de l'AEAT est de {{aeat}}, et non un pourcentage. LUCI ne peut ni l'enregistrer sur l'article ni le déclarer dans le H1 : n'acceptez pas un droit nul.",
+      "dutyPreferenceSpecific": "Le droit du dossier ({{aeat}} %) est une préférence de cette origine ; le droit général est de {{general}}. Preuve d'origine exigée.",
+      "dutyMissing": "L'article n'a pas de droit enregistré ; l'AEAT indique {{aeat}} % pour les pays tiers.",
+      "dutyUnknown": "L'AEAT n'a pas donné de droit général pour ce code : le droit n'a pas pu être vérifié.",
+      "vatMissing": "L'article n'a pas de TVA enregistrée et le H1 utiliserait 21 % ; l'AEAT indique {{aeat}} %.",
+      "dutyMatch": "Le droit du dossier correspond à celui de l'AEAT.",
       "consult": "Consulter l'AEAT",
       "loading": "Consultation de l'AEAT…",
       "title": "Tarif intégré de l'AEAT",
@@ -950,6 +956,12 @@
     "warningsLabel": "Advertencias:"
   },
   "calculator": {
+    "netWeight": "Poids net (kg)",
+    "netWeightHelp": "Nécessaire si le droit dépend du poids ou d'un prix d'entrée",
+    "quantity": "Quantité",
+    "quantityHelp": "Unités ou litres, si le droit est par unité",
+    "totalMinimum": "Total provisoire (minimum)",
+    "dutyPending": "Une partie du droit manque",
     "title": "Calculateur de Droits",
     "subtitle": "Calculez les droits de douane, la TVA et le total a payer pour les importations",
     "taricCode": "Code TARIC",
@@ -1608,6 +1620,14 @@
     "creating": "Creation..."
   },
   "guarantees": {
+    "authorizedLevel": "Niveau de garantie globale autorisé",
+    "levelNone": "Aucune réduction autorisée",
+    "levelOption": "Réduite à {{nivel}} %",
+    "levelWaiver": "Dispense de garantie",
+    "dutyPart": "Droits de douane",
+    "vatPart": "TVA",
+    "possibleLevel": "Avec autorisation : {{nombre}}",
+    "smartNoAmount": "Le montant n'a pas pu être calculé : saisissez les droits ou la TVA.",
     "globalGuarantee": "Garantie Globale (CGU)",
     "individual": "Individuelle",
     "deposit": "Depot",
@@ -2405,6 +2425,11 @@
     "exporterNumberUnchecked": "LUCI ne vérifie pas sa validité"
   },
   "excise": {
+    "platoDegrees": "Degré Plato",
+    "platoHelp": "Il détermine la tranche de la bière de plus de 2,8 % vol. S'il est vide, il est estimé à partir de l'alcool.",
+    "accrualDate": "Date d'exigibilité",
+    "subjectHelp": "Soumis à accise : calculez le montant. Certains produits, comme le vin, sont taxés à taux zéro.",
+    "minimumApplied": "appliqué",
     "title": "Calculateur de Droits d'Accise (SILICIE)",
     "subtitle": "Systeme de gestion des Droits d'Accise pour l'alcool, le tabac, les hydrocarbures et l'electricite",
     "detectProduct": "1. Detecter le Produit",
@@ -2452,6 +2477,8 @@
     "newApplicationOEA": "Nouvelle Demande OEA"
   },
   "regulations": {
+    "noResults": "Aucun résultat trouvé",
+    "eurlexUnavailable": "EUR-Lex n'a pas répondu à la recherche. Essayez avec le numéro de l'acte, par exemple 2024/1157, ou cherchez dans",
     "title": "Recherche de Reglementation",
     "subtitle": "Recherchez dans le CAU (EUR-Lex) et le BOE. Selectionnez un texte reglementaire pour l'analyser avec LUCI.",
     "enterSearch": "Saisissez un terme de recherche",
@@ -2559,6 +2586,10 @@
     "nctsDesc": "Systeme informatise pour la gestion des transits communautaires (T1, T2), transits TIR et carnets ATA dans l'Union Europeenne."
   },
   "specialRegimes": {
+    "totalWithVat": "Droits + TVA suspendus",
+    "withoutVat": "(hors TVA)",
+    "pendingDuty": "Droit à calculer pour certaines marchandises",
+    "detail": {"back": "Retour aux régimes particuliers", "loading": "Chargement…", "loadError": "Impossible d'ouvrir le régime.", "status": "État", "authorization": "Autorisation", "start": "Début", "deadline": "Échéance", "goods": "Marchandise", "customsValue": "Valeur en douane", "duty": "Droits de douane", "vat": "TVA"},
     "title": "Regimes Speciaux",
     "subtitle": "Gestion des regimes douaniers speciaux (CAU Art. 210-262)",
     "aiAssistant": "Assistant IA",

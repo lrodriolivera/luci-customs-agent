@@ -493,7 +493,7 @@ describe('calculateDutiesWithAI', () => {
       iaDevuelve({ dutyRateNumeric: 20, dutyType: 'ad_valorem' });
 
       const r = await calculateDutiesWithAI({
-        taricCode: '0702000000',
+        taricCode: '0702009900',
         customsValue: 1000,
         origin: 'MA',
         importDate: '2026-01-15'
@@ -503,7 +503,58 @@ describe('calculateDutiesWithAI', () => {
       expect(r.seasonal.isSeasonal).toBe(true);
       expect(r.duties.effectiveDutyRate).toBe(8.8);
       expect(r.warnings.some(w => /estacional/i.test(w))).toBe(true);
-      expect(r.warnings.some(w => /precios de entrada/i.test(w))).toBe(true);
+      expect(r.warnings.some(w => /precio de entrada.*84,6 EUR\/100 kg/i.test(w))).toBe(true);
+    });
+
+    // Anexo I del Reg. (CEE) 2658/87: Reg. (UE) 2025/1926 (2026) y 2026/2163 (2027).
+    test.each([
+      ['0806101090', '2026-12-15', 11.5, null], ['0806101090', '2026-08-15', 14.1, 54.6], ['0806101090', '2026-07-18', 14.1, null],
+      ['0805102290', '2026-07-15', 3.2, null], ['0805102290', '2026-02-15', 16, 35.4], ['0805102290', '2026-04-15', 10.4, 35.4],
+      ['0702001007', '2026-09-15', 14.4, 52.6], ['0702001007', '2026-12-26', 8.8, 67.6], ['0808108090', '2027-05-01', 0, 56.8]
+    ])('%s el %s: %d %% y precio de entrada %s', async (taricCode, importDate, tipo, entrada) => {
+      iaDevuelve({ dutyRateNumeric: 20, dutyType: 'ad_valorem' });
+      const r = await calculateDutiesWithAI({ taricCode, customsValue: 10000, origin: 'MA', importDate });
+      expect(r.duties.effectiveDutyRate).toBe(tipo);
+      expect(r.duties.totalDuty).toBeCloseTo(tipo * 100, 2);
+      expect(r.seasonal.entryPrice).toBe(entrada);
+      expect(r.warnings.some((w) => /precio de entrada/i.test(w))).toBe(Boolean(entrada));
+    });
+
+    test('por debajo del precio de entrada el total queda pendiente; por encima, no', async () => {
+      iaDevuelve({ dutyRateNumeric: 20, dutyType: 'ad_valorem' });
+      const uvas = { taricCode: '0806101090', customsValue: 5000, origin: 'MA', importDate: '2026-08-15' };
+      const debajo = await calculateDutiesWithAI({ ...uvas, netWeight: 10000 });
+      expect(debajo.totalPending).toBe(true);
+      expect(debajo.warnings.join(' ')).toMatch(/50 EUR\/100 kg: queda por debajo/);
+      expect((await calculateDutiesWithAI({ ...uvas, netWeight: 5000 })).totalPending).toBe(false);
+    });
+
+    test('derecho mínimo de temporada: fresas en junio, 12,8 % con mínimo de 2,4 EUR/100 kg', async () => {
+      iaDevuelve({ dutyRateNumeric: 20, dutyType: 'ad_valorem' });
+      const r = await calculateDutiesWithAI({ taricCode: '0810100000', customsValue: 100, origin: 'MA', importDate: '2026-06-15', netWeight: 1000 });
+      expect(r.duties.totalDuty).toBe(24);
+    });
+  });
+
+  describe('derecho mixto y total pendiente (361dcb)', () => {
+    const catalogo = (code, duties) => TaricCode.findOne.mockResolvedValue({ code, description: { es: 'x' }, duties, measures: [], requiredDocuments: [], preferences: [] });
+
+    test('reloj con mínimo y máximo por pieza: «mixto», y sin cantidad el total es provisional', async () => {
+      catalogo('9101110000', { thirdCountry: 4.5, minimo: { amount: 0.3, unit: 'EUR/p/st' }, maximo: { amount: 0.8, unit: 'EUR/p/st' } });
+      const sin = await calculateDutiesWithAI({ taricCode: '9101110000', customsValue: 1000, origin: 'CH' });
+      expect(sin.duties.dutyType).toBe('mixed');
+      expect(sin.totalPending).toBe(true);
+      const con = await calculateDutiesWithAI({ taricCode: '9101110000', customsValue: 1000, origin: 'CH', quantity: 10 });
+      expect(con.duties.totalDuty).toBe(8);
+      expect(con.totalPending).toBe(false);
+    });
+
+    test('azúcar por peso sin peso: el total es provisional', async () => {
+      catalogo('1701991000', { thirdCountry: 0, specific: { amount: 41.9, unit: 'EUR/100 kg' } });
+      expect((await calculateDutiesWithAI({ taricCode: '1701991000', customsValue: 1000, origin: 'BR' })).totalPending).toBe(true);
+      const con = await calculateDutiesWithAI({ taricCode: '1701991000', customsValue: 1000, origin: 'BR', netWeight: 1000 });
+      expect(con.duties.totalDuty).toBe(419);
+      expect(con.totalPending).toBe(false);
     });
   });
 

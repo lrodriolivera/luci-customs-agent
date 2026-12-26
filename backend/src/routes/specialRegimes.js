@@ -25,6 +25,10 @@ router.get('/expiring', specialRegimeController.getExpiring);
 // Calcular derechos (simulacion)
 router.post('/calculate-duties', specialRegimeController.calculateDuties);
 
+// Asistente IA
+router.post('/ai/advise', specialRegimeController.aiAdvise);
+router.post('/ai/validate-yield', specialRegimeController.aiValidateYield);
+
 // Crear nuevo regimen
 router.post('/', specialRegimeController.create);
 

@@ -39,6 +39,21 @@ describe('diferencias', () => {
   });
 });
 
+describe('derecho general por peso (aceite de oliva 1509200010, H1-17)', () => {
+  const TN = { existe: true, areaGeografica: 'TN', medidas: [medida('103-APPL', '124,500 EUR/100 KG'), medida('IVA-IVA', '4,000%')] };
+
+  test('un 0 % en la partida es una diferencia, no una coincidencia', () => {
+    expect(diferencias({ dutyRate: 0, vatRate: 4 }, TN)).toEqual([{ campo: 'arancel', expediente: 0, aeat: '124,500 EUR/100 KG' }]);
+  });
+  test('una preferencia del origen sí vale', () => {
+    const conPreferencia = { ...TN, medidas: [...TN.medidas, medida('142-PREF', '0%', { areaGeografica: 'TN Túnez' })] };
+    expect(diferencias({ dutyRate: 0, vatRate: 4 }, conPreferencia)).toEqual([]);
+  });
+  test('al aplicarlo dice cuál es el derecho', () => {
+    expect(() => tiposParaAplicar(TN)).toThrow(/124,500 EUR\/100 KG/);
+  });
+});
+
 describe('tiposParaAplicar', () => {
   test('por defecto el general y el IVA', () => {
     expect(tiposParaAplicar(CN)).toEqual({ dutyRate: 12, vatRate: 21, medidaArancel: '103-APPL' });

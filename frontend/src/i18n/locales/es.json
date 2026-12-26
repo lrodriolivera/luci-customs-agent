@@ -870,6 +870,12 @@
     "codeNotVerified": "Este código no existe en el TARIC como código declarable: no se puede declarar. Usa uno de los códigos reales de la subpartida.",
     "codeAlternatives": "Códigos declarables de la misma subpartida:",
     "aeat": {
+      "dutySpecific": "El derecho de la AEAT para terceros países es {{aeat}}, no un porcentaje. LUCI no puede guardarlo en la partida ni declararlo en el H1: no des por bueno un arancel de 0.",
+      "dutyPreferenceSpecific": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}}. Exige prueba de origen.",
+      "dutyMissing": "La partida no tiene arancel guardado; la AEAT da {{aeat}} % para terceros países.",
+      "dutyUnknown": "La AEAT no ha dado un derecho general para este código: no se ha podido contrastar el arancel.",
+      "vatMissing": "La partida no tiene IVA guardado y el H1 usaría el 21 %; la AEAT da {{aeat}} %.",
+      "dutyMatch": "El arancel del expediente coincide con el de la AEAT.",
       "consult": "Consultar en la AEAT",
       "loading": "Consultando la AEAT…",
       "title": "Arancel Integrado de la AEAT",
@@ -951,6 +957,12 @@
     "warningsLabel": "Advertencias:"
   },
   "calculator": {
+    "netWeight": "Peso neto (kg)",
+    "netWeightHelp": "Necesario si el derecho es por peso o hay precio de entrada",
+    "quantity": "Cantidad",
+    "quantityHelp": "Unidades o litros, si el derecho va por unidad",
+    "totalMinimum": "Total provisional (mínimo)",
+    "dutyPending": "Falta parte del derecho",
     "title": "Calculadora de Derechos",
     "subtitle": "Calcule aranceles, IVA y total a pagar por importaciones",
     "taricCode": "Código TARIC",
@@ -1609,6 +1621,14 @@
     "creating": "Creando..."
   },
   "guarantees": {
+    "authorizedLevel": "Nivel de garantía global autorizado",
+    "levelNone": "Sin reducción autorizada",
+    "levelOption": "Reducida al {{nivel}} %",
+    "levelWaiver": "Dispensa de garantía",
+    "dutyPart": "Aranceles",
+    "vatPart": "IVA",
+    "possibleLevel": "Con autorización: {{nombre}}",
+    "smartNoAmount": "No se ha podido calcular el importe: escribe los aranceles o el IVA.",
     "globalGuarantee": "Garantía Global (CGU)",
     "individual": "Individual",
     "deposit": "Depósito",
@@ -2412,6 +2432,11 @@
     "exporterNumberUnchecked": "LUCI no comprueba su validez"
   },
   "excise": {
+    "platoDegrees": "Grado Plato",
+    "platoHelp": "Decide el epígrafe de la cerveza de más de 2,8 % vol. Si no lo escribes, se estima a partir del alcohol.",
+    "accrualDate": "Fecha del devengo",
+    "subjectHelp": "Sujeto a impuestos especiales: calcula la cuota. Algunos productos, como el vino, tributan a tipo cero.",
+    "minimumApplied": "se ha aplicado",
     "title": "Calculadora de Impuestos Especiales (SILICIE)",
     "subtitle": "Sistema de gestión de Impuestos Especiales para alcohol, tabaco, hidrocarburos y electricidad",
     "detectProduct": "1. Detectar Producto",
@@ -2459,6 +2484,8 @@
     "complete": "Completo (OEAC + OEAS)"
   },
   "regulations": {
+    "noResults": "No se encontraron resultados",
+    "eurlexUnavailable": "EUR-Lex no ha contestado a la búsqueda. Prueba con el número de la norma, por ejemplo 2024/1157, o busca en",
     "title": "Buscador de Normativa",
     "subtitle": "Busque en el CAU (EUR-Lex) y BOE. Seleccione una normativa para analizarla con LUCI.",
     "enterSearch": "Introduzca un término de búsqueda",
@@ -2566,6 +2593,10 @@
     "nctsDesc": "Sistema informatizado para gestión de tránsitos comunitarios (T1, T2), tránsitos TIR y cuadernos ATA en la Unión Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranceles + IVA suspendidos",
+    "withoutVat": "(sin IVA)",
+    "pendingDuty": "Falta calcular el arancel de alguna mercancía",
+    "detail": {"back": "Volver a Regímenes Especiales", "loading": "Cargando…", "loadError": "No se ha podido abrir el régimen.", "status": "Estado", "authorization": "Autorización", "start": "Inicio", "deadline": "Vencimiento", "goods": "Mercancía", "customsValue": "Valor en aduana", "duty": "Aranceles", "vat": "IVA"},
     "title": "Regímenes Especiales",
     "subtitle": "Gestión de regímenes aduaneros especiales (CAU Art. 210-262)",
     "aiAssistant": "Asistente IA",

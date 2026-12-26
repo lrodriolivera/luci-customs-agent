@@ -870,6 +870,12 @@
     "codeNotVerified": "Questo codice non esiste nel TARIC come codice dichiarabile: non può essere dichiarato. Usa uno dei codici reali della sottovoce.",
     "codeAlternatives": "Codici dichiarabili della stessa sottovoce:",
     "aeat": {
+      "dutySpecific": "Il dazio AEAT per i paesi terzi è {{aeat}}, non una percentuale. LUCI non può salvarlo nella partita né dichiararlo nell'H1: non accettare un dazio pari a 0.",
+      "dutyPreferenceSpecific": "Il dazio della pratica ({{aeat}} %) è una preferenza di questa origine; quello generale è {{general}}. Richiede la prova di origine.",
+      "dutyMissing": "La partita non ha un dazio salvato; l'AEAT indica {{aeat}} % per i paesi terzi.",
+      "dutyUnknown": "L'AEAT non ha fornito un dazio generale per questo codice: il dazio non è stato verificato.",
+      "vatMissing": "La partita non ha IVA salvata e l'H1 userebbe il 21 %; l'AEAT indica {{aeat}} %.",
+      "dutyMatch": "Il dazio della pratica coincide con quello dell'AEAT.",
       "consult": "Consulta l'AEAT",
       "loading": "Consultazione dell'AEAT…",
       "title": "Tariffa integrata dell'AEAT",
@@ -950,6 +956,12 @@
     "warningsLabel": "Advertencias:"
   },
   "calculator": {
+    "netWeight": "Peso netto (kg)",
+    "netWeightHelp": "Necessario se il dazio è a peso o c'è un prezzo di entrata",
+    "quantity": "Quantità",
+    "quantityHelp": "Unità o litri, se il dazio è per unità",
+    "totalMinimum": "Totale provvisorio (minimo)",
+    "dutyPending": "Manca parte del dazio",
     "title": "Calcolatore dei Dazi",
     "subtitle": "Calcola dazi, IVA e totale da pagare per le importazioni",
     "taricCode": "Codice TARIC",
@@ -1608,6 +1620,14 @@
     "creating": "Creazione..."
   },
   "guarantees": {
+    "authorizedLevel": "Livello di garanzia globale autorizzato",
+    "levelNone": "Nessuna riduzione autorizzata",
+    "levelOption": "Ridotta al {{nivel}} %",
+    "levelWaiver": "Esonero dalla garanzia",
+    "dutyPart": "Dazi doganali",
+    "vatPart": "IVA",
+    "possibleLevel": "Con autorizzazione: {{nombre}}",
+    "smartNoAmount": "Non è stato possibile calcolare l'importo: inserisci i dazi o l'IVA.",
     "globalGuarantee": "Garanzia Globale (CGU)",
     "individual": "Individuale",
     "deposit": "Deposito",
@@ -2405,6 +2425,11 @@
     "exporterNumberUnchecked": "LUCI non ne verifica la validità"
   },
   "excise": {
+    "platoDegrees": "Grado Plato",
+    "platoHelp": "Determina l'aliquota della birra oltre 2,8 % vol. Se non lo scrivi, viene stimato dall'alcol.",
+    "accrualDate": "Data di esigibilità",
+    "subjectHelp": "Soggetto ad accisa: calcola l'importo. Alcuni prodotti, come il vino, sono tassati ad aliquota zero.",
+    "minimumApplied": "applicato",
     "title": "Calcolatore delle Accise (SILICIE)",
     "subtitle": "Sistema di gestione delle accise per alcol, tabacco, idrocarburi ed elettricita",
     "detectProduct": "1. Rileva Prodotto",
@@ -2452,6 +2477,8 @@
     "newApplicationOEA": "Nuova Domanda AEO"
   },
   "regulations": {
+    "noResults": "Nessun risultato trovato",
+    "eurlexUnavailable": "EUR-Lex non ha risposto alla ricerca. Prova con il numero dell'atto, ad esempio 2024/1157, o cerca in",
     "title": "Ricerca Normativa",
     "subtitle": "Cerca nel CAU (EUR-Lex) e BOE. Seleziona una normativa per analizzarla con LUCI.",
     "enterSearch": "Inserisci un termine di ricerca",
@@ -2559,6 +2586,10 @@
     "nctsDesc": "Sistema informatizzato per la gestione dei transiti comunitari (T1, T2), transiti TIR e carnet ATA nell'Unione Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Dazi + IVA sospesi",
+    "withoutVat": "(senza IVA)",
+    "pendingDuty": "Dazio da calcolare per alcune merci",
+    "detail": {"back": "Torna ai regimi speciali", "loading": "Caricamento…", "loadError": "Impossibile aprire il regime.", "status": "Stato", "authorization": "Autorizzazione", "start": "Inizio", "deadline": "Scadenza", "goods": "Merce", "customsValue": "Valore in dogana", "duty": "Dazi doganali", "vat": "IVA"},
     "title": "Regimi Speciali",
     "subtitle": "Gestione dei regimi doganali speciali (CAU Art. 210-262)",
     "aiAssistant": "Assistente IA",

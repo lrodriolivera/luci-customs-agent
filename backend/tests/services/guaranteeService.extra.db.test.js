@@ -87,10 +87,10 @@ describe('calculateRequiredGuarantee', () => {
     expect(r.baseAmount).toBe(1800);
   });
 
-  test('reduccion OEAF (factor 0.50) se aplica sobre la base', () => {
+  test('reduccion autorizada al 50 % se aplica sobre la base', () => {
     const r = guaranteeService.calculateRequiredGuarantee({
       regime: 'transit', subType: 'T1', dutyAmount: 10000, vatAmount: 0,
-      oeaStatus: 'OEAF'
+      oeaStatus: 'OEAF', authorizedLevel: 50
     });
     expect(r.finalAmount).toBe(5000);      // 10000 * 0.50
     expect(r.oeaReduction).toBe(5000);     // la mitad reducida
@@ -388,7 +388,7 @@ describe('getOEAReductionForOperator', () => {
         expirationDate: new Date(HOY + 365 * 86400000)
       },
       organization: { name: 'ACME SL' },
-      guaranteeReduction: { level: 'high' }
+      guaranteeReduction: { level: 'reduced_50' }
     });
 
     const r = await guaranteeService.getOEAReductionForOperator('ES12345678');
@@ -437,7 +437,8 @@ describe('calculateRequiredGuaranteeWithOEA', () => {
         status: 'approved', type: 'OEAF', number: 'ESOEAF001',
         expirationDate: new Date(HOY + 365 * 86400000)
       },
-      organization: { name: 'ACME' }
+      organization: { name: 'ACME' },
+      guaranteeReduction: { level: 'reduced_50' }
     });
 
     const r = await guaranteeService.calculateRequiredGuaranteeWithOEA({
@@ -466,7 +467,8 @@ describe('linkGuaranteeToOEA', () => {
     oeaService.getById.mockResolvedValue({
       _id: oeaId,
       createdBy: owner,
-      certification: { number: 'ESOEAF001', type: 'OEAF', status: 'approved' }
+      certification: { number: 'ESOEAF001', type: 'OEAF', status: 'approved' },
+      guaranteeReduction: { level: 'reduced_50' }
     });
 
     const r = await guaranteeService.linkGuaranteeToOEA(id, oeaId, owner);

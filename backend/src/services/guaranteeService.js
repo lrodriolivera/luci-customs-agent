@@ -43,17 +43,61 @@ const GUARANTEE_RATES = {
   }
 };
 
-// Reduccion por OEA - Using new OEA module types
-const OEA_REDUCTIONS = {
-  'OEAC': 0.70,   // 30% reduccion para OEAC (Simplificaciones Aduaneras)
-  'OEAS': 0.70,   // 30% reduccion para OEAS (Seguridad)
-  'OEAF': 0.50,   // 50% reduccion para OEAF (Full - OEAC + OEAS)
-  // Legacy codes for backwards compatibility
-  'AEOC': 0.70,
-  'AEOF': 0.70,
-  'AEOS': 0.50,
-  'AEOCF': 0.50
-};
+/**
+ * Reduccion de la garantia GLOBAL. Fuentes consultadas el 26/12/2026:
+ * - Art. 95 del CAU (Reg. (UE) 952/2013): el importe reducido o la dispensa
+ *   exigen autorizacion. Para deudas que puedan nacer (95.2) piden los criterios
+ *   del art. 39, letras b) y c); para las ya nacidas (95.3), ser OEA de
+ *   simplificaciones aduaneras. El OEA de seguridad no da reduccion por si solo.
+ * - Art. 84 del Reg. Delegado (UE) 2015/2446 y art. 158 del Reg. de Ejecucion
+ *   (UE) 2015/2447: niveles del 50 %, 30 % o 0 % del importe de referencia; en
+ *   las deudas nacidas, 30 %.
+ *   https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:02015R2447-20240311
+ */
+const OEA_SIMPLIFICACIONES = ['OEAC', 'OEAF', 'AEOC', 'AEOF', 'AEOCF'];
+const OEA_SEGURIDAD = ['OEAS', 'AEOS'];
+const NIVELES_AUTORIZADOS = [50, 30, 0];
+const NIVEL_DEUDA_NACIDA = 30;
+const REGIMENES_DEUDA_NACIDA = ['duty_deferment'];
+// Nivel concedido en la ficha de la OEA -> porcentaje del importe de referencia.
+const NIVEL_DE_LA_FICHA = { reduced_50: 50, reduced_30: 30, exempt_100: 0 };
+
+const redondear = (v) => Math.round(v * 100) / 100;
+
+/** Porcentaje del importe de referencia que concede la autorizacion de la OEA, o null. */
+function nivelConcedido(oea) {
+  if (!OEA_SIMPLIFICACIONES.includes(oea?.certification?.type)) return null;
+  return NIVEL_DE_LA_FICHA[oea.guaranteeReduction?.level] ?? null;
+}
+
+/**
+ * Nivel que se aplica y avisos: nunca se rebaja sin una autorizacion declarada.
+ * @param {{ regime: string, oeaStatus?: string, authorizedLevel?: number|string }} datos
+ * @returns {{ nivel: number, posibles: number[], avisos: string[] }}
+ */
+function nivelDeGarantia({ regime, oeaStatus, authorizedLevel }) {
+  const esSimplificaciones = OEA_SIMPLIFICACIONES.includes(oeaStatus);
+  const avisos = [];
+  if (OEA_SEGURIDAD.includes(oeaStatus)) {
+    avisos.push('El OEA de seguridad no reduce la garantía por sí solo (art. 95 del CAU).');
+  }
+  const nacida = REGIMENES_DEUDA_NACIDA.includes(regime);
+  const posibles = nacida ? (esSimplificaciones ? [NIVEL_DEUDA_NACIDA] : []) : NIVELES_AUTORIZADOS;
+  const pedido = authorizedLevel === undefined || authorizedLevel === null || authorizedLevel === '' ? null : Number(authorizedLevel);
+  if (pedido !== null && posibles.includes(pedido)) {
+    avisos.push('La reducción solo vale para una garantía global con esa autorización (art. 95 del CAU).');
+    return { nivel: pedido, posibles, avisos };
+  }
+  if (pedido !== null && pedido !== 100) {
+    avisos.push(nacida
+      ? 'Para deudas ya nacidas solo cabe el nivel del 30 %, y exige ser OEA de simplificaciones aduaneras (art. 95.3 del CAU).'
+      : 'Nivel de garantía no reconocido: solo existen el 50 %, el 30 % y la dispensa.');
+  }
+  if (esSimplificaciones && pedido === null) {
+    avisos.push('El OEA de simplificaciones puede pedir una garantía global de importe reducido, pero necesita la autorización: elige el nivel que tengas concedido para aplicarlo.');
+  }
+  return { nivel: 100, posibles: esSimplificaciones ? posibles : [], avisos };
+}
 
 // Import OEA Service for integration
 let oeaService;
@@ -186,7 +230,8 @@ class GuaranteeService {
       dutyAmount,      // Aranceles calculados
       vatAmount,       // IVA calculado
       duration,        // Duracion en meses (para temp. import)
-      oeaStatus        // Estado OEA del operador
+      oeaStatus,       // Estado OEA del operador
+      authorizedLevel  // Nivel de garantia autorizado: 50, 30 o 0 (% del importe de referencia)
     } = params;
 
     let baseAmount = 0;
@@ -210,18 +255,13 @@ class GuaranteeService {
       baseAmount = totalDuties * (rate / 100);
     }
 
-    // Aplicar reduccion OEA si aplica
-    let finalAmount = baseAmount;
-    let oeaReduction = 0;
+    const { nivel, posibles, avisos } = nivelDeGarantia({ regime, oeaStatus, authorizedLevel });
+    const oeaReduction = baseAmount * (1 - nivel / 100);
 
-    if (oeaStatus && OEA_REDUCTIONS[oeaStatus]) {
-      const reductionFactor = OEA_REDUCTIONS[oeaStatus];
-      oeaReduction = baseAmount * (1 - reductionFactor);
-      finalAmount = baseAmount * reductionFactor;
-    }
-
-    // Minimo 100 EUR
-    finalAmount = Math.max(100, Math.round(finalAmount * 100) / 100);
+    // Minimo 100 EUR, salvo con dispensa de garantia
+    const finalAmount = nivel === 0 ? 0 : Math.max(100, redondear(baseAmount - oeaReduction));
+    // Deudores: art. 77.3 del CAU.
+    const avisoDeudor = 'El importe suma aranceles e IVA. Quién responde de la deuda depende de la representación (art. 77.3 del CAU): en la directa, el importador; en la indirecta, el representante y el importador.';
 
     return {
       regime,
@@ -230,8 +270,11 @@ class GuaranteeService {
       baseAmount: Math.round(baseAmount * 100) / 100,
       rate,
       oeaStatus,
-      oeaReduction: Math.round(oeaReduction * 100) / 100,
+      oeaReduction: redondear(oeaReduction),
+      authorizedLevel: nivel,
+      possibleLevels: nivel === 100 ? posibles.map((n) => ({ level: n, amount: redondear(baseAmount * n / 100) })) : [],
       finalAmount,
+      avisos: [...avisos, avisoDeudor],
       breakdown: {
         customsValue,
         dutyAmount: dutyAmount || 0,
@@ -684,14 +727,18 @@ class GuaranteeService {
 
       // Get reduction percentage based on OEA type
       const oeaType = oea.certification.type;
-      const reductionFactor = OEA_REDUCTIONS[oeaType];
+      const nivel = nivelConcedido(oea);
 
-      if (!reductionFactor) {
+      if (nivel === null) {
         return {
           applicable: false,
-          reason: `Tipo OEA ${oeaType} no reconocido`
+          reason: OEA_SIMPLIFICACIONES.includes(oeaType)
+            ? 'La OEA no tiene concedida una garantia global de importe reducido'
+            : `El tipo OEA ${oeaType} no reduce la garantia por si solo`,
+          oeaNumber: oea.certification.number
         };
       }
+      const reductionFactor = nivel / 100;
 
       const reductionPercentage = Math.round((1 - reductionFactor) * 100);
 
@@ -745,7 +792,7 @@ class GuaranteeService {
     }
 
     // Apply OEA reduction
-    const finalAmount = Math.max(100, Math.round(baseCalculation.baseAmount * oeaInfo.reductionFactor * 100) / 100);
+    const finalAmount = oeaInfo.reductionFactor === 0 ? 0 : Math.max(100, redondear(baseCalculation.baseAmount * oeaInfo.reductionFactor));
     const oeaReduction = baseCalculation.baseAmount - finalAmount;
 
     return {
@@ -795,10 +842,10 @@ class GuaranteeService {
     };
 
     // Apply OEA reduction if applicable
-    const reductionFactor = OEA_REDUCTIONS[oea.certification.type];
-    if (reductionFactor && oea.certification.status === 'approved') {
+    const nivel = nivelConcedido(oea);
+    if (nivel !== null && oea.certification.status === 'approved') {
       const originalAmount = guarantee.totalAmount;
-      const reducedAmount = Math.max(100, Math.round(originalAmount * reductionFactor * 100) / 100);
+      const reducedAmount = nivel === 0 ? 0 : Math.max(100, redondear(originalAmount * nivel / 100));
 
       guarantee.oeaCertification.originalAmount = originalAmount;
       guarantee.oeaCertification.reducedAmount = reducedAmount;
@@ -808,7 +855,7 @@ class GuaranteeService {
         status: guarantee.status,
         timestamp: new Date(),
         user: userId,
-        reason: `Reduccion OEA ${oea.certification.type} aplicada: ${Math.round((1 - reductionFactor) * 100)}%`
+        reason: `Reduccion OEA ${oea.certification.type} aplicada: ${100 - nivel}%`
       });
     }
 
