@@ -437,6 +437,17 @@ describe('generateAES: rama operationType export', () => {
     expect(updated.declaration.regime).toBe('20');
   });
 
+  test('un régimen de importación (40) no se guarda en una exportación (AES-11)', async () => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user);
+    const res = crearRes();
+
+    await ctrl.generateAES({ body: { expeditionId: exp._id, exportType: '40' }, user }, res);
+
+    expect(res.statusCode).toBe(200);
+    expect((await Expedition.findById(exp._id)).declaration.regime).toBe('10');
+  });
+
   test('usa exportType default 10 cuando no se especifica', async () => {
     const user = usuario();
     const exp = await expedienteExportacion(user);

@@ -989,7 +989,9 @@ export default function ExpeditionDetail() {
   // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide con la misma regla).
   const presentada = yaPresentada(expedition)
   // Solo el régimen 10 es exportación definitiva; los demás se enseñan sin nombre.
-  const codigoAes = h1Result?.declaration?.regime || expedition.declaration?.regime || '10'
+  // Los guardados antes con un régimen de importación (40) se presentan con el 10.
+  const regimenGuardado = h1Result?.declaration?.regime || expedition.declaration?.regime || ''
+  const codigoAes = /^[123]\d/.test(regimenGuardado) ? regimenGuardado : '10'
   const regimenAes = codigoAes.startsWith('10') ? `${codigoAes} - ${t('expeditions.permanentExport')}` : codigoAes
 
   return (

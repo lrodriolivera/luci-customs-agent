@@ -1452,6 +1452,11 @@ describe('<ExpeditionDetail /> · declaración ya presentada y expedientes no ma
     expect(await screen.findByLabelText('groupage.summaryNumber')).toBeInTheDocument()
   })
 
+  test('una exportación guardada con el régimen 40 se enseña con el 10, el que lleva el mensaje (AES-11)', async () => {
+    abrir({ operationType: 'export', declaration: { type: 'AES', regime: '40', lrn: 'L1', xmlContent: '<x/>' } })
+    expect(await screen.findByText('10 - expeditions.permanentExport')).toBeInTheDocument()
+  })
+
   test('la tarjeta de un AES no dice que es un H1 de importación', async () => {
     abrir({ operationType: 'export', declaration: { type: 'AES', regime: '10', lrn: 'L1', xmlContent: '<x/>' } })
     expect(await screen.findByText('expeditions.aesGenerated')).toBeInTheDocument()

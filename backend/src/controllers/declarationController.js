@@ -827,12 +827,19 @@ const generateH1 = async (req, res) => {
 };
 
 /**
+ * Regimen de exportacion. Los de importacion (40, 42, 71...) no valen: el
+ * generador enviaba el 40 del H1 y se guardaba, aunque el CC515C lleva el 10.
+ */
+const regimenExportacion = (valor) => (/^[123]\d$/.test(String(valor || '')) ? String(valor) : '10');
+
+/**
  * Generar declaracion AES (Exportacion)
  * POST /api/declarations/aes/generate
  */
 const generateAES = async (req, res) => {
   try {
-    const { expeditionId, exportType } = req.body;
+    const { expeditionId } = req.body;
+    const exportType = regimenExportacion(req.body.exportType);
 
     const expedition = await Expedition.findById(expeditionId)
       .populate('documents');
@@ -854,7 +861,7 @@ const generateAES = async (req, res) => {
 
     // Generar AES con IA
     const aesData = await aiService.generateAESDeclaration(expedition, {
-      exportType: exportType || '10'
+      exportType
     });
 
     // Generar estructura AES completa
@@ -870,7 +877,7 @@ const generateAES = async (req, res) => {
       type: 'AES',
       declarationType: aesData.declarationType || 'EX',
       lrn: aesDeclaration.lrn,
-      regime: exportType || '10',
+      regime: exportType,
       customsOffice: previa.customsOffice || aesData.customsOffice,
       officeOfExit: previa.officeOfExit,
       goodsLocation: previa.goodsLocation,
