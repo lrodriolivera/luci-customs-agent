@@ -1,221 +1,224 @@
 /**
- * Aranceles estacionales de la UE para productos agricolas
- * Fuente: Reglamento (UE) 2658/87, Arancel Integrado TARIC
+ * Derechos convencionales de temporada de frutas y hortalizas frescas.
  *
- * Muchos productos agricolas tienen:
- * 1. Tipos ad valorem que varian segun la epoca del ano
- * 2. Sistema de precios de entrada (entry price system)
- * 3. Derechos especificos que dependen del periodo
+ * Fuente: arancel aduanero comun, anexo I del Reglamento (CEE) 2658/87.
+ * - 2026: Reglamento de Ejecucion (UE) 2025/1926, lista de productos con precio
+ *   de entrada y notas al pie 81 a 84.
+ *   https://publications.europa.eu/resource/celex/32025R1926
+ * - 2027: Reglamento de Ejecucion (UE) 2026/2163, con los mismos derechos.
+ *   https://publications.europa.eu/resource/celex/32026R2163
+ * Consultadas el 26/12/2026. Las dos versiones se han comparado linea a linea.
  *
- * Formato de periodos: { from: 'MM-DD', to: 'MM-DD', rate: X.X, ... }
- * Si from > to, el periodo cruza fin de ano (ej: 15-oct a 30-abr)
+ * Cada temporada: [desde, hasta, tipo %, { entrada, porDebajo, minimo }].
+ * - `entrada`: el tipo vale si el precio por 100 kg netos es igual o superior.
+ * - `porDebajo`: derecho del tramo mas bajo; los intermedios suman menos.
+ * - `minimo`: derecho minimo en EUR/100 kg netos.
+ * La clave es el codigo NC de ocho cifras seguido de 00.
  */
 
+const VIGENCIA = { desde: 2026, hasta: 2027 }
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const fechaCorta = (mmdd) => `${Number(mmdd.slice(3))} ${MESES[Number(mmdd.slice(0, 2)) - 1]}`
+
+function temporadas(description, filas, nota) {
+  const seasons = filas.map(([from, to, rate, { entrada = null, porDebajo = null, minimo = null } = {}]) => ({
+    from, to, rate, label: `${fechaCorta(from)} - ${fechaCorta(to)}`,
+    ...(entrada ? { entryPrice: entrada, belowEntryPrice: porDebajo } : {}),
+    ...(minimo ? { minimum: { amount: minimo, unit: 'EUR/100 kg' } } : {})
+  }))
+  return { description, entryPriceUnit: 'EUR/100 kg', hasEntryPrice: seasons.some((s) => s.entryPrice), seasons, ...(nota ? { note: nota } : {}) }
+}
+
 const SEASONAL_TARIFFS = {
-  // =====================================================
-  // CAPITULO 07 - HORTALIZAS
-  // =====================================================
-
-  // 0702 - Tomates frescos o refrigerados
-  '0702000000': {
-    description: 'Tomates frescos o refrigerados',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '03-31', rate: 8.8, entryPrice: 62.60, label: 'Invierno' },
-      { from: '04-01', to: '04-30', rate: 8.8, entryPrice: 72.60, label: 'Primavera temprana' },
-      { from: '05-01', to: '05-14', rate: 8.8, entryPrice: 72.60, label: 'Mayo (1a quincena)' },
-      { from: '05-15', to: '05-31', rate: 8.8, entryPrice: 72.60, label: 'Mayo (2a quincena)' },
-      { from: '06-01', to: '09-30', rate: 8.8, entryPrice: 52.60, label: 'Verano' },
-      { from: '10-01', to: '10-31', rate: 8.8, entryPrice: 62.60, label: 'Octubre' },
-      { from: '11-01', to: '12-20', rate: 8.8, entryPrice: 52.60, label: 'Nov-Dic temprano' },
-      { from: '12-21', to: '12-31', rate: 8.8, entryPrice: 62.60, label: 'Fin de ano' }
-    ]
-  },
-
-  // 0707 - Pepinos y pepinillos frescos o refrigerados
-  '0707000500': {
-    description: 'Pepinos frescos o refrigerados',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '02-28', rate: 12.8, label: 'Ene-Feb' },
-      { from: '03-01', to: '04-30', rate: 12.8, label: 'Mar-Abr' },
-      { from: '05-01', to: '05-15', rate: 12.8, label: 'May (1-15)' },
-      { from: '05-16', to: '09-30', rate: 12.8, label: 'May-Sep' },
-      { from: '10-01', to: '10-31', rate: 12.8, label: 'Octubre' },
-      { from: '11-01', to: '12-31', rate: 16, label: 'Nov-Dic' }
-    ]
-  },
-
-  // 0709 - Alcachofas
-  '0709100000': {
-    description: 'Alcachofas frescas o refrigeradas',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '06-30', rate: 10.4, label: '1er semestre' },
-      { from: '07-01', to: '12-31', rate: 10.4, label: '2o semestre' }
-    ]
-  },
-
-  // 0709 - Calabacines
-  '0709930000': {
-    description: 'Calabacines frescos o refrigerados',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '01-31', rate: 12.8, label: 'Enero' },
-      { from: '02-01', to: '03-31', rate: 12.8, label: 'Feb-Mar' },
-      { from: '04-01', to: '12-31', rate: 12.8, label: 'Abr-Dic' }
-    ]
-  },
-
-  // =====================================================
-  // CAPITULO 08 - FRUTAS Y FRUTOS
-  // =====================================================
-
-  // 0805 - Agrios (citricos) frescos o secos
-  '0805100000': {
-    description: 'Naranjas frescas o secas',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '03-31', rate: 16, entryPrice: 35.40, label: 'Ene-Mar (temporada)' },
-      { from: '04-01', to: '04-30', rate: 12, entryPrice: 35.40, label: 'Abril (transicion)' },
-      { from: '05-01', to: '05-15', rate: 4.8, entryPrice: 35.40, label: 'May (1-15)' },
-      { from: '05-16', to: '09-30', rate: 3.2, entryPrice: 35.40, label: 'Fuera temporada' },
-      { from: '10-01', to: '11-30', rate: 12.8, entryPrice: 35.40, label: 'Oct-Nov' },
-      { from: '12-01', to: '12-31', rate: 16, entryPrice: 35.40, label: 'Diciembre' }
-    ]
-  },
-
-  // 0805.20 - Mandarinas, clementinas
-  '0805200000': {
-    description: 'Mandarinas, clementinas y similares',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '02-28', rate: 16, entryPrice: 28.60, label: 'Ene-Feb' },
-      { from: '03-01', to: '10-31', rate: 16, entryPrice: 28.60, label: 'Mar-Oct' },
-      { from: '11-01', to: '12-31', rate: 16, entryPrice: 28.60, label: 'Nov-Dic (temporada)' }
-    ]
-  },
-
-  // 0805.50 - Limones
-  '0805500000': {
-    description: 'Limones y limas frescas o secas',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '05-31', rate: 6.4, entryPrice: 46.20, label: 'Ene-May (temporada)' },
-      { from: '06-01', to: '12-31', rate: 6.4, entryPrice: 46.20, label: 'Jun-Dic' }
-    ]
-  },
-
-  // 0806 - Uvas frescas
-  '0806100000': {
-    description: 'Uvas frescas de mesa',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '07-14', rate: 8, label: 'Ene-Jul (importacion)' },
-      { from: '07-15', to: '10-31', rate: 14.4, label: 'Jul-Oct (temporada UE)' },
-      { from: '11-01', to: '12-31', rate: 8, label: 'Nov-Dic' }
-    ]
-  },
-
-  // 0808.10 - Manzanas frescas
-  '0808100000': {
-    description: 'Manzanas frescas',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '03-31', rate: 4, entryPrice: 56.80, label: 'Ene-Mar' },
-      { from: '04-01', to: '07-31', rate: 4, entryPrice: 56.80, label: 'Abr-Jul' },
-      { from: '08-01', to: '12-31', rate: 11.2, entryPrice: 38.80, label: 'Ago-Dic (temporada UE)' }
-    ]
-  },
-
-  // 0808.30 - Peras frescas
-  '0808300000': {
-    description: 'Peras frescas',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '03-31', rate: 5, entryPrice: 41.00, label: 'Ene-Mar' },
-      { from: '04-01', to: '06-30', rate: 2.5, entryPrice: 41.00, label: 'Abr-Jun' },
-      { from: '07-01', to: '07-31', rate: 5, entryPrice: 41.00, label: 'Julio' },
-      { from: '08-01', to: '12-31', rate: 10, entryPrice: 41.00, label: 'Ago-Dic (temporada UE)' }
-    ]
-  },
-
-  // 0809.10 - Albaricoques
-  '0809100000': {
-    description: 'Albaricoques frescos',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '05-31', rate: 20, entryPrice: 64.40, label: 'Fuera temporada' },
-      { from: '06-01', to: '07-31', rate: 20, entryPrice: 64.40, label: 'Temporada' },
-      { from: '08-01', to: '12-31', rate: 20, entryPrice: 64.40, label: 'Post-temporada' }
-    ]
-  },
-
-  // 0809.21 - Cerezas
-  '0809210000': {
-    description: 'Guindas y cerezas frescas',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '04-30', rate: 12, entryPrice: 91.60, label: 'Ene-Abr (importacion)' },
-      { from: '05-01', to: '07-15', rate: 12, entryPrice: 91.60, label: 'May-Jul (temporada UE)' },
-      { from: '07-16', to: '12-31', rate: 12, entryPrice: 91.60, label: 'Jul-Dic' }
-    ]
-  },
-
-  // 0809.30 - Melocotones y nectarinas
-  '0809300000': {
-    description: 'Melocotones y nectarinas frescos',
-    hasEntryPrice: true,
-    entryPriceUnit: 'EUR/100kg',
-    seasons: [
-      { from: '01-01', to: '06-10', rate: 17.6, entryPrice: 57.60, label: 'Fuera temporada' },
-      { from: '06-11', to: '09-30', rate: 17.6, entryPrice: 57.60, label: 'Temporada UE' },
-      { from: '10-01', to: '12-31', rate: 17.6, entryPrice: 57.60, label: 'Post-temporada' }
-    ]
-  },
-
-  // 0809.40 - Ciruelas
-  '0809400500': {
-    description: 'Ciruelas frescas',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '06-30', rate: 6.4, label: 'Fuera temporada' },
-      { from: '07-01', to: '09-30', rate: 12, label: 'Temporada UE' },
-      { from: '10-01', to: '12-31', rate: 6.4, label: 'Post-temporada' }
-    ]
-  },
-
-  // 0810.10 - Fresas
-  '0810100000': {
-    description: 'Fresas frescas',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '04-30', rate: 11.2, label: 'Ene-Abr (importacion)' },
-      { from: '05-01', to: '07-31', rate: 11.2, label: 'May-Jul (temporada UE)' },
-      { from: '08-01', to: '12-31', rate: 11.2, label: 'Ago-Dic' }
-    ]
-  },
-
-  // =====================================================
-  // CAPITULO 20 - PREPARACIONES DE HORTALIZAS/FRUTAS
-  // =====================================================
-
-  // 2009 - Zumo de naranja
-  '2009110000': {
-    description: 'Zumo de naranja congelado',
-    hasEntryPrice: false,
-    seasons: [
-      { from: '01-01', to: '12-31', rate: 33.6, label: 'Todo el ano (tasa unica)' }
-    ]
-  }
+  '0702001000': temporadas('Tomates enteros de diámetro inferior a 47 mm', [
+    ['01-01', '03-31', 8.8, { entrada: 84.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['04-01', '04-30', 8.8, { entrada: 112.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-01', '05-14', 8.8, { entrada: 72.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-15', '05-31', 14.4, { entrada: 72.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['06-01', '09-30', 14.4, { entrada: 52.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['10-01', '10-31', 14.4, { entrada: 62.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['11-01', '12-20', 8.8, { entrada: 62.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['12-21', '12-31', 8.8, { entrada: 67.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }]
+  ]),
+  '0702009100': temporadas('Tomates en racimos', [
+    ['01-01', '03-31', 8.8, { entrada: 84.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['04-01', '04-30', 8.8, { entrada: 112.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-01', '05-14', 8.8, { entrada: 72.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-15', '05-31', 14.4, { entrada: 72.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['06-01', '09-30', 14.4, { entrada: 52.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['10-01', '10-31', 14.4, { entrada: 62.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['11-01', '12-20', 8.8, { entrada: 62.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['12-21', '12-31', 8.8, { entrada: 67.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }]
+  ]),
+  '0702009900': temporadas('Los demás tomates', [
+    ['01-01', '03-31', 8.8, { entrada: 84.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['04-01', '04-30', 8.8, { entrada: 112.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-01', '05-14', 8.8, { entrada: 72.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['05-15', '05-31', 14.4, { entrada: 72.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['06-01', '09-30', 14.4, { entrada: 52.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['10-01', '10-31', 14.4, { entrada: 62.6, porDebajo: '14,4 % + 29,8 EUR/100 kg' }],
+    ['11-01', '12-20', 8.8, { entrada: 62.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }],
+    ['12-21', '12-31', 8.8, { entrada: 67.6, porDebajo: '8,8 % + 29,8 EUR/100 kg' }]
+  ]),
+  '0707000500': temporadas('Pepinos', [
+    ['01-01', '02-29', 12.8, { entrada: 67.5, porDebajo: '12,8 % + 37,8 EUR/100 kg' }],
+    ['03-01', '04-30', 12.8, { entrada: 110.5, porDebajo: '12,8 % + 37,8 EUR/100 kg' }],
+    ['05-01', '05-15', 12.8, { entrada: 48.1, porDebajo: '12,8 % + 37,8 EUR/100 kg' }],
+    ['05-16', '09-30', 16, { entrada: 48.1, porDebajo: '16 % + 37,8 EUR/100 kg' }],
+    ['10-01', '10-31', 16, { entrada: 68.3, porDebajo: '16 % + 37,8 EUR/100 kg' }],
+    ['11-01', '11-10', 12.8, { entrada: 68.3, porDebajo: '12,8 % + 37,8 EUR/100 kg' }],
+    ['11-11', '12-31', 12.8, { entrada: 60.5, porDebajo: '12,8 % + 37,8 EUR/100 kg' }]
+  ], 'Los pepinos para transformación tienen otro derecho del 1 de mayo al 31 de octubre.'),
+  '0709910000': temporadas('Alcachofas', [
+    ['01-01', '05-31', 10.4, { entrada: 82.6, porDebajo: '10,4 % + 22,9 EUR/100 kg' }],
+    ['06-01', '06-30', 10.4, { entrada: 65.4, porDebajo: '10,4 % + 22,9 EUR/100 kg' }],
+    ['07-01', '10-31', 10.4],
+    ['11-01', '12-31', 10.4, { entrada: 94.3, porDebajo: '10,4 % + 22,9 EUR/100 kg' }]
+  ]),
+  '0709931000': temporadas('Calabacines', [
+    ['01-01', '01-31', 12.8, { entrada: 48.8, porDebajo: '12,8 % + 15,2 EUR/100 kg' }],
+    ['02-01', '03-31', 12.8, { entrada: 41.3, porDebajo: '12,8 % + 15,2 EUR/100 kg' }],
+    ['04-01', '05-31', 12.8, { entrada: 69.2, porDebajo: '12,8 % + 15,2 EUR/100 kg' }],
+    ['06-01', '07-31', 12.8, { entrada: 41.3, porDebajo: '12,8 % + 15,2 EUR/100 kg' }],
+    ['08-01', '12-31', 12.8, { entrada: 48.8, porDebajo: '12,8 % + 15,2 EUR/100 kg' }]
+  ]),
+  '0805102200': temporadas('Naranjas navel', [
+    ['01-01', '03-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }],
+    ['04-01', '04-30', 10.4, { entrada: 35.4, porDebajo: '10,4 % + 7,1 EUR/100 kg' }],
+    ['05-01', '05-15', 4.8, { entrada: 35.4, porDebajo: '4,8 % + 7,1 EUR/100 kg' }],
+    ['05-16', '05-31', 3.2, { entrada: 35.4, porDebajo: '3,2 % + 7,1 EUR/100 kg' }],
+    ['06-01', '10-15', 3.2],
+    ['10-16', '11-30', 16],
+    ['12-01', '12-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }]
+  ]),
+  '0805102400': temporadas('Naranjas blancas', [
+    ['01-01', '03-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }],
+    ['04-01', '04-30', 10.4, { entrada: 35.4, porDebajo: '10,4 % + 7,1 EUR/100 kg' }],
+    ['05-01', '05-15', 4.8, { entrada: 35.4, porDebajo: '4,8 % + 7,1 EUR/100 kg' }],
+    ['05-16', '05-31', 3.2, { entrada: 35.4, porDebajo: '3,2 % + 7,1 EUR/100 kg' }],
+    ['06-01', '10-15', 3.2],
+    ['10-16', '11-30', 16],
+    ['12-01', '12-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }]
+  ]),
+  '0805102800': temporadas('Las demás naranjas dulces', [
+    ['01-01', '03-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }],
+    ['04-01', '04-30', 10.4, { entrada: 35.4, porDebajo: '10,4 % + 7,1 EUR/100 kg' }],
+    ['05-01', '05-15', 4.8, { entrada: 35.4, porDebajo: '4,8 % + 7,1 EUR/100 kg' }],
+    ['05-16', '05-31', 3.2, { entrada: 35.4, porDebajo: '3,2 % + 7,1 EUR/100 kg' }],
+    ['06-01', '10-15', 3.2],
+    ['10-16', '11-30', 16],
+    ['12-01', '12-31', 16, { entrada: 35.4, porDebajo: '16 % + 7,1 EUR/100 kg' }]
+  ]),
+  '0805211000': temporadas('Satsumas', [
+    ['01-01', '02-29', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }],
+    ['03-01', '10-31', 16],
+    ['11-01', '12-31', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }]
+  ]),
+  '0805219000': temporadas('Las demás mandarinas', [
+    ['01-01', '02-29', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }],
+    ['03-01', '10-31', 16],
+    ['11-01', '12-31', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }]
+  ]),
+  '0805220000': temporadas('Clementinas', [
+    ['01-01', '02-29', 16, { entrada: 64.9, porDebajo: '16 % + 10,6 EUR/100 kg' }],
+    ['03-01', '10-31', 16],
+    ['11-01', '12-31', 16, { entrada: 64.9, porDebajo: '16 % + 10,6 EUR/100 kg' }]
+  ], 'Precio de entrada de 28,6 EUR/100 kg si son monreales.'),
+  '0805290000': temporadas('Wilkings y similares', [
+    ['01-01', '02-29', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }],
+    ['03-01', '10-31', 16],
+    ['11-01', '12-31', 16, { entrada: 28.6, porDebajo: '16 % + 10,6 EUR/100 kg' }]
+  ]),
+  '0805501000': temporadas('Limones', [
+    ['01-01', '04-30', 6.4, { entrada: 46.2, porDebajo: '6,4 % + 25,6 EUR/100 kg' }],
+    ['05-01', '05-31', 6.4, { entrada: 46.2, porDebajo: '6,4 % + 25,6 EUR/100 kg' }],
+    ['06-01', '07-31', 6.4, { entrada: 55.8, porDebajo: '6,4 % + 25,6 EUR/100 kg' }],
+    ['08-01', '08-15', 6.4, { entrada: 55.8, porDebajo: '6,4 % + 25,6 EUR/100 kg' }],
+    ['08-16', '10-31', 6.4, { entrada: 55.8, porDebajo: '6,4 % + 25,6 EUR/100 kg' }],
+    ['11-01', '12-31', 6.4, { entrada: 46.2, porDebajo: '6,4 % + 25,6 EUR/100 kg' }]
+  ]),
+  '0806101000': temporadas('Uvas de mesa', [
+    ['01-01', '07-14', 11.5],
+    ['07-15', '07-20', 14.1],
+    ['07-21', '10-31', 14.1, { entrada: 54.6, porDebajo: '17,6 % + 9,6 EUR/100 kg' }],
+    ['11-01', '11-20', 11.5, { entrada: 47.6, porDebajo: '14,4 % + 9,6 EUR/100 kg' }],
+    ['11-21', '12-31', 11.5]
+  ], 'La variedad Emperador lleva el 8 % en enero y en diciembre.'),
+  '0808108000': temporadas('Manzanas', [
+    ['01-01', '02-14', 4, { entrada: 56.8, porDebajo: '6,4 % + 23,8 EUR/100 kg' }],
+    ['02-15', '03-31', 4, { entrada: 56.8, porDebajo: '6,4 % + 23,8 EUR/100 kg' }],
+    ['04-01', '06-30', 0, { entrada: 56.8, porDebajo: '4,8 % + 23,8 EUR/100 kg' }],
+    ['07-01', '07-15', 0, { entrada: 45.7, porDebajo: '4,8 % + 23,8 EUR/100 kg' }],
+    ['07-16', '07-31', 0, { entrada: 45.7, porDebajo: '4,8 % + 23,8 EUR/100 kg' }],
+    ['08-01', '12-31', 9, { entrada: 45.7, porDebajo: '11,2 % + 23,8 EUR/100 kg' }]
+  ]),
+  '0808309000': temporadas('Peras', [
+    ['01-01', '01-31', 8, { entrada: 51, porDebajo: '8 % + 23,8 EUR/100 kg' }],
+    ['02-01', '03-31', 5, { entrada: 51, porDebajo: '8 % + 23,8 EUR/100 kg' }],
+    ['04-01', '04-30', 0, { entrada: 51, porDebajo: '4 % + 23,8 EUR/100 kg' }],
+    ['05-01', '06-30', 2.5, { minimo: 1 }],
+    ['07-01', '07-15', 0, { entrada: 46.5, porDebajo: '4 % + 23,8 EUR/100 kg' }],
+    ['07-16', '07-31', 5, { entrada: 46.5, porDebajo: '8 % + 23,8 EUR/100 kg' }],
+    ['08-01', '10-31', 10.4, { entrada: 38.8, porDebajo: '10,4 % + 23,8 EUR/100 kg' }],
+    ['11-01', '12-31', 10.4, { entrada: 51, porDebajo: '10,4 % + 23,8 EUR/100 kg' }]
+  ]),
+  '0809100000': temporadas('Albaricoques', [
+    ['01-01', '05-31', 20],
+    ['06-01', '06-20', 20, { entrada: 107.1, porDebajo: '20 % + 22,7 EUR/100 kg' }],
+    ['06-21', '06-30', 20, { entrada: 87.3, porDebajo: '20 % + 22,7 EUR/100 kg' }],
+    ['07-01', '07-31', 20, { entrada: 77.1, porDebajo: '20 % + 22,7 EUR/100 kg' }],
+    ['08-01', '12-31', 20]
+  ]),
+  '0809210000': temporadas('Guindas', [
+    ['01-01', '04-30', 12],
+    ['05-01', '05-20', 12, { minimo: 2.4 }],
+    ['05-21', '05-31', 12, { entrada: 149.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['06-01', '07-15', 12, { entrada: 125.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['07-16', '07-31', 12, { entrada: 125.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['08-01', '08-10', 12, { entrada: 91.6, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['08-11', '12-31', 12]
+  ]),
+  '0809290000': temporadas('Cerezas', [
+    ['01-01', '04-30', 12],
+    ['05-01', '05-20', 12, { minimo: 2.4 }],
+    ['05-21', '05-31', 12, { entrada: 149.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['06-01', '06-15', 12, { entrada: 125.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['06-16', '07-15', 6, { entrada: 125.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['07-16', '07-31', 12, { entrada: 125.4, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['08-01', '08-10', 12, { entrada: 91.6, porDebajo: '12 % + 27,4 EUR/100 kg' }],
+    ['08-11', '12-31', 12]
+  ]),
+  '0809302000': temporadas('Melocotones y nectarinas planos', [
+    ['01-01', '06-10', 17.6],
+    ['06-11', '06-20', 17.6, { entrada: 88.3, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['06-21', '07-31', 17.6, { entrada: 77.6, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['08-01', '09-30', 17.6, { entrada: 60, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['10-01', '12-31', 17.6]
+  ]),
+  '0809303000': temporadas('Nectarinas', [
+    ['01-01', '06-10', 17.6],
+    ['06-11', '06-20', 17.6, { entrada: 88.3, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['06-21', '07-31', 17.6, { entrada: 77.6, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['08-01', '09-30', 17.6, { entrada: 60, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['10-01', '12-31', 17.6]
+  ]),
+  '0809308000': temporadas('Melocotones', [
+    ['01-01', '06-10', 17.6],
+    ['06-11', '06-20', 17.6, { entrada: 88.3, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['06-21', '07-31', 17.6, { entrada: 77.6, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['08-01', '09-30', 17.6, { entrada: 60, porDebajo: '17,6 % + 13 EUR/100 kg' }],
+    ['10-01', '12-31', 17.6]
+  ]),
+  '0809400500': temporadas('Ciruelas', [
+    ['01-01', '06-10', 6.4],
+    ['06-11', '06-30', 6.4, { entrada: 69.6, porDebajo: '6,4 % + 10,3 EUR/100 kg' }],
+    ['07-01', '09-30', 12, { entrada: 69.6, porDebajo: '12 % + 10,3 EUR/100 kg' }],
+    ['10-01', '12-31', 6.4]
+  ]),
+  '0805108000': temporadas('Naranjas distintas de las dulces', [['01-01', '03-31', 16], ['04-01', '10-15', 12], ['10-16', '12-31', 16]]),
+  '0805400000': temporadas('Toronjas y pomelos', [['01-01', '04-30', 1.5], ['05-01', '10-31', 2.4], ['11-01', '12-31', 1.5]]),
+  '0806109000': temporadas('Uvas frescas que no son de mesa', [['01-01', '07-14', 14.4], ['07-15', '10-31', 17.6], ['11-01', '12-31', 14.4]]),
+  '0810100000': temporadas('Fresas', [['01-01', '04-30', 11.2], ['05-01', '07-31', 12.8, { minimo: 2.4 }], ['08-01', '12-31', 11.2]])
 }
 
 /**
@@ -243,32 +246,25 @@ function getSeasonalTariff(taricCode, date = new Date()) {
   const day = String(date.getDate()).padStart(2, '0')
   const dateStr = `${month}-${day}`
 
-  // Encontrar periodo aplicable
-  const currentSeason = tariff.seasons.find(s => {
-    return dateStr >= s.from && dateStr <= s.to
-  })
-
-  if (!currentSeason) {
-    // Fallback al primer periodo
-    return {
-      ...tariff,
-      currentRate: tariff.seasons[0]?.rate || 0,
-      currentSeason: tariff.seasons[0] || null,
-      allSeasons: tariff.seasons,
-      isSeasonal: true
-    }
-  }
+  // Las temporadas cubren el año entero.
+  const currentSeason = tariff.seasons.find(s => dateStr >= s.from && dateStr <= s.to)
+  const year = date.getFullYear()
 
   return {
     description: tariff.description,
-    hasEntryPrice: tariff.hasEntryPrice,
+    // Solo si en esa fecha rige el precio de entrada, no en otra temporada.
+    hasEntryPrice: Boolean(currentSeason.entryPrice),
     entryPriceUnit: tariff.entryPriceUnit,
     currentRate: currentSeason.rate,
     currentEntryPrice: currentSeason.entryPrice || null,
-    currentSeason: currentSeason,
+    belowEntryPrice: currentSeason.belowEntryPrice || null,
+    minimumDuty: currentSeason.minimum || null,
+    currentSeason,
     allSeasons: tariff.seasons,
     isSeasonal: true,
-    periodLabel: currentSeason.label
+    periodLabel: currentSeason.label,
+    note: tariff.note || null,
+    outOfDate: year < VIGENCIA.desde || year > VIGENCIA.hasta
   }
 }
 

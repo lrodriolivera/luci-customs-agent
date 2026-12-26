@@ -320,7 +320,7 @@ describe('no calculables: solo la parte exacta del derecho oficial', () => {
 
   test('getDutyInfo tampoco enseña el dato antiguo', async () => {
     const info = await servicio.getDutyInfo('1702201000', 'CN');
-    expect(info).toMatchObject({ dutyRate: 0, specificDuty: null, minimumDuty: null, dutyType: 'ad_valorem' });
+    expect(info).toMatchObject({ dutyRate: 0, specificDuty: null, minimumDuty: null, dutyType: 'mixed' });
     const yogur = await servicio.getDutyInfo('0403204900', 'CN');
     expect(yogur).toMatchObject({ dutyRate: 7.6, specificDuty: null });
   });

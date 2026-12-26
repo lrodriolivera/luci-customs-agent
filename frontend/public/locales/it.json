@@ -956,6 +956,12 @@
     "warningsLabel": "Advertencias:"
   },
   "calculator": {
+    "netWeight": "Peso netto (kg)",
+    "netWeightHelp": "Necessario se il dazio è a peso o c'è un prezzo di entrata",
+    "quantity": "Quantità",
+    "quantityHelp": "Unità o litri, se il dazio è per unità",
+    "totalMinimum": "Totale provvisorio (minimo)",
+    "dutyPending": "Manca parte del dazio",
     "title": "Calcolatore dei Dazi",
     "subtitle": "Calcola dazi, IVA e totale da pagare per le importazioni",
     "taricCode": "Codice TARIC",

@@ -870,6 +870,12 @@
     "codeNotVerified": "Este codi no existix en el TARIC com a codi declarable: no es pot declarar. Utilitza un dels codis reals de la subpartida.",
     "codeAlternatives": "Codis declarables de la mateixa subpartida:",
     "aeat": {
+      "dutySpecific": "El dret de l'AEAT per a tercers països és {{aeat}}, no un percentatge. LUCI no el pot desar a la partida ni declarar-lo a l'H1: no donis per bo un aranzel de 0.",
+      "dutyPreferenceSpecific": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}}. Exigeix prova d'origen.",
+      "dutyMissing": "La partida no té aranzel desat; l'AEAT dona {{aeat}} % per a tercers països.",
+      "dutyUnknown": "L'AEAT no ha donat un dret general per a aquest codi: no s'ha pogut contrastar l'aranzel.",
+      "vatMissing": "La partida no té IVA desat i l'H1 faria servir el 21 %; l'AEAT dona {{aeat}} %.",
+      "dutyMatch": "L'aranzel de l'expedient coincideix amb el de l'AEAT.",
       "consult": "Consultar en l'AEAT",
       "loading": "Consultant l'AEAT…",
       "title": "Aranzel Integrat de l'AEAT",
@@ -950,6 +956,12 @@
     "warningsLabel": "Advertencies:"
   },
   "calculator": {
+    "netWeight": "Pes net (kg)",
+    "netWeightHelp": "Necessari si el dret és per pes o hi ha preu d'entrada",
+    "quantity": "Quantitat",
+    "quantityHelp": "Unitats o litres, si el dret va per unitat",
+    "totalMinimum": "Total provisional (mínim)",
+    "dutyPending": "Falta part del dret",
     "title": "Calculadora de Drets",
     "subtitle": "Calcule aranzels, IVA i total a pagar per importacions",
     "taricCode": "Codi TARIC",
@@ -1608,6 +1620,14 @@
     "writeResponse": "Escriu una resposta"
   },
   "guarantees": {
+    "authorizedLevel": "Nivell de garantia global autoritzat",
+    "levelNone": "Sense reducció autoritzada",
+    "levelOption": "Reduïda al {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Aranzels",
+    "vatPart": "IVA",
+    "possibleLevel": "Amb autorització: {{nombre}}",
+    "smartNoAmount": "No s'ha pogut calcular l'import: escriu els aranzels o l'IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Deposit",
@@ -2400,6 +2420,11 @@
     "noEur1": "No cal EUR.1: la prova d’origen l’estén l’exportador (o, si l’acord ho admet, es basa en el coneixement de l’importador)."
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Decideix l'epígraf de la cervesa de més de 2,8 % vol. Si no l'escrius, s'estima a partir de l'alcohol.",
+    "accrualDate": "Data de la meritació",
+    "subjectHelp": "Subjecte a impostos especials: calcula la quota. Alguns productes, com el vi, tributen a tipus zero.",
+    "minimumApplied": "s'ha aplicat",
     "title": "Calculadora d'Impostos Especials (SILICIE)",
     "subtitle": "Sistema de gestio d'Impostos Especials per a alcohol, tabac, hidrocarburs i electricitat",
     "detectProduct": "1. Detectar Producte",
@@ -2554,6 +2579,10 @@
     "nctsDesc": "Sistema informatitzat per a gestio de transits comunitaris (T1, T2), transits TIR i quaderns ATA en la Unio Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranzels + IVA suspesos",
+    "withoutVat": "(sense IVA)",
+    "pendingDuty": "Falta calcular l'aranzel d'alguna mercaderia",
+    "detail": {"back": "Torna a Règims Especials", "loading": "Carregant…", "loadError": "No s'ha pogut obrir el règim.", "status": "Estat", "authorization": "Autorització", "start": "Inici", "deadline": "Venciment", "goods": "Mercaderia", "customsValue": "Valor en duana", "duty": "Aranzels", "vat": "IVA"},
     "title": "Regims Especials",
     "subtitle": "Gestio de regims duaners especials (CAU Art. 210-262)",
     "aiAssistant": "Assistent IA",

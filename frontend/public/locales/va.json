@@ -956,6 +956,12 @@
     "warningsLabel": "Advertencies:"
   },
   "calculator": {
+    "netWeight": "Pes net (kg)",
+    "netWeightHelp": "Necessari si el dret és per pes o hi ha preu d'entrada",
+    "quantity": "Quantitat",
+    "quantityHelp": "Unitats o litres, si el dret va per unitat",
+    "totalMinimum": "Total provisional (mínim)",
+    "dutyPending": "Falta part del dret",
     "title": "Calculadora de Drets",
     "subtitle": "Calcule aranzels, IVA i total a pagar per importacions",
     "taricCode": "Codi TARIC",

@@ -870,6 +870,12 @@
     "codeNotVerified": "This code does not exist in TARIC as a declarable code and cannot be declared. Use one of the real codes under the subheading.",
     "codeAlternatives": "Declarable codes under the same subheading:",
     "aeat": {
+      "dutySpecific": "The AEAT third-country duty is {{aeat}}, not a percentage. LUCI cannot store it on the item or declare it in the H1: do not accept a zero duty.",
+      "dutyPreferenceSpecific": "The file duty ({{aeat}}%) is a preference for this origin; the general duty is {{general}}. Proof of origin is required.",
+      "dutyMissing": "The item has no saved duty; the AEAT gives {{aeat}}% for third countries.",
+      "dutyUnknown": "The AEAT gave no general duty for this code: the duty could not be checked.",
+      "vatMissing": "The item has no saved VAT and the H1 would use 21%; the AEAT gives {{aeat}}%.",
+      "dutyMatch": "The file duty matches the AEAT duty.",
       "consult": "Check with the AEAT",
       "loading": "Checking with the AEAT…",
       "title": "AEAT Integrated Tariff",
@@ -951,6 +957,12 @@
     "warningsLabel": "Warnings:"
   },
   "calculator": {
+    "netWeight": "Net weight (kg)",
+    "netWeightHelp": "Needed for duties by weight or entry prices",
+    "quantity": "Quantity",
+    "quantityHelp": "Units or litres, if the duty is per unit",
+    "totalMinimum": "Provisional total (minimum)",
+    "dutyPending": "Part of the duty is missing",
     "title": "Duty Calculator",
     "subtitle": "Calculate tariffs, VAT and total payable on imports",
     "taricCode": "TARIC Code",
@@ -1609,6 +1621,14 @@
     "creating": "Creating..."
   },
   "guarantees": {
+    "authorizedLevel": "Authorised comprehensive guarantee level",
+    "levelNone": "No authorised reduction",
+    "levelOption": "Reduced to {{nivel}}%",
+    "levelWaiver": "Guarantee waiver",
+    "dutyPart": "Customs duties",
+    "vatPart": "VAT",
+    "possibleLevel": "If authorised: {{nombre}}",
+    "smartNoAmount": "The amount could not be calculated: enter the duties or the VAT.",
     "globalGuarantee": "Global Guarantee (CGU)",
     "individual": "Individual",
     "deposit": "Deposit",
@@ -2401,6 +2421,11 @@
     "noEur1": "No EUR.1 is needed: the proof of origin is made out by the exporter (or, where the agreement allows it, based on the importer’s knowledge)."
   },
   "excise": {
+    "platoDegrees": "Degrees Plato",
+    "platoHelp": "It decides the rate band for beer over 2.8% vol. If you leave it blank, it is estimated from the alcohol content.",
+    "accrualDate": "Tax point date",
+    "subjectHelp": "Subject to excise duty: calculate the amount. Some products, such as wine, are taxed at a zero rate.",
+    "minimumApplied": "applied",
     "title": "Excise Duties Calculator (SILICIE)",
     "subtitle": "Excise duty management system for alcohol, tobacco, hydrocarbons and electricity",
     "detectProduct": "1. Detect Product",
@@ -2555,6 +2580,10 @@
     "nctsDesc": "Computerized system for managing community transits (T1, T2), TIR transits and ATA carnets in the European Union."
   },
   "specialRegimes": {
+    "totalWithVat": "Suspended duties + VAT",
+    "withoutVat": "(excl. VAT)",
+    "pendingDuty": "Duty still to be calculated for some goods",
+    "detail": {"back": "Back to Special Regimes", "loading": "Loading…", "loadError": "The regime could not be opened.", "status": "Status", "authorization": "Authorisation", "start": "Start", "deadline": "Deadline", "goods": "Goods", "customsValue": "Customs value", "duty": "Customs duties", "vat": "VAT"},
     "title": "Special Regimes",
     "subtitle": "Special customs regime management (UCC Art. 210-262)",
     "aiAssistant": "AI Assistant",

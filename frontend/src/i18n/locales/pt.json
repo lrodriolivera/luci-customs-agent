@@ -870,6 +870,12 @@
     "codeNotVerified": "Este código não existe na TARIC como código declarável: não pode ser declarado. Utilize um dos códigos reais da subposição.",
     "codeAlternatives": "Códigos declaráveis da mesma subposição:",
     "aeat": {
+      "dutySpecific": "O direito da AEAT para países terceiros é {{aeat}}, não uma percentagem. A LUCI não o pode guardar na adição nem declarar no H1: não aceite um direito de 0.",
+      "dutyPreferenceSpecific": "O direito do processo ({{aeat}} %) é uma preferência desta origem; o geral é {{general}}. Exige prova de origem.",
+      "dutyMissing": "A adição não tem direito guardado; a AEAT indica {{aeat}} % para países terceiros.",
+      "dutyUnknown": "A AEAT não deu um direito geral para este código: não foi possível verificar o direito.",
+      "vatMissing": "A adição não tem IVA guardado e o H1 usaria 21 %; a AEAT indica {{aeat}} %.",
+      "dutyMatch": "O direito do processo coincide com o da AEAT.",
       "consult": "Consultar a AEAT",
       "loading": "A consultar a AEAT…",
       "title": "Pauta Integrada da AEAT",
@@ -950,6 +956,12 @@
     "warningsLabel": "Avisos:"
   },
   "calculator": {
+    "netWeight": "Peso líquido (kg)",
+    "netWeightHelp": "Necessário se o direito for por peso ou houver preço de entrada",
+    "quantity": "Quantidade",
+    "quantityHelp": "Unidades ou litros, se o direito for por unidade",
+    "totalMinimum": "Total provisório (mínimo)",
+    "dutyPending": "Falta parte do direito",
     "title": "Calculadora de Direitos",
     "subtitle": "Calcule pautas, IVA e total a pagar por importacoes",
     "taricCode": "Codigo TARIC",
@@ -1608,6 +1620,14 @@
     "creating": "Creando..."
   },
   "guarantees": {
+    "authorizedLevel": "Nível de garantia global autorizado",
+    "levelNone": "Sem redução autorizada",
+    "levelOption": "Reduzida a {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Direitos aduaneiros",
+    "vatPart": "IVA",
+    "possibleLevel": "Com autorização: {{nombre}}",
+    "smartNoAmount": "Não foi possível calcular o valor: escreva os direitos ou o IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Deposito",
@@ -2400,6 +2420,11 @@
     "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador)."
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Determina o escalão da cerveja com mais de 2,8 % vol. Se não o escrever, é estimado a partir do álcool.",
+    "accrualDate": "Data de exigibilidade",
+    "subjectHelp": "Sujeito a imposto especial: calcule o valor. Alguns produtos, como o vinho, são tributados à taxa zero.",
+    "minimumApplied": "aplicado",
     "title": "Calculadora de Impostos Especiais (SILICIE)",
     "subtitle": "Sistema de gestao de Impostos Especiais para alcool, tabaco, hidrocarbonetos e eletricidade",
     "detectProduct": "1. Detetar Produto",
@@ -2554,6 +2579,10 @@
     "nctsDesc": "Sistema informatizado para gestao de transitos comunitarios (T1, T2), transitos TIR e cadernetas ATA na Uniao Europeia."
   },
   "specialRegimes": {
+    "totalWithVat": "Direitos + IVA suspensos",
+    "withoutVat": "(sem IVA)",
+    "pendingDuty": "Falta calcular o direito de alguma mercadoria",
+    "detail": {"back": "Voltar aos regimes especiais", "loading": "A carregar…", "loadError": "Não foi possível abrir o regime.", "status": "Estado", "authorization": "Autorização", "start": "Início", "deadline": "Vencimento", "goods": "Mercadoria", "customsValue": "Valor aduaneiro", "duty": "Direitos aduaneiros", "vat": "IVA"},
     "title": "Regimes Especiais",
     "subtitle": "Gestao de regimes aduaneiros especiais (CAU Art. 210-262)",
     "aiAssistant": "Assistente IA",
