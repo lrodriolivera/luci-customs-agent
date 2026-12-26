@@ -10,6 +10,18 @@ const certificateService = require('../services/aeat/certificateService');
 const logger = require('../config/logger');
 
 /**
+ * El vencimiento sale tambien en «Plazos». Si falla no se pierde el
+ * requerimiento: queda en el registro.
+ */
+const llevarAPlazos = async (requirement, userId) => {
+  try {
+    await require('../services/deadlineService').sincronizarRequerimiento(requirement, userId);
+  } catch (error) {
+    logger.error(`No se pudo llevar a Plazos el requerimiento ${requirement.requirementNumber}:`, error);
+  }
+};
+
+/**
  * Obtener todos los requerimientos con filtros
  */
 exports.getRequirements = async (req, res) => {
@@ -142,6 +154,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline,
+      receivedAt,
       requestedItems,
       customsOffice,
       inspector,
@@ -186,11 +199,21 @@ exports.createRequirement = async (req, res) => {
       });
     }
 
-    // Calcular deadline si no se proporciona (por defecto 10 dias habiles)
-    let deadlineDate = deadline ? new Date(deadline) : null;
-    if (!deadlineDate) {
-      deadlineDate = new Date();
-      deadlineDate.setDate(deadlineDate.getDate() + 14); // 14 dias naturales ~ 10 habiles
+    // El plazo lo fija la aduana en la notificacion: si falta se pide, no se
+    // calcula (antes se ponian 14 dias sin decirlo).
+    const deadlineDate = deadline ? new Date(deadline) : null;
+    if (!deadlineDate || Number.isNaN(deadlineDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Indique la fecha límite que figura en la notificación de la aduana'
+      });
+    }
+    const recibido = receivedAt ? new Date(receivedAt) : new Date();
+    if (Number.isNaN(recibido.getTime()) || (receivedAt && deadlineDate < recibido)) {
+      return res.status(400).json({
+        success: false,
+        message: 'La fecha de recepción no es válida o es posterior a la fecha límite'
+      });
     }
 
     // Crear requerimiento
@@ -207,6 +230,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline: deadlineDate,
+      receivedAt: recibido,
       requestedItems: requestedItems || [],
       customsOffice,
       inspector,
@@ -224,6 +248,7 @@ exports.createRequirement = async (req, res) => {
     });
 
     await requirement.save();
+    await llevarAPlazos(requirement, req.user._id);
 
     // Actualizar estado del expediente
     const expeditionStatus = channel === 'red' ? 'red_channel' : 'orange_channel';
@@ -288,6 +313,7 @@ exports.updateRequirement = async (req, res) => {
     }
 
     await requirement.save();
+    await llevarAPlazos(requirement, req.user._id);
 
     res.json({
       success: true,
@@ -446,6 +472,7 @@ exports.submitToAEAT = async (req, res) => {
     );
 
     await requirement.save();
+    await llevarAPlazos(requirement, req.user._id);
 
     logger.info(`Response submitted to AEAT for requirement ${requirement.requirementNumber}`);
 
@@ -567,6 +594,7 @@ exports.recordInspectionResult = async (req, res) => {
     );
 
     await requirement.save();
+    await llevarAPlazos(requirement, req.user._id);
 
     // Actualizar expediente si fue aprobado
     if (result === 'approved') {
@@ -616,6 +644,7 @@ exports.resolveRequirement = async (req, res) => {
       penaltyAmount,
       confirmedBy: req.user.name
     }, req.user._id);
+    await llevarAPlazos(requirement, req.user._id);
 
     // Actualizar expediente
     const expedition = await Expedition.findById(requirement.expeditionId);

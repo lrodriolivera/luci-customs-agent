@@ -323,6 +323,29 @@ class DeadlineService {
   }
 
   /**
+   * Lleva el vencimiento de un requerimiento a «Plazos»: lo crea, lo mueve si
+   * cambia la fecha y lo cierra al presentar la respuesta o resolverse.
+   */
+  async sincronizarRequerimiento(requirement, userId = null) {
+    const contestado = ['submitted', 'under_review', 'resolved', 'closed'].includes(requirement.status);
+    const plazo = await Deadline.findOne({
+      'references.requirementId': requirement._id, tenantId: requirement.tenantId, active: { $ne: false }
+    });
+    if (!plazo) return contestado ? null : this.createFromRequirement(requirement, userId);
+    if (['completed', 'cancelled'].includes(plazo.status)) return plazo;
+    if (contestado) {
+      await plazo.complete(userId, 'Requerimiento contestado o resuelto');
+      return plazo;
+    }
+    if (new Date(plazo.dueDate).getTime() !== new Date(requirement.deadline).getTime()) {
+      plazo.dueDate = requirement.deadline;
+      plazo.calculateNextAlert();
+      await plazo.save();
+    }
+    return plazo;
+  }
+
+  /**
    * Crear deadline desde un requerimiento
    */
   async createFromRequirement(requirement, userId = null) {

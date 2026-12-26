@@ -1557,6 +1557,7 @@
     "levanteDocWithdraw": "La mercancía puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Fecha de recepción",
     "title": "Requerimientos AEAT",
     "subtitle": "Gestión de requerimientos y controles",
     "totalLabel": "Total",
@@ -2106,6 +2107,7 @@
     "docPlasticRecycledCertificate": "Certificado de plástico reciclado"
   },
   "landing": {
+    "contactError": "No se ha podido enviar el mensaje. Lo que ha escrito sigue aquí: inténtelo de nuevo o escríbanos a luci@strixai.ai.",
     "features": "Funciones",
     "forWhom": "Para quién",
     "pricing": "Precios",
@@ -3704,11 +3706,11 @@
     "refresh": "Actualizar",
     "generateAutoPassword": "Generar contraseña automática",
     "password": "Contraseña",
-    "minChars": "Mínimo 6 caracteres",
+    "minChars": "Mínimo 10 caracteres, con letra y número",
     "newPasswordOptional": "Nueva Contraseña (opcional)",
     "leaveEmptyNoChange": "Dejar vacío para no cambiar",
     "createUser": "Crear Usuario",
-    "passwordMinError": "La contraseña debe tener al menos 6 caracteres",
+    "passwordMinError": "La contraseña debe tener al menos 10 caracteres, con letra y número",
     "tempPassword": "Contraseña Temporal",
     "tempPasswordGenerated": "Se ha generado una contraseña temporal para:",
     "passwordLabel": "Contraseña:",

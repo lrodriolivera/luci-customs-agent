@@ -1556,6 +1556,7 @@
     "levanteDocWithdraw": "La mercancia puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Date de réception",
     "title": "Demandes AEAT",
     "subtitle": "Gestion des demandes et controles",
     "totalLabel": "Total",
@@ -2105,6 +2106,7 @@
     "docPlasticRecycledCertificate": "Certificat de plastique recyclé"
   },
   "landing": {
+    "contactError": "Le message n'a pas pu être envoyé. Votre texte est conservé : réessayez ou écrivez-nous à luci@strixai.ai.",
     "features": "Fonctionnalites",
     "forWhom": "Pour qui",
     "pricing": "Tarifs",
@@ -3697,11 +3699,11 @@
     "refresh": "Actualizar",
     "generateAutoPassword": "Generar contrasena automatica",
     "password": "Contrasena",
-    "minChars": "Minimo 6 caracteres",
+    "minChars": "Au moins 10 caractères, avec une lettre et un chiffre",
     "newPasswordOptional": "Nouvelle Contrasena (opcional)",
     "leaveEmptyNoChange": "Dejar vacio para no cambiar",
     "createUser": "Creer Usuario",
-    "passwordMinError": "La contrasena debe tener al menos 6 caracteres",
+    "passwordMinError": "Le mot de passe doit comporter au moins 10 caractères, avec une lettre et un chiffre",
     "tempPassword": "Contrasena Temporal",
     "tempPasswordGenerated": "Se ha generado una contrasena temporal para:",
     "passwordLabel": "Contrasena:",

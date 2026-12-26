@@ -565,6 +565,9 @@ function RequirementAIPanel({ requirement, onClose, onApplySuggestion }) {
   )
 }
 
+/** Hoy en formato AAAA-MM-DD, en hora local. */
+const fechaDeHoy = () => new Date().toLocaleDateString('sv-SE')
+
 export default function RequirementManager({ expeditionId, onRequirementChange }) {
   const { t } = useTranslation()
   const [requirements, setRequirements] = useState([])
@@ -583,6 +586,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
     subject: '',
     description: '',
     deadline: '',
+    receivedAt: fechaDeHoy(),
     requestedItems: []
   })
 
@@ -635,6 +639,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
         subject: '',
         description: '',
         deadline: '',
+        receivedAt: fechaDeHoy(),
         requestedItems: []
       })
       loadRequirements()
@@ -719,7 +724,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
     }
   }
 
-  // Calcular dias restantes
+  // Calcular días restantes
   const getDaysRemaining = (deadline) => {
     if (!deadline) return null
     const now = new Date()
@@ -822,14 +827,30 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
             </div>
 
             <div>
+              <label htmlFor="req-recepcion" className="block text-sm font-medium text-gray-700 mb-1">
+                {t('requirements.receivedAt')}
+              </label>
+              <input
+                id="req-recepcion"
+                type="date"
+                value={newRequirement.receivedAt}
+                onChange={(e) => setNewRequirement({ ...newRequirement, receivedAt: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                required
+              />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {t('requirements.deadline')}
               </label>
               <input
                 type="date"
                 value={newRequirement.deadline}
+                min={newRequirement.receivedAt || undefined}
                 onChange={(e) => setNewRequirement({ ...newRequirement, deadline: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                required
               />
             </div>
 
@@ -905,6 +926,12 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                         <p className="text-sm text-gray-600 mt-1">{req.subject}</p>
                         <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                           <span>{TYPE_LABELS[req.requirementType] || req.requirementType}</span>
+                          {req.receivedAt && (
+                            <span>{t('requirements.receivedAt')}: {new Date(req.receivedAt).toLocaleDateString('es-ES')}</span>
+                          )}
+                          {req.deadline && (
+                            <span>{t('requirements.deadline')}: {new Date(req.deadline).toLocaleDateString('es-ES')}</span>
+                          )}
                           {req.deadline && (
                             <span className={`flex items-center gap-1 ${
                               daysRemaining < 0 ? 'text-red-600 font-medium' :
@@ -915,7 +942,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                                 ? `Vencido hace ${Math.abs(daysRemaining)} dias`
                                 : daysRemaining === 0
                                 ? 'Vence hoy'
-                                : `${daysRemaining} dias restantes`}
+                                : `${daysRemaining} días restantes`}
                             </span>
                           )}
                           {req.responses?.length > 0 && (

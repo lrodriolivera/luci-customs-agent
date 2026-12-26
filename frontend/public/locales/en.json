@@ -1557,6 +1557,7 @@
     "levanteDocWithdraw": "Goods may be collected from the customs enclosure"
   },
   "requirements": {
+    "receivedAt": "Date received",
     "title": "AEAT Requirements",
     "subtitle": "Requirements and controls management",
     "totalLabel": "Total",
@@ -2106,6 +2107,7 @@
     "docPlasticRecycledCertificate": "Recycled plastic certificate"
   },
   "landing": {
+    "contactError": "The message could not be sent. What you wrote is still here: try again or email us at luci@strixai.ai.",
     "features": "Features",
     "forWhom": "For whom",
     "pricing": "Pricing",
@@ -3698,11 +3700,11 @@
     "refresh": "Refresh",
     "generateAutoPassword": "Generate automatic password",
     "password": "Password",
-    "minChars": "Minimum 6 characters",
+    "minChars": "At least 10 characters, with a letter and a number",
     "newPasswordOptional": "New Password (optional)",
     "leaveEmptyNoChange": "Leave empty to keep unchanged",
     "createUser": "Create User",
-    "passwordMinError": "Password must be at least 6 characters",
+    "passwordMinError": "The password must have at least 10 characters, with a letter and a number",
     "tempPassword": "Temporary Password",
     "tempPasswordGenerated": "A temporary password has been generated for:",
     "passwordLabel": "Password:",

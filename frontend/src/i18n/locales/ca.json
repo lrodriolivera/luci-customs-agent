@@ -1556,6 +1556,7 @@
     "levanteDocWithdraw": "La mercaderia es pot retirar del recinte duaner"
   },
   "requirements": {
+    "receivedAt": "Data de recepció",
     "title": "Requeriments AEAT",
     "subtitle": "Gestió de requeriments i controls",
     "totalLabel": "Total",
@@ -2105,6 +2106,7 @@
     "docPlasticRecycledCertificate": "Certificat de plàstic reciclat"
   },
   "landing": {
+    "contactError": "No s'ha pogut enviar el missatge. El que heu escrit continua aquí: torneu-ho a provar o escriviu-nos a luci@strixai.ai.",
     "features": "Funcions",
     "forWhom": "Per a qui",
     "pricing": "Preus",
@@ -3697,11 +3699,11 @@
     "refresh": "Actualitzar",
     "generateAutoPassword": "Generar contrasenya automàtica",
     "password": "Contrasenya",
-    "minChars": "Mínim 6 caràcters",
+    "minChars": "Mínim 10 caràcters, amb lletra i número",
     "newPasswordOptional": "Nova Contrasenya (opcional)",
     "leaveEmptyNoChange": "Deixar buit per no canviar",
     "createUser": "Crear Usuari",
-    "passwordMinError": "La contrasenya ha de tenir almenys 6 caràcters",
+    "passwordMinError": "La contrasenya ha de tindre almenys 10 caràcters, amb lletra i número",
     "tempPassword": "Contrasenya Temporal",
     "tempPasswordGenerated": "S'ha generat una contrasenya temporal per a:",
     "passwordLabel": "Contrasenya:",

@@ -154,7 +154,7 @@ describe('<RequirementManager />', () => {
     requirementsAPI.getByExpedition.mockResolvedValue({ data: { data: mockReqs } })
     render(<RequirementManager expeditionId="exp123" />)
 
-    await waitFor(() => expect(screen.getByText(/dias restantes/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/días restantes/)).toBeInTheDocument())
   })
 
   test('agregar respuesta sin notes muestra toast error', async () => {
