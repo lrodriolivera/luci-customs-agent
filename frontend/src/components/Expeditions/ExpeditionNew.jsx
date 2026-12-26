@@ -90,7 +90,11 @@ export default function ExpeditionNew() {
   const [classifyingIndex, setClassifyingIndex] = useState(null)
   const [classificationResults, setClassificationResults] = useState({})
 
-  const defaultCountry = localStorage.getItem('activeCustomsCountry') || 'ES'
+  // El enlace manda (/expeditions/new?country=NL, desde el panel de Países Bajos).
+  const paisDelEnlace = new URLSearchParams(window.location.search).get('country')
+  const defaultCountry = ['ES', 'NL'].includes(paisDelEnlace)
+    ? paisDelEnlace
+    : localStorage.getItem('activeCustomsCountry') || 'ES'
   const [customsCountry, setCustomsCountry] = useState(defaultCountry)
   const isNL = customsCountry === 'NL'
 

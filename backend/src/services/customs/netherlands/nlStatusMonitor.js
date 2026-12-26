@@ -72,23 +72,28 @@ class NLStatusMonitor {
    * Get system health/status for DECO and DMS
    */
   async getSystemHealth() {
+    const isConfigured = this.service ? this.service.isConfigured() : false;
+    // LUCI no sondea DECO ni DMS: «configurado» es lo mas que puede afirmar.
+    const estadoDe = (sonda) => {
+      if (!isConfigured) return 'not_configured';
+      return sonda.available ? 'configured' : 'unavailable';
+    };
     const decoStatus = await this._checkEndpoint('DECO');
     const dmsStatus = await this._checkEndpoint('DMS');
 
-    const isConfigured = this.service ? this.service.isConfigured() : false;
     const environment = this.service ? (this.service.environment || 'test') : 'unknown';
 
     return {
       timestamp: new Date(),
       systems: {
         deco: {
-          status: decoStatus.available ? 'operational' : 'unavailable',
+          status: estadoDe(decoStatus),
           responseTime: decoStatus.responseTime,
           configured: isConfigured,
           environment: environment
         },
         dms: {
-          status: dmsStatus.available ? 'operational' : 'unavailable',
+          status: estadoDe(dmsStatus),
           responseTime: dmsStatus.responseTime,
           configured: isConfigured,
           environment: environment

@@ -103,6 +103,13 @@ describe('<ExpeditionNew />', () => {
       expect(nlButton).toHaveClass('bg-orange-50')
     })
 
+    test('el enlace del panel de Países Bajos abre el alta con NL (HUMO-14)', () => {
+      window.history.pushState({}, '', '/expeditions/new?country=NL&type=H1')
+      renderComponent()
+      window.history.pushState({}, '', '/')
+      expect(screen.getByText('Paises Bajos (NL)').closest('button').className).toMatch(/border-(?!gray)\w+-500/)
+    })
+
     test('permite cambiar de ES a NL y muestra campos NL específicos', () => {
       renderComponent()
       const nlButton = screen.getByText('Paises Bajos (NL)').closest('button')
