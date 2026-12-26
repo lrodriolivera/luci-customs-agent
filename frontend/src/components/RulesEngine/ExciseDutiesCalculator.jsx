@@ -377,6 +377,14 @@ export default function ExciseDutiesCalculator() {
                 Resultado de Detección
               </h3>
 
+              {detection.avisos?.length > 0 && (
+                <ul role="alert" className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md space-y-2">
+                  {detection.avisos.map((aviso) => (
+                    <li key={aviso} className="text-sm text-amber-900">{aviso}</li>
+                  ))}
+                </ul>
+              )}
+
               {detection.subject ? (
                 <div>
                   <div className={`p-4 rounded-lg mb-4 ${getCategoryColor(detection.category)}`}>

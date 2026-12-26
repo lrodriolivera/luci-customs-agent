@@ -7,6 +7,14 @@ const exciseDutiesService = require('../../src/services/exciseDutiesService');
 describe('Excise Duties Service', () => {
 
   describe('detectExciseProduct', () => {
+    test.each([
+      ['2402209000', 'Cigarrillos'],
+      ['2402100000', 'Cigarros (puros) y cigarritos'],
+      ['2402', 'Cigarros (puros), cigarritos y cigarrillos']
+    ])('%s se rotula como «%s» (274635)', (codigo, rotulo) => {
+      expect(exciseDutiesService.detectExciseProduct(codigo)).toMatchObject({ category: 'TOBACCO', description: rotulo });
+    });
+
     test('should detect alcohol products (beer)', () => {
       const result = exciseDutiesService.detectExciseProduct('2203000010');
 

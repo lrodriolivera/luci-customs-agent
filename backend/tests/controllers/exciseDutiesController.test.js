@@ -9,6 +9,8 @@ const exciseDutiesService = require('../../src/services/exciseDutiesService');
 
 // Mock the service
 jest.mock('../../src/services/exciseDutiesService');
+jest.mock('../../src/services/taric/declarable', () => ({ comprobarDeclarable: jest.fn() }));
+const { comprobarDeclarable } = require('../../src/services/taric/declarable');
 
 // Create test app
 const app = express();
@@ -51,6 +53,29 @@ describe('Excise Duties Controller', () => {
       expect(response.body.data.subject).toBe(true);
       expect(response.body.data.category).toBe('ALCOHOL');
       expect(exciseDutiesService.detectExciseProduct).toHaveBeenCalledWith('2203000010');
+    });
+
+    test('un código que no está en el catálogo se avisa, pero no se bloquea (927c96)', async () => {
+      exciseDutiesService.detectExciseProduct.mockReturnValue({ subject: true, category: 'ALCOHOL' });
+      comprobarDeclarable.mockResolvedValue({ comprobado: true, declarable: false, motivo: 'El código 2203000010 no existe en el catálogo TARIC vigente' });
+
+      const response = await request(app).post('/api/excise/detect').send({ taricCode: '2203000010' });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.subject).toBe(true);
+      expect(response.body.data.avisos[0]).toMatch(/no existe en el catálogo TARIC vigente/);
+    });
+
+    test.each([
+      ['un código declarable', () => comprobarDeclarable.mockResolvedValue({ comprobado: true, declarable: true })],
+      ['un catálogo sin comprobar', () => comprobarDeclarable.mockResolvedValue({ comprobado: false })],
+      ['un fallo de la base', () => comprobarDeclarable.mockRejectedValue(new Error('caida'))]
+    ])('%s no genera aviso', async (_, preparar) => {
+      exciseDutiesService.detectExciseProduct.mockReturnValue({ subject: true });
+      preparar();
+      const response = await request(app).post('/api/excise/detect').send({ taricCode: '2203000100' });
+      expect(response.status).toBe(200);
+      expect(response.body.data.avisos).toEqual([]);
     });
 
     test('should return 400 if taricCode is missing', async () => {
