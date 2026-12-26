@@ -24,6 +24,7 @@ export default function LandingPage() {
   const { t } = useTranslation()
   const [contactForm, setContactForm] = useState({ name: '', email: '', company: '', message: '' })
   const [formSent, setFormSent] = useState(false)
+  const [contactError, setContactError] = useState(false)
 
   const features = [
     { icon: TagIcon, title: t('landing.feature1Title'), description: t('landing.feature1Desc') },
@@ -100,20 +101,20 @@ export default function LandingPage() {
 
   const handleContactSubmit = async (e) => {
     e.preventDefault()
+    setContactError(false)
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contactForm)
       })
-      if (res.ok) {
-        setFormSent(true)
-        setContactForm({ name: '', email: '', company: '', message: '' })
-        setTimeout(() => setFormSent(false), 8000)
-      }
-    } catch {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setFormSent(true)
-      setTimeout(() => setFormSent(false), 5000)
+      setContactForm({ name: '', email: '', company: '', message: '' })
+      setTimeout(() => setFormSent(false), 8000)
+    } catch {
+      // No ha salido: se dice y se conserva lo escrito.
+      setContactError(true)
     }
   }
 
@@ -361,6 +362,11 @@ export default function LandingPage() {
                   placeholder={t('landing.contactMessagePlaceholder')}
                 />
               </div>
+              {contactError && (
+                <p role="alert" className="rounded-lg bg-red-500/10 border border-red-400 text-red-200 text-sm px-4 py-3">
+                  {t('landing.contactError')}
+                </p>
+              )}
               <button type="submit" className="w-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg hover:shadow-sky-500/25 transition-all">
                 {t('landing.contactButton')}
               </button>
