@@ -343,6 +343,16 @@ describe('paraduaneroController (BD real en memoria)', () => {
       expect(recargado.timeline.some(t => t.action === 'status_changed')).toBe(true);
     });
 
+    test('una mercancía prohibida no se puede aprobar', async () => {
+      const exp = await sembrarExpedition(ORG_A);
+      const control = await sembrarControl(exp._id);
+      await ParaduaneroControl.updateOne({ _id: control._id }, { prohibited: true });
+      const res = mockRes();
+      await ctrl.changeStatus(reqA({ params: { id: control._id.toString() }, body: { status: 'approved' } }), res);
+      expect(res.statusCode).toBe(409);
+      expect((await ParaduaneroControl.findById(control._id)).status).not.toBe('approved');
+    });
+
     test('estado no resolutivo no fija resolvedAt', async () => {
       const exp = await sembrarExpedition(ORG_A);
       const control = await sembrarControl(exp._id);

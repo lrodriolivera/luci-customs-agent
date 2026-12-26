@@ -131,7 +131,13 @@ class ParaduaneroService {
         consulta: exportacion ? null : await medidasUeDe(good)
       };
       for (const control of this._controlesDe(good, contexto)) {
-        const clave = `${control.controlType}-${control.subType}`;
+        // Solo se juntan partidas que piden lo mismo: con los documentos unidos no se
+        // sabia cual correspondia a cada mercancia (c432c5), y una prohibida
+        // quedaba en el mismo control que otras que si pueden entrar.
+        const clave = JSON.stringify([
+          control.controlType, control.subType, Boolean(control.prohibited),
+          control.documents.map((d) => `${d.code}:${d.mandatory}`)
+        ]);
         porClave.set(clave, porClave.has(clave) ? this._fusionar(porClave.get(clave), control) : control);
       }
     }
@@ -163,14 +169,17 @@ class ParaduaneroService {
     const createdControls = [];
 
     for (const controlData of requiredControls) {
-      // Verificar si ya existe este control
-      const existing = await ParaduaneroControl.findOne({
+      // Las partidas que ya tienen este control no se repiten; las nuevas, si entran.
+      const existentes = await ParaduaneroControl.find({
         expeditionId: expedition._id,
         controlType: controlData.controlType,
         subType: controlData.subType
       });
+      const yaCubierta = (good) => existentes.some((c) =>
+        (c.affectedGoods || []).some((g) => g.itemNumber === good.itemNumber && g.taricCode === good.taricCode));
+      const affectedGoods = controlData.affectedGoods.filter((good) => !yaCubierta(good));
 
-      if (existing) {
+      if (affectedGoods.length === 0) {
         logger.info(`Control ${controlData.controlType}/${controlData.subType} already exists`);
         continue;
       }
@@ -182,7 +191,9 @@ class ParaduaneroService {
         tenantId: expedition.tenantId,
         controlType: controlData.controlType,
         subType: controlData.subType,
-        affectedGoods: controlData.affectedGoods,
+        affectedGoods,
+        reason: controlData.reason,
+        prohibited: Boolean(controlData.prohibited),
         // Sin documentos conocidos no se puede decir que falten.
         status: controlData.documents.length > 0 ? 'documents_required' : 'pending',
         priority: controlData.priority,
@@ -304,6 +315,9 @@ class ParaduaneroService {
    */
   async recordInspectionResult(controlId, resultData, userId) {
     const control = await _loadOwnedControl(controlId, userId);
+    if (control.prohibited && ['approved', 'conditional'].includes(resultData.result)) {
+      throw new Error('Mercancía prohibida: este control no se puede aprobar');
+    }
 
     control.inspection.result = {
       inspectionDate: new Date(),
@@ -439,6 +453,7 @@ class ParaduaneroService {
         subType: regla.subType,
         reason: regla.reason,
         documents: regla.documents,
+        prohibited: Boolean(regla.prohibited),
         inspectionRequired: regla.inspection || altoRiesgo,
         priority: regla.priority || (altoRiesgo ? 'high' : this._calculatePriority(regla.controlType, good.originCountry)),
         affectedGoods: [afectada],
@@ -450,22 +465,13 @@ class ParaduaneroService {
     return [...reglas, ...seguridad, ...this._calidadComercial(good, contexto, afectada)];
   }
 
-  /**
-   * Une el mismo control de dos partidas: antes solo quedaban los documentos y
-   * el motivo de la primera (unos bovinos vivos tapaban los de la carne).
-   */
+  /** Une el mismo control de dos partidas que piden los mismos documentos. */
   _fusionar(a, b) {
-    const documentos = new Map(a.documents.map((d) => [d.code, d]));
-    for (const d of b.documents) {
-      const previo = documentos.get(d.code);
-      documentos.set(d.code, previo ? { ...previo, mandatory: previo.mandatory || d.mandatory } : d);
-    }
     const unir = (x, y) => (!y || (x || '').includes(y) ? x : [x, y].filter(Boolean).join(' | '));
     return {
       ...a,
       reason: unir(a.reason, b.reason),
       notes: unir(a.notes, b.notes),
-      documents: [...documentos.values()],
       inspectionRequired: a.inspectionRequired || b.inspectionRequired,
       priority: PRIORIDADES.indexOf(b.priority) > PRIORIDADES.indexOf(a.priority) ? b.priority : a.priority,
       affectedGoods: [...a.affectedGoods, ...b.affectedGoods]
@@ -549,7 +555,7 @@ class ParaduaneroService {
       .filter(Boolean)
       .map(d => (porPueCom ? { ...d, mandatory: false } : d));
     const reason = porPueCom
-      ? `El TARIC ${taricCode} figura en la lista TARIC RoHS/RAEE de PUE COM (prefijo ${rohsRaee.prefijo}): ademas del control de seguridad, procede control ${siglas} solo si el producto es un aparato electrico o electronico (AEE); se solicita en la PUE COM`
+      ? `El TARIC ${taricCode} figura en la lista TARIC RoHS/RAEE de PUE COM (prefijo ${rohsRaee.prefijo}): además del control de seguridad, procede control ${siglas} solo si el producto es un aparato eléctrico o electrónico (AEE); se solicita en la PUE COM`
       : `El TARIC ${taricCode} figura en la lista TARIC RoHS/RAEE (prefijo ${rohsRaee.prefijo}): procede control ${siglas}`;
     return {
       controlType: 'SOIVRE',
@@ -559,7 +565,7 @@ class ParaduaneroService {
       inspectionRequired: false,
       priority: this._calculatePriority('SOIVRE', originCountry),
       affectedGoods: [afectada],
-      notes: [rohsRaee.nota, `Lista RoHS/RAEE: version ${VERSIONES.rohsRaee}`].filter(Boolean).join(' | ')
+      notes: [rohsRaee.nota, `Lista RoHS/RAEE: versión ${VERSIONES.rohsRaee}`].filter(Boolean).join(' | ')
     };
   }
 

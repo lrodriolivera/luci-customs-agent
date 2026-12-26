@@ -75,6 +75,7 @@ function controlFitosanitario(good, consulta) {
       documents: [],
       inspection: true,
       priority: 'critical',
+      prohibited: true,
       notes: 'La prohibición no se salva con un certificado fitosanitario. No presente la declaración sin confirmarlo con Sanidad Vegetal (MAPA).'
     };
   }
