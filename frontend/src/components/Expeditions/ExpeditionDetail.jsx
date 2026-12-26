@@ -48,6 +48,7 @@ import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
 import AesResultadoSalida from './AesResultadoSalida'
 import { infoCanal } from '../../utils/canalAeat'
+import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
 import DocumentReader from './DocumentReader'
 
@@ -305,6 +306,10 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderInconsistencies = (data) => {
     if (!data) return null
+    // Un análisis que no terminó no es un expediente sin problemas.
+    if (data.analysisFailed) {
+      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
+    }
     return (
       <div className="space-y-4">
         {/* Summary */}
@@ -328,26 +333,18 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
         {/* Inconsistencies List */}
         {data.inconsistencies && data.inconsistencies.length > 0 && (
           <div className="space-y-3">
-            {data.inconsistencies.map((inc, idx) => (
-              <div key={idx} className={`border rounded-lg p-4 ${
-                inc.severity === 'critical' ? 'border-red-300 bg-red-50' :
-                inc.severity === 'warning' ? 'border-yellow-300 bg-yellow-50' :
-                'border-gray-300 bg-gray-50'
-              }`}>
+            {porGravedad(data.inconsistencies).map((inc, idx) => (
+              <div key={idx} className={`border rounded-lg p-4 ${nivelInconsistencia(inc.severity).caja}`}>
                 <div className="flex items-start justify-between mb-2">
-                  <span className="font-medium text-sm">{inc.type || inc.field}</span>
-                  <span className={`px-2 py-0.5 text-xs rounded ${
-                    inc.severity === 'critical' ? 'bg-red-200 text-red-800' :
-                    inc.severity === 'warning' ? 'bg-yellow-200 text-yellow-800' :
-                    'bg-gray-200 text-gray-800'
-                  }`}>
-                    {inc.severity === 'critical' ? t('expeditions.severityCritical') : inc.severity === 'warning' ? t('expeditions.severityWarning') : t('expeditions.severityInfo')}
+                  <span className="font-medium text-sm">{tipoInconsistencia(inc.type, t)}</span>
+                  <span className={`px-2 py-0.5 text-xs rounded ${nivelInconsistencia(inc.severity).etiqueta}`}>
+                    {t(nivelInconsistencia(inc.severity).clave)}
                   </span>
                 </div>
                 <p className="text-sm text-gray-600">{inc.description || inc.message}</p>
-                {inc.suggestion && (
+                {(inc.recommendation || inc.suggestion) && (
                   <p className="text-xs text-blue-600 mt-2">
-                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.suggestion}
+                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.recommendation || inc.suggestion}
                   </p>
                 )}
               </div>

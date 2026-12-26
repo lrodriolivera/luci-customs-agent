@@ -582,6 +582,34 @@ describe('<ExpeditionDetail />', () => {
     expect(await screen.findByText('Peso neto mayor que peso bruto')).toBeInTheDocument()
   })
 
+  const detectar = async (data) => {
+    expeditionsAPI.aiDetectInconsistencies.mockResolvedValue({ data: { success: true, data } })
+    renderExpeditionDetail()
+    fireEvent.click(await screen.findByText('expeditions.aiAnalysis'))
+    fireEvent.click(await screen.findByText('expeditions.detectInconsistencies'))
+    fireEvent.click(screen.getByText('expeditions.runAnalysis'))
+  }
+
+  test('inconsistencias: gravedad y tipo traducidos, las graves primero y con su recomendación (AES-30, H1-44)', async () => {
+    await detectar({ hasInconsistencies: true, inconsistencies: [
+      { type: 'QUALITY_ALERT', severity: 'LOW', description: 'Descripción genérica' },
+      { type: 'MISSING_DATA', severity: 'MEDIUM', description: 'Falta la fecha' },
+      { type: 'LOGIC_ERROR', severity: 'CRITICAL', description: '300 toneladas en un contenedor', recommendation: 'Revisa el peso' },
+      { type: 'DATA_MISMATCH', severity: 'HIGH', description: 'Origen distinto' }
+    ] })
+    expect(await screen.findByText('Revisa el peso')).toBeInTheDocument()
+    const etiquetas = screen.getAllByText(/^expeditions\.severity/).map((e) => e.textContent)
+    expect(etiquetas).toEqual(['expeditions.severityCritical', 'expeditions.severityHigh', 'expeditions.severityWarning', 'expeditions.severityInfo'])
+    expect(screen.getByText('expeditions.inconsistencyLogicError')).toBeInTheDocument()
+    expect(screen.queryByText('LOGIC_ERROR')).not.toBeInTheDocument()
+  })
+
+  test('un análisis que no terminó no dice que el expediente está bien', async () => {
+    await detectar({ analysisFailed: true, hasInconsistencies: null, inconsistencies: [] })
+    expect(await screen.findByText('expeditions.analysisIncomplete')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.noInconsistencies')).not.toBeInTheDocument()
+  })
+
   test('panel AI tab full: análisis completo con score y action items', async () => {
     expeditionsAPI.aiFullAnalysis.mockResolvedValue({
       data: {
