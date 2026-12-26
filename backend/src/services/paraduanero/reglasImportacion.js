@@ -162,7 +162,7 @@ function reglasImportacion(good, consulta) {
     controlFitosanitario(good, consulta),
     controlAlimentosNoAnimales(good, consulta),
     controlSanidadExterior(good),
-    farmaciaImportacion(good.taricCode),
+    farmaciaImportacion(good.taricCode, good.description),
     controlReach(good)
   ].filter(Boolean);
 }

@@ -1,9 +1,10 @@
 /**
- * Controles paraduaneros de una partida en EXPORTACION. Los de entrada (Sanidad
- * Exterior, REACH, CPNP, seguridad de productos, RoHS...) no proceden.
+ * Controles paraduaneros de una partida en EXPORTACION. Los de entrada
+ * (REACH, CPNP, seguridad de productos, RoHS...) no proceden.
  */
 const { reglaDe, empiezaPor } = require('./codigos');
-const { farmaciaExportacion } = require('./farmaciaExterior');
+const { farmaciaExportacion, esVeterinario } = require('./farmaciaExterior');
+const { certificacionSanidadExterior } = require('./sanidadExportacion');
 
 // Orden PRE/847/2016, anexo (certificacion veterinaria de exportacion, RD
 // 993/2014). `parcial`: los «ex» de la Orden, segun lleven origen animal.
@@ -32,6 +33,32 @@ function certificacionVeterinaria(codigo) {
   };
 }
 
+// Destinos que la AEAT excluye del control veterinario a la exportacion (medida
+// VEX-VETEX) de la 3002 42. Arancel Integrado, consultado el 26/12/2026.
+const SIN_CONTROL_VETERINARIO = ['XC', 'XL', 'AD', 'IS', 'LI', 'NO', 'CH', 'SM'];
+
+/**
+ * Orden PRE/847/2016, anexo, capitulo 30: vacunas veterinarias (3002 30, hoy 3002 42)
+ * y medicamentos de las partidas 3003 y 3004 «destinados a uso veterinario».
+ * Tramite: nota informativa del MAPA de 6/10/2022 sobre medicamentos veterinarios.
+ * https://www.mapa.gob.es/es/ganaderia/temas/comercio-exterior-ganadero/notainformativaexportacionmedicamentos06-10-22_tcm30-631223.pdf
+ */
+function medicamentosVeterinarios(good, destino) {
+  if (!esVeterinario(good.taricCode, good.description) || SIN_CONTROL_VETERINARIO.includes(destino)) return null;
+  return {
+    controlType: 'MAPA',
+    subType: 'veterinary',
+    reason: 'Exportación de medicamentos veterinarios (RD 993/2014 y Orden PRE/847/2016, capítulo 30)',
+    documents: [{
+      code: 'CEXGAN-MED-VET',
+      name: 'Anexo C para la aduana, solicitado en CEXGAN, o certificado sanitario de exportación si lo pide el país de destino',
+      mandatory: true
+    }],
+    inspection: false,
+    notes: 'Lo tramita Sanidad Animal (MAPA), que comprueba el registro del medicamento en la AEMPS. Solo hay certificado sanitario si el país de destino lo exige.'
+  };
+}
+
 function certificacionFitosanitaria(codigo) {
   if (!empiezaPor(codigo, ['06', '07', '08', '10', '12', '44'])) return null;
   return {
@@ -44,11 +71,13 @@ function certificacionFitosanitaria(codigo) {
   };
 }
 
-function reglasExportacion(good) {
+function reglasExportacion(good, { destino } = {}) {
   return [
     certificacionVeterinaria(good.taricCode),
     certificacionFitosanitaria(good.taricCode),
-    farmaciaExportacion(good.taricCode)
+    medicamentosVeterinarios(good, destino),
+    certificacionSanidadExterior(good.taricCode, destino),
+    farmaciaExportacion(good.taricCode, good.description)
   ].filter(Boolean);
 }
 

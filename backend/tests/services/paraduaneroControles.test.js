@@ -178,6 +178,11 @@ describe('importación', () => {
     expect(control.affectedGoods.map((g) => g.itemNumber)).toEqual([1, 2]);
   });
 
+  test('una vacuna veterinaria no pide el DOIFE, que es de medicamentos de uso humano', async () => {
+    expect(codigos(de(await importar('3002420000', 'US'), 'pharmaceuticals'))).toEqual(['AUT-AEMPS']);
+    expect(codigos(de(await importar('3002411000', 'US'), 'pharmaceuticals'))).toEqual(['AUT-AEMPS', 'DOIFE-IMPORT']);
+  });
+
   test('la segunda partida CITES también queda afectada', async () => {
     const controles = await servicio.analyzeExpedition({
       expeditionId: 'CITES',
@@ -207,6 +212,61 @@ describe('exportación: solo controles de salida', () => {
   test('un medicamento pide los trámites de exportación de la AEMPS, no los de importación (AES-33 y 34)', async () => {
     const [control] = await exportar('3004310000', 'MX');
     expect(codigos(control)).toEqual(['EXP-AEMPS', 'DOIFE-EXPORT']);
+  });
+
+  test('vacunas veterinarias: control del MAPA y, si no están registradas, autorización de la AEMPS (AES-33)', async () => {
+    const controles = await exportar('3002420000', 'MA');
+    expect(claves(controles)).toEqual(['AEMPS/pharmaceuticals', 'MAPA/veterinary']);
+    expect(de(controles, 'veterinary').documents).toEqual([expect.objectContaining({ code: 'CEXGAN-MED-VET', mandatory: true })]);
+    expect(de(controles, 'pharmaceuticals').documents).toEqual([expect.objectContaining({ code: 'EXP-AEMPS-VET', mandatory: false })]);
+    // La AEAT excluye a Suiza, Noruega, Andorra... del control veterinario a la exportacion.
+    expect(claves(await exportar('3002420000', 'CH'))).toEqual(['AEMPS/pharmaceuticals']);
+  });
+
+  test('vacunas humanas y demás códigos nuevos de la 3002: inspección farmacéutica, sin MAPA', async () => {
+    for (const codigo of ['3002411000', '3002490000', '3002510000', '3002590000', '3002150000']) {
+      const controles = await exportar(codigo, 'MA');
+      expect(claves(controles)).toEqual(['AEMPS/pharmaceuticals']);
+      expect(codigos(controles[0])).toEqual(['EXP-AEMPS', 'DOIFE-EXPORT']);
+    }
+  });
+
+  test('un medicamento de la 3004 declarado de uso veterinario sigue el circuito veterinario', async () => {
+    expect(claves(await exportar('3004200000', 'MA', 'Antibiótico de uso veterinario'))).toEqual(['AEMPS/pharmaceuticals', 'MAPA/veterinary']);
+  });
+
+  describe('Sanidad Exterior: solo lo que pide el destino, según su lista oficial (AES-27)', () => {
+    const sanidad = async (codigo, destino) => (await exportar(codigo, destino)).find((c) => c.controlType === 'SANIDAD');
+
+    test('aceite de oliva a China: registro CIFER y certificado provisional, nada obligatorio', async () => {
+      const control = await sanidad('1509200010', 'CN');
+      expect(codigos(control)).toEqual(['CIFER', 'CSE-SANIDAD']);
+      expect(control.documents.every((d) => !d.mandatory)).toBe(true);
+      expect(control.notes).toMatch(/China figura de forma provisional/);
+    });
+
+    test.each([
+      ['1509200010', 'MA', ['CSE-SANIDAD']], // todos los alimentos
+      ['1509200010', 'PE', ['CSE-SANIDAD']], // por codigo
+      ['1701990000', 'PE', undefined], // el azucar no esta en la lista de Peru
+      ['1509200010', 'AR', ['CLV']], // solo libre venta
+      ['1509200010', 'US', undefined], // no se requiere
+      ['1509200010', 'BY', undefined], // «No tenemos evidencias»
+      ['2204210000', 'PH', undefined], // todos salvo bebidas alcoholicas
+      ['1509200010', 'GB', ['CSE-SANIDAD']], // consultar
+      ['1509200010', undefined, ['CSE-SANIDAD']], // sin destino
+      ['1509200010', 'CH', undefined], // no figura en la lista
+      ['2106909800', 'US', ['EXENCION-SANIDAD']], // la aduana controla la 2106
+      ['8471300000', 'MA', undefined],
+      ['0201300000', 'MA', undefined] // origen animal: MAPA
+    ])('%s a %s', async (codigo, destino, esperado) => {
+      const control = await sanidad(codigo, destino);
+      expect(control && codigos(control)).toEqual(esperado);
+    });
+
+    test('sin país de destino se pide que se indique', async () => {
+      expect((await sanidad('1509200010', undefined)).notes).toContain('falta en el expediente');
+    });
   });
 
   test('ácido sulfúrico: la autorización X035 depende del destino (AES-28)', async () => {

@@ -1,0 +1,1275 @@
+{
+ "fuente": "Lista orientativa de países y productos para los que se requiere Certificado Sanitario de Exportación (Ministerio de Sanidad, Sanidad Exterior)",
+ "version": "2026-11-30",
+ "url": "https://www.sanidad.gob.es/areas/sanidadExterior/exportacion/operadores/listapaises/home.htm",
+ "sha256": "8338d4edb776ef4c172c1577c24b59fdf502dded519c0fd049fa34e8ee13be79",
+ "partidas": [
+  "0704",
+  "0705",
+  "0708",
+  "0709",
+  "0710",
+  "0711",
+  "0712",
+  "0802",
+  "0804",
+  "0805",
+  "0806",
+  "0810",
+  "0811",
+  "0813",
+  "0814",
+  "0901",
+  "0904",
+  "0906",
+  "0908",
+  "0909",
+  "0910",
+  "1006",
+  "1102",
+  "1104",
+  "1105",
+  "1106",
+  "1108",
+  "1202",
+  "1207",
+  "1211",
+  "1212",
+  "1302",
+  "1507",
+  "1509",
+  "1510",
+  "1511",
+  "1512",
+  "1514",
+  "1515",
+  "1516",
+  "1517",
+  "1518",
+  "1701",
+  "1704",
+  "1803",
+  "1804",
+  "1805",
+  "1806",
+  "1901",
+  "1902",
+  "1904",
+  "1905",
+  "2001",
+  "2002",
+  "2003",
+  "2004",
+  "2005",
+  "2006",
+  "2007",
+  "2008",
+  "2009",
+  "2101",
+  "2102",
+  "2103",
+  "2104",
+  "2106",
+  "2201",
+  "2202",
+  "2203",
+  "2204",
+  "2205",
+  "2206",
+  "2208",
+  "2209",
+  "2501"
+ ],
+ "entradas": {
+  "AE": {
+   "exigencia": "todos"
+  },
+  "AF": {
+   "exigencia": "codigos",
+   "codigos": [],
+   "provisionales": [
+    "2005",
+    "2009"
+   ]
+  },
+  "AL": {
+   "exigencia": "todos"
+  },
+  "AM": {
+   "exigencia": "todos"
+  },
+  "AO": {
+   "exigencia": "todos"
+  },
+  "AR": {
+   "exigencia": "libre_venta"
+  },
+  "AU": {
+   "exigencia": "consultar"
+  },
+  "AZ": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1510",
+    "1511",
+    "1512",
+    "1516",
+    "1517",
+    "1518",
+    "1904",
+    "1905",
+    "2009",
+    "2106"
+   ],
+   "provisionales": [
+    "1806",
+    "2001",
+    "2005",
+    "2008",
+    "2103",
+    "2202"
+   ]
+  },
+  "BA": {
+   "exigencia": "todos"
+  },
+  "BB": {
+   "exigencia": "no"
+  },
+  "BD": {
+   "exigencia": "todos"
+  },
+  "BF": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1512",
+    "1514",
+    "1515",
+    "2009",
+    "2202",
+    "2204",
+    "2205",
+    "2209"
+   ],
+   "provisionales": [
+    "2001",
+    "2003",
+    "2005",
+    "2008",
+    "2103",
+    "2203",
+    "3824"
+   ]
+  },
+  "BH": {
+   "exigencia": "todos"
+  },
+  "BJ": {
+   "exigencia": "todos"
+  },
+  "BN": {
+   "exigencia": "no"
+  },
+  "BO": {
+   "exigencia": "todos"
+  },
+  "BR": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "BY": {
+   "exigencia": "no"
+  },
+  "CA": {
+   "exigencia": "consultar"
+  },
+  "CD": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1507",
+    "1518",
+    "1704",
+    "1806",
+    "1904",
+    "1905",
+    "2104",
+    "2202"
+   ],
+   "provisionales": [
+    "1105",
+    "1108",
+    "1509",
+    "1512",
+    "1517",
+    "1701",
+    "1902",
+    "2005",
+    "2007",
+    "2009",
+    "2203",
+    "2204",
+    "2205",
+    "2206",
+    "2501",
+    "3302",
+    "0901",
+    "0904"
+   ]
+  },
+  "CF": {
+   "exigencia": "codigos",
+   "codigos": [
+    "2004",
+    "2202"
+   ],
+   "provisionales": [
+    "1507",
+    "1509",
+    "1512",
+    "1515",
+    "1806",
+    "1904",
+    "2009"
+   ]
+  },
+  "CG": {
+   "exigencia": "codigos",
+   "codigos": [],
+   "provisionales": [
+    "1105",
+    "1108",
+    "1507",
+    "1509",
+    "1512",
+    "1517",
+    "1518",
+    "1701",
+    "1704",
+    "1806",
+    "1902",
+    "1904",
+    "1905",
+    "2005",
+    "2007",
+    "2009",
+    "2104",
+    "2202",
+    "2203",
+    "2204",
+    "2205",
+    "2206",
+    "2501",
+    "3302",
+    "0901",
+    "0904"
+   ]
+  },
+  "CI": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1102",
+    "1104",
+    "1509",
+    "1512",
+    "1517",
+    "1904",
+    "1905",
+    "2002",
+    "2005",
+    "2009",
+    "2202",
+    "2203",
+    "2204",
+    "2205",
+    "2206",
+    "2209",
+    "0708"
+   ],
+   "provisionales": [
+    "1302",
+    "1704",
+    "2001",
+    "2004",
+    "2007",
+    "2104",
+    "2106",
+    "2501",
+    "3302",
+    "3507",
+    "3913"
+   ]
+  },
+  "CL": {
+   "exigencia": "todos"
+  },
+  "CM": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1805",
+    "2009",
+    "2202",
+    "2203",
+    "2204",
+    "2206",
+    "2208",
+    "2209",
+    "3204"
+   ],
+   "provisionales": [
+    "3824"
+   ]
+  },
+  "CN": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "CO": {
+   "exigencia": "todos"
+  },
+  "CR": {
+   "exigencia": "libre_venta"
+  },
+  "CU": {
+   "exigencia": "todos"
+  },
+  "CV": {
+   "exigencia": "todos"
+  },
+  "CW": {
+   "exigencia": "no",
+   "provisional": true
+  },
+  "DJ": {
+   "exigencia": "no"
+  },
+  "DO": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "DZ": {
+   "exigencia": "todos"
+  },
+  "EC": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "EG": {
+   "exigencia": "todos"
+  },
+  "ET": {
+   "exigencia": "todos_salvo_alcohol"
+  },
+  "GA": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1904",
+    "1905",
+    "2202",
+    "2204",
+    "2206",
+    "2209",
+    "3302"
+   ],
+   "provisionales": [
+    "1509",
+    "1517",
+    "1704",
+    "2007",
+    "2009"
+   ]
+  },
+  "GB": {
+   "exigencia": "consultar"
+  },
+  "GE": {
+   "exigencia": "codigos",
+   "codigos": [
+    "07049090",
+    "07081000",
+    "07082000",
+    "07093000",
+    "07094000",
+    "07096010",
+    "07096099",
+    "07099990",
+    "07102200",
+    "07108051",
+    "07108059",
+    "07108095",
+    "08025100",
+    "08025200",
+    "08043000",
+    "08055010",
+    "08061010",
+    "08101000",
+    "08109075",
+    "08112011",
+    "08112019",
+    "08112031",
+    "08131000",
+    "11063090",
+    "120241",
+    "120242",
+    "12074090",
+    "12077000",
+    "12119086",
+    "15111090",
+    "15119011",
+    "15119019",
+    "15119099",
+    "20081110",
+    "20081196",
+    "20081198",
+    "20085061",
+    "20089999"
+   ],
+   "provisionales": []
+  },
+  "GH": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1102",
+    "1104",
+    "1509",
+    "1512",
+    "1514",
+    "1515",
+    "1904",
+    "1905",
+    "2002",
+    "2009",
+    "2201",
+    "2202",
+    "2203",
+    "2204",
+    "2209",
+    "0708"
+   ],
+   "provisionales": [
+    "1006",
+    "1211",
+    "1510",
+    "1704",
+    "1806",
+    "1901",
+    "2005",
+    "2007",
+    "2103",
+    "2501",
+    "3824",
+    "0712",
+    "0802",
+    "0904",
+    "0906",
+    "0908",
+    "0909",
+    "0910"
+   ]
+  },
+  "GM": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1904",
+    "1905",
+    "2009",
+    "2202",
+    "2204",
+    "2206",
+    "2209"
+   ],
+   "provisionales": [
+    "2201"
+   ]
+  },
+  "GN": {
+   "exigencia": "codigos",
+   "codigos": [],
+   "provisionales": [
+    "1211",
+    "1512",
+    "1904",
+    "1905",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2007",
+    "2008",
+    "2009",
+    "2103",
+    "2202",
+    "2204",
+    "2206",
+    "2209"
+   ]
+  },
+  "GQ": {
+   "exigencia": "todos"
+  },
+  "GT": {
+   "exigencia": "libre_venta"
+  },
+  "GW": {
+   "exigencia": "no"
+  },
+  "GY": {
+   "exigencia": "libre_venta"
+  },
+  "HK": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "HN": {
+   "exigencia": "libre_venta"
+  },
+  "HT": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1512",
+    "1514",
+    "1515",
+    "2005",
+    "2209"
+   ],
+   "provisionales": [
+    "1901"
+   ]
+  },
+  "ID": {
+   "exigencia": "todos"
+  },
+  "IL": {
+   "exigencia": "todos"
+  },
+  "IN": {
+   "exigencia": "todos"
+  },
+  "IQ": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "IR": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1102",
+    "1104",
+    "1302",
+    "1509",
+    "1510",
+    "1512",
+    "1517",
+    "1518",
+    "2005",
+    "2103",
+    "2209"
+   ],
+   "provisionales": [
+    "1805",
+    "2106",
+    "3203",
+    "3302",
+    "3507",
+    "3913",
+    "3923",
+    "4819"
+   ]
+  },
+  "JM": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1105",
+    "1509",
+    "1512",
+    "1514",
+    "1515",
+    "1518",
+    "1904",
+    "1905",
+    "2209"
+   ],
+   "provisionales": [
+    "1510",
+    "1704",
+    "2005",
+    "2009",
+    "2106"
+   ]
+  },
+  "JO": {
+   "exigencia": "todos"
+  },
+  "JP": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "KE": {
+   "exigencia": "todos"
+  },
+  "KG": {
+   "exigencia": "no"
+  },
+  "KH": {
+   "exigencia": "no"
+  },
+  "KM": {
+   "exigencia": "no"
+  },
+  "KR": {
+   "exigencia": "consultar"
+  },
+  "KW": {
+   "exigencia": "todos"
+  },
+  "KY": {
+   "exigencia": "no"
+  },
+  "KZ": {
+   "exigencia": "no"
+  },
+  "LA": {
+   "exigencia": "no"
+  },
+  "LB": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "LC": {
+   "exigencia": "codigos",
+   "codigos": [
+    "2204",
+    "2205",
+    "2206"
+   ],
+   "provisionales": [
+    "1108",
+    "1805",
+    "1806",
+    "2005",
+    "2104",
+    "2106"
+   ]
+  },
+  "LK": {
+   "exigencia": "todos"
+  },
+  "LR": {
+   "exigencia": "no"
+  },
+  "LY": {
+   "exigencia": "todos"
+  },
+  "MA": {
+   "exigencia": "todos"
+  },
+  "MD": {
+   "exigencia": "todos"
+  },
+  "ME": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1905"
+   ],
+   "provisionales": [
+    "1806"
+   ]
+  },
+  "MG": {
+   "exigencia": "codigos",
+   "codigos": [],
+   "provisionales": [
+    "1509",
+    "2009",
+    "2104",
+    "2106",
+    "2202",
+    "2204",
+    "3203"
+   ]
+  },
+  "MK": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1510",
+    "1518",
+    "1805",
+    "1806",
+    "1904",
+    "1905",
+    "2005",
+    "0901"
+   ],
+   "provisionales": [
+    "1302",
+    "1509",
+    "1902",
+    "2008",
+    "2009",
+    "2202",
+    "3824"
+   ]
+  },
+  "ML": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1905",
+    "2009",
+    "2202",
+    "2204",
+    "2205",
+    "2206"
+   ],
+   "provisionales": [
+    "2203"
+   ]
+  },
+  "MM": {
+   "exigencia": "no"
+  },
+  "MN": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1512",
+    "1514",
+    "1515",
+    "1518",
+    "1704",
+    "1904",
+    "1905",
+    "2009",
+    "2201",
+    "2204",
+    "2209"
+   ],
+   "provisionales": [
+    "1510",
+    "1806",
+    "2008",
+    "2103",
+    "2106",
+    "2202",
+    "3302"
+   ]
+  },
+  "MO": {
+   "exigencia": "no"
+  },
+  "MR": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1510",
+    "1512",
+    "1514",
+    "1517",
+    "1806",
+    "1904",
+    "1905",
+    "2007",
+    "2008",
+    "2009",
+    "2202"
+   ],
+   "provisionales": [
+    "1704",
+    "2002",
+    "2003",
+    "2005",
+    "2106"
+   ]
+  },
+  "MU": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1006",
+    "1509",
+    "1510",
+    "1515",
+    "1905",
+    "2005",
+    "2006",
+    "2009",
+    "2202",
+    "2204",
+    "2206",
+    "2209",
+    "0710",
+    "0904"
+   ],
+   "provisionales": [
+    "1105",
+    "1512",
+    "1517",
+    "1704",
+    "1805",
+    "1806",
+    "1904",
+    "2001",
+    "2002",
+    "2007",
+    "2008",
+    "2101",
+    "2916",
+    "2934",
+    "2936",
+    "3302",
+    "0910"
+   ]
+  },
+  "MV": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1515",
+    "1704",
+    "1904",
+    "1905",
+    "2106"
+   ],
+   "provisionales": [
+    "1512",
+    "1517",
+    "2102",
+    "2202"
+   ]
+  },
+  "MX": {
+   "exigencia": "todos"
+  },
+  "MY": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "MZ": {
+   "exigencia": "no"
+  },
+  "NC": {
+   "exigencia": "no"
+  },
+  "NG": {
+   "exigencia": "todos"
+  },
+  "NI": {
+   "exigencia": "libre_venta"
+  },
+  "NP": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1510",
+    "1512",
+    "1517",
+    "1518",
+    "1904",
+    "1905",
+    "2005",
+    "2103",
+    "2209"
+   ],
+   "provisionales": [
+    "3507",
+    "3913"
+   ]
+  },
+  "NZ": {
+   "exigencia": "no"
+  },
+  "OM": {
+   "exigencia": "todos"
+  },
+  "PA": {
+   "exigencia": "todos"
+  },
+  "PE": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1510",
+    "1512",
+    "1514",
+    "1515",
+    "1517",
+    "1518",
+    "1704",
+    "1905",
+    "2002",
+    "2003",
+    "2005",
+    "2008",
+    "2009",
+    "2103",
+    "2106",
+    "2202",
+    "2204",
+    "2206",
+    "2209",
+    "0708",
+    "0710"
+   ],
+   "provisionales": [
+    "1212",
+    "1302",
+    "1806",
+    "1901",
+    "1904",
+    "2007",
+    "2101",
+    "3507",
+    "3913",
+    "0711",
+    "0904",
+    "0910"
+   ]
+  },
+  "PF": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1512",
+    "1515"
+   ],
+   "provisionales": [
+    "1507",
+    "0805"
+   ]
+  },
+  "PG": {
+   "exigencia": "no"
+  },
+  "PH": {
+   "exigencia": "todos_salvo_alcohol",
+   "provisional": true
+  },
+  "PK": {
+   "exigencia": "todos"
+  },
+  "PR": {
+   "exigencia": "no"
+  },
+  "PS": {
+   "exigencia": "no"
+  },
+  "PY": {
+   "exigencia": "libre_venta"
+  },
+  "QA": {
+   "exigencia": "todos"
+  },
+  "RE": {
+   "exigencia": "no"
+  },
+  "RS": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1515",
+    "1904",
+    "1905",
+    "2002",
+    "2005",
+    "2101",
+    "2103",
+    "2104",
+    "2202",
+    "2208",
+    "0710",
+    "0811",
+    "0901"
+   ],
+   "provisionales": [
+    "1302",
+    "1806",
+    "2008",
+    "2204",
+    "3203",
+    "0910"
+   ]
+  },
+  "RU": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1302",
+    "1509",
+    "1510",
+    "1512",
+    "1514",
+    "1515",
+    "1518",
+    "1905",
+    "2001",
+    "2005",
+    "2008",
+    "2009",
+    "2209"
+   ],
+   "provisionales": [
+    "1516",
+    "1517",
+    "1704",
+    "1806",
+    "2101",
+    "2106",
+    "2941",
+    "3302",
+    "3913",
+    "0814",
+    "0904"
+   ]
+  },
+  "RW": {
+   "exigencia": "no"
+  },
+  "SA": {
+   "exigencia": "todos"
+  },
+  "SB": {
+   "exigencia": "no"
+  },
+  "SD": {
+   "exigencia": "no"
+  },
+  "SG": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "SL": {
+   "exigencia": "no"
+  },
+  "SN": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "SO": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1507",
+    "1509",
+    "1510",
+    "1512",
+    "1514",
+    "1515",
+    "1806",
+    "1904",
+    "1905",
+    "2009",
+    "2104",
+    "2202",
+    "2209"
+   ],
+   "provisionales": []
+  },
+  "SR": {
+   "exigencia": "no"
+  },
+  "SS": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1806",
+    "1904",
+    "2009",
+    "2102",
+    "2104",
+    "2106",
+    "0802"
+   ],
+   "provisionales": [
+    "1105",
+    "1507",
+    "1509",
+    "1512",
+    "1515",
+    "1905"
+   ]
+  },
+  "ST": {
+   "exigencia": "codigos",
+   "codigos": [
+    "2202"
+   ],
+   "provisionales": [
+    "1517",
+    "2008",
+    "2009"
+   ]
+  },
+  "SV": {
+   "exigencia": "libre_venta"
+  },
+  "SY": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1704",
+    "1804",
+    "1805",
+    "1904",
+    "1905",
+    "2009",
+    "2101",
+    "3824",
+    "0705",
+    "0901"
+   ],
+   "provisionales": [
+    "1302",
+    "1803",
+    "3302",
+    "3507",
+    "3913"
+   ]
+  },
+  "TD": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1518",
+    "1904",
+    "1905",
+    "2202"
+   ],
+   "provisionales": [
+    "1517",
+    "2009"
+   ]
+  },
+  "TG": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1704",
+    "1904",
+    "1905",
+    "2009",
+    "2202",
+    "2204",
+    "2206"
+   ],
+   "provisionales": [
+    "2205"
+   ]
+  },
+  "TH": {
+   "exigencia": "consultar"
+  },
+  "TM": {
+   "exigencia": "no"
+  },
+  "TN": {
+   "exigencia": "todos"
+  },
+  "TR": {
+   "exigencia": "todos"
+  },
+  "TT": {
+   "exigencia": "todos"
+  },
+  "TW": {
+   "exigencia": "todos"
+  },
+  "TZ": {
+   "exigencia": "no"
+  },
+  "UA": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "US": {
+   "exigencia": "no"
+  },
+  "UY": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "UZ": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1515"
+   ],
+   "provisionales": [
+    "1302",
+    "1510",
+    "2005",
+    "2103",
+    "2912",
+    "2914",
+    "2915",
+    "2918",
+    "2932",
+    "2933",
+    "3301",
+    "3302",
+    "3507"
+   ]
+  },
+  "VC": {
+   "exigencia": "no"
+  },
+  "VE": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "VN": {
+   "exigencia": "codigos",
+   "codigos": [
+    "1509",
+    "1510",
+    "1512",
+    "1514",
+    "1515",
+    "1518",
+    "1905",
+    "2005",
+    "2101",
+    "2103",
+    "2209",
+    "0904"
+   ],
+   "provisionales": [
+    "1212",
+    "1302",
+    "1517",
+    "1704",
+    "1806",
+    "1901",
+    "1904",
+    "2001",
+    "2002",
+    "2007",
+    "2008",
+    "2009",
+    "2106",
+    "3203",
+    "3302",
+    "3824",
+    "3913",
+    "0805"
+   ]
+  },
+  "XK": {
+   "exigencia": "todos"
+  },
+  "YE": {
+   "exigencia": "todos"
+  },
+  "ZA": {
+   "exigencia": "todos",
+   "provisional": true
+  },
+  "ZM": {
+   "exigencia": "codigos",
+   "codigos": [],
+   "provisionales": [
+    "1302",
+    "1905",
+    "2101",
+    "2106",
+    "3913"
+   ]
+  },
+  "ZW": {
+   "exigencia": "no"
+  }
+ }
+}

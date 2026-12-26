@@ -429,7 +429,7 @@ class ParaduaneroService {
       weight: good.grossWeight
     };
     const reglas = [
-      ...(contexto.exportacion ? reglasExportacion(good) : reglasImportacion(good, contexto.consulta)),
+      ...(contexto.exportacion ? reglasExportacion(good, contexto) : reglasImportacion(good, contexto.consulta)),
       ...productosRegulados(good, contexto),
       controlCites(good, contexto)
     ].filter(Boolean).map((regla) => {
