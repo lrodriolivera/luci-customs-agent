@@ -9,7 +9,7 @@
  */
 
 const { MEDIOS_DE_PAGO } = require('./h1CauCodigos');
-const { partes, ubicacionDe, provinciaDe } = require('./h1CauData');
+const { partes, ubicacionDe, provinciaDe, garantiaDeclarada } = require('./h1CauData');
 const documentosDe = (partida, envio) => [
   ...(partida.documentosPrevios || []),
   ...(partida.documentosJustificativos || []),
@@ -152,9 +152,9 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
  * (aduana deducida del puerto, ubicacion, arancel al 0 %). Declarante y
  * representante son los que se presentarian.
  * @param {object} h1Data
- * @param {{ expedition: object, declarante: object, faltan: string[] }} contexto
+ * @param {{ expedition: object, declarante: object, faltan: string[], tenant?: object }} contexto
  */
-function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan }) {
+function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant }) {
   const cabecera = h1Data.declarationHeader || {};
   const shipment = h1Data.goodsShipment || {};
   const ubicacion = ubicacionDe(expedition);
@@ -167,6 +167,8 @@ function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan }) {
     ...h1Data,
     provisional: true,
     faltan,
+    // La que se declararia de verdad; el generador interno ponia un «1» sin numero.
+    guarantee: garantiaDeclarada(expedition, tenant),
     dutyTaxFee: arancelPendiente ? { ...h1Data.dutyTaxFee, pendiente: true, importDuty: null, vat: null, totalDuty: null } : h1Data.dutyTaxFee,
     declarationHeader: {
       ...cabecera,

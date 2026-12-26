@@ -1440,6 +1440,11 @@ describe('<ExpeditionDetail /> · declaración ya presentada y expedientes no ma
     expect(await boton()).toBeEnabled()
   })
 
+  test('simulada o rechazada no está presentada: se puede generar otra vez', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', status: 'submitted', mrn: 'SIM1', aeatResponse: { simulated: true } } })
+    expect(await boton()).toBeEnabled()
+  })
+
   test('una importación por carretera permite indicar la sumaria', async () => {
     abrir({ operationType: 'import', transportMode: 'road', transport: {} })
     expect(await screen.findByLabelText('groupage.summaryNumber')).toBeInTheDocument()

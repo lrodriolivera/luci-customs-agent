@@ -258,7 +258,12 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
 
   const detalle = next.transportDetails
   if (TIPO_TRANSPORTE[tipoDocumento]) {
-    if (!vacio(tra.numeroDocumento) && vacio(detalle.documentNumber)) detalle.documentType = TIPO_TRANSPORTE[tipoDocumento]
+    // El tipo leido vale tambien si el numero ya estaba escrito y es el mismo, o si el
+    // documento no lo trae: asi no hay que volver a elegirlo en la ficha del H1.
+    const numeroLeido = String(tra.numeroDocumento || '').trim().toUpperCase()
+    const numeroEscrito = String(detalle.documentNumber || '').trim().toUpperCase()
+    const mismoDocumento = numeroLeido ? !numeroEscrito || numeroEscrito === numeroLeido : next.transportMode === modo
+    if (mismoDocumento && (numeroLeido || vacio(detalle.documentType))) detalle.documentType = TIPO_TRANSPORTE[tipoDocumento]
     proponer('documentNumber', detalle, 'documentNumber', tra.numeroDocumento)
   }
   proponer('vehicleId', detalle, 'vehicleId', tra.medio)
@@ -304,7 +309,8 @@ export function transporteParaAlta(formData) {
   const precintos = precintosDeCada(d.seals, contenedores)
   const transporte = {
     ...(formData.transportMode === 'SEA' && formData.loadType ? { loadType: formData.loadType } : {}),
-    ...(d.documentNumber ? { documentNumber: d.documentNumber.trim(), ...(d.documentType ? { documentType: d.documentType } : {}) } : {}),
+    ...(d.documentNumber ? { documentNumber: d.documentNumber.trim() } : {}),
+    ...(d.documentType ? { documentType: d.documentType } : {}),
     ...(d.vehicleId ? { vehicleId: d.vehicleId.trim() } : {}),
     ...(/^[A-Za-z]{2}$/.test(String(d.vehicleNationality || '').trim()) ? { vehicleNationality: d.vehicleNationality.trim().toUpperCase() } : {}),
     ...(d.departurePort ? { departurePort: d.departurePort.trim() } : {}),

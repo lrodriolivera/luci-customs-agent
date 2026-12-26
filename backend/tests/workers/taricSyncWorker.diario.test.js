@@ -19,6 +19,18 @@ jest.mock('../../src/services/quotaSincronizacion', () => ({ sincronizarContinge
 jest.mock('../../src/models/TaricCode', () => ({}));
 jest.mock('../../src/models/TaricDailyPublication', () => ({}));
 
+const mockUltimo = jest.fn();
+jest.mock('../../src/models/TaricSyncRun', () => ({ findOne: () => ({ sort: () => ({ lean: async () => mockUltimo() }) }) }));
+jest.mock('../../src/services/taric/sincronizacionAutomatica', () => ({
+  tocaSincronizar: () => true, sincronizarYRegistrar: async () => ({ ok: true })
+}));
+jest.mock('../../src/services/taric/controles/sincronizacionControles', () => ({
+  sincronizarControles: async () => ({ omitido: true }), sincronizarDobleUso: async () => null
+}));
+jest.mock('../../src/models/TaricControlMeasure', () => ({}));
+jest.mock('../../src/models/TaricReference', () => ({}));
+jest.mock('mongoose', () => ({ connection: { readyState: 1 } }));
+
 const worker = require('../../src/workers/taricSyncWorker');
 const previo = process.env.TARIC_DIARIO_APLICAR;
 
@@ -81,11 +93,27 @@ describe('saldos de los contingentes en el worker', () => {
   test('sincroniza el año en curso', async () => {
     mockContingentes.mockResolvedValue({ ano: 2026, sinCambios: 1500, escritos: ['090006'], fallidos: [] });
     expect((await worker.cargarContingentes(new Date('2026-12-26T03:05:00Z'))).sinCambios).toBe(1500);
-    expect(mockContingentes).toHaveBeenCalledWith({ ano: 2026 });
+    expect(mockContingentes).toHaveBeenCalledWith({ ano: 2026, plazoMs: expect.any(Number) });
   });
 
   test('un fallo de la fuente no se propaga', async () => {
     mockContingentes.mockRejectedValue(new Error('QUOTA caído'));
     expect(await worker.cargarContingentes()).toBeNull();
   });
+
+  test('no retiene la tarea diaria y no se solapa consigo misma', async () => {
+    mockUltimo.mockReturnValue(null);
+    let terminar;
+    mockContingentes.mockReset();
+    mockContingentes.mockReturnValue(new Promise((r) => { terminar = r; }));
+    // La sincronización acaba aunque los contingentes sigan.
+    expect(await worker.comprobar()).toEqual({ ok: true });
+    // El cerrojo está libre: la siguiente comprobación vuelve a sincronizar, sin una segunda tirada de contingentes.
+    expect(await worker.comprobar()).toEqual({ ok: true });
+    expect(mockContingentes).toHaveBeenCalledTimes(1);
+    terminar({ ano: 2026, sinCambios: 0, escritos: [], fallidos: [] });
+    await new Promise((r) => setImmediate(r));
+    await worker.comprobar();
+    expect(mockContingentes).toHaveBeenCalledTimes(2);
+  }, 5000);
 });

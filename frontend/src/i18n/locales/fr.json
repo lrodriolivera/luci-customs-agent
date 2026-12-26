@@ -79,7 +79,8 @@
     "refresh": "Actualiser",
     "target": "Objectif",
     "saving": "Enregistrement...",
-    "paginationSummary": "Affichage de {{desde}}-{{hasta}} sur {{total}}"
+    "paginationSummary": "Affichage de {{desde}}-{{hasta}} sur {{total}}",
+    "justSaved": "Enregistré à l'instant"
   },
   "nav": {
     "skipToContent": "Aller au contenu principal",
@@ -622,7 +623,8 @@
       "requirement_received": "Demande reçue",
       "requirement_resolved": "Demande résolue",
       "note_added": "Note ajoutée",
-      "payment_received": "Paiement reçu"
+      "payment_received": "Paiement reçu",
+      "declaration_cancelled_by_customs": "Déclaration annulée par la douane"
     },
     "aeatRatesApplied": "Droit et TVA de l'article mis à jour avec ceux de l'AEAT",
     "aeatRatesError": "Impossible d'appliquer les données de l'AEAT",
@@ -727,7 +729,29 @@
     "statusDocsIncomplete": "Docs incomplets",
     "statusOnHold": "En attente",
     "statusClassificationPending": "Classement en attente",
-    "statusClassificationDone": "Classé"
+    "statusClassificationDone": "Classé",
+    "customsCancel": {
+      "button": "Marquer comme annulée par la douane",
+      "explanation": "LUCI n'envoie rien à l'AEAT : elle enregistre seulement que la douane a déjà annulé la déclaration {{mrn}}. Le MRN reste dans l'historique et vous pourrez générer une autre déclaration.",
+      "reason": "Motif de l'annulation",
+      "confirm": "Je confirme que la douane a accordé l'annulation de cette déclaration.",
+      "submit": "Marquer comme annulée",
+      "success": "Déclaration marquée comme annulée par la douane",
+      "error": "Impossible de marquer la déclaration comme annulée",
+      "done": "Déclaration avec le MRN {{mrn}} annulée le {{date}}. Générez-la à nouveau pour en présenter une autre."
+    },
+    "h1TransportDoc": {
+      "type": "Type de document de transport",
+      "number": "Numéro du document de transport",
+      "choose": "Non confirmé",
+      "proposal": "D'après le mode de transport, LUCI propose {{type}}. Il n'est déclaré qu'une fois confirmé et enregistré.",
+      "accept": "Confirmer ce type",
+      "BL": "Connaissement (BL)",
+      "AWB": "Lettre de transport aérien (AWB)",
+      "CMR": "Lettre de voiture routière (CMR)",
+      "CIM": "Lettre de voiture ferroviaire (CIM)"
+    },
+    "h1Guarantee": "Garantie déclarée : {{grn}}"
   },
   "classification": {
     "title": "Classification TARIC",
@@ -1487,6 +1511,10 @@
       "A00": "A00 · Droit de douane",
       "F00": "F00 · Taxe de l'Union (UHF)",
       "B00": "B00 · TVA"
+    },
+    "tariffNote": {
+      "notIncluded": "La TVA et le total n'incluent pas le droit de douane, que LUCI n'a pas pu calculer.",
+      "estimated": "Estimation avec le droit pays tiers du TARIC. La liquidation définitive est celle de l'AEAT."
     }
   },
   "channels": {
@@ -1734,7 +1762,8 @@
     "newTransit": "Nouveau Transit",
     "allTypes": "Tous les tipos",
     "allStatuses": "Tous les estados",
-    "noTransits": "Il n'y a pas de transitos enregistres"
+    "noTransits": "Il n'y a pas de transitos enregistres",
+    "placeOfLoading": "Lieu de chargement (ville)"
   },
   "billing": {
     "title": "Facturation",
@@ -2577,7 +2606,8 @@
     "internalNotes": "Notes internes",
     "autoAlerts": "Alertes automatiques",
     "autoAlertsDesc": "Des alertes automatiques seront configurees selon le type d'echeance selectionne : 7 jours, 3 jours et 1 jour avant l'expiration.",
-    "createButton": "Creer l'Echeance"
+    "createButton": "Creer l'Echeance",
+    "searchPlaceholder": "Rechercher par titre ou MRN"
   },
   "communications": {
     "title": "Communications avec les Inspecteurs",
@@ -3856,7 +3886,8 @@
     "goHome": "Aller a l'accueil"
   },
   "inspections": {
-    "title": "Inspections"
+    "title": "Inspections",
+    "searchPlaceholder": "Rechercher par numéro, MRN ou lieu"
   },
   "workflows": {
     "title": "Flux de Travail",

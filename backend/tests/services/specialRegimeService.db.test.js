@@ -315,6 +315,26 @@ describe('partialExit', () => {
     expect(res.goods[0].quantity).toBe(60);
   });
 
+  test('prorratea los pesos y con ellos el derecho por peso', async () => {
+    await TaricCode.updateOne({ code: '8534001100' }, { $set: { duties: { thirdCountry: 0, specific: { amount: 100, unit: 'EUR/100 kg' } } } });
+    const r = await regimenActivo('71');
+    r.goods[0].grossWeight = 60;
+    await r.save();
+    expect(r.goods[0].suspendedDuties.tariff).toBe(50);
+    const res = await specialRegimeService.partialExit(r._id, { goodId: r.goods[0]._id.toString(), quantity: 40 }, OWNER);
+    expect(res.goods[0]).toMatchObject({ netWeight: 30, grossWeight: 36 });
+    expect(res.goods[0].suspendedDuties.tariff).toBe(30);
+  });
+
+  test('si no se puede recalcular, prorratea lo guardado en vez de ponerlo a cero', async () => {
+    const r = await regimenActivo('71');
+    await TaricCode.deleteMany({});
+    await specialRegimeService.partialExit(r._id, { goodId: r.goods[0]._id.toString(), quantity: 40 }, OWNER);
+    const { suspendedDuties } = (await SpecialRegime.findById(r._id).lean()).goods[0];
+    expect(suspendedDuties).toMatchObject({ tariff: 180, vat: 1297.8, total: 1477.8, pending: false });
+    expect(suspendedDuties.note).toMatch(/prorrateado/);
+  });
+
   test('elimina la mercancia si la cantidad llega a 0', async () => {
     const r = await regimenActivo('71');
     const goodId = r.goods[0]._id.toString();

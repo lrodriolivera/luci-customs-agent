@@ -43,6 +43,8 @@ import RepresentationCard from './RepresentationCard'
 import H1DataCard from './H1DataCard'
 import ModoPresentacionH1 from './ModoPresentacionH1'
 import FaltanParaPresentar from './FaltanParaPresentar'
+import AnuladaPorLaAduana from './AnuladaPorLaAduana'
+import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
 import AesResultadoSalida from './AesResultadoSalida'
 import { infoCanal } from '../../utils/canalAeat'
@@ -984,8 +986,8 @@ export default function ExpeditionDetail() {
     return null
   }
 
-  // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide).
-  const mrnVigente = expedition.declaration?.cancelledAt ? null : expedition.declaration?.mrn
+  // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide con la misma regla).
+  const presentada = yaPresentada(expedition)
   // Solo el régimen 10 es exportación definitiva; los demás se enseñan sin nombre.
   const codigoAes = h1Result?.declaration?.regime || expedition.declaration?.regime || '10'
   const regimenAes = codigoAes.startsWith('10') ? `${codigoAes} - ${t('expeditions.permanentExport')}` : codigoAes
@@ -1033,8 +1035,8 @@ export default function ExpeditionDetail() {
           {expedition.operationType === 'import' && (
             <button
               onClick={handleGenerateH1}
-              disabled={generatingH1 || Boolean(mrnVigente)}
-              title={mrnVigente ? t('expeditions.alreadySubmitted', { mrn: mrnVigente }) : undefined}
+              disabled={generatingH1 || presentada}
+              title={presentada ? t('expeditions.alreadySubmitted', { mrn: expedition.declaration?.mrn || '—' }) : undefined}
               className="btn-primary flex items-center gap-2"
             >
               <DocumentTextIcon className="w-5 h-5" />
@@ -1532,6 +1534,7 @@ export default function ExpeditionDetail() {
                   </p>
                 )}
               </div>
+              <AnuladaPorLaAduana expedition={expedition} onMarcada={reloadExpedition} />
             </div>
           )}
 

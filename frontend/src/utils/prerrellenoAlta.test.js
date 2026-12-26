@@ -239,6 +239,13 @@ describe('prerrellenarAlta', () => {
     expect(formData.transportDetails.documentType).toBe('AWB')
   })
 
+  test.each([['escrito a mano', 'MEDUSZ123456', 'MEDUSZ123456'], ['que el documento no trae', '', null]])('con el número %s, el tipo leído del BL se conserva', (_caso, escrito, leido) => {
+    const datos = formulario({ transportMode: 'SEA', transportDetails: { ...transporteVacio(), documentNumber: escrito } })
+    const { formData } = prerrellenarAlta(datos, lectura({ transporte: { ...BL.transporte, numeroDocumento: leido } }), { tipoDocumento: 'bill_of_lading' })
+    expect(formData.transportDetails.documentType).toBe('BL')
+    expect(transporteParaAlta(formData).documentType).toBe('BL')
+  })
+
   test('el numero de documento de transporte solo se toma de un documento de transporte', () => {
     const facturaConBl = lectura({ transporte: { ...BL.transporte } })
     const { formData } = prerrellenarAlta(formulario(), facturaConBl, { tipoDocumento: 'commercial_invoice' })

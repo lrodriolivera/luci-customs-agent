@@ -47,6 +47,7 @@ const DEFAULT_DEADLINES = {
 /** Duracion en meses escrita por la agente, o null si no es un numero de meses valido. */
 const mesesEscritos = (valor) => (Number.isInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null);
 const redondear = (v) => Math.round(v * 100) / 100;
+const redondearPeso = (kg) => Math.round(kg * 1000) / 1000;
 
 const specialRegimeService = {
   /**
@@ -102,6 +103,23 @@ const specialRegimeService = {
     const code = codigo.length === 8 ? codigo.padEnd(10, '0') : codigo;
     const enCatalogo = code ? await TaricCode.findOne({ code }).select('duties').lean() : null;
     return this.calculateSuspendedDuties(good, enCatalogo?.duties);
+  },
+
+  /**
+   * Derechos de lo que queda en el deposito. Si ahora no se pueden recalcular
+   * (el codigo ya no esta en el catalogo, falta un dato...), se prorratea el
+   * importe guardado: a cero, la garantia dejaria de cubrir la mercancia.
+   */
+  async derechosTrasLaSalida(good, proportion) {
+    const guardado = good.suspendedDuties;
+    const recalculado = await this.derechosSuspendidos(good);
+    if (!recalculado.pending || !guardado || guardado.pending || !(guardado.total > 0)) return recalculado;
+    const parte = (v) => redondear((v || 0) * proportion);
+    return {
+      tariff: parte(guardado.tariff), vat: parte(guardado.vat), excise: parte(guardado.excise), total: parte(guardado.total),
+      tariffRate: guardado.tariffRate ?? null, vatRate: guardado.vatRate ?? null, pending: false,
+      note: `Importe prorrateado del anterior, sin recalcular: ${recalculado.note}`
+    };
   },
 
   /**
@@ -493,7 +511,10 @@ const specialRegimeService = {
     // Recalcular derechos proporcionales
     const proportion = good.quantity / (good.quantity + exitData.quantity);
     good.customsValue *= proportion;
-    good.suspendedDuties = await this.derechosSuspendidos(good);
+    // El peso sale con la mercancia: sin esto un derecho por peso no bajaba.
+    if (good.netWeight) good.netWeight = redondearPeso(good.netWeight * proportion);
+    if (good.grossWeight) good.grossWeight = redondearPeso(good.grossWeight * proportion);
+    good.suspendedDuties = await this.derechosTrasLaSalida(good, proportion);
 
     // Si queda en 0, eliminar
     if (good.quantity === 0) {

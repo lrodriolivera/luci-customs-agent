@@ -23,7 +23,7 @@ const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
 const { unidadesDeLaPartida } = require('./unidadesSuplementariasH1');
 const {
-  tipoDocumentoTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
+  documentoDeTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
   comprobarDestinoFinal, comprobarDescripcion
 } = require('./h1CauReglas');
 
@@ -177,9 +177,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
   // La nacionalidad del medio activo es obligatoria salvo ferrocarril, postal e instalaciones fijas (ESC0931).
   const nacionalidad = texto(transporte.vehicleNationality);
   if (!nacionalidad && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
-  const tipoDocumento = tipoDocumentoTransporte(expedition);
-  const numeroDocumento = texto(transporte.documentNumber);
-  if (!tipoDocumento || !numeroDocumento) faltan.push('documento de transporte (tipo y número)');
+  const documento = documentoDeTransporte(expedition, faltan);
 
   return {
     contenedores: contenedores.length > 0,
@@ -193,7 +191,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
     // LUCI no pide ese modo en el H1: el buque o vuelo del expediente no se declara.
     medioLlegada: null,
     nacionalidadMedioActivo: nacionalidad ? nacionalidad.toUpperCase() : null,
-    documentosTransporte: tipoDocumento && numeroDocumento ? [{ tipo: tipoDocumento, referencia: numeroDocumento }] : []
+    documentosTransporte: documento ? [documento] : []
   };
 }
 
@@ -353,6 +351,20 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   };
 }
 
+/** Garantias que se declaran en el H1: la del expediente o, si no, la de Ajustes de la agencia. */
+function garantiasDelH1(expedition, tenant, faltan = []) {
+  const decl = expedition.declaration || {};
+  const config = tenant?.customsConfig || {};
+  const medio = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
+  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan) };
+}
+
+/** Garantia que se declara, para enseñarla: null si no se declara o falta. */
+function garantiaDeclarada(expedition, tenant) {
+  const [garantia] = garantiasDelH1(expedition, tenant).garantias;
+  return garantia ? { guaranteeType: garantia.tipo, grn: garantia.referencias[0].grn || null } : null;
+}
+
 /**
  * @param {object} expedition
  * @param {{ declarante: object, cambio?: object, cambiosGastos?: object, tenant?: object, mensajeId: string, lrn?: string, fecha?: Date, test?: boolean }} opciones
@@ -370,9 +382,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   const goods = expedition.goods || [];
   const tipoCambio = cambioObligatorio(expedition, cambio);
 
-  const config = tenant?.customsConfig || {};
-  const medioDePago = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
-  const garantias = garantiasDe({ medio: medioDePago, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan);
+  const { medio: medioDePago, garantias } = garantiasDelH1(expedition, tenant, faltan);
 
   const personas = partes(expedition, declarante, faltan);
   const ubicacion = ubicacionDe(expedition);
@@ -449,4 +459,4 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   return datos;
 }
 
-module.exports = { expeditionToH1CauData, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, PAGOS_CON_GARANTIA };
+module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, PAGOS_CON_GARANTIA };

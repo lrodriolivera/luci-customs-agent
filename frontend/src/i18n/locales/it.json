@@ -79,7 +79,8 @@
     "refresh": "Aggiorna",
     "target": "Obiettivo",
     "saving": "Salvataggio...",
-    "paginationSummary": "Visualizzati {{desde}}-{{hasta}} di {{total}}"
+    "paginationSummary": "Visualizzati {{desde}}-{{hasta}} di {{total}}",
+    "justSaved": "Appena salvato"
   },
   "nav": {
     "skipToContent": "Vai al contenuto principale",
@@ -622,7 +623,8 @@
       "requirement_received": "Richiesta ricevuta",
       "requirement_resolved": "Richiesta risolta",
       "note_added": "Nota aggiunta",
-      "payment_received": "Pagamento ricevuto"
+      "payment_received": "Pagamento ricevuto",
+      "declaration_cancelled_by_customs": "Dichiarazione annullata dalla dogana"
     },
     "aeatRatesApplied": "Dazio e IVA della voce aggiornati con quelli dell'AEAT",
     "aeatRatesError": "Impossibile applicare i dati dell'AEAT",
@@ -727,7 +729,29 @@
     "statusDocsIncomplete": "Documenti incompleti",
     "statusOnHold": "In attesa",
     "statusClassificationPending": "Da classificare",
-    "statusClassificationDone": "Classificato"
+    "statusClassificationDone": "Classificato",
+    "customsCancel": {
+      "button": "Segna come annullata dalla dogana",
+      "explanation": "LUCI non invia nulla all'AEAT: registra solo che la dogana ha già annullato la dichiarazione {{mrn}}. L'MRN resta nella cronologia e potrai generare un'altra dichiarazione.",
+      "reason": "Motivo dell'annullamento",
+      "confirm": "Confermo che la dogana ha disposto l'annullamento di questa dichiarazione.",
+      "submit": "Segna come annullata",
+      "success": "Dichiarazione segnata come annullata dalla dogana",
+      "error": "Impossibile segnare la dichiarazione come annullata",
+      "done": "Dichiarazione con MRN {{mrn}} annullata il {{date}}. Generala di nuovo per presentarne un'altra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo di documento di trasporto",
+      "number": "Numero del documento di trasporto",
+      "choose": "Non confermato",
+      "proposal": "In base al modo di trasporto, LUCI propone {{type}}. Non viene dichiarato finché non lo confermi e salvi.",
+      "accept": "Conferma questo tipo",
+      "BL": "Polizza di carico (BL)",
+      "AWB": "Lettera di vettura aerea (AWB)",
+      "CMR": "Lettera di vettura stradale (CMR)",
+      "CIM": "Lettera di vettura ferroviaria (CIM)"
+    },
+    "h1Guarantee": "Garanzia dichiarata: {{grn}}"
   },
   "classification": {
     "title": "Classificazione TARIC",
@@ -1487,6 +1511,10 @@
       "A00": "A00 · Dazio doganale",
       "F00": "F00 · Tassa dell'Unione (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "L'IVA e il totale non includono il dazio, che LUCI non ha potuto calcolare.",
+      "estimated": "Stima con il dazio paesi terzi del TARIC. La liquidazione definitiva è quella dell'AEAT."
     }
   },
   "channels": {
@@ -1734,7 +1762,8 @@
     "newTransit": "Nuovo Transito",
     "allTypes": "Tutti i tipos",
     "allStatuses": "Tutti i estados",
-    "noTransits": "Non ci sono transitos registrati"
+    "noTransits": "Non ci sono transitos registrati",
+    "placeOfLoading": "Luogo di carico (città)"
   },
   "billing": {
     "title": "Fatturazione",
@@ -2577,7 +2606,8 @@
     "internalNotes": "Note interne",
     "autoAlerts": "Avvisi automatici",
     "autoAlertsDesc": "Verranno configurati avvisi automatici in base al tipo di scadenza selezionato: 7 giorni, 3 giorni e 1 giorno prima della scadenza.",
-    "createButton": "Crea Scadenza"
+    "createButton": "Crea Scadenza",
+    "searchPlaceholder": "Cerca per titolo o MRN"
   },
   "communications": {
     "title": "Comunicazioni con gli Ispettori",
@@ -3856,7 +3886,8 @@
     "goHome": "Vai all'inizio"
   },
   "inspections": {
-    "title": "Ispezioni"
+    "title": "Ispezioni",
+    "searchPlaceholder": "Cerca per numero, MRN o luogo"
   },
   "workflows": {
     "title": "Flussi di Lavoro",

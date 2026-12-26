@@ -409,6 +409,19 @@ describe('<InspectionManager />', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Inspeccion creada correctamente'))
   })
 
+  test('la inspección recién creada sale en la lista aunque no esté en la primera página (HUMO-09)', async () => {
+    inspectionsAPI.create.mockResolvedValue({ data: { data: { _id: 'i9', inspectionNumber: 'INS-9', status: 'requested', location: { name: 'Recinto QA' } } } })
+    render(<InspectionManager />, { wrapper: Wrapper })
+    await waitFor(() => expect(inspectionsAPI.getDashboard).toHaveBeenCalled())
+    fireEvent.click(screen.getAllByRole('button', { name: /Nueva Inspeccion/i })[0])
+    await screen.findByText('Programar una nueva inspeccion fisica o documental')
+    fireEvent.change(screen.getAllByRole('combobox').find(s => s.value === ''), { target: { value: 'ESBCN' } })
+    fireEvent.click(screen.getAllByRole('button', { name: /Crear Inspeccion/i })[0])
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    fireEvent.click(await screen.findByRole('button', { name: 'Lista' }))
+    expect(await screen.findByText('INS-9')).toBeInTheDocument()
+  })
+
   test('usa ubicación personalizada al desmarcar checkbox', async () => {
     inspectionsAPI.create.mockResolvedValue({})
     render(<InspectionManager />, { wrapper: Wrapper })

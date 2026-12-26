@@ -79,7 +79,8 @@
     "refresh": "Actualitzar",
     "target": "Objectiu",
     "saving": "Guardant...",
-    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}"
+    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Acabat de guardar"
   },
   "nav": {
     "skipToContent": "Saltar al contingut principal",
@@ -622,7 +623,8 @@
       "requirement_received": "Requeriment rebut",
       "requirement_resolved": "Requeriment resolt",
       "note_added": "Nota afegida",
-      "payment_received": "Pagament rebut"
+      "payment_received": "Pagament rebut",
+      "declaration_cancelled_by_customs": "Declaració anul·lada per la duana"
     },
     "aeatRatesApplied": "Aranzel i IVA de la partida actualitzats amb els de l'AEAT",
     "aeatRatesError": "No s'han pogut aplicar les dades de l'AEAT",
@@ -727,7 +729,29 @@
     "statusDocsIncomplete": "Docs incomplets",
     "statusOnHold": "En espera",
     "statusClassificationPending": "Pendent de classificar",
-    "statusClassificationDone": "Classificat"
+    "statusClassificationDone": "Classificat",
+    "customsCancel": {
+      "button": "Marca com a anul·lada per la duana",
+      "explanation": "LUCI no envia res a l'AEAT: només registra que la duana ja ha anul·lat la declaració {{mrn}}. L'MRN queda en l'historial i podràs generar una altra declaració.",
+      "reason": "Motiu de l'anul·lació",
+      "confirm": "Confirme que la duana ha resolt l'anul·lació d'esta declaració.",
+      "submit": "Marca com a anul·lada",
+      "success": "Declaració marcada com a anul·lada per la duana",
+      "error": "No s'ha pogut marcar la declaració com a anul·lada",
+      "done": "Declaració amb MRN {{mrn}} anul·lada el {{date}}. Torna-la a generar per a presentar-ne una altra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipus de document de transport",
+      "number": "Número del document de transport",
+      "choose": "Sense confirmar",
+      "proposal": "Pel mode de transport, LUCI proposa {{type}}. No es declara fins que ho confirmes i guardes.",
+      "accept": "Confirma este tipus",
+      "BL": "Coneixement d'embarcament (BL)",
+      "AWB": "Coneixement aeri (AWB)",
+      "CMR": "Carta de port per carretera (CMR)",
+      "CIM": "Carta de port ferroviària (CIM)"
+    },
+    "h1Guarantee": "Garantia que es declara: {{grn}}"
   },
   "classification": {
     "title": "Classificacio TARIC",
@@ -1487,6 +1511,10 @@
       "A00": "A00 · Dret de duana",
       "F00": "F00 · Taxa de la Unió (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "L'IVA i el total no inclouen l'aranzel, que LUCI no ha pogut calcular.",
+      "estimated": "Estimació amb el dret de tercers països del TARIC. La liquidació definitiva és la de l'AEAT."
     }
   },
   "channels": {
@@ -1734,7 +1762,8 @@
     "newTransit": "Nou transit",
     "noTransits": "No hi ha transits registrats",
     "subtitle": "Gestio d'operacions T1/T2/TIR",
-    "title": "Transits NCTS"
+    "title": "Transits NCTS",
+    "placeOfLoading": "Lloc de càrrega (ciutat)"
   },
   "billing": {
     "title": "Facturacio",
@@ -2577,7 +2606,8 @@
     "internalNotes": "Notes internes",
     "autoAlerts": "Alertes automatiques",
     "autoAlertsDesc": "Es configuraran alertes automatiques segons el tipus de termini seleccionat: 7 dies, 3 dies i 1 dia abans del venciment.",
-    "createButton": "Crear Termini"
+    "createButton": "Crear Termini",
+    "searchPlaceholder": "Busca per títol o MRN"
   },
   "communications": {
     "title": "Comunicacions amb Inspectors",
@@ -3856,7 +3886,8 @@
     "title": "Alguna cosa ha eixit malament"
   },
   "inspections": {
-    "title": "Inspeccions"
+    "title": "Inspeccions",
+    "searchPlaceholder": "Busca per número, MRN o recinte"
   },
   "workflows": {
     "title": "Fluxos de Treball",

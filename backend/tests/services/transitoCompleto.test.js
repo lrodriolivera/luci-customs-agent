@@ -13,6 +13,7 @@ const completo = (extra = {}) => ({
   transport: { mode: '3' },
   locationAuthorisationNumber: '2801AAAAAC',
   consigneeEORI: 'ESB22477020',
+  placeOfLoading: { country: 'ES', location: 'Algeciras' },
   goodsItems: [{
     description: 'Ropa', taricCode: '63021000', grossWeight: 25, netWeight: 20,
     packages: { count: 2, packageType: 'CT', marks: 'ABC 1-2' }, previousDocuments: [{ type: 'N337', reference: '2801600000101' }]
@@ -39,6 +40,21 @@ test('en producción la garantía y la ubicación no se suplen', () => {
   const { faltan } = revisarTransito(completo({ guarantee: { type: '1', amount: 1 }, locationAuthorisationNumber: '' }), { isPRE: false });
   expect(faltan.join('|')).toMatch(/GRN.*requerido/);
   expect(faltan.join('|')).toMatch(/Ubicación/);
+});
+
+test('lugar de carga: en producción se exige; en preproducción avisa del valor de prueba', () => {
+  const sin = completo({ placeOfLoading: undefined });
+  expect(revisarTransito(sin, { isPRE: false }).faltan).toEqual([expect.stringMatching(/Lugar de carga/)]);
+  const pre = revisarTransito(sin, { isPRE: true });
+  expect(pre.faltan).toEqual([]);
+  expect(pre.avisos).toEqual([expect.stringMatching(/Valencia.*valor de prueba/)]);
+  const conCiudad = completo({ placeOfLoading: undefined, principal: { eori: 'ESB22477020', name: 'T', address: { city: 'Vigo' } } });
+  expect(revisarTransito(conCiudad, { isPRE: false })).toEqual({ faltan: [], avisos: [expect.stringMatching(/Vigo/)] });
+});
+
+test('el modelo guarda el lugar de carga', () => {
+  const Transit = require('../../src/models/Transit');
+  expect(new Transit(completo()).toObject().placeOfLoading).toEqual({ country: 'ES', location: 'Algeciras' });
 });
 
 test.each([

@@ -496,6 +496,29 @@ describe('<DeadlineManager />', () => {
 
   // ==================== EXTEND MODAL ====================
 
+  test('un plazo prorrogado sigue a la vista con su fecha nueva aunque el filtro lo deje fuera (HUMO-09)', async () => {
+    const plazo = { _id: 'd9', title: 'Plazo QA', category: 'other', status: 'approaching', dueDate: '2026-08-11T00:00:00Z', daysRemaining: 5 }
+    deadlinesAPI.list.mockResolvedValueOnce({ data: { data: { deadlines: [plazo], total: 1 } } })
+    deadlinesAPI.extend.mockResolvedValue({ data: { data: { ...plazo, status: 'pending', dueDate: '2026-08-18T12:00:00Z', daysRemaining: 12 } } })
+    const { container } = render(<DeadlineManager />)
+    fireEvent.click(await screen.findByText('Lista Completa'))
+    fireEvent.click(await screen.findByTitle('Extender'))
+    fireEvent.change(container.ownerDocument.querySelector('input[type=date]'), { target: { value: '2026-08-18' } })
+    fireEvent.change(container.ownerDocument.querySelector('textarea'), { target: { value: 'Prórroga' } })
+    fireEvent.submit(container.ownerDocument.querySelector('textarea').closest('form'))
+    await waitFor(() => expect(deadlinesAPI.extend).toHaveBeenCalled())
+    expect(await screen.findByText('common.justSaved')).toBeInTheDocument()
+    expect(screen.getByText('18/08/2026')).toBeInTheDocument()
+  })
+
+  test('busca por texto en el servidor', async () => {
+    render(<DeadlineManager />)
+    fireEvent.click(await screen.findByText('Lista Completa'))
+    fireEvent.change(await screen.findByLabelText('deadlines.searchPlaceholder'), { target: { value: ' QA ' } })
+    fireEvent.submit(screen.getByRole('search'))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, search: 'QA' }))
+  })
+
   test('botón extender abre ExtendModal', async () => {
     deadlinesAPI.getDashboard.mockResolvedValue({
       data: {

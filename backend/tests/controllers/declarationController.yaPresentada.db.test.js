@@ -159,6 +159,31 @@ describe('una declaración presentada no se vuelve a generar', () => {
   });
 });
 
+describe('simuladas y anuladas', () => {
+  test('una presentación simulada no bloquea: se puede volver a generar y presentar', async () => {
+    const user = usuario();
+    const exp = await expedienteImportacion(user, { declaration: { ...PRESENTADA, type: 'H1', aeatResponse: { simulated: true } } });
+    const res = crearRes();
+
+    await ctrl.generateH1Direct({ body: { expeditionId: exp._id }, user }, res);
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  test('una declaración anulada no se presenta otra vez sin generarla de nuevo', async () => {
+    const user = usuario();
+    const exp = await expedienteImportacion(user, { status: 'cancelled', declaration: { ...PRESENTADA, type: 'H1', cancelledAt: new Date() } });
+    const res = crearRes();
+
+    await ctrl.submitDeclaration({ params: { expeditionId: exp._id }, body: {}, user }, res);
+
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ success: false, code: 'DECLARACION_ANULADA' });
+    expect(res.body.error).toContain(PRESENTADA.mrn);
+    expect(aeatSubmitService.submitH1).not.toHaveBeenCalled();
+  });
+});
+
 describe('generar de nuevo antes de presentar', () => {
   // El envío anterior pudo registrarse en la AEAT: se reenvía el mismo mensaje, que ella reconoce.
   test('conserva el mensaje enviado que quedó sin respuesta', async () => {

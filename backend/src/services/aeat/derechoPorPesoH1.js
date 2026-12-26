@@ -10,7 +10,7 @@
 const mongoose = require('mongoose');
 const TaricCode = require('../../models/TaricCode');
 const logger = require('../../config/logger');
-const { derechoDelCatalogo, noEsPorcentajeSimple, textoDelDerecho } = require('../taric/derechoDelCatalogo');
+const { derechoDelCatalogo, noEsPorcentajeSimple, porcentajesDeLasVariantes, textoDelDerecho } = require('../taric/derechoDelCatalogo');
 
 const CONECTADA = 1;
 const PREFERENCIA_GENERAL = '100';
@@ -39,9 +39,24 @@ function conPreferencia(good, preferencia) {
   return (medida && !medida.startsWith('103')) || String(preferencia || PREFERENCIA_GENERAL) !== PREFERENCIA_GENERAL;
 }
 
+const enPorcentaje = (v) => `${String(v).replace('.', ',')} %`;
+
+/** El tipo de la partida es el general de la AEAT, aplicado desde el Arancel Integrado. */
+function conTipoGeneralDeLaAeat(good) {
+  const { medidaArancel, dutyRate } = good.aeatTariff || {};
+  return /^103/.test(medidaArancel || '') && typeof dutyRate === 'number' && dutyRate === good.dutyRate;
+}
+
 /** Añade a `faltan` la partida cuyo derecho general no es un porcentaje. Dice si la ha añadido. */
 function comprobarDerechoPorPeso(good, duties, { n, valorAduana, preferencia }, faltan) {
   if (!duties || conPreferencia(good, preferencia)) return false;
+  // Varios porcentajes segun el codigo adicional: vale el que haya dado la AEAT.
+  const porcentajes = porcentajesDeLasVariantes(duties);
+  if (porcentajes) {
+    if (conTipoGeneralDeLaAeat(good) && porcentajes.includes(good.dutyRate)) return false;
+    faltan.push(`arancel de la partida ${n}: el derecho de ${codigoDe(good)} depende del código adicional (${porcentajes.map(enPorcentaje).join(' o ')}); consulta el Arancel Integrado de la AEAT en la partida y aplica el que corresponda`);
+    return true;
+  }
   const { importe } = derechoDelCatalogo({
     taricCode: codigoDe(good), customsValue: valorAduana, netWeight: good.netWeight, grossWeight: good.grossWeight, quantity: good.quantity
   }, duties);

@@ -16,6 +16,8 @@ import { deadlinesAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import Paginacion from '../common/Paginacion'
+import BuscadorLista from '../common/BuscadorLista'
+import { conReciente } from '../../utils/recienGuardado'
 
 const statusColors = {
   pending: 'bg-blue-100 text-blue-800',
@@ -103,10 +105,17 @@ export default function DeadlineManager() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+  // Lo último creado, prorrogado o completado: se ve aunque no caiga en la página o el filtro.
+  const [reciente, setReciente] = useState(null)
   const [filters, setFilters] = useState({
     status: '',
-    category: ''
+    category: '',
+    search: ''
   })
+  const filtrar = (nuevos) => {
+    setReciente(null)
+    setFilters(nuevos)
+  }
   const [selectedDeadline, setSelectedDeadline] = useState(null)
   const [showModal, setShowModal] = useState(false)
   const [modalType, setModalType] = useState('') // 'extend' | 'create'
@@ -139,6 +148,7 @@ export default function DeadlineManager() {
       const params = { page: pagina, limit: POR_PAGINA }
       if (filters.status) params.status = filters.status
       if (filters.category) params.category = filters.category
+      if (filters.search) params.search = filters.search
       const response = await deadlinesAPI.list(params)
       setDeadlines(response.data.data.deadlines || [])
       setTotal(response.data.data.total ?? 0)
@@ -152,7 +162,8 @@ export default function DeadlineManager() {
 
   const handleComplete = async (id) => {
     try {
-      await deadlinesAPI.complete(id, 'Completado manualmente')
+      const respuesta = await deadlinesAPI.complete(id, 'Completado manualmente')
+      setReciente(respuesta?.data?.data || null)
       loadDashboard()
       if (activeTab === 'list') loadDeadlines()
     } catch (error) {
@@ -162,7 +173,8 @@ export default function DeadlineManager() {
 
   const handleExtend = async (id, newDate, reason) => {
     try {
-      await deadlinesAPI.extend(id, newDate, reason)
+      const respuesta = await deadlinesAPI.extend(id, newDate, reason)
+      setReciente(respuesta?.data?.data || null)
       setShowModal(false)
       loadDashboard()
       if (activeTab === 'list') loadDeadlines()
@@ -175,7 +187,8 @@ export default function DeadlineManager() {
 
   const handleCreate = async (data) => {
     try {
-      await deadlinesAPI.create(data)
+      const respuesta = await deadlinesAPI.create(data)
+      setReciente(respuesta?.data?.data || null)
       setShowModal(false)
       loadDashboard()
       if (activeTab === 'list') loadDeadlines()
@@ -351,9 +364,10 @@ export default function DeadlineManager() {
       <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-wrap gap-4 items-center">
           <FunnelIcon className="w-5 h-5 text-gray-400" />
+          <BuscadorLista key={filters.search} valor={filters.search} etiqueta={t('deadlines.searchPlaceholder')} onBuscar={(search) => filtrar({ ...filters, search })} />
           <select
             value={filters.status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+            onChange={(e) => filtrar({ ...filters, status: e.target.value })}
             className="rounded-md border-gray-300 text-sm"
           >
             <option value="">Todos los estados</option>
@@ -363,7 +377,7 @@ export default function DeadlineManager() {
           </select>
           <select
             value={filters.category}
-            onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+            onChange={(e) => filtrar({ ...filters, category: e.target.value })}
             className="rounded-md border-gray-300 text-sm"
           >
             <option value="">Todas las categorías</option>
@@ -372,7 +386,7 @@ export default function DeadlineManager() {
             ))}
           </select>
           <button
-            onClick={() => setFilters({ status: '', category: '' })}
+            onClick={() => filtrar({ status: '', category: '', search: '' })}
             className="text-sm text-gray-500 hover:text-gray-700"
           >
             Limpiar filtros
@@ -394,13 +408,18 @@ export default function DeadlineManager() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {deadlines.map((deadline) => {
+            {conReciente(deadlines, reciente, page).map((deadline) => {
               const days = diasRestantes(deadline)
               return (
                 <tr key={deadline._id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <div>
-                      <p className="font-medium text-gray-900">{deadline.title}</p>
+                      <p className="font-medium text-gray-900">
+                        {deadline.title}
+                        {reciente?._id === deadline._id && (
+                        <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-normal text-blue-800">{t('common.justSaved')}</span>
+                      )}
+                      </p>
                       <p className="text-sm text-gray-500 truncate max-w-xs">{deadline.description}</p>
                     </div>
                   </td>
@@ -449,7 +468,7 @@ export default function DeadlineManager() {
             })}
           </tbody>
         </table>
-        {deadlines.length === 0 && (
+        {conReciente(deadlines, reciente, page).length === 0 && (
           <div className="p-8 text-center text-gray-500">
             No hay plazos que mostrar
           </div>

@@ -41,9 +41,13 @@ describe('tipo de arancel sin calcular (H1-01, H1-03, H1-13, H1-43)', () => {
 });
 
 describe('documento de transporte por carretera, avión y ferrocarril (H1-04, H1-22, H1-27)', () => {
-  test.each([['road', 'N730'], ['air', 'N740'], ['rail', 'N720'], ['maritime', 'N705']])('%s sin tipo de documento: %s', (transportMode, tipo) => {
-    const d = datos(expediente({ transportMode, transport: { documentType: undefined } }));
-    expect(d.envio.expedicion.documentosTransporte).toEqual([{ tipo, referencia: 'DOC1' }]);
+  test.each([['road', 'CMR (N730)'], ['air', 'AWB (N740)'], ['rail', 'CIM (N720)'], ['maritime', 'BL (N705)']])('%s sin tipo de documento: se propone %s y no se declara', (transportMode, propuesto) => {
+    const pedido = faltan({ transportMode, transport: { documentType: undefined } });
+    expect(pedido).toEqual([expect.stringContaining('tipo del documento de transporte')]);
+    expect(pedido[0]).toContain(propuesto);
+  });
+  test('con el tipo confirmado y sin número, solo se pide el número', () => {
+    expect(faltan({ transport: { documentNumber: '' } })).toEqual(['número del documento de transporte']);
   });
   test('si el expediente dice el tipo, manda', () => {
     expect(datos(expediente({ transportMode: 'road', transport: { documentType: 'BL' } })).envio.expedicion.documentosTransporte[0].tipo).toBe('N705');

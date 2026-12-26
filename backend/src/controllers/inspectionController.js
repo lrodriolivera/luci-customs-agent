@@ -6,6 +6,7 @@
 const inspectionService = require('../services/inspectionService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
+const { filtroDeTexto } = require('../utils/filtroDeTexto');
 
 const inspectionController = {
   /**
@@ -32,6 +33,7 @@ const inspectionController = {
       if (inspectionType) filters.inspectionType = inspectionType;
       if (authorityType) filters['authority.type'] = authorityType;
       if (assignedTo) filters.assignedTo = assignedTo;
+      Object.assign(filters, filtroDeTexto(req.query.search, ['inspectionNumber', 'mrn', 'location.name']));
 
       const result = await inspectionService.list(filters, {
         page: parseInt(page),

@@ -149,6 +149,26 @@ describe('procesarBandeja', () => {
     expect(a.declaration.aesAvisos).toHaveLength(2);
   });
 
+  test('invalidación: marca la declaración como anulada y conserva el MRN en el historial', async () => {
+    const exp = await Expedition.create({
+      ...expedienteAes({ declaration: { type: 'AES', customsOffice: 'ES002801', officeOfExit: 'ES002801', status: 'submitted', mrn: MRN_B } }),
+      expeditionId: 'EXP-INV', tenantId: tenantA._id
+    });
+    // La lista anuncia CDISSA para ese MRN: se cambia por la invalidación.
+    const lista = leer('lista-respuesta.xml').replace(`ADEX${MRN_B}CDISSA`, `ADEX${MRN_B}CINVAL`);
+    fs.writeFileSync(path.join(FIX, '.tmp-inv.xml'), lista);
+    try {
+      const conInvalidacion = aeatSimulada({ listas: { B22477020: '.tmp-inv.xml' }, detalles: { ...DETALLES, '20261116122652360089': 'aviso-cinval.xml' } });
+      await procesarBandeja({ enviar: conInvalidacion.enviar });
+    } finally {
+      fs.unlinkSync(path.join(FIX, '.tmp-inv.xml'));
+    }
+    const a = await Expedition.findById(exp._id).lean();
+    expect(a.declaration.cancelledAt).toEqual(new Date('2026-11-16T00:00:00.000Z'));
+    expect(a.status).toBe('cancelled');
+    expect(a.timeline.at(-1)).toMatchObject({ action: 'aes_aviso_aeat', metadata: { mrn: MRN_B, tipo: 'CINVAL' } });
+  });
+
   test('si el detalle falla se guarda el error y se reintenta en la siguiente pasada', async () => {
     const mala = aeatSimulada({ detalles: { ...DETALLES, '20261116120438659005': 'fault-client.xml' } });
     const r = await procesarBandeja({ enviar: mala.enviar });

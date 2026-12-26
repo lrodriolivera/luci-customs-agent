@@ -79,7 +79,8 @@
     "refresh": "Refresh",
     "target": "Target",
     "saving": "Saving...",
-    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}"
+    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}",
+    "justSaved": "Just saved"
   },
   "nav": {
     "skipToContent": "Skip to main content",
@@ -622,7 +623,8 @@
       "requirement_received": "Request received",
       "requirement_resolved": "Request resolved",
       "note_added": "Note added",
-      "payment_received": "Payment received"
+      "payment_received": "Payment received",
+      "declaration_cancelled_by_customs": "Declaration cancelled by customs"
     },
     "aeatRatesApplied": "Item duty and VAT updated from the AEAT",
     "aeatRatesError": "Could not apply the AEAT data",
@@ -727,7 +729,29 @@
     "statusDocsIncomplete": "Incomplete Docs",
     "statusOnHold": "On hold",
     "statusClassificationPending": "Pending classification",
-    "statusClassificationDone": "Classified"
+    "statusClassificationDone": "Classified",
+    "customsCancel": {
+      "button": "Mark as cancelled by customs",
+      "explanation": "LUCI sends nothing to the AEAT: it only records that customs has already cancelled declaration {{mrn}}. The MRN stays in the history and you can generate another declaration.",
+      "reason": "Reason for cancellation",
+      "confirm": "I confirm that customs has granted the cancellation of this declaration.",
+      "submit": "Mark as cancelled",
+      "success": "Declaration marked as cancelled by customs",
+      "error": "The declaration could not be marked as cancelled",
+      "done": "Declaration with MRN {{mrn}} cancelled on {{date}}. Generate it again to submit another one."
+    },
+    "h1TransportDoc": {
+      "type": "Transport document type",
+      "number": "Transport document number",
+      "choose": "Not confirmed",
+      "proposal": "Based on the mode of transport, LUCI suggests {{type}}. It is not declared until you confirm and save it.",
+      "accept": "Confirm this type",
+      "BL": "Bill of lading (BL)",
+      "AWB": "Air waybill (AWB)",
+      "CMR": "Road consignment note (CMR)",
+      "CIM": "Rail consignment note (CIM)"
+    },
+    "h1Guarantee": "Guarantee declared: {{grn}}"
   },
   "classification": {
     "title": "TARIC Classification",
@@ -1488,6 +1512,10 @@
       "A00": "A00 · Customs duty",
       "F00": "F00 · Union handling fee (UHF)",
       "B00": "B00 · VAT"
+    },
+    "tariffNote": {
+      "notIncluded": "VAT and total do not include the customs duty, which LUCI could not calculate.",
+      "estimated": "Estimate based on the TARIC third country duty. The final assessment is made by the AEAT."
     }
   },
   "channels": {
@@ -1735,7 +1763,8 @@
     "newTransit": "New Transit",
     "allTypes": "All types",
     "allStatuses": "All statuses",
-    "noTransits": "No transits registered"
+    "noTransits": "No transits registered",
+    "placeOfLoading": "Place of loading (city)"
   },
   "billing": {
     "title": "Billing",
@@ -2578,7 +2607,8 @@
     "internalNotes": "Internal notes",
     "autoAlerts": "Automatic alerts",
     "autoAlertsDesc": "Automatic alerts will be configured based on the selected deadline type: 7 days, 3 days and 1 day before expiry.",
-    "createButton": "Create Deadline"
+    "createButton": "Create Deadline",
+    "searchPlaceholder": "Search by title or MRN"
   },
   "communications": {
     "title": "Communications with Inspectors",
@@ -3872,7 +3902,8 @@
     "goHome": "Go to Home"
   },
   "inspections": {
-    "title": "Inspections"
+    "title": "Inspections",
+    "searchPlaceholder": "Search by number, MRN or location"
   },
   "workflows": {
     "title": "Workflows",

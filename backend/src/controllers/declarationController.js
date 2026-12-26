@@ -12,13 +12,14 @@ const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisa
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
-const { avisoAduanaDistinta, ubicacionDe } = require('../services/aeat/h1CauData');
-const { PREFERENCIAS_H1, avisosDelH1 } = require('../services/aeat/h1CauReglas');
+const { avisoAduanaDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
+const { PREFERENCIAS_H1, avisosDelH1, DOCUMENTO_TRANSPORTE, tipoDocumentoTransporte, documentoPropuestoPorElModo } = require('../services/aeat/h1CauReglas');
 const { liquidacionDeclarada, compararLiquidacion } = require('../services/aeat/h1CauLiquidacion');
 const { MODOS_ACTIVACION } = require('../services/aeat/h1CauActivacion');
 const { gastosQueSeSuman, gastoDe, cambiosDeLosGastos } = require('../services/forms/gastosHastaLaFrontera');
 const { transporteTrasLaEntrada, CODIGOS_OPCIONALES, CONCEPTOS_BASE_IVA } = require('../services/forms/ajustesDelValor');
 const { verificarSumariaConAeat, esGrupaje, CODIGO_ERROR: CODIGO_GRUPAJE } = require('../services/forms/grupajeLcl');
+const { yaPresentada } = require('../services/declaracionPresentada');
 const { combinacionH1, adicionalH1, normalizarRegimen, regimenDelExpediente, catalogoH1 } = require('../config/regimenesH1');
 
 /** Sin grupaje y sin sumaria registrada no hay nada que comprobar ni que consultar. */
@@ -102,7 +103,7 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;
     expedition.declaration.h1Data = vistaPreviaProvisional(expedition.declaration.h1Data, {
-      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message]
+      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message], tenant
     });
     // La aduana que deduce el generador no la ha elegido nadie: se deja la del expediente.
     expedition.declaration.customsOffice = expedition.declaration.h1Data.declarationHeader.customsOfficePresentation || aduanaElegida || undefined;
@@ -188,16 +189,6 @@ function datosDeLaAgente(declaration) {
   return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
 }
 
-// Con estos estados la aduana no tiene la declaracion: se puede corregir y volver a presentar.
-const ESTADOS_NO_PRESENTADA = ['rejected', 'submission_error'];
-
-/** La declaracion consta en la aduana (con MRN o enviada) y no se ha anulado. */
-function yaPresentada(expedition) {
-  const d = expedition?.declaration;
-  if (!d || d.cancelledAt || ESTADOS_NO_PRESENTADA.includes(d.status)) return false;
-  return Boolean(d.mrn) || d.status === 'submitted';
-}
-
 /**
  * Generar de nuevo una declaracion presentada borraba el MRN y permitia
  * presentar un duplicado (UAT 26/12/2026). Responde 409 y devuelve true.
@@ -224,6 +215,11 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     invoiceNumber: expedition.invoiceNumber || '',
     exporterPostalCode: expedition.exporter?.postalCode || '',
     vehicleNationality: expedition.transport?.vehicleNationality || '',
+    // Tipo del documento de transporte: el guardado y, si no hay, el que LUCI propone por el modo.
+    transportDocumentNumber: expedition.transport?.documentNumber || '',
+    transportDocumentType: tipoDocumentoTransporte(expedition) ? String(expedition.transport.documentType).trim().toUpperCase() : '',
+    transportDocumentTypeProposed: tipoDocumentoTransporte(expedition) ? null : documentoPropuestoPorElModo(expedition),
+    transportDocumentTypes: DOCUMENTO_TRANSPORTE,
     dispatchAuthorizationScope: expedition.representative?.dispatchAuthorizationScope || 'global',
     // Forma de pago del expediente; vacia = la de Ajustes de la agencia.
     paymentMethod: expedition.declaration?.paymentMethod || '',
@@ -300,7 +296,7 @@ function regimenRecibido(body) {
   return { errores, cambios };
 }
 
-/** Preferencia, ubicacion de las mercancias y provincia de destino recibidas. */
+/** Preferencia, ubicacion de las mercancias, documento de transporte y provincia de destino recibidos. */
 function destinoRecibido(body) {
   const errores = [];
   const cambios = {};
@@ -313,6 +309,16 @@ function destinoRecibido(body) {
     const ubicacion = leer('goodsLocation').replace(/\s/g, '');
     if (ubicacion && !/^(ES00)?[A-Z0-9]{10}$/.test(ubicacion)) errores.push('La ubicación de las mercancías son diez caracteres: recinto (4) y almacén (6)');
     else cambios['declaration.goodsLocation'] = ubicacion ? ubicacion.slice(-10) : undefined;
+  }
+  if (body.transportDocumentType !== undefined) {
+    const tipo = leer('transportDocumentType');
+    if (tipo && !Object.hasOwn(DOCUMENTO_TRANSPORTE, tipo)) errores.push(`El tipo del documento de transporte es ${Object.keys(DOCUMENTO_TRANSPORTE).join(', ')}`);
+    else cambios['transport.documentType'] = tipo || undefined;
+  }
+  if (body.transportDocumentNumber !== undefined) {
+    const numero = typeof body.transportDocumentNumber === 'string' ? body.transportDocumentNumber.trim() : null;
+    if (numero === null || numero.length > 70) errores.push('El número del documento de transporte admite hasta 70 caracteres');
+    else cambios['transport.documentNumber'] = numero || undefined;
   }
   if (body.regionOfDestination !== undefined) {
     const provincia = leer('regionOfDestination');
@@ -430,7 +436,9 @@ const getH1Requirements = async (req, res) => {
       success: true,
       data: {
         servicio, listo: faltan.length === 0, faltan, datos, anulacion: anulacionDe(expedition), liquidacionAeat: liquidacionAeatDe(expedition),
-        predeclaracion: predeclaracionDe(expedition), avisos
+        predeclaracion: predeclaracionDe(expedition), avisos,
+        // La garantia que ira en el H1 (la del expediente o la de Ajustes); null si no se declara o falta.
+        garantia: garantiaDeclarada(expedition, tenant)
       }
     });
   } catch (error) {
@@ -1099,6 +1107,15 @@ const submitDeclaration = async (req, res) => {
       return res.status(400).json({
         success: false,
         error: `Declaracion ya enviada. MRN: ${expedition.declaration.mrn}`
+      });
+    }
+
+    // Anulada: su mensaje no se presenta otra vez; antes hay que generarla de nuevo.
+    if (expedition.declaration.cancelledAt) {
+      return res.status(409).json({
+        success: false,
+        code: 'DECLARACION_ANULADA',
+        error: `La declaración${expedition.declaration.mrn ? ` con MRN ${expedition.declaration.mrn}` : ''} está anulada: genérala de nuevo antes de presentarla.`
       });
     }
 
@@ -2373,7 +2390,7 @@ const cancelDeclaration = async (req, res) => {
         description: `Anulacion enviada a AEAT. ${anulacion.success ? 'Aceptada' : 'Rechazada: ' + anulacion.error}`,
         performedBy: req.user?.name,
         userId: req.user?._id,
-        metadata: { aeatResponse: resumen }
+        metadata: { mrn: expedition.declaration.mrn, aeatResponse: resumen }
       });
       if (anulacion.success) {
         expedition.status = 'cancelled';
@@ -2398,7 +2415,7 @@ const cancelDeclaration = async (req, res) => {
       description: `Anulacion enviada a AEAT. ${result.success ? 'Aceptada' : 'Rechazada: ' + result.error}`,
       performedBy: req.user?.name,
       userId: req.user?._id,
-      metadata: { aeatResponse: result }
+      metadata: { mrn: expedition.declaration.mrn, aeatResponse: result }
     });
 
     if (result.success) {

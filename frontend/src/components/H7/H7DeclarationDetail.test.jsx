@@ -552,6 +552,18 @@ describe('H7DeclarationDetail', () => {
     await screen.findByText('H7-2026-001')
     expect(screen.getByText(/que se declara: F53/)).toBeInTheDocument()
     expect(screen.getByText(/Sin calcular/)).toBeInTheDocument()
+    expect(screen.getByText('h7.tariffNote.notIncluded')).toBeInTheDocument()
+  })
+
+  test.each([
+    [{ rate: 12, amount: 5.4, pending: false }, 'Arancel (12%)', '5.40 €'],
+    [{ rate: 0, amount: 0, pending: false }, 'Arancel (0%)', '0.00 €'],
+    [{ rate: 0, amount: 7.1, pending: false }, 'Arancel de las partidas', '7.10 €']
+  ])('sin derecho fijo enseña el arancel calculado %#', async (tariff, etiqueta, importe) => {
+    h7API.get.mockResolvedValue({ data: { data: { ...mockDeclaration, duties: { tariff, vat: { rate: 21, amount: 10.58 }, totalDue: 17.98 } } } })
+    render(<H7DeclarationDetail />)
+    expect((await screen.findByText(etiqueta)).nextSibling).toHaveTextContent(importe)
+    expect(screen.getByText('h7.tariffNote.estimated')).toBeInTheDocument()
   })
 
   test('renderiza remitente sin EORI', async () => {

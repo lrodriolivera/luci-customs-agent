@@ -214,6 +214,12 @@ describe('listarAno', () => {
     expect(pedidas.some((u) => /Offset=40/.test(u))).toBe(true);
   });
 
+  it('corta con un error al llegar al límite de tiempo', async () => {
+    respuestas.set(0, pagina([fila('090001')]));
+    await expect(listarAno(2026, { cookie: 'JSESSIONID=abc', limiteEn: Date.now() - 1 })).rejects.toThrow(/plazo agotado/);
+    expect(pedidas).toHaveLength(0);
+  });
+
   it('se queda con el periodo mas reciente de cada numero de orden', async () => {
     // El saldo que se puede pedir hoy es el del periodo vigente, no el del
     // primero que devuelva la fuente.

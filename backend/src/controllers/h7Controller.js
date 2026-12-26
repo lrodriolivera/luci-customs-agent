@@ -4,6 +4,7 @@
  */
 const { H7Declaration } = require('../models');
 const h7Service = require('../services/h7Service');
+const { conArancelDelCatalogo } = require('../services/arancelH7');
 const logger = require('../config/logger');
 
 const { escapeRegex } = require('../utils/escapeRegex');
@@ -254,7 +255,7 @@ exports.update = async (req, res) => {
     }
 
     // Recalcular valores
-    const calculated = h7Service.calculateValues(declaration.toObject());
+    const calculated = await conArancelDelCatalogo(h7Service.calculateValues(declaration.toObject()));
     declaration.totals = calculated.totals;
     declaration.duties = calculated.duties;
     declaration.vatPrepaid = calculated.vatPrepaid;
@@ -619,7 +620,7 @@ exports.addDocument = async (req, res) => {
  */
 exports.calculateDuties = async (req, res) => {
   try {
-    const calculated = h7Service.calculateValues(req.body);
+    const calculated = await conArancelDelCatalogo(h7Service.calculateValues(req.body));
 
     // Crear objeto temporal para calcular
     const tempDeclaration = new H7Declaration(calculated);

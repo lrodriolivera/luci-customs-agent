@@ -108,6 +108,13 @@ function revisarTransito(transit, { isPRE = process.env.AEAT_ENVIRONMENT !== 'pr
   else if (!ubicacion && isPRE) avisos.push('Sin ubicación de la mercancía: en preproducción se enviará la de pruebas de la AEAT');
   else if (!ubicacion && transit.additionalDeclarationType !== 'D') faltan.push('Ubicación de la mercancía en la aduana de partida requerida');
 
+  const ciudad = texto(transit.principal?.address?.city);
+  if (!texto(transit.placeOfLoading?.location)) {
+    if (ciudad) avisos.push(`Sin lugar de carga: se declarará la ciudad del principal obligado (${ciudad})`);
+    else if (isPRE) avisos.push('Sin lugar de carga: en preproducción se enviará «Valencia», que es un valor de prueba');
+    else faltan.push('Lugar de carga de la mercancía requerido');
+  }
+
   if (!transit.goodsItems?.length) faltan.push('Debe incluir al menos una mercancia');
   (transit.goodsItems || []).forEach((item, i) => {
     faltan.push(..._partida(item, i));
