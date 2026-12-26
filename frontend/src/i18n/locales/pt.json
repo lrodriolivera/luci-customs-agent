@@ -887,7 +887,12 @@
       "dutyPreference": "O direito do processo ({{aeat}} %) é uma preferência desta origem; o geral é {{general}} %. Exige prova de origem.",
       "ratesMatch": "O direito e o IVA do processo coincidem com os da AEAT.",
       "useAeat": "Usar os dados da AEAT (direito {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem"
+      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem",
+      "tradeDefence": "Direitos adicionais ao direito geral para este código e origem: {{medidas}}. Não estão incluídos na comparação: reveja-os antes de apresentar.",
+      "metaExport": "Consulta de {{fecha}} · exportação · destino: {{destino}}",
+      "exportOnly": "Só são mostradas as medidas que afetam a exportação. Outras {{count}} aplicam-se à importação.",
+      "noExportMeasures": "A AEAT não devolve medidas de exportação para este código e destino.",
+      "noMeasures": "A AEAT não devolve medidas para este código e país."
     },
     "thirdCountryDuty": "Direito países terceiros",
     "fullRoute": "Ver o caminho completo do código"

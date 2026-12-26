@@ -36,7 +36,8 @@ const TIMEOUT_MS = 20000;
 // Las medidas cambian con el BOE/DOUE, no a diario: un dia de cache basta y
 // evita repetir tres peticiones a la sede por cada clic.
 const CACHE_TTL_SEGUNDOS = 24 * 60 * 60;
-const CACHE_PREFIJO = 'aeat_arancel_v1';
+// v2: cabeceras con codigo adicional y pagina sin tabla (26/12/2026).
+const CACHE_PREFIJO = 'aeat_arancel_v2';
 
 class ArancelIntegradoError extends Error {
   constructor(message, codigo) {
@@ -46,9 +47,13 @@ class ArancelIntegradoError extends Error {
   }
 }
 
+// Letra acentuada en UTF-8 (dos bytes) leida como latin-1: «Ã³», «Âº».
+const UTF8_EN_LATIN1 = /[\u00c2\u00c3][\u0080-\u00bf]/g;
+
 /**
  * La sede declara ISO-8859-1. Se decodifica como UTF-8 solo si los bytes lo
- * son de verdad; si no, como latin-1.
+ * son de verdad; si no, como latin-1. Algunas descripciones llegan en UTF-8
+ * dentro de una pagina latin-1: esas letras se recomponen una a una.
  * @param {Buffer|string} cuerpo
  * @returns {string}
  */
@@ -57,7 +62,8 @@ function decodificar(cuerpo) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(cuerpo);
   } catch {
-    return Buffer.from(cuerpo).toString('latin1');
+    return Buffer.from(cuerpo).toString('latin1')
+      .replace(UTF8_EN_LATIN1, (par) => Buffer.from(par, 'latin1').toString('utf8'));
   }
 }
 
@@ -127,6 +133,21 @@ function tipoDeMedida(codigo) {
 }
 
 /**
+ * Lee la cabecera de una medida: «103-APPL </br>A.GEO.: … </br>Reglamento: …».
+ * Entre el area y el reglamento puede haber mas lineas (codigo adicional de
+ * empresa en los antidumping): se devuelven en `detalle`, no se descartan.
+ */
+function leerCabecera(html) {
+  const [codigo, ...lineas] = html.split(/<\/?br\s*\/?>/i).map(texto).filter(Boolean);
+  const valor = (etiqueta) => {
+    const linea = lineas.find((l) => l.startsWith(etiqueta));
+    return linea ? linea.slice(etiqueta.length).trim() : '';
+  };
+  const detalle = lineas.filter((l) => !l.startsWith('A.GEO.:') && !l.startsWith('Reglamento:')).join(' · ');
+  return { codigo: codigo.split(' ')[0], area: valor('A.GEO.:'), reglamento: valor('Reglamento:'), detalle };
+}
+
+/**
  * Interpreta la tabla "Medidas asociadas a una nomenclatura".
  * Cada medida empieza por una celda con su codigo, el area geografica y el
  * reglamento; lo que sigue hasta la siguiente es su informacion.
@@ -134,16 +155,22 @@ function tipoDeMedida(codigo) {
 function extraerMedidas(html) {
   const inicio = html.indexOf('Medidas asociadas a una nomenclatura');
   if (inicio < 0) {
+    // La ficha del codigo, con su formulario de pais, pero sin tabla: la AEAT
+    // no tiene medidas para ese pais (p. ej. origen Espana). No es un cambio de
+    // formato; cualquier otra pagina si.
+    if (/name='nomen'/.test(html) && /name='SIDNMC'/.test(html)) return [];
     throw new ArancelIntegradoError('La AEAT no devolvio la tabla de medidas', 'FORMATO');
   }
   const finRemisiones = html.indexOf('<caption><B>Remisiones', inicio);
   const tabla = html.slice(inicio, finRemisiones > 0 ? finRemisiones : undefined);
 
-  const cabecera = /<span class='notraducir'>\s*([0-9A-Z]{3}-[^<\s]*)\s*<\/br>\s*A\.GEO\.:([\s\S]*?)<\/br>\s*Reglamento:\s*([^<\s]*)\s*<\/span>/g;
+  // La cabecera acaba en su propio </span>: buscar mas alla mezclaba una medida
+  // con el titulo de la siguiente (el antidumping 552 salia como gases fluorados).
+  const cabecera = /<span class='notraducir'>(\s*[0-9A-Z]{3}-(?:(?!<\/span>)[\s\S])*?A\.GEO\.:(?:(?!<\/span>)[\s\S])*)<\/span>/g;
   const encontradas = [];
   let m;
   while ((m = cabecera.exec(tabla)) !== null) {
-    encontradas.push({ codigo: m[1], area: texto(m[2]), reglamento: m[3], desde: cabecera.lastIndex, empieza: m.index });
+    encontradas.push({ ...leerCabecera(m[1]), desde: cabecera.lastIndex, empieza: m.index });
   }
 
   return encontradas.map((medida, i) => {
@@ -167,6 +194,7 @@ function extraerMedidas(html) {
       tipo: tipoDeMedida(medida.codigo),
       areaGeografica: medida.area,
       reglamento: medida.reglamento,
+      ...(medida.detalle ? { detalle: medida.detalle } : {}),
       descripcion,
       ...(derecho ? { derecho } : {}),
       ...(exclusiones ? { exclusiones } : {}),

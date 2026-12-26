@@ -887,7 +887,12 @@
       "dutyPreference": "The file's duty ({{aeat}}%) is a preference for this origin; the general rate is {{general}}%. Proof of origin is required.",
       "ratesMatch": "The file's duty and VAT match the AEAT.",
       "useAeat": "Use the AEAT data (duty {{arancel}}%, VAT {{iva}}%)",
-      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required"
+      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required",
+      "tradeDefence": "Duties on top of the general rate for this code and origin: {{medidas}}. They are not part of the comparison: review them before submitting.",
+      "metaExport": "Queried on {{fecha}} · export · destination: {{destino}}",
+      "exportOnly": "Only measures that affect exports are shown. Another {{count}} apply to imports.",
+      "noExportMeasures": "AEAT returns no export measures for this code and destination.",
+      "noMeasures": "AEAT returns no measures for this code and country."
     },
     "thirdCountryDuty": "Third-country duty",
     "fullRoute": "View the full code path"

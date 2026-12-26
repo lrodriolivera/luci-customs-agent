@@ -768,6 +768,8 @@ export default function ExpeditionNew() {
                         key={`${item.taricCode}-${item.originCountry}`}
                         code={item.taricCode}
                         origin={item.originCountry}
+                        operation={formData.operationType}
+                        destination={formData.consignee.country}
                         compare={{ dutyRate: item.dutyRate }}
                         className="mt-2"
                       />

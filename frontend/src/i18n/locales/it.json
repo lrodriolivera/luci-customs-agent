@@ -887,7 +887,12 @@
       "dutyPreference": "Il dazio della pratica ({{aeat}}%) è una preferenza per questa origine; quello generale è {{general}}%. Serve la prova dell'origine.",
       "ratesMatch": "Il dazio e l'IVA della pratica coincidono con quelli dell'AEAT.",
       "useAeat": "Usa i dati dell'AEAT (dazio {{arancel}}%, IVA {{iva}}%)",
-      "usePreference": "Usa la preferenza {{medida}} ({{arancel}}%): serve la prova dell'origine"
+      "usePreference": "Usa la preferenza {{medida}} ({{arancel}}%): serve la prova dell'origine",
+      "tradeDefence": "Dazi aggiuntivi al dazio generale per questo codice e origine: {{medidas}}. Non sono inclusi nel confronto: verificarli prima di presentare.",
+      "metaExport": "Consultazione del {{fecha}} · esportazione · destinazione: {{destino}}",
+      "exportOnly": "Si mostrano solo le misure che riguardano l'esportazione. Altre {{count}} si applicano all'importazione.",
+      "noExportMeasures": "L'AEAT non restituisce misure di esportazione per questo codice e destinazione.",
+      "noMeasures": "L'AEAT non restituisce misure per questo codice e paese."
     },
     "thirdCountryDuty": "Dazio paesi terzi",
     "fullRoute": "Vedi il percorso completo del codice"

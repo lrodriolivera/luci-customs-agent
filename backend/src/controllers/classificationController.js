@@ -12,6 +12,7 @@ const { escapeRegex } = require('../utils/escapeRegex');
 const { tipoOficial, aEuros } = require('../services/divisas/tiposCambioOficiales');
 const { controlesPara } = require('../services/taric/controles/controlesOficiales');
 const { consultarArancelIntegrado, ArancelIntegradoError } = require('../services/aeat/arancelIntegrado');
+const { soloExportacion } = require('../services/aeat/medidasExportacion');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 /**
@@ -736,6 +737,10 @@ const calculateDuties = async (req, res) => {
  * impuestos especiales, controles e inspecciones, ademas de las de la UE) para
  * un codigo y un origen. Se consulta la sede con el certificado de la empresa.
  * GET /api/classification/aeat-tariff?code=6302210089&origin=CN
+ *
+ * En una exportacion (`operation=export&destination=CH`) el pais de la consulta
+ * es el de destino: con el origen (Espana) la AEAT no tiene medidas. Solo se
+ * devuelven las que afectan a la salida.
  */
 const getAeatTariff = async (req, res) => {
   const code = String(req.query.code || '').replace(/[\s.]/g, '');
@@ -746,11 +751,17 @@ const getAeatTariff = async (req, res) => {
   if (origin && !/^[A-Z]{2}$/.test(origin)) {
     return res.status(400).json({ success: false, error: 'País de origen no válido (código ISO de dos letras)' });
   }
+  const esExportacion = String(req.query.operation || '').toLowerCase() === 'export';
+  const destination = String(req.query.destination || '').trim().toUpperCase();
+  if (esExportacion && destination && !/^[A-Z]{2}$/.test(destination)) {
+    return res.status(400).json({ success: false, error: 'País de destino no válido (código ISO de dos letras)' });
+  }
+  const pais = (esExportacion ? destination : origin) || undefined;
   try {
-    const data = await consultarArancelIntegrado({ codigo: code, origen: origin || undefined });
-    res.json({ success: true, data });
+    const resultado = await consultarArancelIntegrado({ codigo: code, origen: pais });
+    res.json({ success: true, data: esExportacion ? soloExportacion(resultado) : resultado });
   } catch (error) {
-    logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${origin || 'erga omnes'}): ${error.message}`);
+    logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${pais || 'erga omnes'}): ${error.message}`);
     const motivo = error instanceof ArancelIntegradoError && error.codigo === 'FORMATO'
       ? 'La AEAT ha cambiado el formato de su consulta del Arancel Integrado'
       : 'No se pudo consultar el Arancel Integrado de la AEAT';

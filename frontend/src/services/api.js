@@ -197,7 +197,8 @@ export const classificationAPI = {
   calculateDuties: (data) => api.post('/api/classification/calculate-duties', data),
   getRequiredDocuments: (code, origin) => api.get(`/api/classification/required-documents/${seg(code)}`, { params: { origin } }),
   // Arancel Integrado de la AEAT: IVA, impuestos especiales y controles nacionales.
-  aeatTariff: (code, origin) => api.get('/api/classification/aeat-tariff', { params: { code, origin: origin || undefined } }),
+  // En una exportacion: { operation: 'export', destination } en vez del origen.
+  aeatTariff: (code, origin, extra = {}) => api.get('/api/classification/aeat-tariff', { params: { code, origin: origin || undefined, ...extra } }),
   getPreferences: (origin) => api.get(`/api/classification/preferences/${seg(origin)}`),
   applyClassification: (data) => api.post('/api/classification/apply', data),
 

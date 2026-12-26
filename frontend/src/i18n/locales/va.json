@@ -887,7 +887,12 @@
       "dutyPreference": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'este origen; el general és {{general}} %. Cal prova d'origen.",
       "ratesMatch": "L'aranzel i l'IVA de l'expedient coincidixen amb els de l'AEAT.",
       "useAeat": "Utilitzar les dades de l'AEAT (aranzel {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Utilitzar la preferència {{medida}} ({{arancel}} %): cal prova d'origen"
+      "usePreference": "Utilitzar la preferència {{medida}} ({{arancel}} %): cal prova d'origen",
+      "tradeDefence": "Drets addicionals a l'aranzel general per a este codi i origen: {{medidas}}. No s'inclouen en la comparació: reviseu-los abans de presentar.",
+      "metaExport": "Consulta del {{fecha}} · exportació · destinació: {{destino}}",
+      "exportOnly": "Només es mostren les mesures que afecten l'exportació. Altres {{count}} s'apliquen a la importació.",
+      "noExportMeasures": "L'AEAT no torna mesures d'exportació per a este codi i destinació.",
+      "noMeasures": "L'AEAT no torna mesures per a este codi i país."
     },
     "thirdCountryDuty": "Aranzel tercers països",
     "fullRoute": "Vore la ruta completa del codi"
