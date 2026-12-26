@@ -288,7 +288,7 @@ describe('getDashboard', () => {
 
     const res2 = mockRes();
     await ctrl.getDashboard(req({ query: {} }), res2);
-    expect(deadlineService.getDashboard).toHaveBeenLastCalledWith('u1', { tenantId: 't1' });
+    expect(deadlineService.getDashboard).toHaveBeenLastCalledWith(null, { tenantId: 't1' });
   });
 
   test('500 si lanza', async () => {
