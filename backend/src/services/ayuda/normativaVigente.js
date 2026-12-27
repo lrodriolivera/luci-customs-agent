@@ -121,8 +121,10 @@ const NORMATIVA_VIGENTE = Object.freeze([
     fuente: 'http://data.europa.eu/eli/notice/2026/868/oj y http://data.europa.eu/eli/agree_internation/2026/184/oj'
   },
   {
-    tema: 'Documento sanitario común de entrada: DSCE-D y DSCE-PP',
-    texto: 'DSCE-D (CHED-D): piensos y alimentos de origen NO animal sujetos a controles oficiales reforzados. DSCE-PP: vegetales y productos vegetales sujetos a control fitosanitario. Una misma mercancía puede necesitar los dos. Las judías frescas de Kenia (0708 20) figuraban en el anexo I del Reglamento 2019/1793 por residuos de plaguicidas; la lista cambia: comprueba en el TARIC si el código y el origen piden el C678.',
+    // Los cuatro tipos: sin A y P, el asistente deducia que el CHED-P no existe.
+    // Tipos leidos el 27/12/2026 en legislation.gov.uk (art. 40): EUR-Lex no respondia.
+    tema: 'Documento sanitario común de entrada (DSCE, CHED): los cuatro tipos',
+    texto: 'DSCE-A (CHED-A): animales. DSCE-P (CHED-P): productos de origen animal y demás productos del artículo 47.1 b) del Reglamento (UE) 2017/625. DSCE-D (CHED-D): piensos y alimentos de origen NO animal sujetos a controles oficiales reforzados. DSCE-PP (CHED-PP): vegetales y productos vegetales sujetos a control fitosanitario. Una misma mercancía puede necesitar los dos. Las judías frescas de Kenia (0708 20) figuraban en el anexo I del Reglamento 2019/1793 por residuos de plaguicidas; la lista cambia: comprueba en el TARIC si el código y el origen piden el C678.',
     fuente: 'http://data.europa.eu/eli/reg_impl/2019/1715/oj (art. 40) y http://data.europa.eu/eli/reg_impl/2019/1793/oj (anexo I)'
   },
   {

@@ -21,7 +21,7 @@ describe('normativa que recibe el asistente', () => {
     ['CITES', ['C400', 'Y900']],
     ['Destino final', ['N990', '1503', 'C601']],
     ['Mercosur', ['01/05/2026', 'no es un EUR.1', 'anexo 3-D']],
-    ['DSCE-D', ['NO animal', 'C678']],
+    ['los cuatro tipos', ['CHED-A', 'CHED-P)', 'CHED-PP', 'CHED-D', 'NO animal', 'C678']],
     ['sulfúrico', ['649/2012', 'categoría 3', '2019/1148']],
     ['UN3480', ['prohibidas como carga en aviones de pasajeros', '30 %']],
     ['suspensivo', ['Régimen 07', '45', 'F06', '5004', '5016']]
