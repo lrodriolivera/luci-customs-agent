@@ -457,6 +457,26 @@ describe('_parseAEATResponse (a traves de queryStatus)', () => {
       expect(r.error).toContain("Debe ser 'B'");
     });
 
+    test('un RE515C con tipoRespuesta EF es un rechazo, no una admision sin MRN', async () => {
+      conRespuesta('<r><messageType>RE515C</messageType><tipoRespuesta>EF</tipoRespuesta>'
+        + '<FunctionalError><errorPointer>/CC515C/Consignment/LocationOfGoods</errorPointer><errorCode>12</errorCode>'
+        + '<errorReason>688</errorReason><errorDescription>Ubicaci\u00f3n &quot;incorrecta&quot;</errorDescription>'
+        + '<originalAttributeValue>2801AAAAAA</originalAttributeValue></FunctionalError></r>');
+      const r = await submitService.queryStatus('MRN');
+      expect(r.success).toBe(false);
+      expect(r.error).toContain('LocationOfGoods');
+      expect(r.errores).toEqual([{
+        codigo: '12', motivo: '688', valor: '2801AAAAAA',
+        observaciones: '/CC515C/Consignment/LocationOfGoods: Ubicaci\u00f3n "incorrecta"'
+      }]);
+    });
+
+    test('un RE515C con tipoRespuesta OK sigue siendo una admision', async () => {
+      conRespuesta('<r><messageType>RE515C</messageType><tipoRespuesta>OK</tipoRespuesta><MRN>26ES002801100319B6</MRN></r>');
+      const r = await submitService.queryStatus('MRN');
+      expect(r).toMatchObject({ success: true, mrn: '26ES002801100319B6', error: null });
+    });
+
     test('un FunctionalError sin errorPointer sigue mostrando la descripcion', async () => {
       conRespuesta('<r><tipoRespuesta>KO</tipoRespuesta>'
         + '<FunctionalError><errorCode>14</errorCode><errorDescription>Es Obligatorio</errorDescription></FunctionalError></r>');
