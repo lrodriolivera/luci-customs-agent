@@ -49,6 +49,13 @@ const mesesEscritos = (valor) => (Number.isInteger(Number(valor)) && Number(valo
 const redondear = (v) => Math.round(v * 100) / 100;
 const redondearPeso = (kg) => Math.round(kg * 1000) / 1000;
 
+function _exigirArancelCalculado(regime, accion) {
+  const sinCalcular = (regime.goods || []).find((g) => g.suspendedDuties?.pending);
+  if (sinCalcular) {
+    throw new Error(`No se puede ${accion}: falta el arancel de una mercancía. ${sinCalcular.suspendedDuties.note}`);
+  }
+}
+
 const specialRegimeService = {
   /**
    * Crear nuevo regimen especial
@@ -191,10 +198,7 @@ const specialRegimeService = {
       throw new Error('Solo se pueden activar regimenes autorizados');
     }
 
-    const sinCalcular = (regime.goods || []).find((g) => g.suspendedDuties?.pending);
-    if (sinCalcular) {
-      throw new Error(`No se puede activar: falta el arancel de una mercancía. ${sinCalcular.suspendedDuties.note}`);
-    }
+    _exigirArancelCalculado(regime, 'activar');
 
     // Verificar garantia si es requerida
     if (regime.totals.totalGuaranteed > 0 && !regime.guarantee?.guaranteeId) {
@@ -237,6 +241,10 @@ const specialRegimeService = {
     if (userId && guarantee.owner && String(guarantee.owner) !== String(userId)) {
       throw new Error('Garantia no encontrada');
     }
+
+    // Sin todos los aranceles no se sabe que importe afectar, y el saldo quedaria
+    // consumido en un regimen que no se puede activar.
+    _exigirArancelCalculado(regime, 'vincular la garantía');
 
     // Verificar que la garantia tiene saldo suficiente. El modelo Guarantee usa
     // availableAmount/consumedAmount (no un subdoc `balance`, que no existe).

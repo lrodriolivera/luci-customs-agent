@@ -283,6 +283,18 @@ describe('Special Regime Service', () => {
       expect(mockRegime.save).toHaveBeenCalled();
     });
 
+    test('con un arancel pendiente no consume saldo de la garantía', async () => {
+      const guarantee = { totalAmount: 50000, consumedAmount: 0, availableAmount: 50000, movements: [], save: jest.fn() };
+      SpecialRegime.findById.mockResolvedValue({
+        totals: { totalGuaranteed: 5000 }, goods: [{ suspendedDuties: { pending: true, note: 'Derecho por peso' } }], statusHistory: [], save: jest.fn()
+      });
+      Guarantee.findById.mockResolvedValue(guarantee);
+
+      await expect(specialRegimeService.linkGuarantee('regime123', 'guar123', 'user123')).rejects.toThrow('falta el arancel');
+      expect(guarantee.consumedAmount).toBe(0);
+      expect(guarantee.save).not.toHaveBeenCalled();
+    });
+
     test('should reject if insufficient guarantee balance', async () => {
       const mockRegime = {
         totals: { totalGuaranteed: 50000 }

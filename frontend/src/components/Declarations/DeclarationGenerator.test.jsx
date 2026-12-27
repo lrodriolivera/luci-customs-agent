@@ -568,6 +568,20 @@ describe('DeclarationGenerator', () => {
       expect(toast.success).toHaveBeenCalledWith('declarations.declarationGeneratedType')
     })
 
+    test('al elegir otro expediente desaparece el resultado del anterior', async () => {
+      declarationsAPI.generateH1.mockResolvedValue({
+        data: { success: true, data: { declaration: { type: 'H1' }, faltan: ['dato que falta en EXP-001'] } }
+      })
+      render(<DeclarationGenerator />)
+      fireEvent.click(await screen.findByText('EXP-001'))
+      fireEvent.click(screen.getByRole('button', { name: /declarations.generate/ }))
+      expect(await screen.findByText('dato que falta en EXP-001')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('EXP-003'))
+      expect(screen.queryByText('dato que falta en EXP-001')).not.toBeInTheDocument()
+      expect(declarationsAPI.aiValidate).not.toHaveBeenCalledWith('exp3', expect.anything())
+    })
+
     test('generates AES declaration successfully', async () => {
       declarationsAPI.generateAES.mockResolvedValue({
         data: mockGeneratedDeclaration

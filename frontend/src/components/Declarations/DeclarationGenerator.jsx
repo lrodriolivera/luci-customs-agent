@@ -38,7 +38,9 @@ export default function DeclarationGenerator() {
     preference: '100'
   })
   const [regimeInfo, setRegimeInfo] = useState(null)
-  const [generatedDeclaration, setGeneratedDeclaration] = useState(null)
+  const [generada, setGenerada] = useState(null)
+  // Solo se enseña con el expediente del que salio: al elegir otro, su revision se hacia sobre el que no era.
+  const generatedDeclaration = generada && generada.expedicion === selectedExpedition?._id ? generada.datos : null
   // Confirmación de envío a AEAT/DMS con modal propio en vez de confirm() nativo
   // (el nativo bloquea la automatización del navegador y es UX pobre).
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
@@ -82,8 +84,13 @@ export default function DeclarationGenerator() {
     if (tipo === declarationType) return
     setDeclarationType(tipo)
     setSelectedExpedition(null)
-    setGeneratedDeclaration(null)
+    setGenerada(null)
     setAeatResult(null)
+  }
+
+  const elegirExpediente = (exp) => {
+    if (exp._id !== selectedExpedition?._id) setAeatResult(null)
+    setSelectedExpedition(exp)
   }
 
   useEffect(() => {
@@ -108,7 +115,7 @@ export default function DeclarationGenerator() {
     }
 
     setGenerating(true)
-    setGeneratedDeclaration(null)
+    setGenerada(null)
 
     try {
       // generate-direct usa el modo "expediente existente" cuando recibe
@@ -128,7 +135,7 @@ export default function DeclarationGenerator() {
             expeditionId: selectedExpedition._id
           })
 
-      setGeneratedDeclaration(response.data)
+      setGenerada({ expedicion: selectedExpedition._id, datos: response.data })
       toast.success(t('declarations.declarationGeneratedType', { type: declarationType }))
     } catch (error) {
       toast.error(mensajeErrorGeneracion(error, t('declarations.errorGenerating'), t))
@@ -315,7 +322,7 @@ export default function DeclarationGenerator() {
                 }).map((exp) => (
                   <div
                     key={exp._id}
-                    onClick={() => setSelectedExpedition(exp)}
+                    onClick={() => elegirExpediente(exp)}
                     className={`p-4 rounded-lg border-2 cursor-pointer transition-colors ${
                       selectedExpedition?._id === exp._id
                         ? 'border-luci bg-luci-light'
