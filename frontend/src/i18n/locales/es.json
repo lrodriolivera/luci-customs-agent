@@ -1521,7 +1521,7 @@
       "save": "Guardar identificadores",
       "saved": "Identificadores guardados",
       "saveError": "No se pudieron guardar los identificadores",
-      "manifestHint": "Para presentar el H7, la AEAT exige por artículo las columnas sku (C127) y ref_fabricante (C128); ean (C129) es opcional. Rellena también sender_city, la ciudad del remitente: sin ella la AEAT rechaza el H7.",
+      "manifestHint": "Para presentar el H7, la AEAT exige por artículo las columnas sku (C127) y ref_fabricante (C128); ean (C129) es opcional. Rellena también sender_city, la ciudad del remitente: sin ella la AEAT rechaza el H7. Si el destinatario no tiene NIF, rellena recipient_email o recipient_phone.",
       "taricCode": "Código NC/TARIC"
     },
     "ioss": {

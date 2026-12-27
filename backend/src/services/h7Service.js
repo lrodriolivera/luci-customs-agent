@@ -34,7 +34,7 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 }
 
 const aeatSubmitService = require('./aeat/aeatSubmitService');
-const { codigoAdicionalH7, validarPartidasH7ParaAeat, validarRemitenteH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
+const { codigoAdicionalH7, validarPartidasH7ParaAeat, validarPartesH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
 const logger = require('../config/logger');
 const { conArancelDelCatalogo } = require('./arancelH7');
 const { ErrorValidacion } = require('./forms/identificadorAduanero');
@@ -604,7 +604,7 @@ class H7Service {
         // C127/C128 y C129 o Y081). Se comprueban antes de enviar para decir que
         // partida y que dato falta, en vez de esperar el rechazo 2101/1353 de la AEAT.
         const erroresAeat = [
-          ...validarRemitenteH7ParaAeat(declaration),
+          ...validarPartesH7ParaAeat(declaration),
           ...validarPartidasH7ParaAeat(declaration.items, codigoAdicionalH7(declaration))
         ];
         if (erroresAeat.length > 0) {

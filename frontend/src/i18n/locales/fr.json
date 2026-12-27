@@ -1520,7 +1520,7 @@
       "save": "Enregistrer les identifiants",
       "saved": "Identifiants enregistrés",
       "saveError": "Impossible d'enregistrer les identifiants",
-      "manifestHint": "Pour déposer le H7, l'AEAT exige pour chaque article les colonnes sku (C127) et ref_fabricante (C128) ; ean (C129) est facultatif. Remplissez aussi sender_city, la ville de l'expéditeur : sans elle, l'AEAT rejette le H7.",
+      "manifestHint": "Pour déposer le H7, l'AEAT exige pour chaque article les colonnes sku (C127) et ref_fabricante (C128) ; ean (C129) est facultatif. Remplissez aussi sender_city, la ville de l'expéditeur : sans elle, l'AEAT rejette le H7. Si le destinataire n'a pas de NIF, remplissez recipient_email ou recipient_phone.",
       "taricCode": "Code NC/TARIC"
     },
     "ioss": {

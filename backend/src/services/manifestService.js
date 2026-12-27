@@ -144,6 +144,12 @@ class ManifestService {
       'cif': 'recipientId', 'documento': 'recipientId', 'id_fiscal': 'recipientId',
       'nif_nie': 'recipientId', 'nif_cif': 'recipientId', 'vat': 'recipientId',
       'vat_number': 'recipientId', 'nif_importador': 'recipientId',
+      'recipient_email': 'recipientEmail', 'email_destinatario': 'recipientEmail',
+      'correo_destinatario': 'recipientEmail', 'email': 'recipientEmail', 'correo': 'recipientEmail',
+      'consignee_email': 'recipientEmail',
+      'recipient_phone': 'recipientPhone', 'telefono_destinatario': 'recipientPhone',
+      'telefono': 'recipientPhone', 'phone': 'recipientPhone', 'movil': 'recipientPhone',
+      'consignee_phone': 'recipientPhone',
       'direccion': 'recipientAddress', 'address': 'recipientAddress',
       'recipient_address': 'recipientAddress', 'domicilio': 'recipientAddress',
       'calle': 'recipientAddress', 'street': 'recipientAddress',
@@ -406,6 +412,10 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
       if (!row.recipientAddress) rowErrors.push('Falta la dirección del destinatario');
       if (!row.recipientCity) rowErrors.push('Falta la ciudad del destinatario');
       if (!row.recipientPostal) rowErrors.push('Falta el código postal del destinatario');
+      // Sin NIF, la AEAT exige un contacto del destinatario (error 1072).
+      if (!(row.recipientId || row.recipientEmail || row.recipientPhone || '').trim()) {
+        rowErrors.push('Falta el NIF del destinatario o, si no lo tiene, su correo o teléfono (columnas recipient_email, recipient_phone)');
+      }
       const peso = parseFloat(row.weight || row.netWeight);
       if (!(peso > 0)) rowErrors.push('Falta el peso');
 
@@ -434,6 +444,8 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         recipient: {
           name: row.recipientName,
           taxId: row.recipientId || '',
+          email: (row.recipientEmail || '').trim() || undefined,
+          phone: (row.recipientPhone || '').trim() || undefined,
           address: {
             street: row.recipientAddress,
             city: row.recipientCity,

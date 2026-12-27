@@ -200,8 +200,8 @@ describe('classifyWithAI', () => {
 });
 
 // Columnas obligatorias que antes se rellenaban con valores inventados.
-const COLS = ',sender,sender_country,sender_city,address,city,cp,weight';
-const RESTO = ',Shop Ltd,CN,Shenzhen,Calle 1,Madrid,28001,0.3';
+const COLS = ',nif,sender,sender_country,sender_city,address,city,cp,weight';
+const RESTO = ',12345678Z,Shop Ltd,CN,Shenzhen,Calle 1,Madrid,28001,0.3';
 
 describe('processManifest', () => {
   test('sin remitente, direccion ni peso no inventa valores: los pide', async () => {
@@ -211,7 +211,8 @@ describe('processManifest', () => {
     expect(r.errors[0].errors).toEqual([
       'Falta nombre del remitente', 'Falta el país del remitente (código de dos letras)',
       'Falta la ciudad del remitente (columna sender_city)', 'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
-      'Falta el código postal del destinatario', 'Falta el peso'
+      'Falta el código postal del destinatario',
+      'Falta el NIF del destinatario o, si no lo tiene, su correo o teléfono (columnas recipient_email, recipient_phone)', 'Falta el peso'
     ]);
   });
 
@@ -221,6 +222,16 @@ describe('processManifest', () => {
     expect(r.h7Declarations[0].sender).toEqual({
       name: 'Shop Ltd', address: { country: 'CN', city: 'Shenzhen', street: 'Nanshan 5', postalCode: '518000' }
     });
+  });
+
+  test('sin NIF vale el correo o el teléfono del destinatario, y los lleva al H7', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const cabecera = `tracking,description,value,recipient${COLS.replace(',nif', '')}`;
+    const fila = `AA1,Camiseta,50,Ana${RESTO.replace(',12345678Z', '')}`;
+    const sin = await manifestService.processManifest(buf(`${cabecera}\n${fila}`));
+    expect(sin.errors[0].errors[0]).toMatch(/correo o teléfono/);
+    const con = await manifestService.processManifest(buf(`${cabecera},recipient_email,telefono\n${fila},ana@example.com,600000000`));
+    expect(con.h7Declarations[0].recipient).toMatchObject({ taxId: '', email: 'ana@example.com', phone: '600000000' });
   });
 
   test('recoge el numero de factura y el documento previo', async () => {
