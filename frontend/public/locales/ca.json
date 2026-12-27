@@ -4171,6 +4171,8 @@
     "declarant": "Declarant",
     "declarantNoteIndirect": "L'agència presenta com a declarant, amb el certificat digital associat a LUCI.",
     "declarantNoteDirect": "El declarant és l'importador; l'agència el representa i presenta amb el certificat digital associat a LUCI.",
+    "self": "Autodespatx (codi 1): l'importador declara per si mateix, sense representant.",
+    "selfExport": "Autodespatx (codi 1): l'exportador declara per si mateix, sense representant.",
     "declarantNoteSelf": "L'importador declara per si mateix amb el certificat digital associat a LUCI.",
     "representative": "Representant",
     "declarantUnknown": "Encara per determinar",

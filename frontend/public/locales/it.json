@@ -4171,6 +4171,8 @@
     "declarant": "Dichiarante",
     "declarantNoteIndirect": "L'agenzia presenta come dichiarante, con il certificato digitale associato in LUCI.",
     "declarantNoteDirect": "Il dichiarante è l'importatore; l'agenzia lo rappresenta e presenta con il certificato digitale associato in LUCI.",
+    "self": "Sdoganamento in proprio (codice 1): l'importatore dichiara per sé, senza rappresentante.",
+    "selfExport": "Sdoganamento in proprio (codice 1): l'esportatore dichiara per sé, senza rappresentante.",
     "declarantNoteSelf": "L'importatore dichiara da solo con il certificato digitale associato in LUCI.",
     "representative": "Rappresentante",
     "declarantUnknown": "Non ancora determinato",

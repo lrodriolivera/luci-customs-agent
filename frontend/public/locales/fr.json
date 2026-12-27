@@ -4171,6 +4171,8 @@
     "declarant": "Déclarant",
     "declarantNoteIndirect": "L'agence dépose la déclaration en tant que déclarant, avec le certificat numérique associé dans LUCI.",
     "declarantNoteDirect": "Le déclarant est l'importateur ; l'agence le représente et dépose la déclaration avec le certificat numérique associé dans LUCI.",
+    "self": "Dédouanement propre (code 1) : l'importateur déclare pour lui-même, sans représentant.",
+    "selfExport": "Dédouanement propre (code 1) : l'exportateur déclare pour lui-même, sans représentant.",
     "declarantNoteSelf": "L'importateur déclare lui-même avec le certificat numérique associé dans LUCI.",
     "representative": "Représentant",
     "declarantUnknown": "Pas encore déterminé",
