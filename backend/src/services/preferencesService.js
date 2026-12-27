@@ -24,6 +24,11 @@ const SPG_PROOF = 'Comunicación sobre el origen extendida por un exportador reg
 const SPG_LEGAL_BASIS = 'Reglamento (UE) 978/2012 (DOUE L 303 de 31-10-2012); Reglamento de Ejecución (UE) 2015/2447, arts. 78, 79 y 92 y anexo 22-07';
 const SPG_PROOF_VALIDITY = '12 meses desde su extensión';
 
+// Por encima de este valor del envio, estos regimenes solo admiten la declaracion de
+// un exportador acreditado: registrado (REX) en el SPG, autorizado en Corea.
+const UMBRAL_EXPORTADOR_EUR = 6000;
+const MESES_VALIDEZ_POR_DEFECTO = 10;
+
 // Base de datos de acuerdos preferenciales (simplificada para demo)
 const PREFERENTIAL_AGREEMENTS = {
   // Acuerdos de Libre Comercio (FTA)
@@ -60,6 +65,8 @@ const PREFERENTIAL_AGREEMENTS = {
     certificate: 'Declaración de origen del exportador (Anexo 2 del Protocolo de origen)',
     proofKind: 'exporter_declaration',
     legalBasis: 'Decisión (UE) 2017/37 (DOUE L 11 de 14-1-2017), Protocolo sobre normas de origen',
+    // Access2Markets (CETA), consultado el 26/12/2026.
+    proofValidity: '12 meses desde su extensión',
     originRules: {
       general: 'Product-specific rules (Annex 5)',
       tolerance: 0.10,
@@ -80,6 +87,9 @@ const PREFERENTIAL_AGREEMENTS = {
     certificate: 'Declaración de origen (statement on origin, Anexo 3-D) o conocimiento del importador',
     proofKind: 'exporter_declaration',
     legalBasis: 'Decisión (UE) 2018/1907 (DOUE L 330 de 27-12-2018), capítulo 3 y Anexo 3-D',
+    // Access2Markets (UE-Japon), consultado el 26/12/2026: la comunicacion vale 12 meses.
+    // El exportador japones se identifica con su Japan Corporate Number, sin umbral.
+    proofValidity: '12 meses desde su extensión',
     originRules: {
       general: 'Product-specific rules (Annex 3-B)',
       tolerance: 0.10,
@@ -122,6 +132,7 @@ const PREFERENTIAL_AGREEMENTS = {
     // Protocolo no preve EUR.1. Art. 18: validez de 12 meses.
     certificate: 'Declaración de origen del exportador en factura u otro documento comercial (exportador autorizado si el envío supera 6.000 EUR)',
     proofKind: 'exporter_declaration',
+    exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'authorized' },
     legalBasis: 'ALC UE-Corea (DOUE L 127 de 14-5-2011), Protocolo relativo a la definición de «productos originarios», arts. 15-18',
     proofValidity: '12 meses desde su expedición',
     originRules: {
@@ -138,8 +149,10 @@ const PREFERENTIAL_AGREEMENTS = {
     name: 'EU-Vietnam Free Trade Agreement',
     type: 'FTA',
     countries: ['VN'],
-    certificate: 'EUR.1 / Statement on Origin',
+    certificate: 'EUR.1 / declaración de origen',
     proofKind: 'certificate',
+    // Access2Markets (UE-Vietnam), consultado el 26/12/2026.
+    proofValidity: '12 meses desde su expedición',
     originRules: {
       general: 'Product-specific rules',
       tolerance: 0.10,
@@ -158,7 +171,12 @@ const PREFERENTIAL_AGREEMENTS = {
     name: 'EU-Chile Interim Trade Agreement',
     type: 'FTA',
     countries: ['CL'],
-    certificate: 'Declaración de origen del exportador en factura u otro documento comercial, con su número de exportador registrado',
+    // Arts. 3.16, 3.17.4 y 3.19 y anexo 3-C, nota 2: el exportador chileno pone el numero
+    // que le asigne Chile y, si no lo tiene, deja el campo en blanco. El REX a partir de
+    // 6.000 EUR obliga al exportador de la UE, no al chileno.
+    certificate: 'Declaración de origen del exportador en factura u otro documento comercial, o conocimiento del importador',
+    proofValidity: '12 meses desde su extensión',
+    exporterNote: 'El exportador chileno indica el número de referencia que le haya asignado Chile; si no tiene ninguno, el campo puede quedar en blanco, sea cual sea el valor del envío. El registro REX por encima de 6.000 EUR se exige al exportador de la UE (Acuerdo Interino de Comercio, anexo 3-C, nota 2).',
     proofKind: 'exporter_declaration',
     legalBasis: 'Acuerdo Interino de Comercio UE-Chile (DOUE L 2024/2953), en vigor el 1-2-2025 (DOUE L 2025/67)',
     originRules: {
@@ -192,6 +210,7 @@ const PREFERENTIAL_AGREEMENTS = {
     proofKind: 'exporter_declaration',
     legalBasis: SPG_LEGAL_BASIS,
     proofValidity: SPG_PROOF_VALIDITY,
+    exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
       general: 'Value-added 50% minimum',
       tolerance: 0.15,
@@ -211,6 +230,7 @@ const PREFERENTIAL_AGREEMENTS = {
     proofKind: 'exporter_declaration',
     legalBasis: SPG_LEGAL_BASIS,
     proofValidity: SPG_PROOF_VALIDITY,
+    exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
       general: 'Value-added 50% minimum',
       tolerance: 0.15,
@@ -236,6 +256,7 @@ const PREFERENTIAL_AGREEMENTS = {
     proofKind: 'exporter_declaration',
     legalBasis: SPG_LEGAL_BASIS,
     proofValidity: SPG_PROOF_VALIDITY,
+    exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
       general: 'Value-added 50% minimum',
       tolerance: 0.15,
@@ -388,6 +409,8 @@ class PreferencesService {
             proofKind: agreement.proofKind || 'certificate',
             legalBasis: agreement.legalBasis || null,
             proofValidity: agreement.proofValidity || null,
+            exporterThreshold: agreement.exporterThreshold || null,
+            exporterNote: agreement.exporterNote || null,
             savings: evaluation.savings,
             qualifies: true,
             conditions: evaluation.conditions
@@ -397,7 +420,8 @@ class PreferencesService {
 
       // Si la AEAT contesta que el codigo paga arancel desde ese origen y no hay
       // ninguna preferencia, el acuerdo existe pero no cubre esta mercancia.
-      if (tarifa.noPreference) {
+      // Y si el codigo no existe, no hay mercancia de la que afirmar nada.
+      if (tarifa.noPreference || tarifa.codeNotFound) {
         result.eligible = false;
       }
 
@@ -463,6 +487,7 @@ class PreferencesService {
       preferentialRate: first.preferentialRate ?? null,
       preferenceMeasure: first.preferenceMeasure ?? null,
       aeatAvailable,
+      codeNotFound: rates.length > 0 && rates.every(r => r.motivo === 'codigo'),
       noPreference: aeatAvailable && rates.every(r => r.noPreference),
       savings,
       rates,
@@ -722,18 +747,39 @@ class PreferencesService {
 
       // Verificar fechas
       const issuedDate = new Date(certificate.issuedDate);
-      const now = new Date();
-      const tenMonthsAgo = new Date(now.setMonth(now.getMonth() - 10));
+      const acuerdos = this.findApplicableAgreements(String(certificate.originCountry || '').toUpperCase());
+      const meses = Math.max(...acuerdos.map(a => parseInt(a.proofValidity, 10) || MESES_VALIDEZ_POR_DEFECTO),
+        acuerdos.length ? 0 : MESES_VALIDEZ_POR_DEFECTO);
+      const limite = new Date();
+      limite.setMonth(limite.getMonth() - meses);
 
-      if (issuedDate < tenMonthsAgo) {
+      if (issuedDate < limite) {
         validation.issues.push({
           field: 'issuedDate',
-          message: 'Certificado expirado (>10 meses desde emisión)'
+          message: `Certificado expirado (>${meses} meses desde emisión)`
         });
       }
 
-      // Verificar campos obligatorios
-      const requiredFields = ['exporterName', 'consigneeName', 'originCountry', 'certificateNumber'];
+      // Tipo de prueba que admite el acuerdo con ese pais: donde es una declaracion
+      // del exportador (Chile, Japon, Canada, SPG...) no hay certificado que valga.
+      const soloDeclaracion = acuerdos.length > 0 && acuerdos.every(a => a.proofKind === 'exporter_declaration');
+      if (soloDeclaracion && validTypes.includes(certificate.type) && certificate.type !== 'Statement on Origin') {
+        validation.issues.push({
+          field: 'type',
+          message: `${certificate.type} no es una prueba de origen válida para ${certificate.originCountry}. Se admite: ${acuerdos[0].certificate}.`
+        });
+      }
+      if (certificate.originCountry && !acuerdos.length) {
+        validation.warnings.push({
+          field: 'originCountry',
+          message: `LUCI no tiene ningún acuerdo preferencial con ${certificate.originCountry}: no se ha podido comprobar el tipo de prueba ni su plazo.`
+        });
+      }
+
+      // Verificar campos obligatorios. La declaracion del exportador va en la factura:
+      // no es un certificado numerado.
+      const requiredFields = ['exporterName', 'consigneeName', 'originCountry'];
+      if (certificate.type !== 'Statement on Origin') requiredFields.push('certificateNumber');
       for (const field of requiredFields) {
         if (!certificate[field]) {
           validation.issues.push({

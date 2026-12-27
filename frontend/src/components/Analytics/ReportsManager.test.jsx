@@ -747,7 +747,24 @@ describe('ReportsManager', () => {
       analyticsAPI.reports.list.mockResolvedValue({
         data: { success: true, reports: mockReports }
       })
-      analyticsAPI.reports.download.mockResolvedValue({ data: {} })
+      analyticsAPI.reports.download.mockResolvedValue({ data: new Blob(['%PDF']) })
+      global.URL.createObjectURL = vi.fn(() => 'blob:informe')
+      global.URL.revokeObjectURL = vi.fn()
+    })
+
+    it('baja de verdad el fichero, con el nombre del servidor (HUMO-03)', async () => {
+      const fichero = new Blob(['%PDF'])
+      analyticsAPI.reports.download.mockResolvedValue({
+        data: fichero, headers: { 'content-disposition': 'attachment; filename="informe_q1.pdf"' }
+      })
+      const nombres = []
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { nombres.push(this.download) })
+      render(<ReportsManager />)
+      await screen.findByText('Reporte Q1')
+      fireEvent.click(screen.getAllByTitle('Descargar')[0])
+      await waitFor(() => expect(nombres).toEqual(['informe_q1.pdf']))
+      expect(URL.createObjectURL).toHaveBeenCalledWith(fichero)
+      click.mockRestore()
     })
 
     it('calls download API with correct params', async () => {

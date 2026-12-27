@@ -5,24 +5,43 @@
  */
 
 const logger = require('../../config/logger');
+const preferencesService = require('../preferencesService');
+const rulesEngine = require('../rulesEngine');
 
 // ==================== Recommendation Rules ====================
 
 /**
  * Preference agreements and savings potential
  */
-const PREFERENCE_AGREEMENTS = {
-  CA: { name: 'CETA (Canada)', avgSaving: 5.2, certificates: ['EUR.1', 'Statement'] },
-  JP: { name: 'JEFTA (Japan)', avgSaving: 4.8, certificates: ['EUR.1', 'Statement'] },
-  MX: { name: 'EU-Mexico', avgSaving: 6.1, certificates: ['EUR.1', 'Form A'] },
-  KR: { name: 'EU-Korea', avgSaving: 5.5, certificates: ['EUR.1'] },
-  SG: { name: 'EU-Singapore', avgSaving: 4.2, certificates: ['EUR.1', 'Statement'] },
-  VN: { name: 'EU-Vietnam', avgSaving: 7.3, certificates: ['EUR.1'] },
-  GB: { name: 'TCA (UK)', avgSaving: 3.8, certificates: ['EUR.1', 'Statement'] },
-  CH: { name: 'EFTA (Switzerland)', avgSaving: 4.5, certificates: ['EUR.1'] },
-  TR: { name: 'Customs Union (Turkey)', avgSaving: 3.2, certificates: ['ATR', 'EUR.1'] },
-  CL: { name: 'EU-Chile', avgSaving: 5.8, certificates: ['EUR.1'] }
+const ACUERDOS = {
+  CA: { name: 'CETA (Canadá)', avgSaving: 5.2 },
+  JP: { name: 'UE-Japón', avgSaving: 4.8 },
+  MX: { name: 'UE-México', avgSaving: 6.1 },
+  KR: { name: 'UE-Corea del Sur', avgSaving: 5.5 },
+  SG: { name: 'UE-Singapur', avgSaving: 4.2 },
+  VN: { name: 'UE-Vietnam', avgSaving: 7.3 },
+  GB: { name: 'UE-Reino Unido', avgSaving: 3.8 },
+  CH: { name: 'UE-Suiza', avgSaving: 4.5 },
+  TR: { name: 'Unión aduanera UE-Turquía', avgSaving: 3.2 },
+  CL: { name: 'UE-Chile', avgSaving: 5.8 }
 };
+
+/**
+ * Pruebas de origen que admite el acuerdo con un pais. La fuente es la de
+ * Preferencias, con su base legal; la tabla del Motor de Reglas cubre los paises
+ * que Preferencias no recoge (Singapur). Aqui habia una lista propia que pedia
+ * un EUR.1 a Corea, Canada, Japon, Reino Unido o Chile, que no lo usan (HUMO-14).
+ */
+function pruebasDeOrigen(pais) {
+  const deAcuerdo = preferencesService.findApplicableAgreements(pais).map(a => a.certificate);
+  if (deAcuerdo.length > 0) return deAcuerdo;
+  return rulesEngine.checkPreferences({ originCountry: pais }).proofOfOrigin
+    .map(p => (p === 'DeclaracionOrigen' ? 'Declaración de origen del exportador' : p));
+}
+
+const PREFERENCE_AGREEMENTS = Object.fromEntries(
+  Object.entries(ACUERDOS).map(([pais, acuerdo]) => [pais, { ...acuerdo, certificates: pruebasDeOrigen(pais) }])
+);
 
 /**
  * Special regime recommendations
@@ -200,8 +219,8 @@ function analyzePreferences(originCountry, taricCode, customsValue, hasOriginCer
     type: 'preference_available',
     priority: 'high',
     title: 'Preferencia Arancelaria Disponible',
-    description: `Puede beneficiarse del acuerdo ${agreement.name} con ${originCountry}`,
-    action: `Obtener certificado de origen (${agreement.certificates.join(' o ')})`,
+    description: `Puede beneficiarse del acuerdo ${agreement.name}`,
+    action: `Obtener la prueba de origen que admite el acuerdo: ${agreement.certificates.join(' / ')}`,
     details: {
       agreement: agreement.name,
       avgSavingPercent: agreement.avgSaving,
@@ -211,8 +230,8 @@ function analyzePreferences(originCountry, taricCode, customsValue, hasOriginCer
     potentialSaving,
     implementationSteps: [
       'Verificar que el producto cumple las reglas de origen del acuerdo',
-      `Solicitar certificado ${agreement.certificates[0]} al exportador`,
-      'Presentar certificado con la declaracion de importacion',
+      `Conseguir la prueba de origen: ${agreement.certificates[0]}`,
+      'Tener la prueba de origen disponible al presentar la declaración de importación',
       'Indicar preferencia en casilla 36 del DUA'
     ]
   };
@@ -395,6 +414,19 @@ function analyzeCostOptimization(operationData) {
  */
 function analyzeCompliance(operationData) {
   const { taricCode, originCountry, hasInvoice, hasPackingList, hasBL } = operationData;
+
+  // Sin noticias de los documentos no se puede afirmar que falten.
+  if ([hasInvoice, hasPackingList, hasBL].every(d => d === undefined)) {
+    return {
+      category: 'compliance',
+      type: 'documents_check',
+      priority: 'medium',
+      title: 'Compruebe la Documentacion',
+      description: 'Asegurese de tener la factura comercial, el packing list y el documento de transporte',
+      action: 'Reunir la documentacion antes del despacho',
+      potentialSaving: 0
+    };
+  }
 
   const missingDocs = [];
   if (!hasInvoice) missingDocs.push('Factura comercial');

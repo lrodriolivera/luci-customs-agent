@@ -78,7 +78,9 @@
     "allTypes": "Todos os tipos",
     "refresh": "Atualizar",
     "target": "Objetivo",
-    "saving": "A guardar..."
+    "saving": "A guardar...",
+    "paginationSummary": "A mostrar {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Acabado de guardar"
   },
   "nav": {
     "skipToContent": "Saltar para o conteudo principal",
@@ -260,9 +262,13 @@
     "statCompleted": "Concluidos",
     "newExpedition": "Novo Processo",
     "lessThan3Sec": "< 3 seg",
-    "user": "Utilizador"
+    "user": "Utilizador",
+    "includesCancelled": "inclui {{count}} cancelados"
   },
   "expeditions": {
+    "aesGenerated": "Declaração AES gerada",
+    "permanentExport": "Exportação definitiva",
+    "seals": "Selos",
     "title": "Processos",
     "subtitle": "Gestao de processos de importacao/exportacao",
     "new": "Novo Processo",
@@ -291,6 +297,13 @@
     "statusRedChannel": "Canal Vermelho",
     "statusCompleted": "Concluido",
     "statusCancelled": "Cancelado",
+    "statusPending": "Pendente",
+    "statusAccepted": "Aceite",
+    "statusRejected": "Rejeitada",
+    "statusAmendmentRequired": "Requer retificação",
+    "statusAmendmentPending": "Retificação pendente",
+    "statusCorrectionRequired": "Requer correção",
+    "statusSubmissionError": "Erro na apresentação",
     "newTitle": "Novo Processo",
     "newSubtitle": "Criar processo de importacao/exportacao",
     "stepTypeClient": "Tipo e Cliente",
@@ -308,6 +321,7 @@
     "companyName": "Denominacao Social",
     "nifCif": "NIF/NIPC",
     "eori": "EORI",
+    "eoriDeduced": "Deduzido do NIF (ES + NIF). Confirme que está registado como número EORI antes de declarar.",
     "goodsDescription": "Descricao da Mercadoria",
     "mainMaterial": "Material Principal",
     "useFunction": "Uso/Funcao",
@@ -339,12 +353,15 @@
     "taricSuggested": "Codigo TARIC sugerido:",
     "confidence": "confianca",
     "couldNotDetermine": "Nao foi possivel determinar o codigo automaticamente",
+    "lowConfidenceChoose": "A proposta da IA tem pouca confiança ({{confidence}}%). Reveja as sugestões e aplique o código.",
+    "infoNeeded": "Dados em falta para precisar o código:",
+    "analysisTimeout": "A análise está a demorar mais do que o previsto. Volte a abrir o processo dentro de alguns minutos: se terminar, ficará guardada.",
     "noSuggestions": "Nao foram encontradas sugestoes",
     "classificationError": "Erro ao classificar produto",
     "validationErrors": "Erros de validacao:",
     "createError": "Erro ao criar processo",
     "notFound": "Processo nao encontrado",
-    "loadError": "Erro ao carregar processo",
+    "loadError": "Não foi possível carregar os processos",
     "suggestDocs": "Sugerir Documentos",
     "analyzeRisk": "Analisar Risco",
     "detectInconsistencies": "Detetar Inconsistencias",
@@ -388,6 +405,14 @@
     "inconsistenciesDetected": "{{count}} inconsistencia(s) detetada(s)",
     "noInconsistencies": "Nao foram detetadas inconsistencias",
     "severityCritical": "Critico",
+    "severityHigh": "Grave",
+    "inconsistencyDataMismatch": "Dados que não coincidem",
+    "inconsistencyFormatError": "Erro de formato",
+    "inconsistencyLogicError": "Dado incoerente",
+    "inconsistencyMissingData": "Faltam dados",
+    "inconsistencyQualityAlert": "Dado a rever",
+    "inconsistencyOther": "Aviso",
+    "analysisIncomplete": "Não foi possível concluir a análise: reveja o processo manualmente.",
     "severityWarning": "Aviso",
     "severityInfo": "Info",
     "suggestion": "Sugestao",
@@ -539,7 +564,7 @@
     "uploadSuccess": "Documento carregado",
     "uploadError": "Não foi possível carregar o documento",
     "uploadSelectFile": "Selecione um ficheiro",
-    "uploadTooLarge": "O ficheiro excede o limite de 50 MB",
+    "uploadTooLarge": "O ficheiro excede o limite de 25 MB",
     "docType": {
       "commercial_invoice": "Fatura comercial",
       "proforma_invoice": "Fatura proforma",
@@ -614,7 +639,8 @@
       "requirement_received": "Pedido recebido",
       "requirement_resolved": "Pedido resolvido",
       "note_added": "Nota adicionada",
-      "payment_received": "Pagamento recebido"
+      "payment_received": "Pagamento recebido",
+      "declaration_cancelled_by_customs": "Declaração anulada pela alfândega"
     },
     "aeatRatesApplied": "Direito e IVA da adição atualizados com os da AEAT",
     "aeatRatesError": "Não foi possível aplicar os dados da AEAT",
@@ -625,7 +651,7 @@
     "aeatDifferencesCancelled": "Apresentação cancelada: reveja as adições e use os dados da AEAT se for o caso",
     "c44": {
       "title": "Casa 44 · documentos da adição",
-      "help": "Certificados, licenças e declarações exigidos pela AEAT. Vão no H1 desta adição. Os códigos Y não têm número; a AEAT verifica o número dos certificados SOIVRE/PUE.",
+      "help": "Certificados, licenças e declarações exigidos pela AEAT. Vão na declaração desta adição (H1 ou AES). Os códigos Y não têm número; a AEAT verifica o número dos certificados SOIVRE/PUE.",
       "current": "Documentos da casa 44",
       "suggested": "Propostos pela AEAT (escolha os que se aplicam):",
       "code": "Código",
@@ -637,17 +663,20 @@
       "isAuthorisation": "É uma autorização, não um documento da adição: a AEAT rejeita-a aqui.",
       "saved": "Documentos da casa 44 guardados",
       "error": "Não foi possível guardar os documentos da casa 44",
-      "required": "A AEAT exige {{count}} documento(s) para esta adição: escreva o número e adicione-o.",
+      "required": "A AEAT pede documentos por {{count}} medida(s) desta adição: adicione o que corresponder à sua mercadoria.",
       "requiredList": "Documentos exigidos pela AEAT",
       "numberFor": "Número do {{tipo}}",
       "addRequired": "Adicionar {{tipo}}",
-      "conditional": "Outros {{count}} documento(s) possíveis que não se aplicam a um H1 normal",
+      "conditional": "Outros {{count}} documento(s) possíveis, conforme o caso",
       "reason_soloH7": "só em remessas de baixo valor ou vendas à distância (H7)",
       "reason_siSeSolicita": "só se for pedida a suspensão ou o destino especial",
       "reason_siPreferencia": "só se for aplicada a preferência desta origem",
       "reason_aeatExige": "exigido pela AEAT",
       "reason_medida": "exigido pela medida",
-      "reason_preferenciaElegida": "prova da preferência aplicada"
+      "reason_preferenciaElegida": "prova da preferência aplicada",
+      "helpExport": "Certificados, licenças e declarações desta adição. Vão na sua declaração de exportação (AES). Os códigos Y não têm número.",
+      "chooseOne": "{{medida}}: costumam ser alternativas, escolha a que corresponder.",
+      "reason_alternativa": "outra opção de uma medida que já tem documento"
     },
     "excise": {
       "title": "Imposto especial",
@@ -664,6 +693,11 @@
       "error": "Não foi possível guardar o imposto especial"
     },
     "parties": {
+      "consignee": "Destinatário",
+      "destinationCountry": "País de destino (2 letras)",
+      "requiredExporter": "O exportador precisa de denominação social e NIF.",
+      "destinationInvalid": "O país de destino é um código de duas letras (p. ex. US).",
+      "regenerateHintAes": "Se já gerou o AES, guarde os seus dados ou gere-o de novo para atualizar a pré-visualização.",
       "title": "Partes do processo",
       "supplier": "Exportador (fornecedor)",
       "address": "Morada",
@@ -671,9 +705,11 @@
       "postalCode": "Código postal",
       "country": "País (2 letras)",
       "email": "Correio eletrónico",
+      "individual": "O importador é um particular",
       "eoriAuto": "Se ficar vazio, ES + NIF",
       "required": "O importador precisa de denominação e NIF.",
       "countryInvalid": "O país do exportador é um código de duas letras (p. ex. CN).",
+      "clientCountryInvalid": "O país da empresa é um código de duas letras (p. ex. ES ou CH).",
       "regenerateHint": "Se já gerou o H1, gere-o de novo para incluir estes dados.",
       "saved": "Dados das partes guardados",
       "error": "Não foi possível guardar os dados das partes"
@@ -706,7 +742,35 @@
       "lastSent": "Último envio: {{date}}"
     },
     "supplementaryUnits": "Unidades suplementares",
-    "supplementaryUnitsHelp": "Só se o código TARIC as exigir (p. ex. número de artigos). Se ficar vazio e a quantidade estiver em peças, a LUCI usa a quantidade."
+    "supplementaryUnitsHelp": "Só se o código TARIC as exigir (p. ex. número de artigos). Se ficar vazio e a quantidade estiver em peças, a LUCI usa a quantidade.",
+    "supplementaryUnitsRequired": "Este código TARIC exige-as. Unidade: {{unidad}}.",
+    "alreadySubmitted": "Já está apresentada com o MRN {{mrn}}: para a gerar de novo é preciso anulá-la antes.",
+    "statusDocsIncomplete": "Docs incompletos",
+    "statusOnHold": "Em espera",
+    "statusClassificationPending": "Classificação pendente",
+    "statusClassificationDone": "Classificado",
+    "customsCancel": {
+      "button": "Marcar como anulada pela alfândega",
+      "explanation": "A LUCI não envia nada à AEAT: apenas regista que a alfândega já anulou a declaração {{mrn}}. O MRN fica no histórico e poderá gerar outra declaração.",
+      "reason": "Motivo da anulação",
+      "confirm": "Confirmo que a alfândega decidiu a anulação desta declaração.",
+      "submit": "Marcar como anulada",
+      "success": "Declaração marcada como anulada pela alfândega",
+      "error": "Não foi possível marcar a declaração como anulada",
+      "done": "Declaração com o MRN {{mrn}} anulada em {{date}}. Gere-a de novo para apresentar outra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo de documento de transporte",
+      "number": "Número do documento de transporte",
+      "choose": "Por confirmar",
+      "proposal": "Pelo modo de transporte, a LUCI propõe {{type}}. Não é declarado até que o confirme e guarde.",
+      "accept": "Confirmar este tipo",
+      "BL": "Conhecimento de embarque (BL)",
+      "AWB": "Carta de porte aéreo (AWB)",
+      "CMR": "Declaração de expedição rodoviária (CMR)",
+      "CIM": "Declaração de expedição ferroviária (CIM)"
+    },
+    "h1Guarantee": "Garantia declarada: {{grn}}"
   },
   "classification": {
     "title": "Classificacao TARIC",
@@ -870,6 +934,13 @@
     "codeNotVerified": "Este código não existe na TARIC como código declarável: não pode ser declarado. Utilize um dos códigos reais da subposição.",
     "codeAlternatives": "Códigos declaráveis da mesma subposição:",
     "aeat": {
+      "dutySpecific": "O direito da AEAT para países terceiros é {{aeat}}, não uma percentagem. A LUCI não o pode guardar na adição nem declarar no H1: não aceite um direito de 0.",
+      "dutyPreferenceSpecific": "O direito do processo ({{aeat}} %) é uma preferência desta origem; o geral é {{general}}. Exige prova de origem.",
+      "dutyPreferenceNotChosen": "O direito do processo ({{aeat}} %) coincide com uma preferência desta origem, mas ninguém a escolheu; o geral é {{general}}. Use o geral ou, se houver prova de origem, escolha a preferência.",
+      "dutyMissing": "O direito desta adição não está calculado. O direito da AEAT para países terceiros é {{aeat}} %: aplique-o ou escolha uma preferência.",
+      "dutyUnknown": "A AEAT não deu um direito geral para este código: não foi possível verificar o direito.",
+      "vatMissing": "A adição não tem IVA guardado e o H1 usaria 21 %; a AEAT indica {{aeat}} %.",
+      "dutyMatch": "O direito do processo coincide com o da AEAT.",
       "consult": "Consultar a AEAT",
       "loading": "A consultar a AEAT…",
       "title": "Pauta Integrada da AEAT",
@@ -887,7 +958,17 @@
       "dutyPreference": "O direito do processo ({{aeat}} %) é uma preferência desta origem; o geral é {{general}} %. Exige prova de origem.",
       "ratesMatch": "O direito e o IVA do processo coincidem com os da AEAT.",
       "useAeat": "Usar os dados da AEAT (direito {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem"
+      "usePreference": "Usar a preferência {{medida}} ({{arancel}} %): exige prova de origem",
+      "tradeDefence": "Direitos adicionais ao direito geral para este código e origem: {{medidas}}. Não estão incluídos na comparação: reveja-os antes de apresentar.",
+      "dutyNotPublished": "A consulta da AEAT não dá a taxa deste código adicional: verifique-a na TARIC antes de apresentar.",
+      "dutyWithoutDocument": "sem documento: {{derecho}}",
+      "dutyWithDocument": "Com o documento {{documento}}: {{derecho}}",
+      "conditionalCodes": "códigos adicionais {{codigos}}: taxa conforme o documento apresentado",
+      "conditional": "taxa conforme o documento apresentado",
+      "metaExport": "Consulta de {{fecha}} · exportação · destino: {{destino}}",
+      "exportOnly": "Só são mostradas as medidas que afetam a exportação. Outras {{count}} aplicam-se à importação.",
+      "noExportMeasures": "A AEAT não devolve medidas de exportação para este código e destino.",
+      "noMeasures": "A AEAT não devolve medidas para este código e país."
     },
     "thirdCountryDuty": "Direito países terceiros",
     "fullRoute": "Ver o caminho completo do código"
@@ -947,9 +1028,16 @@
     "confirmSendAeat": "Enviar declaracao {{type}} para AEAT?",
     "sentToAeatMrn": "Enviado para AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Erro ao enviar para AEAT",
-    "warningsLabel": "Avisos:"
+    "warningsLabel": "Avisos:",
+    "noExpeditionsMatch": "Nenhum processo deste tipo corresponde à pesquisa"
   },
   "calculator": {
+    "netWeight": "Peso líquido (kg)",
+    "netWeightHelp": "Necessário se o direito for por peso ou houver preço de entrada",
+    "quantity": "Quantidade",
+    "quantityHelp": "Unidades ou litros, se o direito for por unidade",
+    "totalMinimum": "Total provisório",
+    "dutyPending": "Falta parte do direito",
     "title": "Calculadora de Direitos",
     "subtitle": "Calcule pautas, IVA e total a pagar por importacoes",
     "taricCode": "Codigo TARIC",
@@ -1448,6 +1536,10 @@
       "A00": "A00 · Direito aduaneiro",
       "F00": "F00 · Taxa da União (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "O IVA e o total não incluem o direito aduaneiro, que a LUCI não conseguiu calcular.",
+      "estimated": "Estimativa com o direito de países terceiros da TARIC. A liquidação definitiva é a da AEAT."
     }
   },
   "channels": {
@@ -1489,6 +1581,7 @@
     "viewAll": "Ver todos",
     "loadingError": "Erro ao carregar estado do canal",
     "levanteAuthorized": "Autorizacao de Saida",
+    "levanteNoDate": "A data da autorização de saída não consta no LUCI, pelo que não há resumo para descarregar. Verifique-a com o MRN no site da AEAT.",
     "levanteNumber": "Referência interna LUCI",
     "levanteDate": "Data de Autorizacao",
     "downloadLevante": "Descarregar Autorizacao",
@@ -1549,6 +1642,12 @@
     "levanteDocWithdraw": "A mercadoria pode ser levantada do recinto aduaneiro"
   },
   "requirements": {
+    "receivedAt": "Data de receção",
+    "deadlineHint": "A indicada pela alfândega no pedido.",
+    "provisionalDeadline": "Prazo provisório definido pela LUCI: o da alfândega ainda não consta. Escreva a data-limite indicada no pedido.",
+    "errorDeadline": "Não foi possível guardar a data-limite",
+    "sedeGuide": "Para responder no site da AEAT, abra a consulta detalhada da declaração, anexe os documentos com «Anexar documentación» e, no fim, prima «Solicitar despacho» para que a alfândega os receba.",
+    "sedeLink": "Abrir Alfândega no site da AEAT",
     "title": "Requisitos AEAT",
     "subtitle": "Gestao de requisitos e controlos",
     "totalLabel": "Total",
@@ -1584,6 +1683,7 @@
     "statusResolved": "Resolvido",
     "statusRejected": "Rejeitado",
     "statusClosed": "Encerrado",
+    "statusAppealed": "Recorrido",
     "channel": "Canal",
     "channelYellow": "Amarillo",
     "channelOrange": "Naranja",
@@ -1608,6 +1708,14 @@
     "creating": "Creando..."
   },
   "guarantees": {
+    "authorizedLevel": "Nível de garantia global autorizado",
+    "levelNone": "Sem redução autorizada",
+    "levelOption": "Reduzida a {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Direitos aduaneiros",
+    "vatPart": "IVA",
+    "possibleLevel": "Com autorização: {{nombre}}",
+    "smartNoAmount": "Não foi possível calcular o valor: escreva os direitos ou o IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Deposito",
@@ -1681,7 +1789,8 @@
     "newTransit": "Novo Transito",
     "allTypes": "Todos los tipos",
     "allStatuses": "Todos los estados",
-    "noTransits": "No hay transitos registados"
+    "noTransits": "No hay transitos registados",
+    "placeOfLoading": "Local de carga (cidade)"
   },
   "billing": {
     "title": "Faturacao",
@@ -1827,7 +1936,14 @@
     "usersCount_one": "{{count}} utilizador",
     "usersCount_other": "{{count}} utilizadores",
     "usersCountUnavailable": "Não foi possível obter o número de utilizadores por função.",
-    "usersCount": "{{count}} utilizadores"
+    "usersCount": "{{count}} utilizadores",
+    "prefsSave": "Guardar alterações",
+    "prefsSaved": "Alterações guardadas",
+    "prefsSaveError": "Não foi possível guardar as alterações",
+    "prefsNotAppliedYet": "Estas preferências ficam guardadas, mas a LUCI ainda não as aplica nos outros ecrãs nem nos avisos.",
+    "securityNotApplied": "Estas definições de segurança ainda não estão disponíveis: a LUCI não as aplica e por isso não podem ser alteradas.",
+    "logoFormats": "PNG, JPG ou WebP até 300 KB",
+    "logoInvalid": "O logótipo tem de ser uma imagem PNG, JPG ou WebP até 300 KB"
   },
   "portal": {
     "welcome": "Bem-vindo,",
@@ -2086,7 +2202,9 @@
       "receiptReceived": "Comprovativo de pagamento recebido em {{fecha}}. Aguardamos a autorização de saída."
     },
     "docPaymentReceipt031": "Comprovativo de pagamento (modelo 031)",
-    "docPlasticRecycledCertificate": "Certificado de plástico reciclado"
+    "docPlasticRecycledCertificate": "Certificado de plástico reciclado",
+    "fileTooLarge": "excede o limite de 10 MB e não foi carregado",
+    "fileTypeNotAllowed": "formato não permitido, não foi carregado"
   },
   "landing": {
     "features": "Funcionalidades",
@@ -2152,7 +2270,8 @@
     "planBusinessDesc": "Para operadores com volume",
     "planEnterpriseDesc": "Para grandes operadores",
     "planCustom": "Personalizado",
-    "perMonth": "/ mes"
+    "perMonth": "/ mes",
+    "contactError": "Não foi possível enviar a mensagem. O que escreveu continua aqui: tente novamente ou escreva para luci@strixai.ai."
   },
   "notFound": {
     "title": "Pagina nao encontrada",
@@ -2397,9 +2516,19 @@
     "aeatUnavailable": "Não foi possível consultar a Pauta Integrada da AEAT: não são mostradas taxas nem poupança. Tente mais tarde.",
     "noAeatPreference": "A AEAT não prevê preferência pautal para este código e esta origem: aplica-se o direito de países terceiros.",
     "ratesSource": "Taxas da Pauta Integrada da AEAT para este código e esta origem",
-    "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador)."
+    "noEur1": "Não é necessário EUR.1: a prova de origem é emitida pelo exportador (ou, se o acordo o permitir, baseia-se no conhecimento do importador).",
+    "exporterNotAccreditedTitle": "Preferência não solicitável com este exportador",
+    "exporterNeedsRex": "A remessa ultrapassa 6 000 EUR: só um exportador registado (REX) pode declarar a origem. Caso contrário, aplica-se o direito geral.",
+    "exporterNeedsAuthorized": "A remessa ultrapassa 6 000 EUR: só um exportador autorizado pode declarar a origem. Caso contrário, aplica-se o direito geral.",
+    "exporterNumber": "Número do exportador na declaração",
+    "exporterNumberUnchecked": "O LUCI não verifica a sua validade"
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Determina o escalão da cerveja com mais de 2,8 % vol. Se não o escrever, é estimado a partir do álcool.",
+    "accrualDate": "Data de exigibilidade",
+    "subjectHelp": "Sujeito a imposto especial: calcule o valor. Alguns produtos, como o vinho, são tributados à taxa zero.",
+    "minimumApplied": "aplicado",
     "title": "Calculadora de Impostos Especiais (SILICIE)",
     "subtitle": "Sistema de gestao de Impostos Especiais para alcool, tabaco, hidrocarbonetos e eletricidade",
     "detectProduct": "1. Detetar Produto",
@@ -2447,6 +2576,8 @@
     "newApplicationOEA": "Novo Pedido OEA"
   },
   "regulations": {
+    "noResults": "Nenhum resultado encontrado",
+    "eurlexUnavailable": "O EUR-Lex não respondeu à pesquisa. Tente com o número do ato, por exemplo 2024/1157, ou pesquise em",
     "title": "Pesquisa de Regulamentacao",
     "subtitle": "Pesquise no CAU (EUR-Lex) e BOE. Selecione uma regulamentacao para analisa-la com o LUCI.",
     "enterSearch": "Introduza um termo de pesquisa",
@@ -2502,7 +2633,8 @@
     "internalNotes": "Notas internas",
     "autoAlerts": "Alertas automaticos",
     "autoAlertsDesc": "Serao configurados alertas automaticos segundo o tipo de prazo selecionado: 7 dias, 3 dias e 1 dia antes do vencimento.",
-    "createButton": "Criar Prazo"
+    "createButton": "Criar Prazo",
+    "searchPlaceholder": "Procurar por título ou MRN"
   },
   "communications": {
     "title": "Comunicacoes com Inspetores",
@@ -2554,6 +2686,22 @@
     "nctsDesc": "Sistema informatizado para gestao de transitos comunitarios (T1, T2), transitos TIR e cadernetas ATA na Uniao Europeia."
   },
   "specialRegimes": {
+    "totalWithVat": "Direitos + IVA suspensos",
+    "withoutVat": "(sem IVA)",
+    "pendingDuty": "Falta calcular o direito de alguma mercadoria",
+    "detail": {
+      "back": "Voltar aos regimes especiais",
+      "loading": "A carregar…",
+      "loadError": "Não foi possível abrir o regime.",
+      "status": "Estado",
+      "authorization": "Autorização",
+      "start": "Início",
+      "deadline": "Vencimento",
+      "goods": "Mercadoria",
+      "customsValue": "Valor aduaneiro",
+      "duty": "Direitos aduaneiros",
+      "vat": "IVA"
+    },
     "title": "Regimes Especiais",
     "subtitle": "Gestao de regimes aduaneiros especiais (CAU Art. 210-262)",
     "aiAssistant": "Assistente IA",
@@ -3680,17 +3828,18 @@
     "refresh": "Atualizar",
     "generateAutoPassword": "Gerar palavra-passe automatica",
     "password": "Palavra-passe",
-    "minChars": "Minimo 6 caracteres",
+    "minChars": "Mínimo de 10 caracteres, com letra e número",
     "newPasswordOptional": "Nova Palavra-passe (opcional)",
     "leaveEmptyNoChange": "Deixar vazio para nao alterar",
     "createUser": "Criar Utilizador",
-    "passwordMinError": "A palavra-passe deve ter pelo menos 6 caracteres",
+    "passwordMinError": "A palavra-passe deve ter pelo menos 10 caracteres, com letra e número",
     "tempPassword": "Palavra-passe Temporaria",
     "tempPasswordGenerated": "Foi gerada uma palavra-passe temporaria para:",
     "passwordLabel": "Palavra-passe:",
     "passwordCopied": "Palavra-passe copiada",
     "tempPasswordImportant": "Partilhe esta palavra-passe de forma segura com o utilizador. Recomenda-se que altere a sua palavra-passe no primeiro inicio de sessao.",
-    "understood": "Entendido"
+    "understood": "Entendido",
+    "aeatUnchecked": "Por verificar"
   },
   "ml": {
     "overview": "Vista Geral",
@@ -3764,7 +3913,8 @@
     "goHome": "Ir para o Inicio"
   },
   "inspections": {
-    "title": "Inspeções"
+    "title": "Inspeções",
+    "searchPlaceholder": "Procurar por número, MRN ou recinto"
   },
   "workflows": {
     "title": "Fluxos de Trabalho",
@@ -3775,6 +3925,7 @@
     "title": "Pré-visualização do H1",
     "hint": "Reveja cada dado antes de apresentar a declaração. A âmbar, os que o H1 não contém.",
     "missing": "Sem dado",
+    "documentWithoutNumber": "sem número",
     "representative": "Representante",
     "lrnOnSubmit": "Atribuído ao apresentar",
     "guaranteeNotDeclared": "Não se declara",
@@ -3809,6 +3960,8 @@
     "goodsLocation": "Localização das mercadorias",
     "incoterm": "Incoterm",
     "invoiceTotal": "Montante total faturado",
+    "exchangeRateBce": "BCE de {{dia}}, aplicável em {{mes}}",
+    "exchangeRateMonth": "aplicável em {{mes}}",
     "exchangeRate": "Taxa de câmbio",
     "freight": "Frete",
     "insurance": "Seguro",
@@ -3841,7 +3994,9 @@
     "modePost": "postal",
     "modeFixed": "instalação fixa",
     "modeInlandWater": "navegação interior",
-    "modeOwn": "propulsão própria"
+    "modeOwn": "propulsão própria",
+    "provisional": "Pré-visualização provisória: faltam dados e não é o que seria apresentado à AEAT.",
+    "notCalculated": "Não calculado"
   },
   "groupage": {
     "title": "Carga marítima e declaração sumária",
@@ -3871,7 +4026,8 @@
     "aeatDiffers": "Não coincide com o processo ({{packages}} volumes e {{weight}} kg). Não impede gerar nem apresentar o H1: verifique e, se necessário, corrija o processo ou a documentação.",
     "aeatBillOfLading": "Conhecimento: {{value}}",
     "aeatLocation": "Localização: {{value}}",
-    "verifyHelp": "Consulta a declaração sumária na AEAT com o certificado da empresa e preenche volumes, quilos, saldo e localização. Não é preciso entrar na Sede."
+    "verifyHelp": "Consulta a declaração sumária na AEAT com o certificado da empresa e preenche volumes, quilos, saldo e localização. Não é preciso entrar na Sede.",
+    "titleSummary": "Declaração sumária das mercadorias"
   },
   "aeatSumariaLinks": {
     "title": "Consultar você mesmo a declaração sumária na Sede da AEAT",
@@ -3908,6 +4064,14 @@
     "applyError": "Não foi possível aplicar os dados",
     "locked": "A declaração já foi apresentada: os dados não podem ser aplicados.",
     "field": {
+      "exporterNif": "NIF do exportador",
+      "exporterEori": "EORI do exportador",
+      "consigneeName": "Destinatário",
+      "consigneeAddress": "Morada do destinatário",
+      "consigneeCity": "Cidade do destinatário",
+      "consigneePostalCode": "Código postal do destinatário",
+      "consigneeCountry": "País de destino",
+      "seals": "Selos",
       "taricCode": "Código TARIC",
       "originCountry": "País de origem",
       "packagesQuantity": "Volumes",
@@ -3943,6 +4107,7 @@
     "deleteError": "Não foi possível eliminar o documento"
   },
   "draftDocs": {
+    "sealsHint": "Separados por vírgulas. Com vários contentores: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Começar pela documentação",
     "intro": "Carregue a fatura, a packing list e o documento de transporte. A LUCI lê-os e preenche o formulário; você revê antes de criar o processo. Os documentos ficam anexados ao processo.",
     "selectFiles": "Selecionar documentos",
@@ -3973,6 +4138,7 @@
       "clientAddress": "Morada do cliente",
       "clientCity": "Cidade do cliente",
       "clientPostalCode": "Código postal do cliente",
+      "clientCountry": "País do cliente",
       "clientPhone": "Telefone do cliente",
       "clientEmail": "E-mail do cliente",
       "counterpartName": "Exportador / destinatário",
@@ -3989,6 +4155,11 @@
     "summaryWarnings": "{{count}} aviso(s) no passo 1."
   },
   "representation": {
+    "indirectHintExport": "Código 3: o representante atua em nome próprio e por conta do exportador.",
+    "directHintExport": "Código 2: o representante atua em nome e por conta do exportador.",
+    "selfNoteExport": "Se o exportador for o titular do certificado digital com que a LUCI apresenta (mesmo NIF/EORI), a LUCI declara autodespacho: não há nada a escolher. Se o AES já estiver gerado, gere-o de novo para refletir a alteração.",
+    "declarantNoteDirectExport": "O declarante é o exportador; a agência representa-o e apresenta com o certificado digital associado na LUCI.",
+    "declarantNoteSelfExport": "O exportador declara por si próprio com o certificado digital associado na LUCI.",
     "title": "Declarante e representação",
     "intro": "Forma como a agência apresenta esta declaração (casa 14 do DAU).",
     "type": "Forma de representação",

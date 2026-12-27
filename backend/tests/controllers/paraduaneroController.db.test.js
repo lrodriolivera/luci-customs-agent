@@ -108,6 +108,29 @@ describe('paraduaneroController (BD real en memoria)', () => {
       expect(partida.dualUseSource).toMatchObject({ fecha: '2026-09-21' });
     });
 
+    test('en una exportación no se devuelven medidas de importación del TARIC, sí el posible doble uso', async () => {
+      const TaricControlMeasure = require('../../src/models/TaricControlMeasure');
+      const TaricReference = require('../../src/models/TaricReference');
+      await TaricReference.create({ clase: 'dobleUso', codigo: '847130', datos: { entradas: [{ categoria: '5A002', nota: 'DU229' }] } });
+      await TaricControlMeasure.create({ codigo: '8471300000', prefijo: '847130', origen: 'CN', tipo: '410', tipoNombre: 'Veterinary control', baseLegal: 'Regulation 0632/21', lote: 'l1' });
+      const exp = await sembrarExpedition(ORG_A);
+      exp.goods[0].taricCode = '8471300000';
+      exp.goods[0].originCountry = 'CN';
+      paraduaneroService.analyzeExpedition.mockResolvedValue([]);
+      const medidas = async (operationType) => {
+        exp.operationType = operationType;
+        await exp.save();
+        const res = mockRes();
+        await ctrl.analyzeExpedition(reqA({ params: { expeditionId: exp._id.toString() } }), res);
+        expect(res.body.data.operationType).toBe(operationType);
+        return res.body.data.officialMeasures[0];
+      };
+      expect((await medidas('import')).measures).toHaveLength(1);
+      const salida = await medidas('export');
+      expect(salida.measures).toEqual([]);
+      expect(salida.dualUse[0].categoria).toBe('5A002');
+    });
+
     test('404 si el expediente es de otro tenant (guard)', async () => {
       const exp = await sembrarExpedition(ORG_B);
       const res = mockRes();
@@ -203,16 +226,28 @@ describe('paraduaneroController (BD real en memoria)', () => {
   // ==================== getByExpedition ====================
   describe('getByExpedition', () => {
     test('éxito delega en el service', async () => {
+      const exp = await sembrarExpedition(ORG_A);
       paraduaneroService.getControlsForExpedition.mockResolvedValue([{ _id: 'c1' }]);
       const res = mockRes();
-      await ctrl.getByExpedition(reqA({ params: { expeditionId: 'e1' } }), res);
+      await ctrl.getByExpedition(reqA({ params: { expeditionId: exp._id.toString() } }), res);
       expect(res.body.data).toHaveLength(1);
     });
 
+    test('404 si el expediente es de otra organización, sin leer sus controles', async () => {
+      const exp = await sembrarExpedition(ORG_B);
+      paraduaneroService.getControlsForExpedition.mockResolvedValue([{ _id: 'c-ajeno' }]);
+      const res = mockRes();
+      await ctrl.getByExpedition(reqA({ params: { expeditionId: exp._id.toString() } }), res);
+      expect(res.statusCode).toBe(404);
+      expect(res.body.data).toBeUndefined();
+      expect(paraduaneroService.getControlsForExpedition).not.toHaveBeenCalled();
+    });
+
     test('500 si lanza', async () => {
+      const exp = await sembrarExpedition(ORG_A);
       paraduaneroService.getControlsForExpedition.mockRejectedValue(new Error('x'));
       const res = mockRes();
-      await ctrl.getByExpedition(reqA({ params: { expeditionId: 'e1' } }), res);
+      await ctrl.getByExpedition(reqA({ params: { expeditionId: exp._id.toString() } }), res);
       expect(res.statusCode).toBe(500);
     });
   });
@@ -308,6 +343,16 @@ describe('paraduaneroController (BD real en memoria)', () => {
       expect(recargado.timeline.some(t => t.action === 'status_changed')).toBe(true);
     });
 
+    test('una mercancía prohibida no se puede aprobar', async () => {
+      const exp = await sembrarExpedition(ORG_A);
+      const control = await sembrarControl(exp._id);
+      await ParaduaneroControl.updateOne({ _id: control._id }, { prohibited: true });
+      const res = mockRes();
+      await ctrl.changeStatus(reqA({ params: { id: control._id.toString() }, body: { status: 'approved' } }), res);
+      expect(res.statusCode).toBe(409);
+      expect((await ParaduaneroControl.findById(control._id)).status).not.toBe('approved');
+    });
+
     test('estado no resolutivo no fija resolvedAt', async () => {
       const exp = await sembrarExpedition(ORG_A);
       const control = await sembrarControl(exp._id);
@@ -347,23 +392,36 @@ describe('paraduaneroController (BD real en memoria)', () => {
   // ==================== provide/schedule/record/issue (delegan al service) ====================
   describe('handlers que delegan en el service', () => {
     const casos = [
-      ['provideDocument', 'markDocumentProvided', { params: { id: 'c1', code: 'C620' }, body: { documentId: 'd1' } }],
-      ['scheduleInspection', 'scheduleInspection', { params: { id: 'c1' }, body: { date: '2026-01-01' } }],
-      ['recordInspectionResult', 'recordInspectionResult', { params: { id: 'c1' }, body: { result: 'approved' } }],
-      ['issueCertificate', 'issueCertificate', { params: { id: 'c1' }, body: { type: 'CE' } }]
+      ['provideDocument', 'markDocumentProvided', { params: { code: 'C620' }, body: { documentId: 'd1' } }],
+      ['scheduleInspection', 'scheduleInspection', { params: {}, body: { date: '2026-01-01' } }],
+      ['recordInspectionResult', 'recordInspectionResult', { params: {}, body: { result: 'approved' } }],
+      ['issueCertificate', 'issueCertificate', { params: {}, body: { type: 'CE' } }]
     ];
+
+    const conControl = async (args, tenantId = ORG_A) => {
+      const exp = await sembrarExpedition(tenantId);
+      const control = await sembrarControl(exp._id, { tenantId });
+      return reqA({ ...args, params: { ...args.params, id: control._id.toString() } });
+    };
 
     test.each(casos)('%s: éxito', async (handler, svcFn, args) => {
       paraduaneroService[svcFn].mockResolvedValue({ _id: 'c1', status: 'ok' });
       const res = mockRes();
-      await ctrl[handler](reqA(args), res);
+      await ctrl[handler](await conControl(args), res);
       expect(res.body.success).toBe(true);
+    });
+
+    test.each(casos)('%s: 404 si el control es de otra organización', async (handler, svcFn, args) => {
+      const res = mockRes();
+      await ctrl[handler](await conControl(args, ORG_B), res);
+      expect(res.statusCode).toBe(404);
+      expect(paraduaneroService[svcFn]).not.toHaveBeenCalled();
     });
 
     test.each(casos)('%s: 500 si lanza', async (handler, svcFn, args) => {
       paraduaneroService[svcFn].mockRejectedValue(new Error('fallo'));
       const res = mockRes();
-      await ctrl[handler](reqA(args), res);
+      await ctrl[handler](await conControl(args), res);
       expect(res.statusCode).toBe(500);
     });
   });
@@ -381,6 +439,14 @@ describe('paraduaneroController (BD real en memoria)', () => {
       expect(res.body.data.totals).toEqual({
         total: 15, pending: 5, inProgress: 3, approved: 5, rejected: 2
       });
+    });
+
+    test('las estadísticas se piden solo para la organización del usuario', async () => {
+      paraduaneroService.getStats.mockResolvedValue([]);
+      await ctrl.getStats(reqA({ query: { startDate: '2026-01-01' } }), mockRes());
+      const [filtros] = paraduaneroService.getStats.mock.calls[0];
+      expect(String(filtros.tenant.tenantId)).toBe(ORG_A);
+      expect(filtros.startDate).toBe('2026-01-01');
     });
 
     test('sin datos devuelve totales a cero', async () => {

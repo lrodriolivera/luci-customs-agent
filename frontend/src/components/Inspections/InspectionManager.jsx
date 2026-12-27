@@ -21,6 +21,9 @@ import {
 import { inspectionsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import Paginacion from '../common/Paginacion'
+import BuscadorLista from '../common/BuscadorLista'
+import { conReciente } from '../../utils/recienGuardado'
 
 const statusColors = {
   requested: 'bg-gray-100 text-gray-800',
@@ -119,16 +122,27 @@ const predefinedLocations = [
   { code: 'ES001131', name: 'Aduana de Algeciras - Marítima', city: 'Algeciras', type: 'customs_office' }
 ]
 
+const POR_PAGINA = 20
+
 export default function InspectionManager() {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState('dashboard')
   const [dashboard, setDashboard] = useState(null)
   const [inspections, setInspections] = useState([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  // La última creada: se ve aunque no caiga en la página o el filtro.
+  const [reciente, setReciente] = useState(null)
   const [filters, setFilters] = useState({
     status: '',
-    inspectionType: ''
+    inspectionType: '',
+    search: ''
   })
+  const filtrar = (nuevos) => {
+    setReciente(null)
+    setFilters(nuevos)
+  }
   const [selectedInspection, setSelectedInspection] = useState(null)
   const [showDetail, setShowDetail] = useState(false)
   const [showCreateModal, setShowCreateModal] = useState(false)
@@ -141,7 +155,7 @@ export default function InspectionManager() {
 
   useEffect(() => {
     if (activeTab === 'list') {
-      loadInspections()
+      loadInspections(1)
     } else if (activeTab === 'calendar') {
       loadCalendar()
     }
@@ -159,14 +173,17 @@ export default function InspectionManager() {
     }
   }
 
-  const loadInspections = async () => {
+  const loadInspections = async (pagina = page) => {
     try {
       setLoading(true)
-      const params = {}
+      const params = { page: pagina, limit: POR_PAGINA }
       if (filters.status) params.status = filters.status
       if (filters.inspectionType) params.inspectionType = filters.inspectionType
+      if (filters.search) params.search = filters.search
       const response = await inspectionsAPI.list(params)
       setInspections(response.data.data.inspections || [])
+      setTotal(response.data.data.total ?? 0)
+      setPage(pagina)
     } catch (error) {
       console.error('Error loading inspections:', error)
     } finally {
@@ -177,11 +194,10 @@ export default function InspectionManager() {
   const loadCalendar = async () => {
     try {
       setLoading(true)
-      const startDate = new Date()
-      startDate.setDate(1)
-      const endDate = new Date()
-      endDate.setMonth(endDate.getMonth() + 1)
-      endDate.setDate(0)
+      // El mes en curso completo, del primer al último minuto.
+      const hoy = new Date()
+      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
+      const endDate = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0, 23, 59, 59, 999)
 
       const response = await inspectionsAPI.getCalendar(
         startDate.toISOString(),
@@ -207,6 +223,7 @@ export default function InspectionManager() {
   const handleStart = async (id) => {
     try {
       await inspectionsAPI.start(id)
+      setReciente(null)
       toast.success('Inspeccion iniciada')
       loadDashboard()
       if (activeTab === 'list') loadInspections()
@@ -218,7 +235,8 @@ export default function InspectionManager() {
 
   const handleCreate = async (data) => {
     try {
-      await inspectionsAPI.create(data)
+      const respuesta = await inspectionsAPI.create(data)
+      setReciente(respuesta?.data?.data || null)
       setShowCreateModal(false)
       toast.success('Inspeccion creada correctamente')
       loadDashboard()
@@ -379,9 +397,10 @@ export default function InspectionManager() {
       <div className="bg-white rounded-lg shadow p-4">
         <div className="flex flex-wrap gap-4 items-center">
           <MagnifyingGlassIcon className="w-5 h-5 text-gray-400" />
+          <BuscadorLista key={filters.search} valor={filters.search} etiqueta={t('inspections.searchPlaceholder')} onBuscar={(search) => filtrar({ ...filters, search })} />
           <select
             value={filters.status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+            onChange={(e) => filtrar({ ...filters, status: e.target.value })}
             className="rounded-md border-gray-300 text-sm"
           >
             <option value="">Todos los estados</option>
@@ -391,7 +410,7 @@ export default function InspectionManager() {
           </select>
           <select
             value={filters.inspectionType}
-            onChange={(e) => setFilters({ ...filters, inspectionType: e.target.value })}
+            onChange={(e) => filtrar({ ...filters, inspectionType: e.target.value })}
             className="rounded-md border-gray-300 text-sm"
           >
             <option value="">Todos los tipos</option>
@@ -400,7 +419,7 @@ export default function InspectionManager() {
             ))}
           </select>
           <button
-            onClick={() => setFilters({ status: '', inspectionType: '' })}
+            onClick={() => filtrar({ status: '', inspectionType: '', search: '' })}
             className="text-sm text-gray-500 hover:text-gray-700"
           >
             Limpiar filtros
@@ -423,10 +442,15 @@ export default function InspectionManager() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {inspections.map((inspection) => (
+            {conReciente(inspections, reciente, page).map((inspection) => (
               <tr key={inspection._id} className="hover:bg-gray-50">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-gray-900">{inspection.inspectionNumber}</p>
+                  <p className="font-medium text-gray-900">
+                    {inspection.inspectionNumber}
+                    {reciente?._id === inspection._id && (
+                    <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-normal text-blue-800">{t('common.justSaved')}</span>
+                  )}
+                  </p>
                   <p className="text-sm text-gray-500">{inspection.mrn}</p>
                 </td>
                 <td className="px-4 py-3">
@@ -479,10 +503,17 @@ export default function InspectionManager() {
             ))}
           </tbody>
         </table>
-        {inspections.length === 0 && (
+        {conReciente(inspections, reciente, page).length === 0 && (
           <div className="p-8 text-center text-gray-500">
             No hay inspecciones que mostrar
           </div>
+        )}
+        {activeTab === 'calendar' ? (
+          <p className="px-4 py-3 text-sm text-gray-600">
+            Inspecciones de {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}: {conReciente(inspections, reciente, page).length}
+          </p>
+        ) : (
+          <Paginacion page={page} limit={POR_PAGINA} total={total} onChange={loadInspections} />
         )}
       </div>
     </div>

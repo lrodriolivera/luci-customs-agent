@@ -27,6 +27,14 @@ const regimenComoTexto = (item) => {
   return `${base} · adicional ${textoAdicional}`
 }
 
+/** «1.0968 · BCE del 18/11/2026, rige en 12/2026»: la agente ve de cuándo es el tipo. */
+const cambioConFecha = (tipo, periodo, t) => {
+  if (isEmpty(tipo) || !periodo?.month) return tipo
+  const mes = periodo.month.split('-').reverse().join('/')
+  const dia = String(periodo.publishedOn || '').slice(0, 10).split('-').reverse().join('/')
+  return `${tipo} · ${dia ? t('h1Preview.exchangeRateBce', { dia, mes }) : t('h1Preview.exchangeRateMonth', { mes })}`
+}
+
 const formatMass = (value) => (isEmpty(value) ? value : `${Number(value).toLocaleString('es-ES')} kg`)
 
 /** Un dato del H1. Si falta, se marca: es justo lo que el agente busca al revisar. */
@@ -85,7 +93,9 @@ export default function H1Preview({ h1Data }) {
   const address = (p) => (p?.address
     ? joinParts(p.address.streetAndNumber, p.address.postcode, p.address.city, p.address.country)
     : undefined)
-  const duty = (d) => (d
+  // Provisional y sin arancel calculado: no se da una liquidación que no existe.
+  const sinCalcular = duties.pendiente ? t('h1Preview.notCalculated') : undefined
+  const duty = (d) => (sinCalcular ? sinCalcular : d
     ? `${isEmpty(d.rate) ? '?' : d.rate} % × ${formatearImporte(d.baseAmount, 'EUR')} = ${formatearImporte(d.payableAmount, 'EUR')}`
     : undefined)
 
@@ -111,6 +121,12 @@ export default function H1Preview({ h1Data }) {
       {isOpen && (
         <div className="mt-4 space-y-4">
           <p className="text-xs text-gray-500">{t('h1Preview.hint')}</p>
+          {h1Data.provisional && (
+            <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-medium">{t('h1Preview.provisional')}</p>
+              {h1Data.faltan?.length > 0 && <ul className="mt-1 list-disc pl-5">{h1Data.faltan.map((f) => <li key={f}>{f}</li>)}</ul>}
+            </div>
+          )}
 
           <Section title={t('h1Preview.sectionDeclaration')}>
             <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -153,7 +169,7 @@ export default function H1Preview({ h1Data }) {
               {field('goodsLocation', joinParts(shipment.goodsLocation?.typeOfLocation, shipment.goodsLocation?.qualifierOfIdentification, shipment.placeOfUnloading?.location))}
               {field('incoterm', joinParts(shipment.deliveryTerms?.code, shipment.deliveryTerms?.location, shipment.deliveryTerms?.country))}
               {field('invoiceTotal', formatearImporte(shipment.totalInvoicedAmount, currency))}
-              {field('exchangeRate', shipment.exchangeRate)}
+              {field('exchangeRate', cambioConFecha(shipment.exchangeRate, shipment.exchangeRatePeriod, t))}
               {field('freight', formatearImporte(shipment.transportCharges?.freightAmount, shipment.transportCharges?.freightCurrency || currency))}
               {field('insurance', formatearImporte(shipment.insuranceCharges?.insuranceAmount, shipment.insuranceCharges?.insuranceCurrency || currency))}
             </dl>
@@ -188,7 +204,7 @@ export default function H1Preview({ h1Data }) {
                     {item.valuationAdjustments?.length > 0 && field('valuationAdjustments', item.valuationAdjustments
                       .map((a) => `${a.code} ${a.code.startsWith('B') ? '−' : '+'}${formatearImporte(a.amount, 'EUR')}`).join(' · '))}
                     {field('documents', (item.supportingDocuments || [])
-                      .map((d) => joinParts(d.type || d.code, d.reference || d.referenceNumber)).join(' · '))}
+                      .map((d) => joinParts(d.type || d.code, d.reference || d.referenceNumber || t('h1Preview.documentWithoutNumber'))).join(' · '))}
                   </dl>
                 </div>
               ))}
@@ -201,7 +217,7 @@ export default function H1Preview({ h1Data }) {
               {field('totalCustomsValue', formatearImporte(valuation.customsValue, 'EUR'))}
               {field('importDuty', duty(duties.importDuty))}
               {field('vat', duty(duties.vat))}
-              {field('totalDuty', formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
+              {field('totalDuty', sinCalcular || formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
               {field('paymentMethod', joinParts(duties.paymentMethod, duties.paymentMethodDescription))}
               {field('guarantee', h1Data.guarantee
                 ? joinParts(h1Data.guarantee.guaranteeType, h1Data.guarantee.grn)

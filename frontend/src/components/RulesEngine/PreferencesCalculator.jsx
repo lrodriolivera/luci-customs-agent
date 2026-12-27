@@ -75,6 +75,9 @@ export default function PreferencesCalculator() {
           // Validez de la prueba de origen propia del acuerdo (12 meses en SPG, Corea o
           // Reino Unido; 10 en Mexico). Sin ella se mantiene el aviso generico.
           proofValidity: eligibility.recommended?.proofValidity || eligibility.agreements[0]?.proofValidity || null,
+          // Umbral a partir del cual el acuerdo exige un exportador acreditado (SPG, Corea).
+          exporterThreshold: eligibility.recommended?.exporterThreshold || eligibility.agreements[0]?.exporterThreshold || null,
+          exporterNote: eligibility.recommended?.exporterNote || eligibility.agreements[0]?.exporterNote || null,
           // El arancel NMF y el preferencial vienen del backend o no se muestran. Aqui
           // habia `standard: 0.125` fijo ("Default standard rate"): un arancel del 12,5%
           // INVENTADO, igual para toda mercancia, con el que se calculaba y presentaba un
@@ -166,6 +169,14 @@ export default function PreferencesCalculator() {
     { code: 'Statement on Origin', name: 'Statement on Origin - Declaración en factura' },
     { code: 'NONE', name: 'Sin certificado' }
   ]
+
+  // La preferencia existe, pero no se puede pedir: el envio supera el umbral y el
+  // exportador no tiene la acreditacion que exige el acuerdo.
+  const umbral = result?.exporterThreshold
+  const exportadorSinAcreditar = Boolean(result?.available && umbral &&
+    parseFloat(formData.customsValue) > umbral.eur && formData.exporterType !== umbral.accreditation)
+  const numeroExportador = formData.exporterType === 'rex' ? formData.rexNumber
+    : formData.exporterType === 'authorized' ? formData.authorizedExporterNumber : ''
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
@@ -434,10 +445,21 @@ export default function PreferencesCalculator() {
             <div className="space-y-6">
               {/* Elegibilidad */}
               <div className={`rounded-lg shadow-md p-6 ${
-                result.available ? 'bg-green-50 border-2 border-green-500' : 'bg-red-50 border-2 border-red-500'
+                exportadorSinAcreditar ? 'bg-yellow-50 border-2 border-yellow-500'
+                  : result.available ? 'bg-green-50 border-2 border-green-500' : 'bg-red-50 border-2 border-red-500'
               }`}>
                 <div className="flex items-center mb-4">
-                  {result.available ? (
+                  {exportadorSinAcreditar ? (
+                    <>
+                      <ExclamationTriangleIcon className="h-8 w-8 text-yellow-600 mr-3" />
+                      <div data-testid="exportador-sin-acreditar">
+                        <h3 className="text-xl font-bold text-yellow-900">{t('preferencesCalc.exporterNotAccreditedTitle')}</h3>
+                        <p className="text-sm text-yellow-800">
+                          {t(umbral.accreditation === 'rex' ? 'preferencesCalc.exporterNeedsRex' : 'preferencesCalc.exporterNeedsAuthorized')}
+                        </p>
+                      </div>
+                    </>
+                  ) : result.available ? (
                     <>
                       <SparklesIcon className="h-8 w-8 text-green-600 mr-3" />
                       <div>
@@ -583,6 +605,20 @@ export default function PreferencesCalculator() {
                           <span className="text-blue-600 mr-2 flex-shrink-0">i</span>
                           <span className="text-sm text-gray-500">{t('preferencesCalc.noEur1')}</span>
                         </li>
+                        {numeroExportador && (
+                          <li className="flex items-start">
+                            <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
+                            <span className="text-sm text-gray-700">
+                              {t('preferencesCalc.exporterNumber')}: <strong>{numeroExportador}</strong> ({t('preferencesCalc.exporterNumberUnchecked')})
+                            </span>
+                          </li>
+                        )}
+                        {result.exporterNote && (
+                          <li className="flex items-start">
+                            <span className="text-blue-600 mr-2 flex-shrink-0">i</span>
+                            <span className="text-sm text-gray-500">{result.exporterNote}</span>
+                          </li>
+                        )}
                       </>
                     ) : formData.exporterType === 'rex' ? (
                       <>
@@ -835,11 +871,10 @@ export default function PreferencesCalculator() {
                             <ExclamationTriangleIcon className="h-5 w-5 text-red-500 mr-2 flex-shrink-0" />
                             {/* `field` es el nombre interno del campo (issuedDate,
                                 certificateNumber...), no texto de interfaz: iba en
-                                NEGRITA como titular del problema. El mensaje ya es
-                                autoexplicativo; el campo queda como referencia. */}
+                                NEGRITA como titular del problema, y luego como
+                                referencia («type»). El mensaje ya lo explica. */}
                             <span className="text-sm text-red-700">
                               {issue.message}
-                              {issue.field && <span className="block text-xs opacity-70">{issue.field}</span>}
                             </span>
                           </li>
                         ))}
@@ -856,7 +891,6 @@ export default function PreferencesCalculator() {
                             <InformationCircleIcon className="h-5 w-5 text-yellow-500 mr-2 flex-shrink-0" />
                             <span className="text-sm text-yellow-700">
                               {warning.message}
-                              {warning.field && <span className="block text-xs opacity-70">{warning.field}</span>}
                             </span>
                           </li>
                         ))}

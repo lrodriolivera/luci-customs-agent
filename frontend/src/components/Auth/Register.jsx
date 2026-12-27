@@ -3,6 +3,7 @@ import { useNavigate, Navigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
+import { MIN_PASSWORD, cumplePolitica } from '../../utils/passwordPolicy'
 
 export default function Register() {
   const { t } = useTranslation()
@@ -30,8 +31,8 @@ export default function Register() {
       return
     }
 
-    if (formData.password.length < 6) {
-      toast.error(t('auth.registerError'))
+    if (!cumplePolitica(formData.password)) {
+      toast.error(t('auth.passwordPolicyError'))
       return
     }
 
@@ -86,7 +87,7 @@ export default function Register() {
                 value={formData.name}
                 onChange={handleChange}
                 className="input"
-                placeholder="Juan Garcia"
+                placeholder="Juan García"
                 required
               />
             </div>
@@ -128,9 +129,9 @@ export default function Register() {
                 value={formData.password}
                 onChange={handleChange}
                 className="input"
-                placeholder="Minimo 6 caracteres"
+                placeholder={t('admin.minChars')}
                 required
-                minLength={6}
+                minLength={MIN_PASSWORD}
               />
             </div>
 
@@ -143,9 +144,9 @@ export default function Register() {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 className="input"
-                placeholder="Repite tu contrasena"
+                placeholder="Repite tu contraseña"
                 required
-                minLength={6}
+                minLength={MIN_PASSWORD}
               />
             </div>
 

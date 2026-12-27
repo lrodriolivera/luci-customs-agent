@@ -11,7 +11,10 @@ const logger = require('../config/logger');
 
 const INTERVALO_MS = 30 * 60 * 1000;
 let temporizador = null;
+// Los saldos de los contingentes tardan minutos y dependen de otra fuente.
+const PLAZO_CONTINGENTES_MS = 45 * 60 * 1000;
 let enMarcha = false;
+let contingentesEnMarcha = false;
 
 /**
  * Medidas de control de importacion (certificados exigidos por codigo y
@@ -74,6 +77,29 @@ async function leerPublicacionesDiarias(ahora = new Date()) {
   }
 }
 
+/**
+ * Saldos de los contingentes. Se consumen a diario y sin esto se quedaban con el de
+ * la ultima tirada a mano. Va lo ultimo porque es lo mas largo, con plazo maximo y
+ * cerrojo propio: no retiene el de la sincronizacion del catalogo. Un fallo aqui no
+ * afecta a lo anterior y los saldos sin comprobar conservan su fecha.
+ */
+async function cargarContingentes(ahora = new Date()) {
+  if (contingentesEnMarcha) return null;
+  contingentesEnMarcha = true;
+  try {
+    const { sincronizarContingentes } = require('../services/quotaSincronizacion');
+    const r = await sincronizarContingentes({ ano: ahora.getFullYear(), plazoMs: PLAZO_CONTINGENTES_MS });
+    logger.info(`[TARIC] Contingentes ${r.ano}: ${r.escritos.length} actualizados, ${r.sinCambios} sin cambios, ${r.fallidos.length} fallidos`);
+    if (r.cortado) logger.warn(`[TARIC] Contingentes: tirada cortada (${r.cortado}), quedan ${r.pendientes} sin comprobar`);
+    return r;
+  } catch (error) {
+    logger.error(`[TARIC] No se pudieron actualizar los contingentes: ${error.message}`);
+    return null;
+  } finally {
+    contingentesEnMarcha = false;
+  }
+}
+
 async function comprobar({ ahora = new Date() } = {}) {
   if (enMarcha) return null;
   const mongoose = require('mongoose');
@@ -89,6 +115,8 @@ async function comprobar({ ahora = new Date() } = {}) {
     const resultado = await sincronizarYRegistrar({ TaricCode, TaricSyncRun, trigger: 'automatica', ahora });
     await cargarControles();
     await leerPublicacionesDiarias(ahora);
+    // Sin esperar: no lanza (captura sus fallos) y no debe retener el cerrojo.
+    cargarContingentes(ahora);
     return resultado;
   } catch (error) {
     logger.error(`[TARIC] El comprobador de sincronizacion fallo: ${error.message}`);
@@ -115,4 +143,4 @@ function stop() {
   temporizador = null;
 }
 
-module.exports = { start, stop, comprobar, cargarControles, leerPublicacionesDiarias, INTERVALO_MS };
+module.exports = { start, stop, comprobar, cargarControles, leerPublicacionesDiarias, cargarContingentes, INTERVALO_MS };

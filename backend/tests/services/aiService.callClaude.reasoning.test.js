@@ -148,20 +148,21 @@ describe('aiService.callClaude — presupuesto de tokens por modelo', () => {
     expect(maxTokens).toBeGreaterThanOrEqual(8192);
   });
 
-  it('mantiene el presupuesto por defecto en modelos sin razonamiento', async () => {
+  it('da el mismo minimo a Sonnet, que tambien razona (se cortaban los analisis)', async () => {
     const send = captureCommand();
 
     await aiService.callClaude('us.anthropic.claude-sonnet-5', 'sys', 'user');
 
-    expect(send.mock.calls[0][0].input.inferenceConfig.maxTokens).toBe(4096);
+    expect(send.mock.calls[0][0].input.inferenceConfig.maxTokens).toBe(16000);
   });
 
-  it('respeta el maxTokens explicito del llamante', async () => {
+  it('sube al minimo un limite corto y respeta uno mayor', async () => {
     const send = captureCommand();
 
     await aiService.callClaude('us.anthropic.claude-opus-5', 'sys', 'user', { maxTokens: 2000 });
+    await aiService.callClaude('us.anthropic.claude-opus-5', 'sys', 'user', { maxTokens: 32000 });
 
-    expect(send.mock.calls[0][0].input.inferenceConfig.maxTokens).toBe(2000);
+    expect(send.mock.calls.map(([c]) => c.input.inferenceConfig.maxTokens)).toEqual([16000, 32000]);
   });
 });
 

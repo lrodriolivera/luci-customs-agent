@@ -7,12 +7,14 @@
  * anteponen los niveles anteriores hasta el primero que nombra la mercancia:
  * «Cerezas › Las demás».
  */
+const { sinSaltosHtml } = require('../../utils/descripcionTaric');
+
 const SEPARADOR_RUTA = ' > ';
 const SEPARADOR = ' › ';
 // Textos de nivel que no dicen que mercancia es.
 const GENERICO = /^(?:[-–—\s]*)(?:los|las)\s+dem[aá]s|^(?:[-–—\s]*)otr[oa]s?\b|^(?:[-–—\s]*)de\s+las?\s+dem[aá]s\s+materias/i;
 
-const limpiar = (t) => String(t || '').replace(/^[\s\-–—]+/, '').replace(/[:\s]+$/, '').trim();
+const limpiar = (t) => sinSaltosHtml(t).replace(/^[\s\-–—]+/, '').replace(/[:\s]+$/, '').trim();
 
 /**
  * Niveles de la ruta oficial, sin el capitulo (el primero).

@@ -8,6 +8,36 @@ const mlServices = require('../services/ml');
 const logger = require('../config/logger');
 const { ambitoTenant } = require('../utils/tenantGuard');
 
+/**
+ * El formulario manda la partida dentro de `goods` y los servicios de ML leen
+ * los datos en el primer nivel: sin esto, codigo, valor y cantidad se perdian y
+ * el resultado era el mismo con cualquier importe.
+ */
+const operacionDePartida = (operacion, partida = {}) => {
+  const customsValue = operacion.customsValue ?? partida.customsValue;
+  const quantity = operacion.quantity ?? partida.quantity;
+  return {
+    ...operacion,
+    taricCode: operacion.taricCode ?? (partida.taricCode || undefined),
+    customsValue,
+    quantity,
+    weight: operacion.weight ?? partida.weight,
+    unitPrice: operacion.unitPrice ?? partida.unitPrice
+      ?? (customsValue > 0 && quantity > 0 ? customsValue / quantity : undefined),
+    declaredOrigin: operacion.declaredOrigin ?? operacion.originCountry
+  };
+};
+
+/** Analisis de fraude de cada partida; manda la de mayor riesgo y suman las alertas. */
+const analizarPartidas = (declaracion) => {
+  const partidas = declaracion.goods.length ? declaracion.goods : [{}];
+  const resultados = partidas.map(p => mlServices.analyzeForFraud(operacionDePartida(declaracion, p)));
+  const fallido = resultados.find(r => !r?.success);
+  if (resultados.length === 1 || fallido) return fallido || resultados[0];
+  const peor = resultados.reduce((a, b) => (b.riskScore > a.riskScore ? b : a));
+  return { ...peor, alerts: resultados.flatMap(r => r.alerts || []) };
+};
+
 // ==================== Channel Prediction ====================
 
 /**
@@ -25,7 +55,7 @@ const predictChannel = async (req, res) => {
       });
     }
 
-    const result = mlServices.predictChannel(declaration, ambitoTenant(req.user));
+    const result = mlServices.predictChannel(operacionDePartida(declaration, declaration.goods[0]), ambitoTenant(req.user));
 
     logger.info('Channel prediction requested', {
       country: declaration.originCountry,
@@ -129,7 +159,7 @@ const analyzeForFraud = async (req, res) => {
       });
     }
 
-    const result = mlServices.analyzeForFraud(declaration);
+    const result = analizarPartidas(declaration);
 
     logger.info('Fraud analysis completed', {
       riskLevel: result.overallRiskLevel,
@@ -321,7 +351,9 @@ const generateRecommendations = async (req, res) => {
       });
     }
 
-    const result = mlServices.generateRecommendations(context);
+    const result = mlServices.generateRecommendations(operacionDePartida(
+      context.operation || context, (context.operation || context).goods?.[0]
+    ));
 
     logger.info('Recommendations generated', {
       count: result.recommendations?.length || 0,

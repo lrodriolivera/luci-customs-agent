@@ -16,6 +16,8 @@ import {
 import { aeatRealAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
 
+const NOMBRE_CANAL = { green: 'verde', yellow: 'amarillo', orange: 'naranja', red: 'rojo' }
+
 export default function AEATStatusMonitor() {
   const { t } = useTranslation()
   const [trackedDeclarations, setTrackedDeclarations] = useState([])
@@ -143,7 +145,8 @@ export default function AEATStatusMonitor() {
       submitted: { bg: 'bg-blue-100', text: 'text-blue-800', icon: DocumentTextIcon, label: 'Enviada' },
       accepted: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircleIcon, label: 'Aceptada' },
       rejected: { bg: 'bg-red-100', text: 'text-red-800', icon: XCircleIcon, label: 'Rechazada' },
-      released: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircleIcon, label: 'Levantada' }
+      released: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircleIcon, label: 'Levantada' },
+      cancelled: { bg: 'bg-gray-100', text: 'text-gray-800', icon: XCircleIcon, label: 'Anulada' }
     }
 
     const config = statusConfig[status] || statusConfig.pending
@@ -530,7 +533,7 @@ export default function AEATStatusMonitor() {
                   <div className="space-y-2 mb-4">
                     {Object.entries(predictionResult.channelProbabilities || {}).map(([channel, prob]) => (
                       <div key={channel} className="flex items-center">
-                        <span className="w-20 text-sm text-gray-600 capitalize">{channel}:</span>
+                        <span className="w-20 text-sm text-gray-600 capitalize">{NOMBRE_CANAL[channel] || channel}:</span>
                         <div className="flex-1 h-4 bg-gray-200 rounded-full overflow-hidden">
                           <div
                             className={`h-full ${
@@ -550,11 +553,15 @@ export default function AEATStatusMonitor() {
                   </div>
 
                   {/* Predicted Channel */}
+                  {!predictionResult.predictedChannel ? (
+                    <p className="text-sm text-gray-600">No se puede calcular la predicción con estos datos.</p>
+                  ) : (
                   <div className="bg-gray-50 rounded-lg p-3 mb-4">
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-gray-600">Canal más probable:</span>
                       {getChannelBadge(predictionResult.predictedChannel)}
                     </div>
+                    {predictionResult.riskScore != null && (
                     <div className="flex items-center justify-between mt-2">
                       <span className="text-sm text-gray-600">Puntuación de riesgo:</span>
                       <span className={`text-sm font-medium ${
@@ -565,7 +572,9 @@ export default function AEATStatusMonitor() {
                         {predictionResult.riskScore}/100
                       </span>
                     </div>
+                    )}
                   </div>
+                  )}
 
                   {/* LUCI Analysis */}
                   {predictionResult.luciAnalysis && (

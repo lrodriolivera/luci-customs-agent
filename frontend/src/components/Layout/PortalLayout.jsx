@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Outlet, NavLink, useParams } from 'react-router-dom'
 import { portalAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
@@ -33,6 +33,19 @@ export default function PortalLayout() {
     }
 
     fetchExpedition()
+  }, [token])
+
+  // Tras subir un documento las pestañas piden el expediente de nuevo: sin esto
+  // el checklist y «Inicio» seguian reclamando lo ya subido hasta recargar. Si
+  // el refresco falla se conserva lo que habia en pantalla.
+  const refrescar = useCallback(async () => {
+    try {
+      const response = await portalAPI.access(token)
+      const actual = response.data?.data || response.data?.expedition
+      if (actual) setExpedition(actual)
+    } catch (err) {
+      console.error('No se pudo refrescar el expediente del portal:', err)
+    }
   }, [token])
 
   if (loading) {
@@ -125,7 +138,7 @@ export default function PortalLayout() {
 
       {/* Content */}
       <main className="max-w-5xl mx-auto px-4 py-8">
-        <Outlet context={{ expedition, token }} />
+        <Outlet context={{ expedition, token, refrescar }} />
       </main>
 
       {/* Footer */}

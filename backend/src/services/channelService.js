@@ -238,6 +238,15 @@ class ChannelService {
     };
   }
 
+  /** Vencimiento del requerimiento en «Plazos»; si falla, el requerimiento sigue. */
+  async _reflejarEnPlazos(requirement, user) {
+    try {
+      await require('./deadlineService').syncRequirement(requirement, user?._id);
+    } catch (error) {
+      logger.error(`Requerimiento sin reflejar en Plazos: ${error.message}`);
+    }
+  }
+
   /**
    * Crear requerimiento documental automatico (Canal Naranja)
    */
@@ -250,6 +259,8 @@ class ChannelService {
 
     const requirement = new Requirement({
       expeditionId: expedition._id,
+      // Sin empresa no sale en ningun listado: todos filtran por ella.
+      tenantId: expedition.tenantId,
       mrn: expedition.declaration.mrn,
       requirementType: 'documentary',
       issuingAuthority: 'AEAT',
@@ -259,6 +270,7 @@ class ChannelService {
       description: aeatResponse.aeatResponse?.description ||
         'Se requiere revision de la documentacion presentada. Por favor, aporte los documentos indicados.',
       deadline,
+      deadlineProvisional: true, // la aduana aun no ha dicho su plazo
       requestedItems,
       priority: 'high',
       createdBy: user?._id,
@@ -276,6 +288,8 @@ class ChannelService {
 
     await requirement.save();
 
+    await this._reflejarEnPlazos(requirement, user);
+
     logger.info(`Documentary requirement created: ${requirement.requirementNumber}`);
 
     return requirement;
@@ -291,6 +305,8 @@ class ChannelService {
 
     const requirement = new Requirement({
       expeditionId: expedition._id,
+      // Sin empresa no sale en ningun listado: todos filtran por ella.
+      tenantId: expedition.tenantId,
       mrn: expedition.declaration.mrn,
       requirementType: 'physical',
       issuingAuthority: 'AEAT',
@@ -299,6 +315,7 @@ class ChannelService {
       subject: `Inspeccion Fisica - ${expedition.expeditionId}`,
       description: 'Inspeccion fisica requerida por la autoridad aduanera. Se debe programar cita en el recinto.',
       deadline,
+      deadlineProvisional: true, // la aduana aun no ha dicho su plazo
       requestedItems,
       // El enum de priority es ['low','normal','high','urgent']: 'critical' no
       // existe y reventaba el save de TODO canal rojo con ValidationError. La
@@ -308,8 +325,8 @@ class ChannelService {
         scheduled: false,
         inspectionType: aeatResponse.inspectionType || 'complete',
         location: {
-          recintoCode: expedition.transport?.recintoCode || 'ESVAL1234',
-          name: expedition.transport?.recintoName || 'Puerto de Valencia',
+          recintoCode: expedition.transport?.recintoCode,
+          name: expedition.transport?.recintoName,
           address: expedition.transport?.recintoAddress
         }
       },
@@ -325,6 +342,8 @@ class ChannelService {
     });
 
     await requirement.save();
+
+    await this._reflejarEnPlazos(requirement, user);
 
     logger.info(`Physical inspection requirement created: ${requirement.requirementNumber}`);
 
@@ -458,7 +477,7 @@ class ChannelService {
     if (taricCodes.some(t => t && sanitaryChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'C620',
+        code: 'CERT-SANITARIO',
         description: 'Certificado Sanitario / Veterinario',
         mandatory: true,
         provided: false,
@@ -471,7 +490,7 @@ class ChannelService {
     if (taricCodes.some(t => t && phytoChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'C633',
+        code: 'N851',
         description: 'Certificado Fitosanitario',
         mandatory: true,
         provided: false,
@@ -484,7 +503,7 @@ class ChannelService {
     if (taricCodes.some(t => t && textileChapters.includes(t.substring(0, 2)))) {
       items.push({
         itemType: 'document',
-        code: 'Y923',
+        code: 'COMPOSICION',
         description: 'Composicion del producto textil',
         mandatory: true,
         provided: false
@@ -495,7 +514,7 @@ class ChannelService {
     if (taricCodes.some(t => t && t.substring(0, 2) === '85')) {
       items.push({
         itemType: 'document',
-        code: 'C057',
+        code: 'DOC-CE',
         description: 'Declaracion CE de conformidad',
         mandatory: false,
         provided: false

@@ -22,6 +22,7 @@ vi.mock('../../services/api', () => ({
 
 describe('<CommunicationsManager />', () => {
   beforeEach(() => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.clearAllMocks()
     // Defaults para el montaje inicial
     communicationsAPI.getDashboard.mockResolvedValue({
@@ -193,7 +194,7 @@ describe('<CommunicationsManager />', () => {
 
     fireEvent.click(screen.getByText('Todas'))
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
     expect(screen.getByText('COM-100')).toBeInTheDocument()
     expect(screen.getByText(/Primera comunicación/)).toBeInTheDocument()
   })
@@ -226,12 +227,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getAllByRole('combobox')[0]
     fireEvent.change(statusSelect, { target: { value: 'sent' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ status: 'sent' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'sent' }))
   })
 
   test('filtro de categoría en tab "Todas" llama a list con parámetros', async () => {
@@ -240,12 +241,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const categorySelect = screen.getAllByRole('combobox')[1]
     fireEvent.change(categorySelect, { target: { value: 'appeal' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ category: 'appeal' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, category: 'appeal' }))
   })
 
   test('filtro de tipo en tab "Todas" llama a list con parámetros', async () => {
@@ -257,12 +258,12 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const typeSelect = screen.getAllByRole('combobox')[2]
     fireEvent.change(typeSelect, { target: { value: 'allegation' } })
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ communicationType: 'allegation' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, communicationType: 'allegation' }))
   })
 
   test('limpiar filtros resetea todos los filtros', async () => {
@@ -271,15 +272,15 @@ describe('<CommunicationsManager />', () => {
     await waitFor(() => expect(communicationsAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Todas'))
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getAllByRole('combobox')[0]
     fireEvent.change(statusSelect, { target: { value: 'sent' } })
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ status: 'sent' }))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'sent' }))
 
     fireEvent.click(screen.getByText('Limpiar filtros'))
 
-    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(communicationsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   test('lista vacía muestra mensaje "No hay comunicaciones"', async () => {
@@ -351,13 +352,46 @@ describe('<CommunicationsManager />', () => {
     render(<CommunicationsManager />)
     await waitFor(() => expect(screen.getByText('COM-APP')).toBeInTheDocument())
 
-    const submitButton = screen.getByText('Enviar')
+    const submitButton = screen.getByText('Marcar como presentada')
     fireEvent.click(submitButton)
 
     await waitFor(() => {
       expect(communicationsAPI.submit).toHaveBeenCalledWith('approved-1')
       expect(communicationsAPI.getDashboard).toHaveBeenCalledTimes(2)
     })
+  })
+
+  test('avisa de que LUCI no la envía y no la marca si se cancela (HUMO-12)', async () => {
+    communicationsAPI.getDashboard.mockResolvedValue({
+      data: {
+        data: {
+          summary: { totalPending: 1, overdue: 0, pendingResponse: 0, totalAppeals: 0 },
+          overdue: [],
+          pending: [
+            {
+              _id: 'approved-1',
+              communicationNumber: 'COM-APP',
+              subject: 'Aprobada',
+              communicationType: 'allegation',
+              status: 'approved',
+              authority: { type: 'AEAT' }
+            }
+          ],
+          recentResolved: [],
+          stats: { byCategory: {} }
+        }
+      }
+    })
+    communicationsAPI.submit.mockResolvedValue({})
+    window.confirm.mockReturnValue(false)
+    render(<CommunicationsManager />)
+    await waitFor(() => expect(screen.getByText('COM-APP')).toBeInTheDocument())
+
+    const submitButton = screen.getByText('Marcar como presentada')
+    fireEvent.click(submitButton)
+
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('LUCI no envía esta comunicación'))
+    expect(communicationsAPI.submit).not.toHaveBeenCalled()
   })
 
   test('clic en comunicación abre modal de detalle', async () => {
@@ -644,7 +678,7 @@ describe('<CommunicationsManager />', () => {
     render(<CommunicationsManager />)
     await waitFor(() => expect(screen.getByText('COM-SUBMIT-ERR')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByText('Enviar'))
+    fireEvent.click(screen.getByText('Marcar como presentada'))
 
     await waitFor(() => expect(communicationsAPI.submit).toHaveBeenCalled())
     expect(screen.getByText('COM-SUBMIT-ERR')).toBeInTheDocument()
@@ -796,7 +830,7 @@ describe('<CommunicationsManager />', () => {
     fireEvent.click(screen.getByText('Todas'))
     await waitFor(() => expect(screen.getByText('COM-LIST-APP')).toBeInTheDocument())
 
-    const submitIcon = document.querySelector('button[title="Enviar"]')
+    const submitIcon = document.querySelector('button[title="Marcar como presentada"]')
     fireEvent.click(submitIcon)
 
     await waitFor(() => {
@@ -1088,7 +1122,7 @@ describe('<CommunicationsManager />', () => {
     fireEvent.click(viewButtons[0])
     await waitFor(() => expect(screen.getAllByText('COM-MODAL-SUB').length).toBeGreaterThan(1))
 
-    const submitButton = screen.getAllByText('Enviar')[1] // El del modal
+    const submitButton = screen.getAllByText('Marcar como presentada')[1] // El del modal
     fireEvent.click(submitButton)
 
     await waitFor(() => {

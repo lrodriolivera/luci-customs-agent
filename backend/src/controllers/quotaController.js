@@ -11,7 +11,7 @@
  *    atribuye la aduana al admitir la declaracion.
  *  - `/by-agreement` desaparece: la fuente no clasifica los contingentes por
  *    acuerdo comercial, y los que se devolvian (CETA, EU-MERCOSUR) estaban
- *    inventados —EU-MERCOSUR no esta ni en vigor—.
+ *    inventados.
  */
 
 const quotaService = require('../services/quotaService');

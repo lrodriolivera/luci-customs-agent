@@ -55,8 +55,8 @@ async function transitoEnviadoSinMRN(owner, extra = {}) {
     destinationOffice: { code: 'ES002901' },
     transport: { mode: '3' },
     principal: { eori: 'ESB22477020', name: 'STRIX AI SL' },
-    guarantee: { type: '1' },
-    goodsItems: [{ itemNumber: 1, description: 'Tuberias', taricCode: '73041100', grossWeight: 450 }],
+    guarantee: { type: '1', amount: 1500 },
+    goodsItems: [{ itemNumber: 1, description: 'Tuberias', taricCode: '73041100', grossWeight: 450, netWeight: 430, packages: { count: 3, packageType: 'CT', marks: 'S/M' } }],
     ...extra
   });
 }

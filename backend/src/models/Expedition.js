@@ -21,8 +21,9 @@ const AddressSchema = new mongoose.Schema({
 const ContenedorSchema = new mongoose.Schema({
   number: String,
   type: String, // 20GP, 40GP, 40HC, etc.
-  sealNumber: String,
-  grossWeight: Number
+  sealNumber: String, // uno o varios precintos, separados por comas
+  grossWeight: Number,
+  goodsItems: [Number] // numeros de las partidas que lleva (AES con varios contenedores)
 }, { _id: false, typeKey: '$type' });
 
 const ContactSchema = new mongoose.Schema({
@@ -99,6 +100,10 @@ const GoodsItemSchema = new mongoose.Schema({
     fechaConsulta: String,
     areaGeografica: String,
     medidaArancel: String,
+    // Grupo de países de la medida («SPGL SPG - Régimen general»); vacío si es del país.
+    grupoMedida: String,
+    // Código para el que la AEAT pide unidad suplementaria (medida 109).
+    codigoConUnidadSuplementaria: String,
     dutyRate: Number,
     vatRate: Number,
     appliedAt: Date,
@@ -206,6 +211,18 @@ const DeclarationSchema = new mongoose.Schema({
   // esos 10). Sin declararlos, el subdocumento estricto los descartaba.
   officeOfExit: String,
   goodsLocation: String,
+  // AES: transporte hasta la aduana de salida (salida indirecta), paises del
+  // itinerario con sus escalas, transportista y expedidor (por su EORI).
+  aes: {
+    inlandTransportMode: String,
+    inlandVehicleId: String,
+    inlandVehicleNationality: String,
+    routingCountries: { type: [String], default: undefined },
+    carrierEori: String,
+    consignorEori: String
+  },
+  // Provincia de destino del H1 si no es la del código postal del importador.
+  regionOfDestination: String,
   declarationDate: Date,
   acceptanceDate: Date,
   submittedAt: Date,
@@ -400,6 +417,10 @@ const ExpeditionSchema = new mongoose.Schema({
     tradeName: String,
     nif: { type: String, required: true },
     eori: String,
+    // El EORI no lo escribio nadie: LUCI lo formo con «ES» y el NIF.
+    eoriDeducido: Boolean,
+    // Persona fisica que importa para si: el H1 lo declara con I1033 = S.
+    esParticular: Boolean,
     address: AddressSchema,
     contact: ContactSchema,
     isRecurrent: { type: Boolean, default: false }

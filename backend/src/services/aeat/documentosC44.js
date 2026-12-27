@@ -38,6 +38,11 @@ const AUTORIZACIONES = new Set(['C990', 'N990', 'D019']);
 // Solo en declaraciones complementarias V o Z (error 14206); LUCI no las presenta.
 const SOLO_V_Z = new Set(['1230', '1235']);
 
+// AEAT, «Informacion complementaria H1» v3.26 (14/09/2026), separatas 10 y 25:
+// https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/adu_electronica/info/guias_tecnicas/InfCAUGENERAL.pdf
+const CAMBIO_DE_DIVISA = new Set(['7008', '7010']);
+const GARANTIA_GRN = '9018';
+
 /** Los codigos Y son declaraciones sin numero: van como referencia adicional. */
 const esReferenciaAdicional = (tipo) => /^Y/.test(tipo);
 
@@ -58,6 +63,8 @@ function normalizarDocumentosC44(documentos) {
     if (!TIPO.test(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1}: el código debe tener 4 letras o cifras (p. ej. N003, 1310, Y081)`);
     if (AUTORIZACIONES.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): es una autorización, no un documento de la partida; la AEAT lo rechaza en la casilla 44 (error 50610)`);
     if (SOLO_V_Z.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): la AEAT solo lo admite en declaraciones complementarias V o Z (error 14206)`);
+    if (CAMBIO_DE_DIVISA.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): la AEAT ya no lo admite; el tipo de cambio no se declara con un documento, se aplica el de la fecha de admisión`);
+    if (tipo === GARANTIA_GRN) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número de garantía no va en la partida; en una declaración normal se declara en su apartado (forma de pago del H1 y GRN de Ajustes)`);
     if (referencia.length > MAX_REFERENCIA) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número no puede superar ${MAX_REFERENCIA} caracteres`);
     if (!referencia && !esReferenciaAdicional(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): falta el número del documento`);
     const clave = `${tipo}|${referencia}`;

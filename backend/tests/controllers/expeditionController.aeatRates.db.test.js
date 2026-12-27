@@ -62,6 +62,16 @@ describe('applyAeatRates', () => {
     expect(entrada.description).toContain('IVA 10 % → 21 %');
   });
 
+  test('anota que el código exige unidades suplementarias (medida 109; H1-04, H1-39)', async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    mockConsultar.mockResolvedValue({ ...AEAT_CN, medidas: [...AEAT_CN.medidas, medida('109-SUPUN', undefined)] });
+
+    await aplicar(user, exp);
+
+    expect((await Expedition.findById(exp._id)).goods[0].aeatTariff.codigoConUnidadSuplementaria).toBe('6302210089');
+  });
+
   test('la agente puede elegir la preferencia del origen', async () => {
     const user = usuario();
     const exp = await crearExpediente(user, { originCountry: 'VN' });
@@ -73,6 +83,20 @@ describe('applyAeatRates', () => {
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.goods[0]).toMatchObject({ dutyRate: 0, vatRate: 21 });
     expect(guardado.goods[0].aeatTariff.medidaArancel).toBe('142-PREF');
+  });
+
+  test('guarda el grupo de países de la preferencia elegida (SPG; 3ce063)', async () => {
+    const user = usuario();
+    const grupo = 'SPGL SPG - Régimen general';
+    const exp = await crearExpediente(user, { originCountry: 'KE' });
+    mockConsultar.mockResolvedValue({ ...AEAT_CN, areaGeografica: 'KE', medidas: [...AEAT_CN.medidas, medida('142-PREF', '0%', 'KE Kenia'), medida('142-PREF', '6,900%', grupo)] });
+
+    expect((await aplicar(user, exp, { medida: '142-PREF', grupo: 7 })).statusCode).toBe(400);
+    expect((await aplicar(user, exp, { medida: '142-PREF', grupo })).statusCode).toBe(200);
+
+    const { dutyRate, aeatTariff } = (await Expedition.findById(exp._id)).goods[0];
+    expect(dutyRate).toBe(6.9);
+    expect(aeatTariff).toMatchObject({ medidaArancel: '142-PREF', grupoMedida: grupo });
   });
 
   test('una preferencia que no es del origen se rechaza sin tocar la partida', async () => {
@@ -281,6 +305,18 @@ describe('update: editar el importador (UAT 16/Nov/2026)', () => {
     expect(res.statusCode).toBe(200);
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.client).toMatchObject({ companyName: 'Importador de pruebas', nif: '89890010F', eori: 'ES89890010F' });
+  });
+
+  test('el EORI deducido sigue marcado al guardar sin tocarlo, y al cambiar el NIF se vuelve a deducir (AES-10)', async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    const cliente = async () => (await Expedition.findById(exp._id)).client;
+    await editar(user, exp, { companyName: 'X', nif: 'B99999999', eori: '' });
+    expect(await cliente()).toMatchObject({ eori: 'ESB99999999', eoriDeducido: true });
+    await editar(user, exp, { companyName: 'X', nif: '89890010F', eori: 'ESB99999999' });
+    expect(await cliente()).toMatchObject({ eori: 'ES89890010F', eoriDeducido: true });
+    await editar(user, exp, { companyName: 'X', nif: '89890010F', eori: 'PT500000000' });
+    expect(await cliente()).toMatchObject({ eori: 'PT500000000', eoriDeducido: false });
   });
 
   test('sin razón social o NIF responde 400 y no guarda', async () => {

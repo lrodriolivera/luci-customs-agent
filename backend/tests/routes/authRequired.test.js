@@ -33,7 +33,8 @@ const RUTAS_PROTEGIDAS = [
   'expeditions.js',
   'declarations.js',
   'requirements.js',
-  'guarantees.js'
+  'guarantees.js',
+  'regulations.js'     // sin sesión se podía gastar la IA (26/Dic/2026)
 ];
 
 describe('rutas con datos de cliente: autenticacion obligatoria', () => {

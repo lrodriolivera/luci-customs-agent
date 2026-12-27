@@ -211,7 +211,7 @@ describe('Router manifest.js', () => {
       });
     });
 
-    test('crea declaraciones H7 válidas, genera referencia, mapea carrier, N337, min(150), padEnd TARIC', async () => {
+    test('crea declaraciones H7 válidas, genera referencia, mapea carrier, valores de las partidas, padEnd TARIC', async () => {
       const decl = {
         trackingNumber: 'AWB-TEST-001',
         carrier: { code: 'DHL', name: 'DHL Express' },
@@ -237,7 +237,7 @@ describe('Router manifest.js', () => {
           }
         ],
         totals: {
-          intrinsicValue: 999, // > 150 → debe guardar min(150)
+          intrinsicValue: 999, // no cuadra con las partidas: mandan las partidas
           shippingCost: 5.00,
           grossWeight: 0.5,
           packages: 1
@@ -271,14 +271,67 @@ describe('Router manifest.js', () => {
       expect(saved).toBeTruthy();
       expect(saved.reference).toMatch(/^H7-MAN-/);
       expect(saved.carrier.code).toBe('DHL'); // enum válido
-      expect(saved.documentoPrevio.tipo).toBe('N337'); // G4 automático
-      expect(saved.documentoPrevio.referencia).toMatch(/^G4-/);
-      expect(saved.totals.intrinsicValue).toBe(150); // min(999, 150)
+      // Sin documento previo en el manifiesto no se inventa ninguna referencia G4.
+      expect(saved.documentoPrevio.tipo).toBe('');
+      expect(saved.documentoPrevio.referencia).toBe('');
+      expect(saved.totals.intrinsicValue).toBe(31.98);
+      expect(saved.totals.customsValue).toBe(36.98); // 31,98 + 5,00 de transporte
       expect(saved.items[0].taricCode).toBe('847100'); // padEnd de '8471' a 6 dígitos
       expect(saved.status).toBe('draft');
       // El campo 'source' NO existe en el modelo H7Declaration (verificado empíricamente)
       expect(saved.tenantId).toBeTruthy();
       expect(saved.createdBy).toBeTruthy();
+    });
+
+    // UAT 233d79 y 0f61a2: las H7 del manifiesto salian con 0,00 EUR de arancel y de IVA.
+    const declDe = (extra = {}) => ({
+      trackingNumber: 'AWB-DER-001',
+      carrier: { code: 'DHL', name: 'DHL' },
+      sender: { name: 'Sender', address: { country: 'CN' } },
+      recipient: { name: 'Dest', taxId: '', address: { street: 'Calle 1', city: 'Madrid', postalCode: '28001', country: 'ES' } },
+      items: [{ description: 'Camiseta', taricCode: '61091000', quantity: 1, unitValue: 45, totalValue: 45, netWeight: 0.2, countryOfOrigin: 'CN' }],
+      totals: { intrinsicValue: 45, shippingCost: 0, grossWeight: 0.2, packages: 1 },
+      ...extra
+    });
+    const crear = async (decl) => {
+      const res = await request(app).post('/api/manifest/create-h7-batch').send({ h7Declarations: [decl] }).expect(200);
+      return { res, saved: await H7Declaration.findOne({ trackingNumber: decl.trackingNumber }) };
+    };
+
+    test('con IOSS: 3 EUR de derecho fijo y sin IVA', async () => {
+      const { saved } = await crear(declDe({ iossNumber: 'IM1234567890' }));
+      expect(saved.vatPrepaid).toBe(true);
+      expect(saved.aplicarDerechoFijo2026).toBe(true);
+      expect(saved.duties.tariff.amount).toBe(3);
+      expect(saved.duties.vat.amount).toBe(0);
+    });
+
+    test('por Correos sin IOSS: 3 EUR de derecho fijo y 21 % sobre 48 EUR', async () => {
+      const { saved } = await crear(declDe({ carrier: { code: 'CORREOS', name: 'Correos' } }));
+      expect(saved.duties.tariff.amount).toBe(3);
+      expect(saved.duties.vat.amount).toBe(10.08);
+    });
+
+    test('por mensajeria sin IOSS: 21 % de IVA sobre los 45 EUR', async () => {
+      const { saved } = await crear(declDe());
+      expect(saved.vatPrepaid).toBe(false);
+      expect(saved.duties.vat.amount).toBe(9.45);
+      expect(saved.duties.totalDue).toBeGreaterThanOrEqual(9.45);
+    });
+
+    test('un envio de mas de 150 EUR no se recorta: no se crea la H7', async () => {
+      const cara = declDe({ trackingNumber: 'AWB-CARA' });
+      cara.items[0].totalValue = 200;
+      const { res, saved } = await crear(cara);
+      expect(res.body.data.failed).toBe(1);
+      expect(res.body.data.results[0].error).toMatch(/150 EUR/);
+      expect(saved).toBeNull();
+    });
+
+    test('el documento previo del manifiesto se guarda tal cual', async () => {
+      const { saved } = await crear(declDe({ documentoPrevioRef: '26ES00280110000001' }));
+      expect(saved.documentoPrevio.tipo).toBe('N337');
+      expect(saved.documentoPrevio.referencia).toBe('26ES00280110000001');
     });
 
     test('guarda los identificadores del producto y el TARIC completo de la partida', async () => {
@@ -455,12 +508,7 @@ describe('Router manifest.js', () => {
       expect(fail).toBeNull();
     });
 
-    // Líneas NO cubiertas (165, 182-183) son código defensivo legacy:
-    // - 165: fallback cuando H7Declaration no se carga (nunca ocurre en operación normal)
-    // - 182-183: catch exterior (todas las rutas de error están manejadas antes en el try/catch por fila)
-    // Ambas son inalcanzables sin técnicas invasivas (mockear require, jest.isolateModules que rompe Mongo)
-
-    test('aplica defaults del router: sender REMITENTE DESCONOCIDO, recipient address "-", totals netWeight=grossWeight si falta', async () => {
+    test('sin remitente ni dirección del destinatario no se crea (antes: «REMITENTE DESCONOCIDO», CN, 00000)', async () => {
       const declMinimal = {
         trackingNumber: 'AWB-DEFAULTS',
         carrier: { code: 'OTHER' }, // sin name
@@ -490,16 +538,10 @@ describe('Router manifest.js', () => {
         .send({ h7Declarations: [declMinimal] })
         .expect(200);
 
-      expect(res.body.data.created).toBe(1);
-
-      const saved = await H7Declaration.findOne({ trackingNumber: 'AWB-DEFAULTS' });
-      expect(saved.sender.name).toBe('REMITENTE DESCONOCIDO');
-      expect(saved.sender.address.country).toBe('CN'); // default
-      expect(saved.recipient.address.street).toBe('-');
-      expect(saved.recipient.address.city).toBe('-');
-      expect(saved.recipient.address.postalCode).toBe('00000');
-      expect(saved.carrier.name).toBe('OTHER'); // default cuando falta name
-      expect(saved.totals.netWeight).toBe(0.2); // del items[0].netWeight
+      expect(res.body.data.created).toBe(0);
+      expect(res.body.data.results[0].error).toMatch(/sender\.name/);
+      expect(res.body.data.results[0].error).toMatch(/recipient\.address\.postalCode/);
+      expect(await H7Declaration.findOne({ trackingNumber: 'AWB-DEFAULTS' })).toBeNull();
     });
   });
 

@@ -15,6 +15,7 @@ const { tenantListGuard } = require('../utils/tenantListGuard');
 // Contador atomico: el patron countDocuments()+1 reutilizaba referencias vivas
 // tras un borrado (E11000) y repartia el mismo numero en altas concurrentes.
 const { nextReference } = require('../utils/sequence');
+const { INSPECTION_POINTS } = require('../data/soivreCatalogs');
 
 // Esquema de direccion
 const AddressSchema = new mongoose.Schema({
@@ -98,7 +99,7 @@ const GoodsItemSchema = new mongoose.Schema({
   unitOfMeasure: {
     type: String,
     default: 'PCE',
-    enum: ['KGM', 'PCE', 'MTR', 'LTR', 'M2', 'M3', 'PAR', 'SET', 'TNE', 'UNI']
+    enum: ['KGM', 'PCE', 'MTR', 'LTR', 'M2', 'M3', 'PAR', 'SET', 'TNE', 'UNI', 'DOZ', null]
   },
   // Peso bruto en kg
   grossMass: {
@@ -797,6 +798,15 @@ PUERequestSchema.methods.validateForSubmission = function() {
       });
     }
 
+    // null: la unidad de la declaracion no tiene equivalencia SOIVRE segura
+    if (item.unitOfMeasure === null && !this.merchandiseUnit) {
+      errors.push({
+        field: `goods[${idx}].unitOfMeasure`,
+        code: 'PUE_UNIT_REQUIRED',
+        message: `Unidad obligatoria para mercancia ${idx + 1}`
+      });
+    }
+
     // Validaciones especificas por tipo
     if (this.pueType === 'ROHS') {
       if (!item.manufacturer?.name) {
@@ -849,7 +859,10 @@ PUERequestSchema.methods.validateForSubmission = function() {
     });
   }
 
-  if (this.flowType && !this.codPi?.code) {
+  // 25 de los 49 centros no tienen puntos en el catalogo: exigirlo ahi
+  // impedia presentar la solicitud.
+  const centroSinPuntos = this.codCice?.code && !INSPECTION_POINTS[this.codCice.code]?.length;
+  if (this.flowType && !this.codPi?.code && !centroSinPuntos) {
     errors.push({
       field: 'codPi',
       code: 'PUE_CODPI_REQUIRED',

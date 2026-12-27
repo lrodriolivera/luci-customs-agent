@@ -7,7 +7,26 @@ const Requirement = require('../models/Requirement');
 const Expedition = require('../models/Expedition');
 const aeatRealService = require('../services/aeat/aeatRealService');
 const certificateService = require('../services/aeat/certificateService');
+const deadlineService = require('../services/deadlineService');
 const logger = require('../config/logger');
+
+/** El vencimiento del requerimiento, en «Plazos». Si falla, no se pierde el requerimiento. */
+async function reflejarEnPlazos(requirement, userId) {
+  try {
+    await deadlineService.syncRequirement(requirement, userId);
+  } catch (error) {
+    logger.error(`Requerimiento ${requirement.requirementNumber} sin reflejar en Plazos: ${error.message}`);
+  }
+}
+
+// Una fecha sin hora llega como medianoche UTC: se compara el dia, no el instante.
+const diaDe = (fecha) => fecha.toISOString().slice(0, 10);
+const hoyEnMadrid = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+
+const ESTADO_POR_CIRCUITO = {
+  green: 'green_channel', yellow: 'yellow_channel', orange: 'orange_channel', red: 'red_channel'
+};
+const ESTADOS_TERMINADOS = ['levante', 'completed', 'cancelled'];
 
 /**
  * Obtener todos los requerimientos con filtros
@@ -72,7 +91,8 @@ exports.getRequirements = async (req, res) => {
       Requirement.find(filter)
         .populate('expeditionId', 'expeditionId client.companyName operationType')
         .populate('assignedTo', 'name email')
-        .sort({ deadline: 1, priority: -1 })
+        // _id desempata: sin el, un requerimiento podia repetirse o faltar entre paginas.
+        .sort({ deadline: 1, priority: -1, _id: 1 })
         .skip(skip)
         .limit(parseInt(limit)),
       Requirement.countDocuments(filter)
@@ -142,6 +162,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline,
+      receivedAt,
       requestedItems,
       customsOffice,
       inspector,
@@ -186,11 +207,21 @@ exports.createRequirement = async (req, res) => {
       });
     }
 
-    // Calcular deadline si no se proporciona (por defecto 10 dias habiles)
-    let deadlineDate = deadline ? new Date(deadline) : null;
-    if (!deadlineDate) {
-      deadlineDate = new Date();
-      deadlineDate.setDate(deadlineDate.getDate() + 14); // 14 dias naturales ~ 10 habiles
+    // El plazo lo fija la aduana en la notificacion: si falta se pide, no se
+    // calcula (antes se ponian 14 dias sin decirlo).
+    const deadlineDate = deadline ? new Date(deadline) : null;
+    if (!deadlineDate || Number.isNaN(deadlineDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Indique la fecha límite para responder que figura en la notificación de la aduana'
+      });
+    }
+    const recibido = receivedAt ? new Date(receivedAt) : new Date();
+    if (Number.isNaN(recibido.getTime()) || (receivedAt && diaDe(recibido) > hoyEnMadrid())) {
+      return res.status(400).json({ success: false, message: 'La fecha de recepción no es válida o es futura' });
+    }
+    if (receivedAt && deadlineDate < recibido) {
+      return res.status(400).json({ success: false, message: 'La fecha de recepción es posterior a la fecha límite' });
     }
 
     // Crear requerimiento
@@ -207,6 +238,7 @@ exports.createRequirement = async (req, res) => {
       description,
       legalBasis,
       deadline: deadlineDate,
+      receivedAt: recibido,
       requestedItems: requestedItems || [],
       customsOffice,
       inspector,
@@ -224,10 +256,14 @@ exports.createRequirement = async (req, res) => {
     });
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
-    // Actualizar estado del expediente
-    const expeditionStatus = channel === 'red' ? 'red_channel' : 'orange_channel';
-    await expedition.updateStatus(expeditionStatus, req.user._id);
+    // Actualizar estado del expediente: el del circuito que asigno la aduana,
+    // no el del requerimiento. Un expediente ya terminado no vuelve atras.
+    const nuevoEstado = ESTADO_POR_CIRCUITO[expedition.declaration?.channel || channel];
+    if (!ESTADOS_TERMINADOS.includes(expedition.status) && expedition.status !== nuevoEstado) {
+      await expedition.updateStatus(nuevoEstado, req.user._id);
+    }
 
     // Agregar timeline al expediente
     await expedition.addTimelineEvent(
@@ -255,16 +291,24 @@ exports.createRequirement = async (req, res) => {
 };
 
 /**
+ * Lo que se puede cambiar a mano. Empresa, expediente, MRN, historial,
+ * respuestas, inspeccion, resolucion y comunicacion con la AEAT los escribe el
+ * servidor o tienen su propia ruta.
+ */
+const CAMPOS_EDITABLES = [
+  'status', 'priority', 'deadline', 'receivedAt', 'subject', 'description', 'legalBasis', 'requirementType',
+  'channel', 'issuingAuthority', 'requestedItems', 'customsOffice', 'inspector', 'lrn', 'internalNotes'
+];
+
+/**
  * Actualizar requerimiento
  */
 exports.updateRequirement = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
-
-    // Campos que no se pueden actualizar directamente
-    const protectedFields = ['requirementNumber', 'expeditionId', 'mrn', 'createdBy', 'createdAt'];
-    protectedFields.forEach(field => delete updates[field]);
+    const updates = Object.fromEntries(
+      CAMPOS_EDITABLES.filter((campo) => req.body?.[campo] !== undefined).map((campo) => [campo, req.body[campo]])
+    );
 
     const requirement = await Requirement.findById(id);
     if (!ensureSameTenant(requirement, req, res, { resource: 'Requerimiento' })) return;
@@ -276,6 +320,8 @@ exports.updateRequirement = async (req, res) => {
 
     // Actualizar campos
     Object.assign(requirement, updates);
+    // Una fecha escrita por el agente deja de ser provisional.
+    if (updates.deadline) requirement.deadlineProvisional = false;
 
     // Agregar timeline si cambio el estado
     if (updates.status && updates.status !== estadoAnterior) {
@@ -288,6 +334,7 @@ exports.updateRequirement = async (req, res) => {
     }
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     res.json({
       success: true,
@@ -446,6 +493,7 @@ exports.submitToAEAT = async (req, res) => {
     );
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     logger.info(`Response submitted to AEAT for requirement ${requirement.requirementNumber}`);
 
@@ -567,6 +615,7 @@ exports.recordInspectionResult = async (req, res) => {
     );
 
     await requirement.save();
+    await reflejarEnPlazos(requirement, req.user._id);
 
     // Actualizar expediente si fue aprobado
     if (result === 'approved') {
@@ -616,6 +665,7 @@ exports.resolveRequirement = async (req, res) => {
       penaltyAmount,
       confirmedBy: req.user.name
     }, req.user._id);
+    await reflejarEnPlazos(requirement, req.user._id);
 
     // Actualizar expediente
     const expedition = await Expedition.findById(requirement.expeditionId);

@@ -514,7 +514,7 @@ describe('mlController: ámbito de tenant en predict/classify/feedback/stats', (
 
     const body = { originCountry: 'DE', goods: [{}], description: 'x', classificationId: 'c1', correctCode: '1' };
     await ml.predictChannel({ body, user: conTenant }, resMock());
-    expect(mlServices.predictChannel).toHaveBeenLastCalledWith(body, 't1');
+    expect(mlServices.predictChannel).toHaveBeenLastCalledWith(expect.objectContaining(body), 't1');
     await ml.classifyProduct({ body, user: plataforma }, resMock());
     expect(mlServices.classifyProduct).toHaveBeenLastCalledWith(body, undefined);
     await ml.getChannelStats({ body: {}, user: conTenant }, resMock());

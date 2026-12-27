@@ -62,9 +62,8 @@ const conDigito = (numero, extra = {}) => ({
  * formato ISO 6346.
  *
  * Si una palabra empieza por una matricula y sigue con mas cifras
- * («MSCU1150584400»), se toman los 11 primeros caracteres y se marca
- * `cifrasDeMas` con lo leido, para avisar al agente (UAT 16/Nov/2026: el BL
- * traia «MSCU1150584400» y acabo entre los precintos).
+ * («MSCU1150584400») se marca `cifrasDeMas` con lo leido, para avisar al
+ * agente: no es un precinto, pero tampoco un contenedor que se pueda rellenar.
  *
  * @param {*} valor
  * @returns {{ numero: string, digitoCorrecto: boolean, cifrasDeMas?: string } | null}
@@ -120,7 +119,8 @@ function separarContenedoresYPrecintos(contenedoresLeidos, precintosLeidos = [])
 
   const largas = contenedores.filter(c => c.cifrasDeMas);
   return {
-    contenedores: sinRepetir(contenedores.map(c => c.numero)).slice(0, MAX_ELEMENTOS),
+    // Un numero con cifras de mas no se recorta: quien llama avisa y lo deja vacio.
+    contenedores: sinRepetir(contenedores.filter(c => !c.cifrasDeMas).map(c => c.numero)).slice(0, MAX_ELEMENTOS),
     precintos: sinRepetir(precintos).slice(0, MAX_ELEMENTOS),
     // Los de cifras de mas ya avisan del digito en su propia nota.
     digitoIncorrecto: sinRepetir(contenedores.filter(c => !c.digitoCorrecto && !c.cifrasDeMas).map(c => c.numero)),

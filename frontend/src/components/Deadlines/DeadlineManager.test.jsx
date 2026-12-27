@@ -95,6 +95,25 @@ describe('<DeadlineManager />', () => {
     expect(screen.getByText('12')).toBeInTheDocument() // totalPending count
   })
 
+  test('un plazo de almacenamiento temporal no sale como «Otros»', async () => {
+    const plazo = (id, deadlineType, category) => ({
+      _id: id, title: `Plazo ${id}`, deadlineType, category, status: 'pending', dueDate: new Date(Date.now() + 864e5).toISOString()
+    })
+    deadlinesAPI.getDashboard.mockResolvedValue({
+      data: {
+        data: {
+          summary: { totalPending: 2 }, overdue: [], dueToday: [], stats: { byCategory: {} },
+          urgent: [plazo('a', 'customs_storage', 'other'), plazo('b', 'other', 'other')]
+        }
+      }
+    })
+
+    render(<DeadlineManager />)
+
+    expect(await screen.findByText(/^Almacenamiento Temporal \| Vence:/)).toBeInTheDocument()
+    expect(screen.getByText(/^Otro \| Vence:/)).toBeInTheDocument()
+  })
+
   test('maneja error en loadDashboard sin romper', async () => {
     deadlinesAPI.getDashboard.mockRejectedValueOnce(new Error('API down'))
     render(<DeadlineManager />)
@@ -114,7 +133,7 @@ describe('<DeadlineManager />', () => {
     const listTab = screen.getByText('Lista Completa')
     fireEvent.click(listTab)
 
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   test('lista completa: renderiza filtros y tabla', async () => {
@@ -129,7 +148,7 @@ describe('<DeadlineManager />', () => {
     fireEvent.click(screen.getByText('Lista Completa'))
 
     await waitFor(() => expect(screen.getByText('Todos los estados')).toBeInTheDocument())
-    expect(screen.getByText('Todas las categorias')).toBeInTheDocument()
+    expect(screen.getByText('Todas las categorías')).toBeInTheDocument()
     expect(screen.getByText('Limpiar filtros')).toBeInTheDocument()
   })
 
@@ -145,18 +164,29 @@ describe('<DeadlineManager />', () => {
 
   // ==================== FILTROS ====================
 
+  test('la lista completa se pagina y dice cuántos plazos hay (HUMO-09)', async () => {
+    deadlinesAPI.list.mockResolvedValue({ data: { data: { deadlines: [], total: 45 } } })
+    render(<DeadlineManager />)
+    await waitFor(() => expect(deadlinesAPI.getDashboard).toHaveBeenCalled())
+    fireEvent.click(screen.getByText('Lista Completa'))
+    expect(await screen.findByText('1 / 3')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('common.next'))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenLastCalledWith({ page: 2, limit: 20 }))
+  })
+
   test('filtro por status dispara recarga con params', async () => {
     render(<DeadlineManager />)
 
     await waitFor(() => expect(deadlinesAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Lista Completa'))
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getByDisplayValue('Todos los estados')
     fireEvent.change(statusSelect, { target: { value: 'pending' } })
 
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ status: 'pending' }))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'pending' }))
   })
 
   test('filtro por categoria dispara recarga con params', async () => {
@@ -165,12 +195,12 @@ describe('<DeadlineManager />', () => {
     await waitFor(() => expect(deadlinesAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Lista Completa'))
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
-    const categorySelect = screen.getByDisplayValue('Todas las categorias')
+    const categorySelect = screen.getByDisplayValue('Todas las categorías')
     fireEvent.change(categorySelect, { target: { value: 'requirement' } })
 
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ category: 'requirement' }))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, category: 'requirement' }))
   })
 
   test('limpiar filtros resetea a valores vacíos', async () => {
@@ -179,15 +209,15 @@ describe('<DeadlineManager />', () => {
     await waitFor(() => expect(deadlinesAPI.getDashboard).toHaveBeenCalled())
 
     fireEvent.click(screen.getByText('Lista Completa'))
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
 
     const statusSelect = screen.getByDisplayValue('Todos los estados')
     fireEvent.change(statusSelect, { target: { value: 'pending' } })
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ status: 'pending' }))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'pending' }))
 
     fireEvent.click(screen.getByText('Limpiar filtros'))
 
-    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   // ==================== getDaysRemaining COVERAGE ====================
@@ -270,7 +300,7 @@ describe('<DeadlineManager />', () => {
     fireEvent.click(screen.getByText('Lista Completa'))
 
     await waitFor(() => {
-      expect(screen.getByText(/4 dias/i)).toBeInTheDocument()
+      expect(screen.getByText(/4 días/i)).toBeInTheDocument()
     })
   })
 
@@ -383,10 +413,10 @@ describe('<DeadlineManager />', () => {
     render(<DeadlineManager />)
 
     await waitFor(() => {
-      expect(screen.getByText(/Por Categoria/i)).toBeInTheDocument()
+      expect(screen.getByText(/Por Categoría/i)).toBeInTheDocument()
     })
     expect(screen.getByText('Requerimientos')).toBeInTheDocument()
-    expect(screen.getByText('Garantias')).toBeInTheDocument()
+    expect(screen.getByText('Garantías')).toBeInTheDocument()
     expect(screen.getByText('Pagos')).toBeInTheDocument()
     // Los números 5, 3, 2 aparecen pero también otros (como el totalPending=10),
     // así que verificamos que las categorías se renderizan
@@ -484,6 +514,29 @@ describe('<DeadlineManager />', () => {
   })
 
   // ==================== EXTEND MODAL ====================
+
+  test('un plazo prorrogado sigue a la vista con su fecha nueva aunque el filtro lo deje fuera (HUMO-09)', async () => {
+    const plazo = { _id: 'd9', title: 'Plazo QA', category: 'other', status: 'approaching', dueDate: '2026-08-11T00:00:00Z', daysRemaining: 5 }
+    deadlinesAPI.list.mockResolvedValueOnce({ data: { data: { deadlines: [plazo], total: 1 } } })
+    deadlinesAPI.extend.mockResolvedValue({ data: { data: { ...plazo, status: 'pending', dueDate: '2026-08-18T12:00:00Z', daysRemaining: 12 } } })
+    const { container } = render(<DeadlineManager />)
+    fireEvent.click(await screen.findByText('Lista Completa'))
+    fireEvent.click(await screen.findByTitle('Extender'))
+    fireEvent.change(container.ownerDocument.querySelector('input[type=date]'), { target: { value: '2026-08-18' } })
+    fireEvent.change(container.ownerDocument.querySelector('textarea'), { target: { value: 'Prórroga' } })
+    fireEvent.submit(container.ownerDocument.querySelector('textarea').closest('form'))
+    await waitFor(() => expect(deadlinesAPI.extend).toHaveBeenCalled())
+    expect(await screen.findByText('common.justSaved')).toBeInTheDocument()
+    expect(screen.getByText('18/08/2026')).toBeInTheDocument()
+  })
+
+  test('busca por texto en el servidor', async () => {
+    render(<DeadlineManager />)
+    fireEvent.click(await screen.findByText('Lista Completa'))
+    fireEvent.change(await screen.findByLabelText('deadlines.searchPlaceholder'), { target: { value: ' QA ' } })
+    fireEvent.submit(screen.getByRole('search'))
+    await waitFor(() => expect(deadlinesAPI.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, search: 'QA' }))
+  })
 
   test('botón extender abre ExtendModal', async () => {
     deadlinesAPI.getDashboard.mockResolvedValue({
@@ -585,7 +638,7 @@ describe('<DeadlineManager />', () => {
     const dateInput = modal.querySelector('input[type="date"]')
     fireEvent.change(dateInput, { target: { value: '2026-08-15' } })
 
-    const reasonInput = screen.getByPlaceholderText('Indique el motivo de la extension...')
+    const reasonInput = screen.getByPlaceholderText('Indique el motivo de la extensión...')
     fireEvent.change(reasonInput, { target: { value: 'Motivo de prueba' } })
 
     const form = modal.querySelector('form')
@@ -629,7 +682,7 @@ describe('<DeadlineManager />', () => {
     const dateInput = modal.querySelector('input[type="date"]')
     fireEvent.change(dateInput, { target: { value: '2026-08-15' } })
 
-    const reasonInput = screen.getByPlaceholderText('Indique el motivo de la extension...')
+    const reasonInput = screen.getByPlaceholderText('Indique el motivo de la extensión...')
     fireEvent.change(reasonInput, { target: { value: 'Motivo' } })
 
     const form = modal.querySelector('form')
@@ -908,9 +961,9 @@ describe('<DeadlineManager />', () => {
 
     await waitFor(() => {
       // DeadlineRow línea 540: usa daysRemaining si existe, sino calcula
-      // DeadlineRow línea 556: muestra " (10 dias restantes)"
+      // DeadlineRow línea 556: muestra " (10 días restantes)"
       expect(screen.getByText('Con daysRemaining Pre-calculado')).toBeInTheDocument()
-      expect(screen.getByText(/10 dias restantes/i)).toBeInTheDocument()
+      expect(screen.getByText(/10 días restantes/i)).toBeInTheDocument()
     })
   })
 

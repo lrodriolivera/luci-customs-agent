@@ -16,8 +16,6 @@ const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 
 // Todos los mocks necesarios. resetMocks:true los borra antes de cada test.
 jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(),
-  generateAESDeclaration: jest.fn(),
   validateDeclarationBeforeSubmit: jest.fn(),
   detectDeclarationErrors: jest.fn(),
   suggestRegimeAndPreference: jest.fn(),
@@ -86,8 +84,6 @@ async function expedienteImportacion(user, extra = {}) {
 
 beforeEach(() => {
   // Restaurar implementaciones por defecto. resetMocks:true las borra antes de cada test.
-  aiService.generateH1Declaration.mockResolvedValue({ declarationType: 'A', customsOffice: 'ES002801', warnings: [] });
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
   h1Generator.generate.mockReturnValue({ lrn: 'LRN-H1-1', xml: '<H1>ok</H1>', data: { items: 1 }, summary: { total: 1 } });
   aesGenerator.generate.mockReturnValue({ lrn: 'LRN-AES-1', xml: '<AES>ok</AES>', data: { items: 1 } });
   h7Generator.generate.mockReturnValue({
@@ -114,8 +110,8 @@ beforeEach(() => {
 });
 
 describe('generateH1: catch block', () => {
-  test('error en aiService devuelve 500', async () => {
-    aiService.generateH1Declaration.mockRejectedValue(new Error('Bedrock timeout'));
+  test('un error del generador devuelve 500', async () => {
+    h1Generator.generate.mockImplementation(() => { throw new Error('fallo del generador'); });
     const user = usuario();
     const exp = await expedienteImportacion(user, {
       documents: [
@@ -134,8 +130,8 @@ describe('generateH1: catch block', () => {
 });
 
 describe('generateAES: catch block', () => {
-  test('error en aiService devuelve 500', async () => {
-    aiService.generateAESDeclaration.mockRejectedValue(new Error('Network error'));
+  test('un error del generador devuelve 500', async () => {
+    aesGenerator.generate.mockImplementation(() => { throw new Error('fallo del generador'); });
     const user = usuario();
     const exp = await Expedition.create({
       tenantId: user.tenantId, createdBy: user._id, assignedTo: user._id,
@@ -200,7 +196,7 @@ describe('updateDeclaration: catch block + ramas tipo AES', () => {
     }, res);
 
     expect(res.statusCode).toBe(200);
-    expect(aesGenerator.generate).toHaveBeenCalled();
+    expect((await Expedition.findById(exp._id)).declaration.xmlContent).toContain('BorradorAES');
   });
 });
 

@@ -6,6 +6,7 @@
 const inspectionService = require('../services/inspectionService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
+const { filtroDeTexto } = require('../utils/filtroDeTexto');
 
 const inspectionController = {
   /**
@@ -32,6 +33,7 @@ const inspectionController = {
       if (inspectionType) filters.inspectionType = inspectionType;
       if (authorityType) filters['authority.type'] = authorityType;
       if (assignedTo) filters.assignedTo = assignedTo;
+      Object.assign(filters, filtroDeTexto(req.query.search, ['inspectionNumber', 'mrn', 'location.name']));
 
       const result = await inspectionService.list(filters, {
         page: parseInt(page),
@@ -90,7 +92,9 @@ const inspectionController = {
   async create(req, res) {
     try {
       const userId = req.user?.id;
-      const inspection = await inspectionService.create(req.body, userId);
+      // La empresa la resuelve el servicio; nunca la decide la petición.
+      const { tenantId: _tenantId, ...datos } = req.body || {};
+      const inspection = await inspectionService.create(datos, userId);
 
       res.status(201).json({
         success: true,
@@ -98,7 +102,7 @@ const inspectionController = {
       });
     } catch (error) {
       logger.error('Error creando inspección:', error);
-      res.status(500).json({
+      res.status(error.status || 500).json({
         success: false,
         error: error.message
       });
@@ -527,7 +531,8 @@ const inspectionController = {
    */
   async getDashboard(req, res) {
     try {
-      const userId = req.query.userId || req.user?.id;
+      // Contadores de toda la empresa, como las listas de debajo; ?userId los acota.
+      const userId = req.query.userId || null;
       const dashboard = await inspectionService.getDashboard(userId, filtroTenant(req.user));
 
       res.json({

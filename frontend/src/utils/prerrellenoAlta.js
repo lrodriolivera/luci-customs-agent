@@ -56,7 +56,7 @@ export const partidaVacia = () => ({
 
 /** Datos del transporte que el alta no pedia y que traen el BL, el AWB o el CMR. */
 export const transporteVacio = () => ({
-  documentType: '', documentNumber: '', vehicleId: '', vehicleNationality: '', departurePort: '', arrivalPort: '', containers: ''
+  documentType: '', documentNumber: '', vehicleId: '', vehicleNationality: '', departurePort: '', arrivalPort: '', containers: '', seals: ''
 })
 
 const vacio = (v) => v === '' || v === null || v === undefined
@@ -162,10 +162,16 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
   const contraparte = esExportacion ? imp : exp
   const destinoContraparte = esExportacion ? next.consignee : next.exporter
 
+  const otraEmpresa = !vacio(formData.client.companyName) && !vacio(cliente.nombre) &&
+    !iguales(formData.client.companyName, cliente.nombre)
   proponer('clientName', next.client, 'companyName', cliente.nombre)
   proponer('clientAddress', next.client, 'address', cliente.direccion)
   proponer('clientCity', next.client, 'city', cliente.ciudad)
   proponer('clientPostalCode', next.client, 'postalCode', cliente.codigoPostal)
+  // El pais viene puesto por defecto (el de la aduana): manda el del documento,
+  // salvo que hable de otra empresa: entonces solo se avisa (H1-19).
+  proponer('clientCountry', next.client, 'country', cliente.pais,
+    otraEmpresa ? {} : { porDefecto: formData.country || 'ES' })
   // El telefono se escribe distinto en cada documento: no se avisa si difiere.
   proponer('clientPhone', next.client, 'phone', cliente.telefono, { sinAviso: true })
   proponer('clientEmail', next.client, 'email', cliente.email, { sinAviso: true })
@@ -258,7 +264,12 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
 
   const detalle = next.transportDetails
   if (TIPO_TRANSPORTE[tipoDocumento]) {
-    if (!vacio(tra.numeroDocumento) && vacio(detalle.documentNumber)) detalle.documentType = TIPO_TRANSPORTE[tipoDocumento]
+    // El tipo leido vale tambien si el numero ya estaba escrito y es el mismo, o si el
+    // documento no lo trae: asi no hay que volver a elegirlo en la ficha del H1.
+    const numeroLeido = String(tra.numeroDocumento || '').trim().toUpperCase()
+    const numeroEscrito = String(detalle.documentNumber || '').trim().toUpperCase()
+    const mismoDocumento = numeroLeido ? !numeroEscrito || numeroEscrito === numeroLeido : next.transportMode === modo
+    if (mismoDocumento && (numeroLeido || vacio(detalle.documentType))) detalle.documentType = TIPO_TRANSPORTE[tipoDocumento]
     proponer('documentNumber', detalle, 'documentNumber', tra.numeroDocumento)
   }
   proponer('vehicleId', detalle, 'vehicleId', tra.medio)
@@ -270,8 +281,27 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
   proponer('departurePort', detalle, 'departurePort', tra.puertoCarga)
   proponer('arrivalPort', detalle, 'arrivalPort', tra.puertoDescarga)
   proponer('containers', detalle, 'containers', (tra.contenedores || []).join(', '))
+  proponer('seals', detalle, 'seals', precintosParaFormulario(tra))
 
   return { formData: next, rellenados, avisos }
+}
+
+/**
+ * Precintos leidos: «P1, P2» si hay un contenedor y «CONT: P1, P2; CONT: P3»
+ * si hay varios (solo los que el documento asigna a su contenedor).
+ */
+function precintosParaFormulario(tra) {
+  const conPrecinto = (tra.equipos || []).filter((e) => e.precintos?.length > 0)
+  if ((tra.contenedores || []).length === 1) return (conPrecinto[0]?.precintos || []).join(', ')
+  return conPrecinto.map((e) => `${e.numero}: ${e.precintos.join(', ')}`).join('; ')
+}
+
+/** Precintos del formulario por numero de contenedor. */
+function precintosDeCada(texto, contenedores) {
+  const limpio = String(texto || '').trim().toUpperCase()
+  if (!limpio) return {}
+  if (!limpio.includes(':')) return contenedores.length === 1 ? { [contenedores[0]]: limpio } : {}
+  return Object.fromEntries(limpio.split(';').map((parte) => parte.split(':').map((x) => x.trim())).filter(([c, p]) => c && p))
 }
 
 /**
@@ -282,14 +312,16 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
 export function transporteParaAlta(formData) {
   const d = formData.transportDetails || {}
   const contenedores = String(d.containers || '').split(/[,;\s]+/).map((c) => c.trim().toUpperCase()).filter(Boolean)
+  const precintos = precintosDeCada(d.seals, contenedores)
   const transporte = {
     ...(formData.transportMode === 'SEA' && formData.loadType ? { loadType: formData.loadType } : {}),
-    ...(d.documentNumber ? { documentNumber: d.documentNumber.trim(), ...(d.documentType ? { documentType: d.documentType } : {}) } : {}),
+    ...(d.documentNumber ? { documentNumber: d.documentNumber.trim() } : {}),
+    ...(d.documentType ? { documentType: d.documentType } : {}),
     ...(d.vehicleId ? { vehicleId: d.vehicleId.trim() } : {}),
     ...(/^[A-Za-z]{2}$/.test(String(d.vehicleNationality || '').trim()) ? { vehicleNationality: d.vehicleNationality.trim().toUpperCase() } : {}),
     ...(d.departurePort ? { departurePort: d.departurePort.trim() } : {}),
     ...(d.arrivalPort ? { arrivalPort: d.arrivalPort.trim() } : {}),
-    ...(contenedores.length > 0 ? { containers: contenedores.map((number) => ({ number })) } : {})
+    ...(contenedores.length > 0 ? { containers: contenedores.map((number) => ({ number, ...(precintos[number] ? { sealNumber: precintos[number] } : {}) })) } : {})
   }
   return Object.keys(transporte).length > 0 ? transporte : undefined
 }

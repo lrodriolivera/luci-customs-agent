@@ -3,6 +3,7 @@
  * Controlador para gestion de controles paraduaneros
  */
 
+const { esControlProhibido } = require('../services/paraduanero/prohibido');
 const { ParaduaneroControl, Expedition } = require('../models');
 const logger = require('../config/logger');
 const paraduaneroService = require('../services/paraduaneroService');
@@ -11,10 +12,12 @@ const { controlesPara } = require('../services/taric/controles/controlesOficiale
 
 /**
  * Medidas de control del TARIC que alcanzan a cada partida con codigo y pais
- * de origen. Si la consulta falla, el analisis sigue sin ellas.
+ * de origen. Si la consulta falla, el analisis sigue sin ellas. Son medidas de
+ * importacion: en una exportacion solo se devuelve el posible doble uso.
  */
 async function medidasOficialesDe(expedition) {
   const partidas = [];
+  const exportacion = expedition.operationType === 'export';
   // Sin conexion a Mongo la consulta se quedaria esperando: se omite.
   if (require('mongoose').connection.readyState !== 1) return partidas;
   for (const good of expedition.goods || []) {
@@ -26,7 +29,7 @@ async function medidasOficialesDe(expedition) {
         taricCode: consulta.codigo,
         originCountry: consulta.origen,
         source: consulta.fuente,
-        measures: consulta.medidas,
+        measures: exportacion ? [] : consulta.medidas,
         dualUse: consulta.dobleUso,
         dualUseSource: consulta.fuenteDobleUso
       });
@@ -35,6 +38,15 @@ async function medidasOficialesDe(expedition) {
     }
   }
   return partidas;
+}
+
+/**
+ * El control de la ruta, si es de la organizacion del usuario. Si no, ya ha
+ * respondido 404 y devuelve null.
+ */
+async function controlDelTenant(req, res) {
+  const control = await ParaduaneroControl.findById(req.params.id);
+  return ensureSameTenant(control, req, res, { resource: 'Control' }) ? control : null;
 }
 
 /**
@@ -55,6 +67,7 @@ exports.analyzeExpedition = async (req, res) => {
       success: true,
       data: {
         expeditionId: expedition.expeditionId,
+        operationType: expedition.operationType,
         totalGoods: expedition.goods?.length || 0,
         controlsRequired: requiredControls.length,
         controls: requiredControls,
@@ -161,6 +174,10 @@ exports.getByExpedition = async (req, res) => {
   try {
     const { expeditionId } = req.params;
 
+    // Sin este guard se leian los controles del expediente de otra organizacion.
+    const expedition = await Expedition.findById(expeditionId).select('tenantId');
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+
     const controls = await paraduaneroService.getControlsForExpedition(expeditionId);
 
     res.json({
@@ -254,6 +271,7 @@ exports.provideDocument = async (req, res) => {
     const { id, code } = req.params;
     const { documentId } = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.markDocumentProvided(
       id,
       code,
@@ -284,6 +302,7 @@ exports.scheduleInspection = async (req, res) => {
     const { id } = req.params;
     const inspectionData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.scheduleInspection(
       id,
       inspectionData,
@@ -313,6 +332,7 @@ exports.recordInspectionResult = async (req, res) => {
     const { id } = req.params;
     const resultData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.recordInspectionResult(
       id,
       resultData,
@@ -342,6 +362,7 @@ exports.issueCertificate = async (req, res) => {
     const { id } = req.params;
     const certificateData = req.body;
 
+    if (!await controlDelTenant(req, res)) return;
     const control = await paraduaneroService.issueCertificate(
       id,
       certificateData,
@@ -370,7 +391,11 @@ exports.getStats = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
 
-    const stats = await paraduaneroService.getStats({ startDate, endDate });
+    const stats = await paraduaneroService.getStats({
+      startDate,
+      endDate,
+      tenant: filtroTenantOPlataforma(req.user)
+    });
 
     // Formatear estadisticas
     const formattedStats = {
@@ -423,6 +448,11 @@ exports.changeStatus = async (req, res) => {
 
     const control = await ParaduaneroControl.findById(id);
     if (!ensureSameTenant(control, req, res, { resource: 'Control' })) return;
+
+    // Una prohibicion no se aprueba: ni un certificado ni la agente la levantan.
+    if (esControlProhibido(control) && ['approved', 'conditional'].includes(status)) {
+      return res.status(409).json({ success: false, error: 'Mercancía prohibida: este control no se puede aprobar' });
+    }
 
     const oldStatus = control.status;
     control.status = status;

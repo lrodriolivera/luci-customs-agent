@@ -9,6 +9,7 @@ const borradores = require('../services/documentos/borradoresDocumento');
 const { autorizacionVigente, aplicarAutorizacionVigente } = require('../services/documentos/autorizacionDespacho');
 const { DOCUMENT_TYPES } = require('../middleware/validators');
 
+const { filtroExpedientesVisibles } = require('../utils/expedientesVisibles');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { TaricCode } = require('../models');
 const { consultarArancelIntegrado } = require('../services/aeat/arancelIntegrado');
@@ -16,6 +17,25 @@ const { tiposParaAplicar } = require('../services/aeat/contrasteArancel');
 const { normalizarDocumentosC44, ErrorDocumentosC44 } = require('../services/aeat/documentosC44');
 const { impuestoEspecialPara, ErrorImpuestoEspecial } = require('../services/aeat/impuestoEspecial');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
+const { soloCampos } = require('../utils/soloCampos');
+const { yaPresentada, responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
+
+// Viajan en la declaracion: con ella en la aduana ya no se cambian.
+const CAMPOS_DECLARADOS = ['client', 'exporter', 'importer', 'consignee', 'representative', 'goods', 'transport', 'incoterm'];
+// No se declaran: se usan tambien despues de presentar.
+const CAMPOS_INTERNOS = [
+  'priority', 'status', 'clientReference', 'supplierReference',
+  'internalNotes', 'clientNotes', 'estimatedArrival', 'assignedTo'
+];
+
+// Estados que se pueden fijar a mano. Los de la declaracion y los del canal los
+// pone LUCI al generar, presentar y recibir la respuesta de la aduana.
+const ESTADOS_DE_PREPARACION = [
+  'draft', 'pending_documents', 'documents_received', 'validating_documents', 'documents_incomplete',
+  'documents_validated', 'classification_pending', 'classification_done', 'ready_for_declaration',
+  'on_hold', 'cancelled'
+];
+const ESTADOS_TRAS_PRESENTAR = ['completed'];
 
 const TARIC_10 = /^\d{10}$/;
 
@@ -74,20 +94,24 @@ const create = async (req, res) => {
     // Transform client structure if needed (frontend sends flat structure, API can send nested)
     if (client) {
       let clientAddress;
-      if (client.address && typeof client.address === 'string') {
+      // Sin calle tambien se guardan ciudad, codigo postal y pais (el pais decide la regla del art. 170.2 CAU).
+      if (!(client.address && typeof client.address === 'object') && (client.address || client.city || client.postalCode || client.country)) {
         clientAddress = {
-          street: client.address,
+          street: client.address || '',
           city: client.city || '',
           postalCode: client.postalCode || '',
-          country: client.country || 'ES'
+          country: String(client.country || 'ES').trim().toUpperCase()
         };
       } else if (client.address && typeof client.address === 'object') {
         clientAddress = client.address;
       }
+      // El pais del alta llega suelto: sin el, se deducia un EORI espanol a un cliente extranjero.
+      const eoriCliente = eoriDe({ ...client, address: clientAddress });
       const transformedClient = {
         companyName: client.companyName,
         nif: client.nif?.toUpperCase(),
-        eori: eoriDe(client) || '',
+        eori: eoriCliente || '',
+        eoriDeducido: !String(client.eori || '').trim() && !!eoriCliente,
         address: clientAddress,
         contact: {
           name: client.contactPerson || client.contact?.name || '',
@@ -104,9 +128,9 @@ const create = async (req, res) => {
         companyName: consignee.companyName || undefined,
         nif: consignee.nif || undefined,
         eori: consignee.eori || undefined,
-        // Only set address if it's a non-empty string or object
-        address: (consignee.address && typeof consignee.address === 'string') ? {
-          street: consignee.address,
+        // Sin calle tambien se guardan ciudad y pais: es el pais de destino.
+        address: (!(consignee.address && typeof consignee.address === 'object') && (consignee.address || consignee.city || consignee.country || consignee.postalCode)) ? {
+          street: consignee.address || '',
           city: consignee.city || '',
           postalCode: consignee.postalCode || '',
           country: consignee.country || ''
@@ -239,6 +263,8 @@ const create = async (req, res) => {
   }
 };
 
+const LIMITE_MAXIMO_LISTA = 100;
+
 /**
  * Listar expedientes
  * GET /api/expeditions
@@ -246,8 +272,6 @@ const create = async (req, res) => {
 const list = async (req, res) => {
   try {
     const {
-      page = 1,
-      limit = 20,
       status,
       operationType,
       transportMode,
@@ -256,6 +280,8 @@ const list = async (req, res) => {
       sortOrder = 'desc',
       assignedTo
     } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(LIMITE_MAXIMO_LISTA, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
     // Construir query
     const query = {};
@@ -289,32 +315,19 @@ const list = async (req, res) => {
       });
     }
 
-    // Scope by tenant (all roles)
-    if (req.user.tenantId) {
-      query.tenantId = req.user.tenantId;
-    }
+    // Empresa del usuario y, si no es admin, solo sus expedientes. Un admin sin
+    // empresa se quedaba sin filtro y veia los de todas.
+    const { $or: soloPropios, ...empresa } = filtroExpedientesVisibles(req.user);
+    Object.assign(query, empresa);
+    if (soloPropios) andConditions.push({ $or: soloPropios });
+    if (andConditions.length > 0) query.$and = andConditions;
 
-    // Non-admins only see their own expeditions
-    if (req.user.role !== 'admin') {
-      andConditions.push({
-        $or: [
-          { assignedTo: req.user._id },
-          { createdBy: req.user._id }
-        ]
-      });
-    }
-
-    if (andConditions.length > 0) {
-      query.$and = andConditions;
-    }
-
-    const sort = {};
-    sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    const sort = { [sortBy]: sortOrder === 'asc' ? 1 : -1, _id: -1 };
 
     const expeditions = await Expedition.find(query)
       .sort(sort)
       .skip((page - 1) * limit)
-      .limit(parseInt(limit))
+      .limit(limit)
       .populate('assignedTo', 'name email')
       .lean();
 
@@ -337,8 +350,8 @@ const list = async (req, res) => {
       data: {
         expeditions: expeditionsWithStats,
         pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
+          page,
+          limit,
           total,
           pages: Math.ceil(total / limit)
         }
@@ -397,20 +410,21 @@ const update = async (req, res) => {
 
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
 
-    // Campos actualizables
-    const allowedUpdates = [
-      'client', 'exporter', 'importer', 'consignee', 'representative',
-      'goods', 'transport', 'incoterm', 'priority', 'status',
-      'clientReference', 'supplierReference', 'internalNotes', 'clientNotes',
-      'estimatedArrival', 'assignedTo'
-    ];
+    const updates = soloCampos(req.body, [...CAMPOS_DECLARADOS, ...CAMPOS_INTERNOS]);
 
-    const updates = {};
-    allowedUpdates.forEach(field => {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+    const tocaLoDeclarado = CAMPOS_DECLARADOS.some((campo) => updates[campo] !== undefined);
+    if (tocaLoDeclarado && responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
+
+    if (updates.status && updates.status !== expedition.status) {
+      const permitidos = yaPresentada(expedition) ? ESTADOS_TRAS_PRESENTAR : ESTADOS_DE_PREPARACION;
+      if (!permitidos.includes(updates.status)) {
+        return res.status(409).json({
+          success: false,
+          code: 'ESTADO_NO_PERMITIDO',
+          error: 'Ese estado no se puede fijar a mano: lo pone LUCI al generar, presentar o recibir la respuesta de la aduana.'
+        });
       }
-    });
+    }
 
     // Importador editado desde el detalle (UAT 16/Nov/2026: habia que rehacer
     // el expediente para cambiar el NIF). Se normaliza como al crearlo: NIF en
@@ -421,8 +435,10 @@ const update = async (req, res) => {
       if (!nombre || !nif) {
         return res.status(400).json({ success: false, error: 'El importador necesita razón social y NIF' });
       }
-      const eoriEscrito = String(updates.client.eori || '').trim().toUpperCase();
-      updates.client = { ...updates.client, companyName: nombre, nif, eori: eoriEscrito || eoriDe({ ...updates.client, nif, eori: '' }) || '' };
+      // El deducido que vuelve sin tocar sigue siendo deducido, tambien si cambia el NIF.
+      const recibido = String(updates.client.eori || '').trim().toUpperCase();
+      const eoriEscrito = expedition.client?.eoriDeducido && recibido === expedition.client.eori ? '' : recibido;
+      updates.client = { ...updates.client, companyName: nombre, nif, eoriDeducido: !eoriEscrito, eori: eoriEscrito || eoriDe({ ...updates.client, nif, eori: '' }) || '' };
     }
 
     if (Array.isArray(updates.goods)) {
@@ -1084,6 +1100,7 @@ const applyTaricSuggestion = async (req, res) => {
     const expedition = await Expedition.findById(id);
 
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     const index = parseInt(itemIndex);
     if (index < 0 || index >= expedition.goods.length) {
@@ -1144,14 +1161,16 @@ const applyTaricSuggestion = async (req, res) => {
 /**
  * Usar en una partida el arancel y el IVA del Arancel Integrado de la AEAT.
  * Los tipos los obtiene el servidor de la AEAT (no se aceptan del cliente).
- * POST /api/expeditions/:id/goods/:goodId/aeat-rates   body: { medida? }
+ * POST /api/expeditions/:id/goods/:goodId/aeat-rates   body: { medida?, grupo? }
  * `medida`: codigo de una preferencia del origen (p. ej. 142-PREF); sin ella,
- * el derecho general de terceros paises (103).
+ * el derecho general de terceros paises (103). `grupo`: grupo de paises de esa
+ * preferencia, tal como lo da la AEAT («SPGL SPG - Régimen general»).
  */
 const applyAeatRates = async (req, res) => {
   try {
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     if (!/^[a-f0-9]{24}$/i.test(String(req.params.goodId || ''))) {
       return res.status(400).json({ success: false, error: 'Identificador de partida no válido' });
@@ -1167,6 +1186,10 @@ const applyAeatRates = async (req, res) => {
     if (medida !== undefined && !/^1\d\d-[A-Za-z]+$/.test(String(medida))) {
       return res.status(400).json({ success: false, error: 'Medida preferencial no válida' });
     }
+    const grupo = req.body?.grupo;
+    if (grupo !== undefined && (typeof grupo !== 'string' || grupo.length > 300)) {
+      return res.status(400).json({ success: false, error: 'Grupo de países no válido' });
+    }
 
     let resultado;
     try {
@@ -1181,7 +1204,7 @@ const applyAeatRates = async (req, res) => {
 
     let tipos;
     try {
-      tipos = tiposParaAplicar(resultado, medida);
+      tipos = tiposParaAplicar(resultado, medida, grupo);
     } catch (error) {
       return res.status(422).json({ success: false, error: error.message, code: error.codigo });
     }
@@ -1193,6 +1216,8 @@ const applyAeatRates = async (req, res) => {
       fechaConsulta: resultado.fechaConsulta,
       areaGeografica: resultado.areaGeografica,
       medidaArancel: tipos.medidaArancel,
+      grupoMedida: tipos.grupoMedida,
+      codigoConUnidadSuplementaria: resultado.medidas.some((m) => m.codigo.startsWith('109')) ? partida.taricCode : undefined,
       dutyRate: tipos.dutyRate,
       vatRate: tipos.vatRate ?? undefined,
       appliedAt: new Date(),
@@ -1237,6 +1262,7 @@ const setDocumentosC44 = async (req, res) => {
 
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
     const partida = expedition.goods.id(req.params.goodId);
     if (!partida) {
       return res.status(404).json({ success: false, error: 'Partida no encontrada' });
@@ -1272,6 +1298,7 @@ const setImpuestoEspecial = async (req, res) => {
     }
     const expedition = await Expedition.findById(req.params.id);
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
     const partida = expedition.goods.id(req.params.goodId);
     if (!partida) return res.status(404).json({ success: false, error: 'Partida no encontrada' });
 

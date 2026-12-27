@@ -523,25 +523,47 @@ describe('H7DeclarationDetail', () => {
     expect(alertIcon.length).toBeGreaterThan(0)
   })
 
-  test('renderiza XML preview cuando hay documento previo', async () => {
+  test('no enseña un XML de muestra con referencias inventadas', async () => {
     h7API.get.mockResolvedValue({ data: { data: mockDeclaration } })
     render(<H7DeclarationDetail />)
-
-    await screen.findByText('H7-2026-001')
-    expect(screen.getByText(/XML generado para AEAT \(fragmento C44\)/)).toBeInTheDocument()
-    expect(screen.getByText(/<C44Tipo>N337<\/C44Tipo>/)).toBeInTheDocument()
-  })
-
-  test('no renderiza XML preview sin documento previo', async () => {
-    const declWithoutDoc = {
-      ...mockDeclaration,
-      documentoPrevio: {}
-    }
-    h7API.get.mockResolvedValue({ data: { data: declWithoutDoc } })
-    render(<H7DeclarationDetail />)
-
     await screen.findByText('H7-2026-001')
     expect(screen.queryByText(/XML generado para AEAT/)).not.toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('FACTURA-001')
+  })
+
+  test('con IOSS declara F48 y el derecho fijo en presente', async () => {
+    h7API.get.mockResolvedValue({ data: { data: {
+      ...mockDeclaration, iossNumber: 'IM1234567890', vatPrepaid: true, aplicarDerechoFijo2026: true,
+      duties: { tariff: { rate: 0, amount: 3 }, vat: { rate: 21, amount: 0 }, totalDue: 3 }
+    } } })
+    render(<H7DeclarationDetail />)
+    await screen.findByText('H7-2026-001')
+    expect(screen.getByText(/que se declara: F48/)).toBeInTheDocument()
+    expect(screen.getByText('Derecho fijo (3 € por artículo)')).toBeInTheDocument()
+    expect(screen.getByText(/en vigor desde el 1 de julio de 2026/)).toBeInTheDocument()
+    expect(screen.queryByText(/Entra en vigor|aplicara/)).not.toBeInTheDocument()
+  })
+
+  test('sin IOSS declara F53 y no da por 0 € un arancel que no ha calculado', async () => {
+    h7API.get.mockResolvedValue({ data: { data: {
+      ...mockDeclaration, duties: { tariff: { rate: 0, amount: 0 }, vat: { rate: 21, amount: 9.45 }, totalDue: 9.45 }
+    } } })
+    render(<H7DeclarationDetail />)
+    await screen.findByText('H7-2026-001')
+    expect(screen.getByText(/que se declara: F53/)).toBeInTheDocument()
+    expect(screen.getByText(/Sin calcular/)).toBeInTheDocument()
+    expect(screen.getByText('h7.tariffNote.notIncluded')).toBeInTheDocument()
+  })
+
+  test.each([
+    [{ rate: 12, amount: 5.4, pending: false }, 'Arancel (12%)', '5.40 €'],
+    [{ rate: 0, amount: 0, pending: false }, 'Arancel (0%)', '0.00 €'],
+    [{ rate: 0, amount: 7.1, pending: false }, 'Arancel de las partidas', '7.10 €']
+  ])('sin derecho fijo enseña el arancel calculado %#', async (tariff, etiqueta, importe) => {
+    h7API.get.mockResolvedValue({ data: { data: { ...mockDeclaration, duties: { tariff, vat: { rate: 21, amount: 10.58 }, totalDue: 17.98 } } } })
+    render(<H7DeclarationDetail />)
+    expect((await screen.findByText(etiqueta)).nextSibling).toHaveTextContent(importe)
+    expect(screen.getByText('h7.tariffNote.estimated')).toBeInTheDocument()
   })
 
   test('renderiza remitente sin EORI', async () => {
@@ -737,7 +759,7 @@ describe('H7DeclarationDetail', () => {
     render(<H7DeclarationDetail />)
 
     await screen.findByText('H7-2026-001')
-    expect(screen.getByText('Derecho fijo 3 EUR/articulo')).toBeInTheDocument()
+    expect(screen.getByText('Derecho fijo de 3 € por artículo')).toBeInTheDocument()
     expect(screen.getByText(/Reg. \(UE\) 2026\/382/)).toBeInTheDocument()
   })
 

@@ -78,6 +78,8 @@ export default function GroupageCard({ expedition, isSaving, onSave, isVerifying
     })
   }
 
+  // El tipo de carga (completo o grupaje) solo existe en marítimo; la sumaria, en todos los modos.
+  const pideTipoDeCarga = isMaritime(expedition) || Boolean(transport.loadType)
   const totals = expedition.goodsSummary || {}
   const isGroupage = loadType === 'LCL'
   const savedSummary = transport.summaryDeclaration
@@ -90,9 +92,9 @@ export default function GroupageCard({ expedition, isSaving, onSave, isVerifying
 
   return (
     <div className="card">
-      <h2 className="text-lg font-semibold mb-4">{t('groupage.title')}</h2>
+      <h2 className="text-lg font-semibold mb-4">{t(pideTipoDeCarga ? 'groupage.title' : 'groupage.titleSummary')}</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="md:w-1/2">
+        {pideTipoDeCarga && <div className="md:w-1/2">
           <label className="label" htmlFor="load-type">{t('groupage.loadType')}</label>
           <select id="load-type" value={loadType} onChange={(e) => setLoadType(e.target.value)} className="input">
             <option value="">{t('groupage.loadTypeUnset')}</option>
@@ -100,7 +102,7 @@ export default function GroupageCard({ expedition, isSaving, onSave, isVerifying
               <option key={type} value={type}>{t(`groupage.loadType${type}`)}</option>
             ))}
           </select>
-        </div>
+        </div>}
 
         {isGroupage && (
           <div role="note" className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
@@ -109,7 +111,7 @@ export default function GroupageCard({ expedition, isSaving, onSave, isVerifying
           </div>
         )}
 
-        {loadType !== '' && (
+        {(loadType !== '' || !pideTipoDeCarga) && (
           <>
             <p className="text-sm font-medium text-gray-700">{t('groupage.summaryDeclaration')}</p>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

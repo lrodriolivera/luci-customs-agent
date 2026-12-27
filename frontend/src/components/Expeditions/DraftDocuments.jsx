@@ -6,7 +6,7 @@ import { documentsAPI } from '../../services/api'
 import { DOCUMENT_TYPES } from './DocumentUploader'
 
 // Mismos limites que el backend (middleware/upload.js y borradoresDocumento.js).
-const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
+const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
 export const MAX_DRAFTS = 10
 const ACCEPTED_EXTENSIONS = '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv,.xml'
 

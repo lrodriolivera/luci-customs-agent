@@ -414,6 +414,38 @@ describe('<PreferencesCalculator />', () => {
     expect(screen.queryByText(/máximo 10 meses/)).not.toBeInTheDocument()
   })
 
+  const consultarConExportador = async (recommended, valor, tipo, numero) => {
+    preferencesAPI.checkEligibility.mockResolvedValue(respuestaJapon({
+      recommended: { name: 'Acuerdo', certificate: 'Declaración', proofKind: 'exporter_declaration', conditions: [], ...recommended }
+    }))
+    render(<PreferencesCalculator />)
+    fireEvent.change(getTaricInput(), { target: { value: '6109100010' } })
+    fireEvent.change(getValueInput(), { target: { value: valor } })
+    if (tipo) fireEvent.change(screen.getByDisplayValue('Normal (sin acreditacion)'), { target: { value: tipo } })
+    if (numero) fireEvent.change(screen.getByPlaceholderText('ej. REREG/2026/12345'), { target: { value: numero } })
+    fireEvent.submit(screen.getByText('Datos del Producto').closest('form'))
+    await waitFor(() => expect(screen.getByText('preferencesCalc.noEur1')).toBeInTheDocument())
+  }
+  const SPG = { exporterThreshold: { eur: 6000, accreditation: 'rex' } }
+
+  test('por encima de 6.000 EUR y sin acreditar no se titula «Preferencia Disponible»', async () => {
+    await consultarConExportador(SPG, '6100')
+    expect(screen.getByTestId('exportador-sin-acreditar')).toHaveTextContent('preferencesCalc.exporterNeedsRex')
+    expect(screen.queryByText('Preferencia Disponible')).not.toBeInTheDocument()
+  })
+
+  test.each([['hasta 6.000 EUR', SPG, '5900', undefined], ['con REX', SPG, '6100', 'rex'], ['acuerdo sin umbral', {}, '6100', undefined]])(
+    '%s la preferencia esta disponible', async (_, acuerdo, valor, tipo) => {
+      await consultarConExportador(acuerdo, valor, tipo)
+      expect(screen.getByText('Preferencia Disponible')).toBeInTheDocument()
+    })
+
+  test('el numero REX escrito y la nota del acuerdo llegan a la documentacion', async () => {
+    await consultarConExportador({ exporterNote: 'Nota de Chile' }, '6100', 'rex', 'CLREX0000000001')
+    expect(screen.getByText('CLREX0000000001')).toBeInTheDocument()
+    expect(screen.getByText('Nota de Chile')).toBeInTheDocument()
+  })
+
   test('con EUR.1 y validez del acuerdo se muestra esa validez, no la generica', async () => {
     preferencesAPI.checkEligibility.mockResolvedValue(respuestaJapon({
       recommended: {
@@ -962,7 +994,7 @@ describe('<PreferencesCalculator />', () => {
 
       const mensaje = await screen.findByText(/Certificado expirado/i)
       expect(mensaje).toBeInTheDocument()
-      expect(screen.getByText('issuedDate')).not.toHaveClass('font-medium')
+      expect(screen.queryByText('issuedDate')).not.toBeInTheDocument()
     })
   })
 })

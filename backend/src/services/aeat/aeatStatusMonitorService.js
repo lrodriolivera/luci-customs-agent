@@ -1030,12 +1030,14 @@ class AEATStatusMonitorService extends EventEmitter {
   async predictInspectionChannel({ operationData = {}, goods = [], transport = {} } = {}) {
     try {
       const predictionsService = require('../analytics/predictionsService');
+      const { NOTA_ESTIMACION } = require('../analytics/estimacionCircuito');
 
       const declarationData = {
         type: operationData.operationType === 'export' ? 'export' : 'import',
         originCountry: operationData.originCountry,
         destinationCountry: operationData.destinationCountry || 'ES',
         customsValue: operationData.customsValue || 0,
+        commodityCode: goods[0]?.taricCode || goods[0]?.commodityCode,
         transportMode: transport.mode || transport.modeAtBorder,
         goods: goods.map(g => ({
           taricCode: g.taricCode || g.commodityCode,
@@ -1044,9 +1046,20 @@ class AEATStatusMonitorService extends EventEmitter {
         }))
       };
 
-      const result = await predictionsService.predictChannel(declarationData);
+      // predictChannel responde { success, data }: sin abrir `data` la pantalla
+      // recibia una prediccion vacia.
+      const respuesta = await predictionsService.predictChannel(declarationData);
+      if (respuesta?.success === false) throw new Error(respuesta.error || 'Prediccion no disponible');
+      const result = respuesta?.data || respuesta;
       return {
         ...result,
+        channelProbabilities: result?.probabilities
+          ? Object.fromEntries(Object.entries(result.probabilities).map(([c, p]) => [c, p / 100]))
+          : undefined,
+        luciAnalysis: result?.factors ? {
+          summary: NOTA_ESTIMACION,
+          factors: result.factors.map(f => f.factor)
+        } : undefined,
         predictedAt: new Date().toISOString(),
         method: 'historical_ml',
         sample: { operationData, goodsCount: goods.length }
@@ -1062,6 +1075,7 @@ class AEATStatusMonitorService extends EventEmitter {
       else if (isHighRiskOrigin || isSensitive) { channel = 'orange'; probability = 0.65; }
       return {
         channel,
+        predictedChannel: channel,
         probability,
         reasoning: `Fallback heuristico: origen ${isHighRiskOrigin ? 'alto riesgo' : 'normal'}, TARIC ${isSensitive ? 'sensible' : 'estandar'}`,
         confidence: 'low',

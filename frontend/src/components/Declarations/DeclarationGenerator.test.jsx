@@ -24,6 +24,7 @@ vi.mock('../../services/api', () => ({
   },
   declarationsAPI: {
     generateH1: vi.fn(),
+    aiValidate: vi.fn(() => Promise.reject(new Error("sin IA"))),
     generateAES: vi.fn(),
     exportXML: vi.fn(),
     submit: vi.fn(),
@@ -118,7 +119,28 @@ describe('DeclarationGenerator', () => {
     test('loads expeditions on mount', async () => {
       render(<DeclarationGenerator />)
       await waitFor(() => {
-        expect(expeditionsAPI.list).toHaveBeenCalledWith({})
+        expect(expeditionsAPI.list).toHaveBeenCalledWith({ operationType: 'import', limit: 50 })
+      })
+    })
+
+    test('al pasar a AES pide las exportaciones (AES-11)', async () => {
+      render(<DeclarationGenerator />)
+      await screen.findByText('EXP-001')
+      fireEvent.click(screen.getByText('declarations.aesExport'))
+      await waitFor(() => {
+        expect(expeditionsAPI.list).toHaveBeenLastCalledWith({ operationType: 'export', limit: 50 })
+      })
+    })
+
+    test('busca en el servidor y dice cuántos quedan fuera (AES-11)', async () => {
+      expeditionsAPI.list.mockResolvedValue({
+        data: { data: { expeditions: mockExpeditions, pagination: { total: 230 } } }
+      })
+      render(<DeclarationGenerator />)
+      expect(await screen.findByText('common.paginationSummary')).toBeInTheDocument()
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'EXP-ANTIGUO' } })
+      await waitFor(() => {
+        expect(expeditionsAPI.list).toHaveBeenLastCalledWith({ operationType: 'import', limit: 50, search: 'EXP-ANTIGUO' })
       })
     })
 
@@ -546,6 +568,20 @@ describe('DeclarationGenerator', () => {
       expect(toast.success).toHaveBeenCalledWith('declarations.declarationGeneratedType')
     })
 
+    test('al elegir otro expediente desaparece el resultado del anterior', async () => {
+      declarationsAPI.generateH1.mockResolvedValue({
+        data: { success: true, data: { declaration: { type: 'H1' }, faltan: ['dato que falta en EXP-001'] } }
+      })
+      render(<DeclarationGenerator />)
+      fireEvent.click(await screen.findByText('EXP-001'))
+      fireEvent.click(screen.getByRole('button', { name: /declarations.generate/ }))
+      expect(await screen.findByText('dato que falta en EXP-001')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('EXP-003'))
+      expect(screen.queryByText('dato que falta en EXP-001')).not.toBeInTheDocument()
+      expect(declarationsAPI.aiValidate).not.toHaveBeenCalledWith('exp3', expect.anything())
+    })
+
     test('generates AES declaration successfully', async () => {
       declarationsAPI.generateAES.mockResolvedValue({
         data: mockGeneratedDeclaration
@@ -576,10 +612,11 @@ describe('DeclarationGenerator', () => {
 
       await waitFor(() => {
         expect(declarationsAPI.generateAES).toHaveBeenCalledWith({
-          expeditionId: mockExpeditions[1]._id,
-          exportType: '40'
+          expeditionId: mockExpeditions[1]._id
         })
       })
+      // El panel del régimen 40 (libre práctica) no se enseña en una exportación.
+      expect(screen.queryByText('declarations.typicalUse')).not.toBeInTheDocument()
     })
 
     test('shows error toast when no expedition selected', async () => {

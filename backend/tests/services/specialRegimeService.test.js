@@ -8,6 +8,9 @@ const specialRegimeService = require('../../src/services/specialRegimeService');
 // Mock dependencies
 jest.mock('../../src/models/SpecialRegime');
 jest.mock('../../src/models/Guarantee');
+jest.mock('../../src/models/TaricCode', () => ({
+  findOne: () => ({ select: () => ({ lean: async () => ({ duties: { thirdCountry: 3 } }) }) })
+}));
 
 const SpecialRegime = require('../../src/models/SpecialRegime');
 const Guarantee = require('../../src/models/Guarantee');
@@ -89,11 +92,11 @@ describe('Special Regime Service', () => {
 
     test('should calculate suspended duties correctly', () => {
       const good = {
-        taricCode: '8471300000', // Computers - electronics rate
+        taricCode: '8471300000', 
         customsValue: 10000
       };
 
-      const suspendedDuties = specialRegimeService.calculateSuspendedDuties(good, '51');
+      const suspendedDuties = specialRegimeService.calculateSuspendedDuties(good, { thirdCountry: 3 });
 
       expect(suspendedDuties).toHaveProperty('tariff');
       expect(suspendedDuties).toHaveProperty('vat');
@@ -101,27 +104,31 @@ describe('Special Regime Service', () => {
       expect(suspendedDuties).toHaveProperty('total');
       expect(suspendedDuties.total).toBeGreaterThan(0);
 
-      // Electronics should have 3% tariff
+      // El tipo del catalogo
       expect(suspendedDuties.tariff).toBe(10000 * 0.03);
       // VAT should be 21% of (customs value + tariff)
       const expectedVAT = (10000 + suspendedDuties.tariff) * 0.21;
       expect(suspendedDuties.vat).toBe(Math.round(expectedVAT * 100) / 100);
     });
 
-    test('should apply correct tariff rates by TARIC chapter', () => {
-      const testCases = [
-        { taric: '0701000000', expectedRate: 0.15 }, // Agricultural
-        { taric: '5201000000', expectedRate: 0.12 }, // Textile
-        { taric: '8471000000', expectedRate: 0.03 }, // Electronics
-        { taric: '8703000000', expectedRate: 0.10 }, // Vehicles
-        { taric: '3926000000', expectedRate: 0.05 }  // Default
-      ];
+    test('usa el tipo del catálogo, no un porcentaje por capítulo (HUMO-10)', () => {
+      const d = specialRegimeService.calculateSuspendedDuties({ taricCode: '5208110000', customsValue: 10000 }, { thirdCountry: 8 });
+      expect(d).toMatchObject({ tariff: 800, vat: 2268, tariffRate: 8, vatRate: 21, pending: false });
+    });
 
-      testCases.forEach(test => {
-        const good = { taricCode: test.taric, customsValue: 1000 };
-        const duties = specialRegimeService.calculateSuspendedDuties(good, '51');
-        expect(duties.tariff).toBe(1000 * test.expectedRate);
-      });
+    test('derecho por peso: usa el peso neto y sin él lo pide', () => {
+      const duties = { thirdCountry: 0, specific: { amount: 10, unit: 'EUR/100kg' } };
+      const conPeso = specialRegimeService.calculateSuspendedDuties({ taricCode: '1701991000', customsValue: 1000, netWeight: 500 }, duties);
+      expect(conPeso.tariff).toBe(50);
+      const sinPeso = specialRegimeService.calculateSuspendedDuties({ taricCode: '1701991000', customsValue: 1000 }, duties);
+      expect(sinPeso).toMatchObject({ pending: true, tariff: 0 });
+      expect(sinPeso.note).toMatch(/peso neto/);
+    });
+
+    test('código que no está en el catálogo: no estima, lo dice', () => {
+      const d = specialRegimeService.calculateSuspendedDuties({ taricCode: '9999999999', customsValue: 1000 }, null);
+      expect(d.pending).toBe(true);
+      expect(d.note).toMatch(/no está en el catálogo/);
     });
   });
 
@@ -145,6 +152,9 @@ describe('Special Regime Service', () => {
         holder: 'B12345678'
       };
 
+      // El numero lo concede la aduana: sin el no se autoriza ni se inventa.
+      await expect(specialRegimeService.authorize('regime123', { number: ' ' }, 'user123')).rejects.toThrow('Falta el número de autorización');
+
       const regime = await specialRegimeService.authorize('regime123', authData, 'user123');
 
       expect(mockRegime.status).toBe('authorized');
@@ -162,11 +172,11 @@ describe('Special Regime Service', () => {
       SpecialRegime.findById.mockResolvedValue(mockRegime);
 
       await expect(
-        specialRegimeService.authorize('regime123', {}, 'user123')
+        specialRegimeService.authorize('regime123', { number: 'ESIPO2026001' }, 'user123')
       ).rejects.toThrow('Solo se pueden autorizar regimenes en borrador o pendientes');
     });
 
-    test('should generate authorization number if not provided', async () => {
+    test('sin número de autorización falla y no se inventa uno', async () => {
       const mockRegime = {
         _id: 'regime123',
         regimeCode: '71',
@@ -178,10 +188,10 @@ describe('Special Regime Service', () => {
 
       SpecialRegime.findById.mockResolvedValue(mockRegime);
 
-      await specialRegimeService.authorize('regime123', {}, 'user123');
-
-      expect(mockRegime.authorization).toBeDefined();
-      expect(mockRegime.authorization.number).toMatch(/^ES71\d{9}$/);
+      await expect(specialRegimeService.authorize('regime123', {}, 'user123'))
+        .rejects.toThrow('Falta el número de autorización que concede la aduana');
+      expect(mockRegime.authorization).toBeNull();
+      expect(mockRegime.save).not.toHaveBeenCalled();
     });
   });
 
@@ -271,6 +281,18 @@ describe('Special Regime Service', () => {
       expect(mockRegime.guarantee.guaranteeId).toBe('guar123');
       expect(mockGuarantee.save).toHaveBeenCalled();
       expect(mockRegime.save).toHaveBeenCalled();
+    });
+
+    test('con un arancel pendiente no consume saldo de la garantía', async () => {
+      const guarantee = { totalAmount: 50000, consumedAmount: 0, availableAmount: 50000, movements: [], save: jest.fn() };
+      SpecialRegime.findById.mockResolvedValue({
+        totals: { totalGuaranteed: 5000 }, goods: [{ suspendedDuties: { pending: true, note: 'Derecho por peso' } }], statusHistory: [], save: jest.fn()
+      });
+      Guarantee.findById.mockResolvedValue(guarantee);
+
+      await expect(specialRegimeService.linkGuarantee('regime123', 'guar123', 'user123')).rejects.toThrow('falta el arancel');
+      expect(guarantee.consumedAmount).toBe(0);
+      expect(guarantee.save).not.toHaveBeenCalled();
     });
 
     test('should reject if insufficient guarantee balance', async () => {

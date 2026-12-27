@@ -10,6 +10,8 @@ const logger = require('../config/logger');
 const exciseDutiesService = require('./exciseDutiesService');
 const quotaService = require('./quotaService');
 const preferencesService = require('./preferencesService');
+const { sinFitosanitario } = require('./paraduanero/reglasImportacion');
+const { evaluarRestricciones, sancionDePais } = require('./restriccionesOperacion');
 
 // Tratados de Libre Comercio y Preferencias - Ref: TARIC S.A.U. Oct 2023 + actualizaciones 2024-2026
 // Fuente: Sede AEAT, EUR-Lex, BOE
@@ -60,8 +62,9 @@ const FTA_AGREEMENTS = {
   'EU-CentralAmerica': { countries: ['GT', 'HN', 'NI', 'SV', 'CR', 'PA'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   // San Marino
   'EU-SanMarino':     { countries: ['SM'], type: 'customs_union', proofImport: 'T2L', proofExport: 'T2L', origin_rules: 'customs_union' },
-  // MERCOSUR (pendiente ratificacion completa)
-  'EU-MERCOSUR':      { countries: ['AR', 'BR', 'UY', 'PY'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'regional', note: 'Pendiente ratificacion' },
+  // Acuerdo Interino de Comercio UE-Mercosur: aplicacion provisional desde el 1-5-2026
+  // (DO L 2026/868). Declaracion de origen, arts. 3.16 y 3.17 (DO L 2026/184), no EUR.1.
+  'EU-MERCOSUR':      { countries: ['AR', 'BR', 'UY', 'PY'], type: 'fta', proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen', origin_rules: 'product_specific', note: 'Se aplica provisionalmente desde el 1 de mayo de 2026. En la importación también vale, de forma transitoria, un certificado de origen (anexo 3-D)' },
 
   // === SPG (Sistema de Preferencias Generalizadas) ===
   'GSP': {
@@ -95,17 +98,6 @@ const FTA_AGREEMENTS = {
     origin_rules: 'simple',
     note: 'Todo Menos Armas - Paises menos adelantados (0% arancel excepto armas)'
   }
-};
-
-// Paises con medidas restrictivas o sanciones
-const SANCTIONED_COUNTRIES = {
-  'KP': { level: 'total', reason: 'Corea del Norte - embargo total ONU' },
-  'IR': { level: 'sectorial', reason: 'Iran - sanciones sectoriales' },
-  'SY': { level: 'total', reason: 'Siria - embargo total UE' },
-  'RU': { level: 'sectorial', reason: 'Rusia - sanciones por conflicto Ucrania' },
-  'BY': { level: 'sectorial', reason: 'Bielorrusia - sanciones UE' },
-  'VE': { level: 'parcial', reason: 'Venezuela - sanciones parciales' },
-  'MM': { level: 'parcial', reason: 'Myanmar - sanciones parciales' }
 };
 
 // Productos de doble uso (exportacion controlada)
@@ -175,17 +167,17 @@ class RulesEngine {
     };
 
     try {
-      // 1. Verificar sanciones
-      const sanctionsCheck = this.checkSanctions(operation.originCountry);
-      if (sanctionsCheck.sanctioned) {
-        analysis.controls.sanctions = sanctionsCheck;
-        analysis.summary.eligible = false;
-        analysis.summary.alerts.push({
-          severity: 'critical',
-          code: 'SANCTIONS',
-          message: sanctionsCheck.reason
-        });
-      }
+      // 1. Sanciones del origen y del destino, residuos y prohibiciones de entrada
+      const restricciones = await evaluarRestricciones(operation);
+      analysis.controls.sanctions = restricciones.sanctions;
+      analysis.controls.restrictionDocuments = restricciones.documentos;
+      analysis.summary.alerts.push(...restricciones.alerts);
+      analysis.summary.warnings.push(...restricciones.warnings);
+      if (restricciones.bloquea) analysis.summary.eligible = false;
+      // Con un embargo no hay despacho: ni impuestos, ni preferencia, ni contingente.
+      const calculaImportacion = operation.type === 'import' && !restricciones.embargo;
+
+      const prohibidos = new Set(restricciones.prohibidos);
 
       // 2. Verificar productos prohibidos/restringidos
       for (const good of operation.goods || []) {
@@ -200,6 +192,7 @@ class RulesEngine {
           });
 
           if (restriction.restriction === 'prohibited') {
+            prohibidos.add(good.taricCode);
             analysis.summary.eligible = false;
             analysis.summary.alerts.push({
               severity: 'critical',
@@ -218,21 +211,36 @@ class RulesEngine {
           analysis.summary.warnings.push({
             severity: 'high',
             code: 'DUAL_USE',
-            message: 'Producto de doble uso - requiere licencia de exportacion'
+            message: 'Posible producto de doble uso: compruebe si figura en el anexo I del Reglamento (UE) 2021/821 y necesita licencia de exportación'
           });
         }
       }
 
       // 4. Calcular aranceles aplicables
-      if (operation.type === 'import') {
+      if (calculaImportacion) {
         analysis.tariff = await this.calculateTariff(operation);
         analysis.taxes = await this.calculateTaxes(operation, analysis.tariff);
+        for (const { taricCode, excise } of analysis.taxes.excise.items || []) {
+          if (!excise?.category || !excise.error) continue;
+          analysis.summary.warnings.push({
+            severity: 'high',
+            code: 'EXCISE_NOT_CALCULATED',
+            message: `${taricCode} está sujeto a impuestos especiales (${excise.categoryName}) y no está incluido en el total: ` +
+              'calcúlelo en «Impuestos Especiales» con los datos que pide cada producto.'
+          });
+        }
       }
 
+      // Una mercancia prohibida no se despacha: ni ahorro ni contingente que recomendar.
+      const conVentajas = (operation.goods || []).filter((good) => !prohibidos.has(good.taricCode));
+      const ofreceVentajas = calculaImportacion && (conVentajas.length > 0 || prohibidos.size === 0);
+
       // 5. Verificar preferencias arancelarias (usando preferencesService completo)
-      if (operation.type === 'import') {
+      if (ofreceVentajas) {
         try {
-          const eligibility = await preferencesService.checkEligibility(operation);
+          const eligibility = await preferencesService.checkEligibility(
+            prohibidos.size > 0 ? { ...operation, goods: conVentajas } : operation
+          );
 
           analysis.preferences = {
             available: eligibility.eligible,
@@ -250,7 +258,7 @@ class RulesEngine {
             analysis.recommendations.push({
               type: 'cost_saving',
               message: `Preferencia arancelaria disponible: ahorro de ${analysis.preferences.savings.toFixed(2)} EUR`,
-              action: 'Solicitar certificado ' + analysis.preferences.certificate,
+              action: analysis.preferences.certificate ? 'Solicitar certificado ' + analysis.preferences.certificate : null,
               agreement: analysis.preferences.recommended?.name
             });
           }
@@ -277,8 +285,8 @@ class RulesEngine {
       // el sistema de contingentes (esta en la medida de TARIC del codigo y el
       // origen concretos) y este motor no lo tiene. La version anterior leia un
       // `duty.savings` que salia de un catalogo cableado.
-      if (operation.type === 'import') {
-        for (const good of operation.goods || []) {
+      if (ofreceVentajas) {
+        for (const good of conVentajas) {
           const quotaCheck = await quotaService.checkQuotaAvailability(
             good.taricCode,
             operation.originCountry,
@@ -303,7 +311,7 @@ class RulesEngine {
           const porPrefijo = bestQuota.codeMatch === 'prefijo';
           const mensajeQuota = porPrefijo
             ? `Hay un contingente arancelario (${bestQuota.orderNumber}) en subdivisiones de ` +
-              `${good.taricCode}. Comprobar en la consulta oficial si cubre el codigo TARIC ` +
+              `${good.taricCode}. Comprobar en la consulta oficial si cubre el código TARIC ` +
               'exacto de la mercancia, y el saldo y el tipo aplicable antes de declararlo.'
             : `Existe contingente arancelario ${bestQuota.orderNumber} para ${good.taricCode}. ` +
               'Comprobar el saldo y el tipo aplicable en la consulta oficial antes de declararlo.';
@@ -312,8 +320,8 @@ class RulesEngine {
             type: 'quota_available',
             message: mensajeQuota,
             action: porPrefijo
-              ? `Comprobar el ambito del contingente ${bestQuota.orderNumber} antes de consignarlo`
-              : `Consignar el numero de orden ${bestQuota.orderNumber} si procede`,
+              ? `Comprobar el ámbito del contingente ${bestQuota.orderNumber} antes de consignarlo`
+              : `Consignar el número de orden ${bestQuota.orderNumber} si procede`,
             quota: bestQuota.orderNumber,
             codeMatch: bestQuota.codeMatch || null,
             // El ahorro no se afirma sin los dos tipos: decirlo es mas util que
@@ -370,19 +378,7 @@ class RulesEngine {
    * Verificar si pais tiene sanciones
    */
   checkSanctions(countryCode) {
-    const sanction = SANCTIONED_COUNTRIES[countryCode];
-
-    if (!sanction) {
-      return { sanctioned: false };
-    }
-
-    return {
-      sanctioned: true,
-      country: countryCode,
-      level: sanction.level,
-      reason: sanction.reason,
-      action: sanction.level === 'total' ? 'block_operation' : 'require_authorization'
-    };
+    return sancionDePais(countryCode);
   }
 
   /**
@@ -574,7 +570,8 @@ class RulesEngine {
   }
 
   /**
-   * Determinar controles paraduaneros
+   * Determinar controles paraduaneros. Codigos de la casilla 44 segun la lista
+   * del TARIC (Comision, dic. 2026); lo que no tiene codigo lleva una clave.
    */
   async determineParacustomsControls(operation) {
     const controls = [];
@@ -588,18 +585,22 @@ class RulesEngine {
           type: 'veterinary',
           authority: 'MAPA',
           required: true,
-          documents: ['C620 - Certificado Veterinario', 'N851 - DVCE'],
+          // Medida 410 del TARIC: el documento común de entrada y, además, el certificado
+          // oficial del país de origen, que no tiene código en la casilla 44.
+          documents: [chapter === '01'
+            ? 'C640 - Documento Sanitario Común de Entrada para animales (DSCE-A)'
+            : 'N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)', 'CERT-SANITARIO - Certificado Veterinario'],
           taricCode: good.taricCode
         });
       }
 
       // Controles fitosanitarios (capitulos 06-14)
-      if (['06', '07', '08', '10', '12'].includes(chapter)) {
+      if (['06', '07', '08', '10', '12'].includes(chapter) && (operation.type === 'export' || !sinFitosanitario({ taricCode: good.taricCode, originCountry: good.originCountry || operation.originCountry }))) {
         controls.push({
           type: 'phytosanitary',
           authority: 'MAPA',
           required: true,
-          documents: ['C633 - Certificado Fitosanitario'],
+          documents: ['N851 - Certificado Fitosanitario'],
           taricCode: good.taricCode
         });
       }
@@ -610,7 +611,7 @@ class RulesEngine {
           type: 'food_safety',
           authority: 'SANIDAD',
           required: true,
-          documents: ['C620 - Certificado Sanitario'],
+          documents: chapter === '16' ? ['N853 - Documento Sanitario Común de Entrada para productos (DSCE-P)', 'CERT-SANITARIO - Certificado Sanitario'] : ['CERT-SANITARIO - Certificado Sanitario'],
           taricCode: good.taricCode
         });
       }
@@ -621,7 +622,7 @@ class RulesEngine {
           type: 'industrial',
           authority: 'SOIVRE',
           required: false,
-          documents: ['C057 - Declaracion CE Conformidad'],
+          documents: ['DOC-CE - Declaración UE de conformidad'],
           taricCode: good.taricCode
         });
       }
@@ -629,7 +630,8 @@ class RulesEngine {
 
     // Eliminar duplicados
     const uniqueControls = controls.filter((control, index, self) =>
-      index === self.findIndex(c => c.type === control.type && c.authority === control.authority)
+      index === self.findIndex(c => c.type === control.type && c.authority === control.authority &&
+        c.documents.join() === control.documents.join())
     );
 
     return uniqueControls;
@@ -639,14 +641,17 @@ class RulesEngine {
    * Determinar documentacion requerida
    */
   determineDocumentation(operation, analysis) {
-    const docs = [];
+    const restricciones = analysis.controls?.restrictionDocuments || [];
+    // Con un embargo no hay lista de despacho que ofrecer: solo el motivo.
+    if (analysis.controls?.sanctions?.action === 'block_operation') return restricciones;
 
-    // Documentacion basica siempre requerida
-    docs.push(
+    // Primero lo que impide despachar; despues, la documentacion basica.
+    const docs = [
+      ...restricciones,
       { code: 'N380', name: 'Factura Comercial', mandatory: true },
       { code: 'N703', name: 'BL/AWB', mandatory: true },
       { code: 'N730', name: 'Packing List', mandatory: true }
-    );
+    ];
 
     // Certificado de origen si hay preferencias
     if (analysis.preferences?.available) {
@@ -677,23 +682,6 @@ class RulesEngine {
         name: `Permiso ${permit.authority}`,
         mandatory: permit.required,
         authority: permit.authority
-      });
-    }
-
-    // Autorizacion por sanciones. `checkSanctions` ya determina
-    // `action: 'require_authorization'` para las sancionadas parcialmente (p.ej. RU),
-    // pero esa autorizacion no llegaba NUNCA a la documentacion: la pantalla
-    // presentaba "Factura + BL/AWB + Packing List" como la documentacion de la
-    // operacion, omitiendo el unico requisito que impide despacharla. Un usuario que
-    // siguiera esa lista se plantaria en la aduana sin la autorizacion exigida.
-    if (analysis.controls?.sanctions?.sanctioned &&
-        analysis.controls.sanctions.action === 'require_authorization') {
-      docs.push({
-        code: 'C990',
-        name: `Autorizacion de importacion (sanciones ${analysis.controls.sanctions.country})`,
-        mandatory: true,
-        authority: 'Secretaria de Estado de Comercio',
-        reason: analysis.controls.sanctions.reason
       });
     }
 

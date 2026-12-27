@@ -6,6 +6,7 @@
 const logger = require('../config/logger');
 const { importeDeDerecho, liquidarFormula, liquidarParteExacta, elegirVariante, codigoAdicionalDe, legibleTermino } = require('./taric/liquidacionDerecho');
 const { parteExacta } = require('./taric/formasDerecho');
+const { grupoSpgDelPais } = require('./taric/gruposSpg');
 const { SONNET, labelFor } = require('../config/bedrockModels');
 const TaricCode = require('../models/TaricCode');
 const TaricAICache = require('../models/TaricAICache');
@@ -68,7 +69,8 @@ function resolverSancion(sancion, origin) {
 
 /** Forma en que se liquida el derecho guardado en el catalogo. */
 function tipoDeDerecho(duties) {
-  if (!duties?.specific?.amount) return 'ad_valorem';
+  // Un porcentaje con minimo o maximo por unidad (relojes) no es «ad valorem».
+  if (!duties?.specific?.amount) return duties?.minimo?.amount || duties?.maximo?.amount ? 'mixed' : 'ad_valorem';
   if (duties.combinacion === 'suma') return 'compound';
   return duties.thirdCountry ? 'mixed' : 'specific';
 }
@@ -106,7 +108,8 @@ function derechoNoCalculable(origen) {
   const porcentaje = (parte?.sumandos || []).filter((t) => typeof t.adValorem === 'number').reduce((a, t) => a + t.adValorem, 0);
   return {
     dutyRate: Math.round(porcentaje * 1000) / 1000,
-    dutyType: 'ad_valorem',
+    // Si fuera un porcentaje simple seria calculable.
+    dutyType: 'mixed',
     specificDuty: null,
     minimumDuty: null,
     maximumDuty: null,
@@ -152,7 +155,8 @@ async function getDutyInfo(taricCode, origin = null) {
   const shared = await dutyCache.get(cacheKey);
   if (shared) {
     logger.debug(`Duty info from shared cache: ${normalizedCode}`);
-    return { ...shared, source: 'shared_cache' };
+    // Conserva la fuente original: que venga de memoria no cambia de donde sale.
+    return shared;
   }
 
   // 2. Buscar en BD local
@@ -274,7 +278,29 @@ function tipoDeFormula(formula) {
   const conPorcentaje = formula.sumandos.some((t) => typeof t.adValorem === 'number' && t.adValorem > 0);
   const conImporte = formula.sumandos.some((t) => t.unit);
   if (conPorcentaje && conImporte) return 'compound';
+  if (conPorcentaje && (formula.minimo?.length || formula.maximo?.length)) return 'mixed';
   return conImporte ? 'specific' : 'ad_valorem';
+}
+
+const enEspanol = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+
+/**
+ * Avisos del precio de entrada de frutas y hortalizas. LUCI no liquida el
+ * derecho adicional: depende del valor que fije la aduana para el lote.
+ * @returns {{ avisos: string[], pendiente: boolean }} pendiente: el precio
+ *   declarado queda por debajo y falta sumar el derecho adicional
+ */
+function avisosDePrecioDeEntrada(temporada, { customsValue, netWeight }) {
+  if (!temporada.currentEntryPrice) return { avisos: [], pendiente: false };
+  const entrada = `${enEspanol(temporada.currentEntryPrice)} ${temporada.entryPriceUnit}`;
+  const regla = `Precio de entrada (${temporada.periodLabel}): el ${enEspanol(temporada.currentRate)} % vale si el precio es de ${entrada} o más; por debajo se suma un derecho por peso, hasta ${temporada.belowEntryPrice}.`;
+  if (!(Number(netWeight) > 0)) return { avisos: [`${regla} Escribe el peso neto para comprobarlo.`], pendiente: false };
+  const precio = (Number(customsValue) || 0) / (Number(netWeight) / 100);
+  const pendiente = precio < temporada.currentEntryPrice;
+  return {
+    avisos: [`${regla} El valor escrito equivale a ${enEspanol(precio)} EUR/100 kg${pendiente ? ': queda por debajo y falta sumar el derecho adicional. Consúltalo en el TARIC.' : '.'}`],
+    pendiente
+  };
 }
 
 /** Detalle de un derecho oficial que LUCI no liquida, o null. */
@@ -427,9 +453,10 @@ async function calculateDutiesWithAI(params) {
 
   // Verificar aranceles estacionales
   const normalizedCode = normalizeCode(taricCode);
-  // La tabla local de temporadas no es fuente oficial: no se aplica a un derecho
-  // oficial no calculable (decision de Luis: solo su parte exacta).
-  const seasonalInfo = dutyInfo.notCalculable ? null : getSeasonalTariff(normalizedCode, calcDate);
+  // La tabla de temporadas no se aplica a un derecho oficial no calculable
+  // (decision de Luis: solo su parte exacta); ahi solo sirve para avisar.
+  const temporada = getSeasonalTariff(normalizedCode, calcDate);
+  const seasonalInfo = dutyInfo.notCalculable ? null : temporada;
 
   // Determinar tasa base (estacional si aplica, sino la normal)
   let effectiveDutyRate = dutyInfo.dutyRate || 0;
@@ -442,6 +469,7 @@ async function calculateDutiesWithAI(params) {
       currentRate: seasonalInfo.currentRate,
       periodLabel: seasonalInfo.periodLabel,
       hasEntryPrice: seasonalInfo.hasEntryPrice,
+      belowEntryPrice: seasonalInfo.belowEntryPrice,
       entryPrice: seasonalInfo.currentEntryPrice,
       entryPriceUnit: seasonalInfo.entryPriceUnit,
       allSeasons: seasonalInfo.allSeasons,
@@ -520,9 +548,18 @@ async function calculateDutiesWithAI(params) {
     liquidacion = liquidarFormula(dutyInfo.formula, mercancia);
     derecho = { ...derecho, dutyType: tipoDeFormula(dutyInfo.formula) };
   } else {
+    // El derecho de temporada sustituye al del catalogo entero, con su minimo.
+    if (seasonalApplied && !preferenceApplied) {
+      derecho = { ...derecho, dutyType: seasonalInfo.minimumDuty ? 'mixed' : 'ad_valorem', specificDuty: null, minimumDuty: seasonalInfo.minimumDuty, maximumDuty: null };
+    }
     liquidacion = importeDeDerecho(derecho, mercancia);
   }
   avisosDeCalculo.push(...liquidacion.avisos);
+  const precioDeEntrada = temporada && !preferenceApplied
+    ? avisosDePrecioDeEntrada(temporada, { customsValue, netWeight })
+    : { avisos: [], pendiente: false };
+  // Con parte del derecho sin calcular, el total es provisional.
+  const totalPending = Boolean(estadoNoCalculable) || liquidacion.avisos.length > 0 || precioDeEntrada.pendiente;
   const adValoremDuty = liquidacion.adValoremDuty;
   const specificDuty = liquidacion.specificDuty;
   let totalDuty = liquidacion.totalDuty;
@@ -541,9 +578,20 @@ async function calculateDutiesWithAI(params) {
   const warnings = [];
   if (seasonalApplied) {
     warnings.push(`Arancel estacional: ${seasonalApplied.currentRate}% (${seasonalApplied.periodLabel})`);
-    if (seasonalApplied.hasEntryPrice && seasonalApplied.entryPrice) {
-      warnings.push(`Sistema de precios de entrada: ${seasonalApplied.entryPrice} ${seasonalApplied.entryPriceUnit}. Si el precio de importacion es inferior, se aplican derechos adicionales.`);
-    }
+    if (temporada.outOfDate) warnings.push('Los tipos de temporada de LUCI son de 2026 y 2027: comprueba el de esa fecha en el TARIC.');
+    if (temporada.note) warnings.push(temporada.note);
+  }
+  // Regimenes 2xx: solo para los paises beneficiarios del SPG (TARIC, H1-12).
+  if (/^2/.test(preference) && /^[A-Z]{2}$/.test(origin || '') && !grupoSpgDelPais(origin, calcDate)) {
+    warnings.push(`${origin} no es país beneficiario del SPG: ${preferenceApplied
+      ? `el tipo reducido es de «${preferenceApplied.agreement}», elige la preferencia de ese acuerdo.`
+      : 'esa preferencia no se aplica. Si hay un acuerdo con ese país, elige la preferencia del acuerdo.'}`);
+  }
+  warnings.push(...precioDeEntrada.avisos);
+  // El texto del catalogo trae los tramos del dia en que se cargo y dice que falta
+  // el precio por 100 kg: con el aviso de la fecha elegida, se contradicen.
+  if (avisoNoCalculable && precioDeEntrada.avisos.length > 0) {
+    avisoNoCalculable = `LUCI no liquida el derecho de los productos con precio de entrada: ${liquidacion.totalDuty > 0 ? 'el arancel solo incluye una parte' : 'el arancel de 0 € no es el real'}. Compruébalo en el TARIC antes de declarar.`;
   }
   if (dutyInfo.antidumping?.applies) {
     warnings.push(`Producto sujeto a derechos antidumping desde ${dutyInfo.antidumping.countries?.join(', ')}`);
@@ -613,7 +661,9 @@ async function calculateDutiesWithAI(params) {
     // Derecho oficial que LUCI no liquida: texto y dato que falta.
     dutyNotCalculable: estadoNoCalculable || noCalculable(dutyInfo.dutyOrigin),
 
-    // Totales
+    // Totales. Con `totalPending` son provisionales: suben si falta un sumando y
+    // bajan si lo que falta es un maximo por unidad (relojes).
+    totalPending,
     totalTaxes: Math.round((totalDuty + vatAmount) * 100) / 100,
     totalToPay: Math.round((customsValue + totalDuty + vatAmount) * 100) / 100,
 
@@ -932,5 +982,6 @@ module.exports = {
   validateDutyRate,
   getArancelesFromAI,
   resolverSancion,
+  getVATRateByChapter,
   clearMemoryCache
 };

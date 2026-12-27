@@ -30,26 +30,27 @@ const STATUS_CONFIG = {
   awaiting_client: { color: 'bg-purple-100 text-purple-800', label: 'Esperando Cliente', icon: ClockIcon },
   response_ready: { color: 'bg-indigo-100 text-indigo-800', label: 'Respuesta Lista', icon: DocumentTextIcon },
   submitted: { color: 'bg-cyan-100 text-cyan-800', label: 'Enviado', icon: PaperAirplaneIcon },
-  under_review: { color: 'bg-orange-100 text-orange-800', label: 'En Revision', icon: EyeIcon },
+  under_review: { color: 'bg-orange-100 text-orange-800', label: 'En Revisión', icon: EyeIcon },
   resolved: { color: 'bg-green-100 text-green-800', label: 'Resuelto', icon: CheckCircleIcon },
   rejected: { color: 'bg-red-100 text-red-800', label: 'Rechazado', icon: XCircleIcon },
-  closed: { color: 'bg-gray-100 text-gray-800', label: 'Cerrado', icon: CheckCircleIcon }
+  closed: { color: 'bg-gray-100 text-gray-800', label: 'Cerrado', icon: CheckCircleIcon },
+  appealed: { color: 'bg-purple-100 text-purple-800', label: 'Recurrido', icon: ClockIcon }
 }
 
 // Mapeo de canales a colores
 const CHANNEL_CONFIG = {
-  green: { color: 'bg-green-500', label: 'Verde', description: 'Levante automatico' },
+  green: { color: 'bg-green-500', label: 'Verde', description: 'Levante automático' },
   yellow: { color: 'bg-yellow-500', label: 'Amarillo', description: 'Certificados pendientes' },
-  orange: { color: 'bg-orange-500', label: 'Naranja', description: 'Revision documental' },
-  red: { color: 'bg-red-500', label: 'Rojo', description: 'Inspeccion fisica' }
+  orange: { color: 'bg-orange-500', label: 'Naranja', description: 'Revisión documental' },
+  red: { color: 'bg-red-500', label: 'Rojo', description: 'Inspección física' }
 }
 
 // Mapeo de tipos de requerimiento
 const TYPE_LABELS = {
-  documentary: 'Revision Documental',
-  physical: 'Inspeccion Fisica',
-  valuation: 'Valoracion',
-  classification: 'Clasificacion',
+  documentary: 'Revisión Documental',
+  physical: 'Inspección Física',
+  valuation: 'Valoración',
+  classification: 'Clasificación',
   origin: 'Origen',
   license: 'Licencia',
   certificate: 'Certificado',
@@ -565,6 +566,43 @@ function RequirementAIPanel({ requirement, onClose, onApplySuggestion }) {
   )
 }
 
+// «Anexar documentación» y «Solicitar despacho»: instrucciones de la AEAT,
+// https://sede.agenciatributaria.gob.es/static_files/Sede/Procedimiento_ayuda/DC22/Inst_pes_plat.pdf
+const SEDE_ADUANAS = 'https://sede.agenciatributaria.gob.es/Sede/aduanas.html'
+
+const hoy = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const fechaCorta = (valor) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor))
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+/** Plazo que puso LUCI al asignar la AEAT el circuito: pide el de la aduana. */
+function PlazoProvisional({ requirement, onGuardado }) {
+  const { t } = useTranslation()
+  const [fecha, setFecha] = useState('')
+  const guardar = async () => {
+    try {
+      await requirementsAPI.update(requirement._id, { deadline: fecha })
+      onGuardado()
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('requirements.errorDeadline'))
+    }
+  }
+  return (
+    <div role="alert" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <p>{t('requirements.provisionalDeadline')}</p>
+      <div className="mt-2 flex items-center gap-2">
+        <input type="date" aria-label={t('requirements.deadline')} value={fecha} onChange={(e) => setFecha(e.target.value)} className="px-2 py-1 border rounded" />
+        <button type="button" onClick={guardar} disabled={!fecha} className="px-3 py-1 bg-white border rounded disabled:opacity-50">{t('common.save')}</button>
+      </div>
+    </div>
+  )
+}
+
 export default function RequirementManager({ expeditionId, onRequirementChange }) {
   const { t } = useTranslation()
   const [requirements, setRequirements] = useState([])
@@ -583,6 +621,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
     subject: '',
     description: '',
     deadline: '',
+    receivedAt: hoy(),
     requestedItems: []
   })
 
@@ -616,7 +655,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
   // Crear nuevo requerimiento
   const handleCreateRequirement = async (e) => {
     e.preventDefault()
-    if (!newRequirement.subject || !newRequirement.description) {
+    if (!newRequirement.subject || !newRequirement.description || !newRequirement.deadline) {
       toast.error(t('requirements.fillRequired'))
       return
     }
@@ -635,6 +674,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
         subject: '',
         description: '',
         deadline: '',
+        receivedAt: hoy(),
         requestedItems: []
       })
       loadRequirements()
@@ -719,7 +759,7 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
     }
   }
 
-  // Calcular dias restantes
+  // Calcular días restantes
   const getDaysRemaining = (deadline) => {
     if (!deadline) return null
     const now = new Date()
@@ -821,16 +861,36 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {t('requirements.deadline')}
-              </label>
-              <input
-                type="date"
-                value={newRequirement.deadline}
-                onChange={(e) => setNewRequirement({ ...newRequirement, deadline: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="req-recibido" className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('requirements.receivedAt')}
+                </label>
+                <input
+                  id="req-recibido"
+                  type="date"
+                  max={hoy()}
+                  value={newRequirement.receivedAt}
+                  onChange={(e) => setNewRequirement({ ...newRequirement, receivedAt: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="req-limite" className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('requirements.deadline')} *
+                </label>
+                <input
+                  id="req-limite"
+                  type="date"
+                  min={newRequirement.receivedAt || undefined}
+                  value={newRequirement.deadline}
+                  onChange={(e) => setNewRequirement({ ...newRequirement, deadline: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+                <p className="text-xs text-gray-500 mt-1">{t('requirements.deadlineHint')}</p>
+              </div>
             </div>
 
             <div className="flex justify-end gap-2">
@@ -912,12 +972,14 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                             }`}>
                               <CalendarIcon className="h-3.5 w-3.5" />
                               {daysRemaining < 0
-                                ? `Vencido hace ${Math.abs(daysRemaining)} dias`
+                                ? `Vencido hace ${Math.abs(daysRemaining)} días`
                                 : daysRemaining === 0
                                 ? 'Vence hoy'
-                                : `${daysRemaining} dias restantes`}
+                                : `${daysRemaining} días restantes`}
                             </span>
                           )}
+                          {req.deadline && <span>{t('requirements.expiry')}: {fechaCorta(req.deadline)}</span>}
+                          {req.receivedAt && <span>{t('requirements.receivedAt')}: {fechaCorta(req.receivedAt)}</span>}
                           {req.responses?.length > 0 && (
                             <span>{req.responses.length} respuesta(s)</span>
                           )}
@@ -941,6 +1003,9 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                 {/* Contenido expandido */}
                 {isExpanded && (
                   <div className="border-t px-4 py-4 bg-gray-50">
+                    {req.deadlineProvisional && !['resolved', 'closed'].includes(req.status) && (
+                      <PlazoProvisional requirement={req} onGuardado={loadRequirements} />
+                    )}
                     {/* Descripcion */}
                     <div className="mb-4">
                       <h5 className="text-sm font-medium text-gray-700 mb-1">Descripcion</h5>
@@ -1069,6 +1134,15 @@ export default function RequirementManager({ expeditionId, onRequirementChange }
                           </div>
                         </div>
                       </div>
+                    )}
+
+                    {req.status !== 'resolved' && req.status !== 'closed' && (
+                      <p className="mb-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                        {t('requirements.sedeGuide')}{req.mrn ? ` (MRN ${req.mrn})` : ''}{' '}
+                        <a href={SEDE_ADUANAS} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                          {t('requirements.sedeLink')}
+                        </a>
+                      </p>
                     )}
 
                     {/* Acciones */}

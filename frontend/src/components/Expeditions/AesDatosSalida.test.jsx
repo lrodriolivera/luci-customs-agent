@@ -19,9 +19,47 @@ describe('AesDatosSalida', () => {
     expect(screen.getByLabelText('Aduana de salida')).toHaveValue('ES004601')
     fireEvent.change(screen.getByLabelText('Ubicación de las mercancías'), { target: { value: '2801aaaaac' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
-    await waitFor(() => expect(declarationsAPI.update).toHaveBeenCalledWith('exp1', { officeOfExit: 'ES004601', goodsLocation: '2801AAAAAC' }))
+    await waitFor(() => expect(declarationsAPI.update).toHaveBeenCalledWith('exp1', expect.objectContaining({ officeOfExit: 'ES004601', goodsLocation: '2801AAAAAC' })))
     expect(toast.success).toHaveBeenCalled()
     expect(onGuardado).toHaveBeenCalled()
+  })
+
+  // Sin la lectura con IA no habia donde escribir la factura y la AES no se podia presentar.
+  test('deja escribir a mano el número de la factura', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    render(<AesDatosSalida expedition={expedicion} onGuardado={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Número de la factura comercial'), { target: { value: ' F-2026/7 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].invoiceNumber).toBe('F-2026/7'))
+  })
+
+  test('enseña y deja corregir los contenedores con sus precintos', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    const exp = { ...expedicion, transport: { containers: [{ number: 'MSCU1234565', sealNumber: 'ES001' }] } }
+    render(<AesDatosSalida expedition={exp} onGuardado={vi.fn()} />)
+    expect(screen.getByLabelText('Precintos del contenedor 1')).toHaveValue('ES001')
+    fireEvent.change(screen.getByLabelText('Precintos del contenedor 1'), { target: { value: 'ES001, ES002' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].containers).toEqual([{ number: 'MSCU1234565', sealNumber: 'ES001, ES002', goodsItems: '' }]))
+  })
+
+  test('salida indirecta: pide el transporte interior y avisa de la llegada a la aduana de salida', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    const exp = { _id: 'exp1', consignee: { address: { country: 'US' } }, declaration: { type: 'AES', customsOffice: 'ES002801', officeOfExit: 'ES002801' } }
+    render(<AesDatosSalida expedition={exp} onGuardado={vi.fn()} />)
+    expect(screen.queryByLabelText('Modo')).toBeNull()
+    expect(screen.getByLabelText('Países de la ruta')).toHaveValue('ES, US')
+    expect(screen.getByText(/Security = 2/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Aduana de salida'), { target: { value: 'ES001101' } })
+    expect(screen.getByRole('note')).toHaveTextContent(/ES001101.*CC507C.*propio circuito/)
+    fireEvent.change(screen.getByLabelText('Modo'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Matrícula o identificación'), { target: { value: '1234bcd' } })
+    fireEvent.change(screen.getByLabelText('Nacionalidad'), { target: { value: 'es' } })
+    fireEvent.change(screen.getByLabelText('Países de la ruta'), { target: { value: 'es, ma, us' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].aes).toMatchObject({
+      inlandTransportMode: '3', inlandVehicleId: '1234BCD', inlandVehicleNationality: 'ES', routingCountries: 'ES, MA, US'
+    }))
   })
 
   test('muestra el error del backend', async () => {

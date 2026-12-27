@@ -25,7 +25,8 @@ vi.mock('../../services/api', () => ({
     getExpiring: vi.fn(),
     create: vi.fn(),
     authorize: vi.fn(),
-    activate: vi.fn()
+    activate: vi.fn(),
+    linkGuarantee: vi.fn()
   },
   guaranteesAPI: {
     list: vi.fn()
@@ -131,7 +132,7 @@ describe('SpecialRegimeManager', () => {
       data: { data: defaultExpiring }
     })
     guaranteesAPI.list.mockResolvedValue({
-      data: { data: { guarantees: [] } }
+      data: { success: true, data: [{ _id: 'gar-1', grn: '26ES001', availableAmount: 9000 }, { _id: 'gar-2', grn: '26ES002', availableAmount: 10 }] }
     })
   })
 
@@ -157,7 +158,7 @@ describe('SpecialRegimeManager', () => {
     expect(specialRegimesAPI.getStats).toHaveBeenCalledWith({ regimeCode: '', status: '' })
     expect(specialRegimesAPI.list).toHaveBeenCalledWith({ regimeCode: '', status: '' })
     expect(specialRegimesAPI.getExpiring).toHaveBeenCalledWith(30)
-    expect(guaranteesAPI.list).toHaveBeenCalledWith({ status: 'active' })
+    expect(guaranteesAPI.list).toHaveBeenCalledWith({ status: 'active', limit: 100 })
   })
 
   it('displays stats cards for all 5 regime types', async () => {
@@ -317,7 +318,7 @@ describe('SpecialRegimeManager', () => {
     expect(screen.getByText('Tipo')).toBeInTheDocument()
     expect(screen.getByText('Titular')).toBeInTheDocument()
     expect(screen.getByText('Estado')).toBeInTheDocument()
-    expect(screen.getByText('Derechos Susp.')).toBeInTheDocument()
+    expect(screen.getByText('specialRegimes.totalWithVat')).toBeInTheDocument()
     expect(screen.getByText('Vencimiento')).toBeInTheDocument()
     expect(screen.getByText('Acciones')).toBeInTheDocument()
   })
@@ -378,9 +379,11 @@ describe('SpecialRegimeManager', () => {
 
     const authorizeButton = screen.getByText('Autorizar')
     await user.click(authorizeButton)
+    await user.type(screen.getByLabelText('Número de autorización de la aduana'), 'ESIPO2026001')
+    await user.click(screen.getByRole('button', { name: 'Guardar autorización' }))
 
     await waitFor(() => {
-      expect(specialRegimesAPI.authorize).toHaveBeenCalledWith('regime-1', {})
+      expect(specialRegimesAPI.authorize).toHaveBeenCalledWith('regime-1', { number: 'ESIPO2026001' })
       expect(toast.success).toHaveBeenCalledWith('Regimen autorizado')
     })
 
@@ -404,8 +407,13 @@ describe('SpecialRegimeManager', () => {
 
     const activateButton = screen.getByText('Activar')
     await user.click(activateButton)
+    // La garantia sin saldo suficiente no se ofrece.
+    expect(screen.queryByRole('option', { name: /26ES002/ })).toBeNull()
+    await user.selectOptions(screen.getByLabelText(/Garantía que cubre/), 'gar-1')
+    await user.click(screen.getByRole('button', { name: 'Vincular y activar' }))
 
     await waitFor(() => {
+      expect(specialRegimesAPI.linkGuarantee).toHaveBeenCalledWith('regime-2', 'gar-1')
       expect(specialRegimesAPI.activate).toHaveBeenCalledWith('regime-2')
       expect(toast.success).toHaveBeenCalledWith('Regimen activado')
     })
@@ -720,6 +728,8 @@ describe('SpecialRegimeManager', () => {
 
     const authorizeButton = screen.getByText('Autorizar')
     await user.click(authorizeButton)
+    await user.type(screen.getByLabelText('Número de autorización de la aduana'), 'ESIPO2026001')
+    await user.click(screen.getByRole('button', { name: 'Guardar autorización' }))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Authorization failed')
@@ -742,6 +752,10 @@ describe('SpecialRegimeManager', () => {
 
     const activateButton = screen.getByText('Activar')
     await user.click(activateButton)
+    // La garantia sin saldo suficiente no se ofrece.
+    expect(screen.queryByRole('option', { name: /26ES002/ })).toBeNull()
+    await user.selectOptions(screen.getByLabelText(/Garantía que cubre/), 'gar-1')
+    await user.click(screen.getByRole('button', { name: 'Vincular y activar' }))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Activation failed')

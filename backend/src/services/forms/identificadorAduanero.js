@@ -27,16 +27,23 @@ function _texto(valor) {
   return limpio === '' ? null : limpio.toUpperCase();
 }
 
+/** Sin pais se supone Espana; los datos antiguos o de la API pueden llevar el nombre. */
+function esEspanola(parte) {
+  const pais = _texto(parte?.address?.country);
+  return !pais || ['ES', 'ESPAÑA', 'ESPANA', 'SPAIN'].includes(pais);
+}
+
 /**
  * EORI de una parte: `eori` si existe; si no, `ES` + `nif` solo cuando el nif
- * es una cadena no vacia; si no, null.
+ * es una cadena no vacia; si no, null. El de una parte de otro pais no se deduce:
+ * "ES" + su identificador fiscal no es un EORI.
  */
 function eoriDe(parte) {
   if (!parte || typeof parte !== 'object') return null;
   const eori = _texto(parte.eori);
   if (eori) return eori;
   const nif = _texto(parte.nif);
-  return nif ? `ES${nif}` : null;
+  return nif && esEspanola(parte) ? `ES${nif}` : null;
 }
 
 /** Valor del tenant ya descifrado; un valor aun cifrado (sin clave) no sirve. */
@@ -148,5 +155,6 @@ function exigirIdentificacion(expedition, tenant, { cliente = true, pais = 'ES' 
 }
 
 module.exports = {
+  esEspanola,
   eoriDe, representanteDelTenant, exigirEori, declarantePara, exigirIdentificacion, formaRepresentacionDe, ErrorValidacion
 };

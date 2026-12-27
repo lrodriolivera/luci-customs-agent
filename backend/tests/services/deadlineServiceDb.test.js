@@ -484,6 +484,14 @@ describe('calendario, estadisticas y dashboard', () => {
     expect(dash.summary).toBeDefined();
   });
 
+  test('totalPending suma todos los estados pendientes, no solo el primero', async () => {
+    await deadlineService.create({ deadlineType: 'other', title: 'Lejos', dueDate: enDias(60) });
+    await deadlineService.create({ deadlineType: 'other', title: 'Cerca', dueDate: enDias(1) });
+    const { summary, stats } = await deadlineService.getDashboard(null, SIN_TENANT);
+    expect(Object.keys(stats.byStatus).length).toBeGreaterThan(1);
+    expect(summary.totalPending).toBe(2);
+  });
+
   test('getDashboard filtrado por usuario solo cuenta sus deadlines', async () => {
     const userId = new mongoose.Types.ObjectId();
     await deadlineService.create({ deadlineType: 'other', title: 'Suya', dueDate: enDias(-1), assignedTo: userId });

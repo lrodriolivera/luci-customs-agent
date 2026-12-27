@@ -67,6 +67,15 @@ describe('aiService.callClaude — fallback entre cuentas', () => {
     expect(result.content).toBe('desde la secundaria');
   });
 
+  it('el respaldo recibe el mismo minimo de respuesta que la API de Anthropic (los analisis llegaban cortados)', async () => {
+    aiService.client = { send: jest.fn().mockRejectedValue(awsError('UnrecognizedClientException')) };
+    aiService.fallbackClient = { send: jest.fn().mockResolvedValue(okResponse('{}')) };
+
+    await aiService.callClaude('us.anthropic.claude-sonnet-5', 'sys', 'user', { maxTokens: 4096 });
+
+    expect(aiService.fallbackClient.send.mock.calls[0][0].input.inferenceConfig.maxTokens).toBeGreaterThanOrEqual(16000);
+  });
+
   it('reintenta en la secundaria cuando la principal pierde el acceso', async () => {
     // Caso real: la cuenta se suspende por impago a mitad de jornada.
     aiService.client = { send: jest.fn().mockRejectedValue(awsError('AccessDeniedException')) };
@@ -135,7 +144,9 @@ describe('aiService.callClaude — fallback entre cuentas', () => {
 
     const enviado = fallbackSend.mock.calls[0][0].input;
     expect(enviado.modelId).toBe('us.anthropic.claude-opus-5');
-    expect(enviado.system[0].text).toBe('prompt sistema');
+    expect(enviado).toEqual(aiService.client.send.mock.calls[0][0].input);
+    // Al prompt se le añade la fecha de hoy.
+    expect(enviado.system[0].text).toMatch(/^prompt sistema\n\nFECHA DE HOY: /);
     expect(enviado.messages[0].content[0].text).toBe('mensaje');
   });
 });

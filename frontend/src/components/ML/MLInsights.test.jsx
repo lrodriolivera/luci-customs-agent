@@ -374,11 +374,11 @@ describe('<MLInsights />', () => {
     await user.click(predictBtn)
     await waitFor(() => expect(mlAPI.channel.predict).toHaveBeenCalled(), { timeout: 3000 })
     expect(await screen.findByText('verde', {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(screen.getByText('Confianza: 92%')).toBeInTheDocument()
+    expect(screen.getByText('Probabilidad estimada: 92%')).toBeInTheDocument()
     expect(toast.success).toHaveBeenCalledWith('Prediccion completada')
   })
 
-  test('tab channel: mapea orange→naranja, red→rojo, yellow→naranja', async () => {
+  test('tab channel: mapea orange→naranja, red→rojo, yellow→amarillo', async () => {
     mlAPI.channel.predict.mockResolvedValue({
       data: { success: true, data: { predictedChannel: 'orange', confidence: 80 } }
     })
@@ -392,6 +392,41 @@ describe('<MLInsights />', () => {
     expect(await screen.findByText('naranja', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
+  test('tab channel: el amarillo es amarillo, no naranja, y las probabilidades van en español (HUMO-14)', async () => {
+    mlAPI.channel.predict.mockResolvedValue({
+      data: { success: true, prediction: { predictedChannel: 'yellow', confidence: 0.45, probabilities: { green: 0, yellow: 45, orange: 35, red: 20 } } }
+    })
+    const user = userEvent.setup()
+    render(<MLInsights />)
+    await waitForStatsLoaded()
+    await user.click(screen.getByRole('button', { name: /ml.channelPrediction/i }))
+    await user.click(await screen.findByRole('button', { name: /predecir circuito/i }))
+    expect(await screen.findByText('Probabilidad estimada: 45%')).toBeInTheDocument()
+    expect(screen.getAllByText('amarillo')).toHaveLength(2) // predicho y su barra
+    expect(screen.getAllByText('naranja')).toHaveLength(1)
+  })
+
+  test('sin aciertos medidos no enseña porcentajes inventados (HUMO-14)', async () => {
+    mlAPI.getStats.mockResolvedValue({ data: { success: true, statistics: { classification: { accuracy: null, modelConfidence: 85 }, channelPrediction: { accuracy: null } } } })
+    render(<MLInsights />)
+    await waitFor(() => expect(screen.getAllByText(/sin medir/)).toHaveLength(5))
+    expect(screen.queryByText(/85%|78%|92%|N\/A/)).toBeNull()
+  })
+
+  test('las recomendaciones enseñan título y explicación, no el código (HUMO-14)', async () => {
+    mlAPI.recommendations.generate.mockResolvedValue({
+      data: { success: true, recommendations: [{ type: 'missing_documents', title: 'Documentacion Faltante', description: 'Faltan documentos', action: 'Obtenerlos', priority: 'high' }] }
+    })
+    const user = userEvent.setup()
+    render(<MLInsights />)
+    await waitForStatsLoaded()
+    await user.click(screen.getByRole('button', { name: /ml.recommendations/i }))
+    await user.click(screen.getByRole('button', { name: /generar recomendaciones/i }))
+    expect(await screen.findByText('Documentacion Faltante')).toBeInTheDocument()
+    expect(screen.getByText('Faltan documentos')).toBeInTheDocument()
+    expect(screen.queryByText('missing_documents')).toBeNull()
+  })
+
   test('tab channel: confianza >1 se interpreta como porcentaje', async () => {
     mlAPI.channel.predict.mockResolvedValue({
       data: { success: true, data: { predictedChannel: 'verde', confidence: 88 } }
@@ -403,7 +438,7 @@ describe('<MLInsights />', () => {
     await screen.findByText('Prediccion de Circuito', {}, { timeout: 3000 })
     const predictBtn = screen.getByRole('button', { name: /predecir circuito/i }, { timeout: 3000 })
     await user.click(predictBtn)
-    expect(await screen.findByText('Confianza: 88%', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('Probabilidad estimada: 88%', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   test('tab channel: con probabilities muestra barras', async () => {
@@ -731,21 +766,6 @@ describe('<MLInsights />', () => {
     // Con stats vacío, todos los contadores deben ser 0 o N/A
     const statsSection = screen.getByText('Clasificaciones').closest('.bg-white')
     expect(statsSection.textContent).toContain('0')
-  })
-
-  test('overview: barras de confianza usan defaults si stats incompleto', async () => {
-    mlAPI.getStats.mockResolvedValue({
-      data: { success: true, statistics: { classification: {}, channelPrediction: {}, fraudDetection: {} } }
-    })
-    render(<MLInsights />)
-    await waitFor(() => expect(mlAPI.getStats).toHaveBeenCalled())
-    // Los defaults: 85% clasificacion, 78% channel, 92% fraud
-    await waitFor(() => {
-      const barsParent = screen.getByText('Confianza de Modelos').parentElement
-      expect(barsParent.textContent).toContain('85%')
-      expect(barsParent.textContent).toContain('78%')
-      expect(barsParent.textContent).toContain('92%')
-    })
   })
 
   // ========== Estado vacío de resultados antes de ejecutar acciones ==========

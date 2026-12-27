@@ -303,9 +303,13 @@ const deleteDocument = async (req, res) => {
       item => item.documentId?.toString() === docId
     );
     if (checklistItem) {
-      checklistItem.received = false;
-      checklistItem.validated = false;
-      checklistItem.documentId = null;
+      // Si queda otro documento del mismo tipo, sigue recibido: el checklist
+      // solo guarda el ultimo subido y al borrarlo olvidaba los anteriores.
+      const otro = [...expedition.documents].reverse()
+        .find(d => d.type === checklistItem.documentType && d._id.toString() !== docId);
+      checklistItem.received = Boolean(otro);
+      checklistItem.validated = otro?.status === 'validated';
+      checklistItem.documentId = otro?._id || null;
     }
 
     // Timeline
@@ -432,7 +436,7 @@ const validateAll = async (req, res) => {
 // Con la declaracion presentada, los datos del expediente son los que constan
 // ante la AEAT: la lectura de un documento ya no puede cambiarlos.
 const ESTADOS_SIN_CAMBIOS = [
-  'declaration_submitted', 'green_channel', 'orange_channel', 'red_channel', 'levante', 'completed', 'cancelled'
+  'declaration_submitted', 'green_channel', 'yellow_channel', 'orange_channel', 'red_channel', 'levante', 'completed', 'cancelled'
 ];
 
 /**

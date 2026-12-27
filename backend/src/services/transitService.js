@@ -28,6 +28,7 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 
 const aeatSubmitService = require('./aeat/aeatSubmitService');
 const logger = require('../config/logger');
+const { revisarTransito } = require('./transitoCompleto');
 
 const { escapeRegex } = require('../utils/escapeRegex');
 /**
@@ -145,7 +146,7 @@ function _motivoMercanciaNoConforme(transit) {
 
 /**
  * Tenant que presenta (firmante del CC013C/CC014C/CC170C): el del transito o,
- * si el transito no lo guarda (create no lo fija), el del usuario. Sin tenant,
+ * si es antiguo y no lo guarda, el del usuario. Sin tenant,
  * aeatSubmitService responde 422 por falta de EORI del representante.
  */
 async function _ctxAduanero(transit, userId) {
@@ -239,15 +240,52 @@ function _cambiosCC013(transit, data = {}) {
   return cambios;
 }
 
+/**
+ * Lo que puede escribir el usuario en un borrador. El resto (empresa,
+ * propietario, MRN, estado, mensajes, fechas y plazos, resultado de control...)
+ * lo pone el servidor: con `...data` se podía crear un tránsito ya «aceptado»,
+ * con un MRN inventado o a nombre de otra empresa.
+ */
+const _EDITABLES = [
+  'reference', 'transitType', 'additionalDeclarationType', 'principal', 'departureOffice', 'destinationOffice',
+  'transitOffices', 'transport', 'guarantee', 'route', 'goodsItems', 'consigneeEORI', 'consigneeName',
+  'locationAuthorisationNumber', 'authorisationNumber', 'numeroSumariaRecepcion', 'documents', 'tir', 'notes', 'expeditionId'
+];
+
+const _soloEditables = (data) => Object.fromEntries(
+  _EDITABLES.filter((campo) => data[campo] !== undefined).map((campo) => [campo, data[campo]])
+);
+
+/** Empresa del usuario que escribe; nunca la que venga en la petición. */
+async function _tenantDelUsuario(userId) {
+  const user = await User.findById(userId).select('tenantId').lean();
+  return user?.tenantId || undefined;
+}
+
+const _codigo = (v) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase() : v);
+
+/** Codigos en mayusculas y sin espacios, y la matricula donde la guarda el modelo. */
+function _normalizar(data) {
+  const limpio = { ...data };
+  for (const campo of ['departureOffice', 'destinationOffice']) {
+    if (limpio[campo]?.code) limpio[campo] = { ...limpio[campo], code: _codigo(limpio[campo].code) };
+  }
+  if (limpio.principal?.eori) limpio.principal = { ...limpio.principal, eori: _codigo(limpio.principal.eori) };
+  if (limpio.locationAuthorisationNumber) limpio.locationAuthorisationNumber = _codigo(limpio.locationAuthorisationNumber);
+  if (typeof limpio.transport?.vehicleId === 'string') {
+    const { vehicleId, ...resto } = limpio.transport;
+    limpio.transport = { ...resto, identityAtDeparture: { ...(resto.identityAtDeparture || {}), identification: vehicleId.trim() } };
+  }
+  return limpio;
+}
+
 const transitService = {
   /**
    * Crear nuevo transito
    */
   async create(data, userId) {
-    // Generar LRN si no existe
-    if (!data.lrn) {
-      data.lrn = this.generateLRN();
-    }
+    // El LRN lo puede elegir quien declara; si no lo da, se genera.
+    const lrn = data.lrn || this.generateLRN();
 
     // El formulario de la UI manda los precintos en la raiz (`seals`) y el modelo
     // los guarda en `transport.seals`: Mongoose descartaba la clave desconocida sin
@@ -261,8 +299,9 @@ const transitService = {
         data.transport.seals = precintos;
         data.transport.sealCount = precintos.length;
       }
-      delete data.seals;
     }
+
+    data = _normalizar(_soloEditables(data));
 
     // Vincular expedicion si existe
     if (data.expeditionId) {
@@ -278,6 +317,8 @@ const transitService = {
 
     const transit = new Transit({
       ...data,
+      lrn,
+      tenantId: await _tenantDelUsuario(userId),
       owner: userId,
       statusHistory: [{
         status: 'draft',
@@ -323,7 +364,8 @@ const transitService = {
     ]);
 
     return {
-      transits,
+      // Lo que falta para enviar se dice antes de ofrecer el envio, no despues.
+      transits: transits.map(t => (['draft', 'submitted'].includes(t.status) ? { ...t, revision: revisarTransito(t) } : t)),
       pagination: {
         page,
         limit,
@@ -363,14 +405,12 @@ const transitService = {
       throw new Error('Solo se pueden editar transitos en estado borrador');
     }
 
-    // Campos no editables
-    delete data.mrn;
-    delete data.lrn;
-    delete data.owner;
-    delete data.statusHistory;
-    delete data.messages;
+    const cambios = _normalizar(_soloEditables(data));
+    if (cambios.expeditionId) await _loadOwnedExpedition(cambios.expeditionId, userId);
 
-    Object.assign(transit, data);
+    Object.assign(transit, cambios);
+    // Los borradores antiguos se guardaron sin empresa.
+    if (!transit.tenantId) transit.tenantId = await _tenantDelUsuario(userId);
     await transit.save();
 
     return transit;
@@ -447,7 +487,7 @@ const transitService = {
       correlationId: messageId
     });
 
-    const aeatResult = await aeatSubmitService.submitNCTS(transit);
+    const aeatResult = await aeatSubmitService.submitNCTS(transit, await _ctxAduanero(transit, userId));
 
     if (!aeatResult.success) {
       throw new Error(aeatResult.error || 'Error en respuesta NCTS/AEAT');
@@ -1067,35 +1107,10 @@ const transitService = {
    * Validar transito para envio
    */
   validateForSubmission(transit) {
-    const errors = [];
-
-    if (!transit.transitType) errors.push('Tipo de transito requerido');
-    if (!transit.departureOffice?.code) errors.push('Aduana de partida requerida');
-    if (!transit.destinationOffice?.code) errors.push('Aduana de destino requerida');
-    if (!transit.principal?.eori) errors.push('EORI del principal obligado requerido');
-    if (!transit.transport?.mode) errors.push('Modo de transporte requerido');
-    if (!transit.goodsItems?.length) {
-      errors.push('Debe incluir al menos una mercancia');
-    } else {
-      // Una partida vacia pasaba este filtro y AEAT la rechazaba con el patron de
-      // <ent:grossMass> ("El elemento no cumple con el formato exigido. Patron:
-      // ([1-9]\d*(\.\d+)?)|(0\.\d*[1-9]\d*)"), un texto que no nombra ningun campo.
-      // Se valida aqui para que el error diga que partida y que dato falta.
-      transit.goodsItems.forEach((item, i) => {
-        const n = item.itemNumber || i + 1;
-        if (!item.description?.trim()) errors.push(`Partida ${n}: descripcion de la mercancia requerida`);
-        if (!item.taricCode?.trim()) errors.push(`Partida ${n}: codigo TARIC requerido`);
-        if (!(Number(item.grossWeight) > 0)) errors.push(`Partida ${n}: peso bruto debe ser mayor que 0`);
-      });
-    }
-
-    // Validar garantia para T1
-    if (transit.transitType === 'T1' && !transit.guarantee?.type) {
-      errors.push('Garantia requerida para transito T1');
-    }
+    const { faltan: errors } = revisarTransito(transit);
 
     if (errors.length > 0) {
-      throw new Error(`Validacion fallida: ${errors.join(', ')}`);
+      throw new Error(`Validacion fallida: ${errors.join('; ')}`);
     }
 
     return true;

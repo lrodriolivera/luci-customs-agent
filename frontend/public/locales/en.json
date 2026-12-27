@@ -78,7 +78,9 @@
     "allTypes": "All types",
     "refresh": "Refresh",
     "target": "Target",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "paginationSummary": "Showing {{desde}}-{{hasta}} of {{total}}",
+    "justSaved": "Just saved"
   },
   "nav": {
     "skipToContent": "Skip to main content",
@@ -260,9 +262,13 @@
     "statCompleted": "Completed",
     "newExpedition": "New Expedition",
     "lessThan3Sec": "< 3 sec",
-    "user": "User"
+    "user": "User",
+    "includesCancelled": "includes {{count}} cancelled"
   },
   "expeditions": {
+    "aesGenerated": "AES declaration generated",
+    "permanentExport": "Permanent export",
+    "seals": "Seals",
     "title": "Expeditions",
     "subtitle": "Manage import/export expeditions",
     "new": "New Expedition",
@@ -291,6 +297,13 @@
     "statusRedChannel": "Red Channel",
     "statusCompleted": "Completed",
     "statusCancelled": "Cancelled",
+    "statusPending": "Pending",
+    "statusAccepted": "Accepted",
+    "statusRejected": "Rejected",
+    "statusAmendmentRequired": "Amendment required",
+    "statusAmendmentPending": "Amendment pending",
+    "statusCorrectionRequired": "Correction required",
+    "statusSubmissionError": "Submission error",
     "newTitle": "New Expedition",
     "newSubtitle": "Create import/export expedition",
     "stepTypeClient": "Type and Client",
@@ -308,6 +321,7 @@
     "companyName": "Company Name",
     "nifCif": "Tax ID",
     "eori": "EORI",
+    "eoriDeduced": "Derived from the tax ID (ES + NIF). Check that it is registered as an EORI number before declaring.",
     "goodsDescription": "Goods Description",
     "mainMaterial": "Main Material",
     "useFunction": "Use/Function",
@@ -339,12 +353,15 @@
     "taricSuggested": "Suggested TARIC code:",
     "confidence": "confidence",
     "couldNotDetermine": "Could not determine code automatically",
+    "lowConfidenceChoose": "The AI suggestion has low confidence ({{confidence}}%). Review the suggestions and apply the code yourself.",
+    "infoNeeded": "Details needed to refine the code:",
+    "analysisTimeout": "The analysis is taking longer than expected. Reopen the file in a few minutes: if it finishes, it will be saved.",
     "noSuggestions": "No suggestions found",
     "classificationError": "Error classifying product",
     "validationErrors": "Validation errors:",
     "createError": "Error creating expedition",
     "notFound": "Expedition not found",
-    "loadError": "Error loading expedition",
+    "loadError": "The files could not be loaded",
     "suggestDocs": "Suggest Documents",
     "analyzeRisk": "Analyze Risk",
     "detectInconsistencies": "Detect Inconsistencies",
@@ -388,6 +405,14 @@
     "inconsistenciesDetected": "{{count}} inconsistency(ies) detected",
     "noInconsistencies": "No inconsistencies detected",
     "severityCritical": "Critical",
+    "severityHigh": "High",
+    "inconsistencyDataMismatch": "Data mismatch",
+    "inconsistencyFormatError": "Format error",
+    "inconsistencyLogicError": "Inconsistent data",
+    "inconsistencyMissingData": "Missing data",
+    "inconsistencyQualityAlert": "Data to review",
+    "inconsistencyOther": "Notice",
+    "analysisIncomplete": "The analysis could not be completed: review the file manually.",
     "severityWarning": "Warning",
     "severityInfo": "Info",
     "suggestion": "Suggestion",
@@ -539,7 +564,7 @@
     "uploadSuccess": "Document uploaded",
     "uploadError": "The document could not be uploaded",
     "uploadSelectFile": "Select a file",
-    "uploadTooLarge": "The file exceeds the 50 MB limit",
+    "uploadTooLarge": "The file exceeds the 25 MB limit",
     "docType": {
       "commercial_invoice": "Commercial invoice",
       "proforma_invoice": "Proforma invoice",
@@ -614,7 +639,8 @@
       "requirement_received": "Request received",
       "requirement_resolved": "Request resolved",
       "note_added": "Note added",
-      "payment_received": "Payment received"
+      "payment_received": "Payment received",
+      "declaration_cancelled_by_customs": "Declaration cancelled by customs"
     },
     "aeatRatesApplied": "Item duty and VAT updated from the AEAT",
     "aeatRatesError": "Could not apply the AEAT data",
@@ -625,7 +651,7 @@
     "aeatDifferencesCancelled": "Submission cancelled: review the items and use the AEAT data if appropriate",
     "c44": {
       "title": "Box 44 · item documents",
-      "help": "Certificates, licences and declarations required by the AEAT. They go in this item's H1. Y codes have no number; the AEAT checks SOIVRE/PUE certificate numbers.",
+      "help": "Certificates, licences and declarations required by the AEAT. They go in this item's declaration (H1 or AES). Y codes have no number; the AEAT checks SOIVRE/PUE certificate numbers.",
       "current": "Box 44 documents",
       "suggested": "Suggested by the AEAT (pick the ones that apply):",
       "code": "Code",
@@ -637,17 +663,20 @@
       "isAuthorisation": "This is an authorisation, not an item document: the AEAT rejects it here.",
       "saved": "Box 44 documents saved",
       "error": "Could not save the box 44 documents",
-      "required": "The AEAT requires {{count}} document(s) for this item: enter the number and add it.",
+      "required": "The AEAT asks for documents under {{count}} measure(s) for this item: add the one that applies to your goods.",
       "requiredList": "Documents required by the AEAT",
       "numberFor": "{{tipo}} number",
       "addRequired": "Add {{tipo}}",
-      "conditional": "{{count}} other possible document(s) that do not apply to a normal H1",
+      "conditional": "{{count}} other possible document(s), depending on the case",
       "reason_soloH7": "only for low-value consignments or distance sales (H7)",
       "reason_siSeSolicita": "only if the suspension or end-use is requested",
       "reason_siPreferencia": "only if this origin's preference is applied",
       "reason_aeatExige": "required by the AEAT",
       "reason_medida": "required by the measure",
-      "reason_preferenciaElegida": "proof of the applied preference"
+      "reason_preferenciaElegida": "proof of the applied preference",
+      "helpExport": "Certificates, licences and declarations for this item. They go in its export declaration (AES). Y codes have no number.",
+      "chooseOne": "{{medida}}: these are usually alternatives, choose the one that applies.",
+      "reason_alternativa": "another option for a measure that already has a document"
     },
     "excise": {
       "title": "Excise duty",
@@ -664,6 +693,11 @@
       "error": "Could not save the excise duty"
     },
     "parties": {
+      "consignee": "Consignee",
+      "destinationCountry": "Country of destination (2 letters)",
+      "requiredExporter": "The exporter needs a company name and tax ID.",
+      "destinationInvalid": "The country of destination is a two-letter code (e.g. US).",
+      "regenerateHintAes": "If you already generated the AES, save its details or generate it again to refresh the preview.",
       "title": "Parties to the file",
       "supplier": "Exporter (supplier)",
       "address": "Address",
@@ -671,9 +705,11 @@
       "postalCode": "Postcode",
       "country": "Country (2 letters)",
       "email": "Email",
+      "individual": "The importer is a private individual",
       "eoriAuto": "Leave empty for ES + tax ID",
       "required": "The importer needs a company name and tax ID.",
       "countryInvalid": "The exporter's country is a two-letter code (e.g. CN).",
+      "clientCountryInvalid": "The company country is a two-letter code (e.g. ES or CH).",
       "regenerateHint": "If you already generated the H1, generate it again so it carries these details.",
       "saved": "Party details saved",
       "error": "Could not save the party details"
@@ -706,7 +742,35 @@
       "lastSent": "Last sent: {{date}}"
     },
     "supplementaryUnits": "Supplementary units",
-    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity."
+    "supplementaryUnitsHelp": "Only if the TARIC code requires them (e.g. number of items). If left empty and the quantity is in pieces, LUCI uses the quantity.",
+    "supplementaryUnitsRequired": "This TARIC code requires them. Unit: {{unidad}}.",
+    "alreadySubmitted": "Already submitted with MRN {{mrn}}: it must be cancelled before it can be generated again.",
+    "statusDocsIncomplete": "Incomplete Docs",
+    "statusOnHold": "On hold",
+    "statusClassificationPending": "Pending classification",
+    "statusClassificationDone": "Classified",
+    "customsCancel": {
+      "button": "Mark as cancelled by customs",
+      "explanation": "LUCI sends nothing to the AEAT: it only records that customs has already cancelled declaration {{mrn}}. The MRN stays in the history and you can generate another declaration.",
+      "reason": "Reason for cancellation",
+      "confirm": "I confirm that customs has granted the cancellation of this declaration.",
+      "submit": "Mark as cancelled",
+      "success": "Declaration marked as cancelled by customs",
+      "error": "The declaration could not be marked as cancelled",
+      "done": "Declaration with MRN {{mrn}} cancelled on {{date}}. Generate it again to submit another one."
+    },
+    "h1TransportDoc": {
+      "type": "Transport document type",
+      "number": "Transport document number",
+      "choose": "Not confirmed",
+      "proposal": "Based on the mode of transport, LUCI suggests {{type}}. It is not declared until you confirm and save it.",
+      "accept": "Confirm this type",
+      "BL": "Bill of lading (BL)",
+      "AWB": "Air waybill (AWB)",
+      "CMR": "Road consignment note (CMR)",
+      "CIM": "Rail consignment note (CIM)"
+    },
+    "h1Guarantee": "Guarantee declared: {{grn}}"
   },
   "classification": {
     "title": "TARIC Classification",
@@ -870,6 +934,13 @@
     "codeNotVerified": "This code does not exist in TARIC as a declarable code and cannot be declared. Use one of the real codes under the subheading.",
     "codeAlternatives": "Declarable codes under the same subheading:",
     "aeat": {
+      "dutySpecific": "The AEAT third-country duty is {{aeat}}, not a percentage. LUCI cannot store it on the item or declare it in the H1: do not accept a zero duty.",
+      "dutyPreferenceSpecific": "The file duty ({{aeat}}%) is a preference for this origin; the general duty is {{general}}. Proof of origin is required.",
+      "dutyPreferenceNotChosen": "The file's duty ({{aeat}}%) matches a preference for this origin, but nobody has chosen it; the general duty is {{general}}. Use the general duty or, if there is proof of origin, choose the preference.",
+      "dutyMissing": "The duty for this item has not been calculated. The AEAT third-country duty is {{aeat}}%: apply it or choose a preference.",
+      "dutyUnknown": "The AEAT gave no general duty for this code: the duty could not be checked.",
+      "vatMissing": "The item has no saved VAT and the H1 would use 21%; the AEAT gives {{aeat}}%.",
+      "dutyMatch": "The file duty matches the AEAT duty.",
       "consult": "Check with the AEAT",
       "loading": "Checking with the AEAT…",
       "title": "AEAT Integrated Tariff",
@@ -887,7 +958,17 @@
       "dutyPreference": "The file's duty ({{aeat}}%) is a preference for this origin; the general rate is {{general}}%. Proof of origin is required.",
       "ratesMatch": "The file's duty and VAT match the AEAT.",
       "useAeat": "Use the AEAT data (duty {{arancel}}%, VAT {{iva}}%)",
-      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required"
+      "usePreference": "Use preference {{medida}} ({{arancel}}%): proof of origin required",
+      "tradeDefence": "Duties on top of the general rate for this code and origin: {{medidas}}. They are not part of the comparison: review them before submitting.",
+      "dutyNotPublished": "The AEAT query does not give the rate for this additional code: check it in TARIC before filing.",
+      "dutyWithoutDocument": "without document: {{derecho}}",
+      "dutyWithDocument": "With document {{documento}}: {{derecho}}",
+      "conditionalCodes": "additional codes {{codigos}}: rate depends on the document presented",
+      "conditional": "rate depends on the document presented",
+      "metaExport": "Queried on {{fecha}} · export · destination: {{destino}}",
+      "exportOnly": "Only measures that affect exports are shown. Another {{count}} apply to imports.",
+      "noExportMeasures": "AEAT returns no export measures for this code and destination.",
+      "noMeasures": "AEAT returns no measures for this code and country."
     },
     "thirdCountryDuty": "Third-country duty",
     "fullRoute": "View the full code path"
@@ -948,9 +1029,16 @@
     "confirmSendAeat": "Submit {{type}} declaration to AEAT?",
     "sentToAeatMrn": "Submitted to AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Error submitting to AEAT",
-    "warningsLabel": "Warnings:"
+    "warningsLabel": "Warnings:",
+    "noExpeditionsMatch": "No file of this type matches the search"
   },
   "calculator": {
+    "netWeight": "Net weight (kg)",
+    "netWeightHelp": "Needed for duties by weight or entry prices",
+    "quantity": "Quantity",
+    "quantityHelp": "Units or litres, if the duty is per unit",
+    "totalMinimum": "Provisional total",
+    "dutyPending": "Part of the duty is missing",
     "title": "Duty Calculator",
     "subtitle": "Calculate tariffs, VAT and total payable on imports",
     "taricCode": "TARIC Code",
@@ -1449,6 +1537,10 @@
       "A00": "A00 · Customs duty",
       "F00": "F00 · Union handling fee (UHF)",
       "B00": "B00 · VAT"
+    },
+    "tariffNote": {
+      "notIncluded": "VAT and total do not include the customs duty, which LUCI could not calculate.",
+      "estimated": "Estimate based on the TARIC third country duty. The final assessment is made by the AEAT."
     }
   },
   "channels": {
@@ -1490,6 +1582,7 @@
     "viewAll": "View all",
     "loadingError": "Error loading channel status",
     "levanteAuthorized": "Release Authorized",
+    "levanteNoDate": "LUCI has no release date on record, so there is no summary to download. Check the release with the MRN on the AEAT website.",
     "levanteNumber": "LUCI internal reference",
     "levanteDate": "Release Date",
     "downloadLevante": "Download Release",
@@ -1550,6 +1643,12 @@
     "levanteDocWithdraw": "Goods may be collected from the customs enclosure"
   },
   "requirements": {
+    "receivedAt": "Date received",
+    "deadlineHint": "The one stated by customs in the request.",
+    "provisionalDeadline": "Provisional deadline set by LUCI: the customs deadline is not recorded yet. Enter the deadline stated in the request.",
+    "errorDeadline": "The deadline could not be saved",
+    "sedeGuide": "To reply on the AEAT website, open the detailed view of the declaration, attach the documents with “Anexar documentación” and, when finished, press “Solicitar despacho” so that customs receives them.",
+    "sedeLink": "Open Customs on the AEAT website",
     "title": "AEAT Requirements",
     "subtitle": "Requirements and controls management",
     "totalLabel": "Total",
@@ -1585,6 +1684,7 @@
     "statusResolved": "Resolved",
     "statusRejected": "Rejected",
     "statusClosed": "Closed",
+    "statusAppealed": "Appealed",
     "channel": "Channel",
     "channelYellow": "Yellow",
     "channelOrange": "Orange",
@@ -1609,6 +1709,14 @@
     "creating": "Creating..."
   },
   "guarantees": {
+    "authorizedLevel": "Authorised comprehensive guarantee level",
+    "levelNone": "No authorised reduction",
+    "levelOption": "Reduced to {{nivel}}%",
+    "levelWaiver": "Guarantee waiver",
+    "dutyPart": "Customs duties",
+    "vatPart": "VAT",
+    "possibleLevel": "If authorised: {{nombre}}",
+    "smartNoAmount": "The amount could not be calculated: enter the duties or the VAT.",
     "globalGuarantee": "Global Guarantee (CGU)",
     "individual": "Individual",
     "deposit": "Deposit",
@@ -1682,7 +1790,8 @@
     "newTransit": "New Transit",
     "allTypes": "All types",
     "allStatuses": "All statuses",
-    "noTransits": "No transits registered"
+    "noTransits": "No transits registered",
+    "placeOfLoading": "Place of loading (city)"
   },
   "billing": {
     "title": "Billing",
@@ -1828,7 +1937,14 @@
     "usersCount_one": "{{count}} user",
     "usersCount_other": "{{count}} users",
     "usersCountUnavailable": "The number of users per role could not be retrieved.",
-    "usersCount": "{{count}} users"
+    "usersCount": "{{count}} users",
+    "prefsSave": "Save changes",
+    "prefsSaved": "Changes saved",
+    "prefsSaveError": "The changes could not be saved",
+    "prefsNotAppliedYet": "These preferences are saved, but LUCI does not yet apply them to other screens or alerts.",
+    "securityNotApplied": "These security settings are not available yet: LUCI does not enforce them, so they cannot be changed.",
+    "logoFormats": "PNG, JPG or WebP up to 300 KB",
+    "logoInvalid": "The logo must be a PNG, JPG or WebP image up to 300 KB"
   },
   "portal": {
     "welcome": "Welcome,",
@@ -2087,7 +2203,9 @@
       "receiptReceived": "Proof of payment received on {{fecha}}. We are now waiting for the release."
     },
     "docPaymentReceipt031": "Proof of payment (form 031)",
-    "docPlasticRecycledCertificate": "Recycled plastic certificate"
+    "docPlasticRecycledCertificate": "Recycled plastic certificate",
+    "fileTooLarge": "exceeds the 10 MB limit and was not uploaded",
+    "fileTypeNotAllowed": "format not allowed, it was not uploaded"
   },
   "landing": {
     "features": "Features",
@@ -2153,7 +2271,8 @@
     "planBusinessDesc": "For high-volume operators",
     "planEnterpriseDesc": "For large operators",
     "planCustom": "Custom",
-    "perMonth": "/ month"
+    "perMonth": "/ month",
+    "contactError": "The message could not be sent. What you wrote is still here: try again or email us at luci@strixai.ai."
   },
   "notFound": {
     "title": "Page not found",
@@ -2398,9 +2517,19 @@
     "aeatUnavailable": "The AEAT Integrated Tariff could not be consulted: no rates or savings are shown. Please try again later.",
     "noAeatPreference": "The AEAT lists no tariff preference for this code and origin: the third-country duty applies.",
     "ratesSource": "Rates from the AEAT Integrated Tariff for this code and origin",
-    "noEur1": "No EUR.1 is needed: the proof of origin is made out by the exporter (or, where the agreement allows it, based on the importer’s knowledge)."
+    "noEur1": "No EUR.1 is needed: the proof of origin is made out by the exporter (or, where the agreement allows it, based on the importer’s knowledge).",
+    "exporterNotAccreditedTitle": "Preference cannot be claimed with this exporter",
+    "exporterNeedsRex": "The consignment exceeds EUR 6,000: only a registered exporter (REX) can declare the origin. Otherwise the general duty applies.",
+    "exporterNeedsAuthorized": "The consignment exceeds EUR 6,000: only an approved exporter can declare the origin. Otherwise the general duty applies.",
+    "exporterNumber": "Exporter number in the declaration",
+    "exporterNumberUnchecked": "LUCI does not check its validity"
   },
   "excise": {
+    "platoDegrees": "Degrees Plato",
+    "platoHelp": "It decides the rate band for beer over 2.8% vol. If you leave it blank, it is estimated from the alcohol content.",
+    "accrualDate": "Tax point date",
+    "subjectHelp": "Subject to excise duty: calculate the amount. Some products, such as wine, are taxed at a zero rate.",
+    "minimumApplied": "applied",
     "title": "Excise Duties Calculator (SILICIE)",
     "subtitle": "Excise duty management system for alcohol, tobacco, hydrocarbons and electricity",
     "detectProduct": "1. Detect Product",
@@ -2448,6 +2577,8 @@
     "complete": "Complete (AEOC + AEOS)"
   },
   "regulations": {
+    "noResults": "No results found",
+    "eurlexUnavailable": "EUR-Lex did not answer the search. Try the act number, for example 2024/1157, or search in",
     "title": "Regulation Search",
     "subtitle": "Search the UCC (EUR-Lex) and BOE. Select a regulation to analyze it with LUCI.",
     "enterSearch": "Enter a search term",
@@ -2503,7 +2634,8 @@
     "internalNotes": "Internal notes",
     "autoAlerts": "Automatic alerts",
     "autoAlertsDesc": "Automatic alerts will be configured based on the selected deadline type: 7 days, 3 days and 1 day before expiry.",
-    "createButton": "Create Deadline"
+    "createButton": "Create Deadline",
+    "searchPlaceholder": "Search by title or MRN"
   },
   "communications": {
     "title": "Communications with Inspectors",
@@ -2555,6 +2687,22 @@
     "nctsDesc": "Computerized system for managing community transits (T1, T2), TIR transits and ATA carnets in the European Union."
   },
   "specialRegimes": {
+    "totalWithVat": "Suspended duties + VAT",
+    "withoutVat": "(excl. VAT)",
+    "pendingDuty": "Duty still to be calculated for some goods",
+    "detail": {
+      "back": "Back to Special Regimes",
+      "loading": "Loading…",
+      "loadError": "The regime could not be opened.",
+      "status": "Status",
+      "authorization": "Authorisation",
+      "start": "Start",
+      "deadline": "Deadline",
+      "goods": "Goods",
+      "customsValue": "Customs value",
+      "duty": "Customs duties",
+      "vat": "VAT"
+    },
     "title": "Special Regimes",
     "subtitle": "Special customs regime management (UCC Art. 210-262)",
     "aiAssistant": "AI Assistant",
@@ -3681,17 +3829,18 @@
     "refresh": "Refresh",
     "generateAutoPassword": "Generate automatic password",
     "password": "Password",
-    "minChars": "Minimum 6 characters",
+    "minChars": "At least 10 characters, with a letter and a number",
     "newPasswordOptional": "New Password (optional)",
     "leaveEmptyNoChange": "Leave empty to keep unchanged",
     "createUser": "Create User",
-    "passwordMinError": "Password must be at least 6 characters",
+    "passwordMinError": "The password must have at least 10 characters, with a letter and a number",
     "tempPassword": "Temporary Password",
     "tempPasswordGenerated": "A temporary password has been generated for:",
     "passwordLabel": "Password:",
     "passwordCopied": "Password copied",
     "tempPasswordImportant": "Share this password securely with the user. It is recommended that they change their password on first login.",
-    "understood": "Understood"
+    "understood": "Understood",
+    "aeatUnchecked": "Not checked"
   },
   "ml": {
     "overview": "Overview",
@@ -3780,7 +3929,8 @@
     "goHome": "Go to Home"
   },
   "inspections": {
-    "title": "Inspections"
+    "title": "Inspections",
+    "searchPlaceholder": "Search by number, MRN or location"
   },
   "workflows": {
     "title": "Workflows",
@@ -3791,6 +3941,7 @@
     "title": "H1 preview",
     "hint": "Check every field before lodging the declaration. Fields the H1 does not carry are shown in amber.",
     "missing": "No data",
+    "documentWithoutNumber": "no number",
     "representative": "Representative",
     "lrnOnSubmit": "Assigned on submission",
     "guaranteeNotDeclared": "Not declared",
@@ -3825,6 +3976,8 @@
     "goodsLocation": "Location of goods",
     "incoterm": "Incoterm",
     "invoiceTotal": "Total invoiced amount",
+    "exchangeRateBce": "ECB of {{dia}}, applies in {{mes}}",
+    "exchangeRateMonth": "applies in {{mes}}",
     "exchangeRate": "Exchange rate",
     "freight": "Freight",
     "insurance": "Insurance",
@@ -3857,7 +4010,9 @@
     "modePost": "post",
     "modeFixed": "fixed installation",
     "modeInlandWater": "inland waterway",
-    "modeOwn": "own propulsion"
+    "modeOwn": "own propulsion",
+    "provisional": "Provisional preview: data is missing and this is not what would be submitted to the AEAT.",
+    "notCalculated": "Not calculated"
   },
   "groupage": {
     "title": "Sea cargo and summary declaration",
@@ -3887,7 +4042,8 @@
     "aeatDiffers": "It does not match the file ({{packages}} packages and {{weight}} kg). This does not prevent generating or lodging the H1: check it and, if needed, correct the file or the documents.",
     "aeatBillOfLading": "Bill of lading: {{value}}",
     "aeatLocation": "Location: {{value}}",
-    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website."
+    "verifyHelp": "Checks the summary declaration with the AEAT using the company certificate and fills in packages, weight, balance and location. No need to log in to the AEAT website.",
+    "titleSummary": "Summary declaration for the goods"
   },
   "aeatSumariaLinks": {
     "title": "Check the summary declaration yourself on the AEAT website",
@@ -3924,6 +4080,14 @@
     "applyError": "The data could not be applied",
     "locked": "The declaration has already been lodged: the data cannot be applied.",
     "field": {
+      "exporterNif": "Exporter tax ID",
+      "exporterEori": "Exporter EORI",
+      "consigneeName": "Consignee",
+      "consigneeAddress": "Consignee address",
+      "consigneeCity": "Consignee city",
+      "consigneePostalCode": "Consignee postcode",
+      "consigneeCountry": "Country of destination",
+      "seals": "Seals",
       "taricCode": "TARIC code",
       "originCountry": "Country of origin",
       "packagesQuantity": "Packages",
@@ -3959,6 +4123,7 @@
     "deleteError": "The document could not be deleted"
   },
   "draftDocs": {
+    "sealsHint": "Separated by commas. With several containers: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Start from the documents",
     "intro": "Upload the invoice, the packing list and the transport document. LUCI reads them and fills in the form; you review it before creating the file. The documents stay attached to the file.",
     "selectFiles": "Select documents",
@@ -3989,6 +4154,7 @@
       "clientAddress": "Client address",
       "clientCity": "Client city",
       "clientPostalCode": "Client postal code",
+      "clientCountry": "Client country",
       "clientPhone": "Client phone",
       "clientEmail": "Client email",
       "counterpartName": "Exporter / consignee",
@@ -4005,6 +4171,11 @@
     "summaryWarnings": "{{count}} warning(s) in step 1."
   },
   "representation": {
+    "indirectHintExport": "Code 3: the representative acts in its own name and on behalf of the exporter.",
+    "directHintExport": "Code 2: the representative acts in the name and on behalf of the exporter.",
+    "selfNoteExport": "If the exporter is the holder of the digital certificate LUCI uses to lodge the declaration (same tax ID/EORI), LUCI declares self-clearance: there is nothing to choose. If the AES has already been generated, generate it again to pick up the change.",
+    "declarantNoteDirectExport": "The declarant is the exporter; the agency represents it and lodges the declaration with the digital certificate linked in LUCI.",
+    "declarantNoteSelfExport": "The exporter declares on its own with the digital certificate linked in LUCI.",
     "title": "Declarant and representation",
     "intro": "How the agency lodges this declaration (box 14 of the SAD).",
     "type": "Form of representation",

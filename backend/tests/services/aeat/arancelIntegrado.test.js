@@ -39,6 +39,11 @@ describe('decodificar', () => {
     expect(MEDIDAS).not.toContain('�');
   });
 
+  test('una pagina que mezcla ISO-8859-1 y UTF-8 no deja «ecolÃ³gicos» ni «n.Âº»', () => {
+    const mezcla = Buffer.concat([Buffer.from('Añadido ', 'latin1'), Buffer.from('ecológicos n.º', 'utf8')]);
+    expect(decodificar(mezcla)).toBe('Añadido ecológicos n.º');
+  });
+
   test('si los bytes son UTF-8 validos se respetan', () => {
     expect(decodificar(Buffer.from('Añadido', 'utf8'))).toBe('Añadido');
   });
@@ -113,6 +118,67 @@ describe('extraerMedidas', () => {
     });
   });
 
+  // UAT 26/12/2026 (H1-54 y H1-63): una cabecera con algo mas entre el area y
+  // el reglamento (codigo adicional de empresa, contingente...) se saltaba hasta
+  // la medida siguiente y le robaba el titulo: el antidumping 552 salia como
+  // «gases fluorados» y sin tipo. Tabla sintetica con la estructura real.
+  const fila = (cabecera, cuerpo) => `<tr><td class='texto_izq'><span class='notraducir'>${cabecera}</span></td>
+<td class=texto_izq>${cuerpo}
+<td class='texto_izq'><span class='notraducir'></span></td>
+</tr>`;
+  const tablaCon = (...filas) => `<caption><B>Medidas asociadas a una nomenclatura</B></caption><tbody>${filas.join('')}</tbody>`;
+
+  test('un antidumping con codigo adicional conserva su titulo y su tipo, y no se come la medida siguiente', () => {
+    const lista = extraerMedidas(tablaCon(
+      fila('103-APPL </br>A.GEO.: TODOS&nbsp;ERGA OMNES </br>Reglamento: 4R9617340', 'Derecho terceros países <br><B>Derechos:</B>&nbsp;6,500%'),
+      fila('552-DUMPD</br>A.GEO.: CN&nbsp;China </br>Código adicional: C999 </br>Reglamento: 1R2500001', 'Derecho antidumping definitivo <br><B>Derechos:</B>&nbsp;40,800%'),
+      fila('552-DUMPD</br>A.GEO.: CN&nbsp;China </br>Código adicional: 89AB </br>Reglamento: 1R2500001', 'Derecho antidumping definitivo <br><B>Derechos:</B>&nbsp;17,300%'),
+      fila('724-FGAS </br>A.GEO.: TODOS&nbsp;ERGA OMNES </br>Reglamento: 1R2405730', 'Control de las importaciones de gases fluorados de efecto invernadero <br>')
+    ));
+
+    expect(lista.map((m) => [m.codigo, m.descripcion, m.derecho])).toEqual([
+      ['103-APPL', 'Derecho terceros países', '6,500%'],
+      ['552-DUMPD', 'Derecho antidumping definitivo', '40,800%'],
+      ['552-DUMPD', 'Derecho antidumping definitivo', '17,300%'],
+      ['724-FGAS', 'Control de las importaciones de gases fluorados de efecto invernadero', undefined]
+    ]);
+    expect(lista[1]).toMatchObject({ areaGeografica: 'CN China', reglamento: '1R2500001', detalle: 'Código adicional: C999' });
+    expect(lista[0].detalle).toBeUndefined();
+  });
+
+  test('un antidumping cuyo tipo depende de un documento trae los tipos de sus condiciones (H1-54)', () => {
+    const condicion = (codigo, documento, accion) => `<td class=medio width=1%><B>${codigo}</B></td>
+<td class=medio width=10%>Presentación de un certificado/licencia/documento <B>${documento}</B></td>
+<td class=medio width=10%>${accion}</td>
+</tr>`;
+    const conCondiciones = (...filas) => `Derecho antidumping definitivo <br><B>Condiciones:</B>
+<table border=2>${filas.join('')}</table>`;
+    const cabecera = (adicional) => `552-DUMPD</br>A.GEO.: CN&nbsp;China </br>C.Adic.: ${adicional} </br>Reglamento: 1R2515050`;
+    const [conTipos, sinTipos] = extraerMedidas(tablaCon(
+      fila(cabecera('89LO'), conCondiciones(condicion('A001', 'D008', 'Aplicar el derecho mencionado 17,300%'), condicion('A002', '', 'Aplicar el derecho mencionado 33,000%'))),
+      fila(cabecera('89LT'), conCondiciones(condicion('A001', 'D008', 'Aplicar el derecho mencionado')))
+    ));
+
+    expect(conTipos.derecho).toBeUndefined();
+    expect(conTipos.condiciones).toEqual([{ documento: 'D008', derecho: '17,300%' }, { derecho: '33,000%' }]);
+    expect(sinTipos.condiciones).toBeUndefined();
+  });
+
+  test('una medida sin reglamento, o con el escrito de otra forma, tampoco toma el titulo de la siguiente', () => {
+    const lista = extraerMedidas(tablaCon(
+      fila('415-Plant</br>A.GEO.: EC&nbsp;Ecuador </br>', 'Control fitosanitario de las importaciones <br>'),
+      fila('695-ADDIT</br>A.GEO.: TODOS&nbsp;ERGA OMNES </br>Reglamento: R 2025/1 Anexo', 'Derechos adicionales <br>')
+    ));
+    expect(lista.map((m) => m.descripcion)).toEqual(['Control fitosanitario de las importaciones', 'Derechos adicionales']);
+    expect(lista[1].reglamento).toBe('R 2025/1 Anexo');
+  });
+
+  test('la pagina reconocible del codigo sin tabla de medidas no es un cambio de formato: no hay medidas', () => {
+    // La AEAT no pinta la tabla cuando el pais consultado no es un tercer pais
+    // (exportaciones con origen Espana).
+    expect(extraerMedidas(FICHA)).toEqual([]);
+  });
+
   test('sin tabla de medidas falla de forma explicita', () => {
     expect(() => extraerMedidas('<html>error</html>')).toThrow(ArancelIntegradoError);
   });
@@ -158,6 +224,12 @@ describe('consultarArancelIntegrado', () => {
     const segunda = await consultarArancelIntegrado({ codigo: '6302210089', origen: 'CN', fecha, http, cache });
     expect(http).toHaveBeenCalledTimes(3);
     expect(segunda.medidas).toHaveLength(6);
+  });
+
+  test('sin tabla de medidas responde que el codigo existe y que no hay medidas para ese pais', async () => {
+    const http = jest.fn().mockResolvedValueOnce(BUSQUEDA).mockResolvedValueOnce(FICHA).mockResolvedValueOnce(FICHA);
+    const r = await consultarArancelIntegrado({ codigo: '6302210089', origen: 'ES', fecha, http, cache: cacheVacia() });
+    expect(r).toMatchObject({ existe: true, areaGeografica: 'ES', medidas: [] });
   });
 
   test('rechaza codigos que no tienen 10 digitos sin llamar a la AEAT', async () => {

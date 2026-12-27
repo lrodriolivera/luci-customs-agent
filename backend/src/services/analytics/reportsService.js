@@ -12,6 +12,7 @@ const realMetrics = require('./realMetricsService');
 const kpiService = require('./kpiService');
 const { panelDelAmbito } = require('./cuadroParaPanel');
 const aiService = require('../aiService');
+const { generarPdf, generarXlsx } = require('./informeFicheros');
 const auditService = require('../auditService');
 const Report = require('../../models/Report');
 const { filtroTenantOPlataforma } = require('../../utils/tenantGuard');
@@ -310,7 +311,7 @@ async function exportReport(reportId, format, user) {
       case EXPORT_FORMATS.CSV:
         return await _exportToCSV(report);
       case EXPORT_FORMATS.JSON:
-        return { success: true, data: report, contentType: 'application/json' };
+        return { success: true, data: report, contentType: 'application/json', filename: `${report.id}.json` };
       default:
         throw new Error(`Unsupported format: ${format}`);
     }
@@ -389,6 +390,7 @@ async function _gatherReportData(type, period, options) {
     canales: canales && canales.conCanalAsignado > 0 ? canales : null,
     derechos,
     valorMercancia: valor && valor.disponible ? valor.total : null,
+    declaracionesSinValor: valor?.sinValor || 0,
     alertas: kpiService.getActiveAlerts({}, tenantId).alerts,
     dias,
     period,
@@ -422,6 +424,7 @@ async function _generateSectionData(section, reportData) {
       return {
         totalDeclarations: dato(op.totalDeclarations),
         totalValue: dato(reportData.valorMercancia),
+        ...(reportData.declaracionesSinValor > 0 && { declarationsWithoutValue: reportData.declaracionesSinValor }),
         complianceScore: SIN_DATOS,
         channelDistribution: distribucionCanales
       };
@@ -520,7 +523,7 @@ async function _generateExecutiveSummary(report, reportData) {
     highlights: [
       op.totalDeclarations == null ? `${SIN_DATOS} declaraciones procesadas` : `${op.totalDeclarations} declaraciones procesadas`,
       canalVerde == null ? `${SIN_DATOS} canal verde` : `${canalVerde.toFixed(0)}% canal verde`,
-      valor == null ? `${SIN_DATOS} valor total` : `${valor.toLocaleString('es-ES')} EUR valor total`,
+      valor == null ? `${SIN_DATOS} del valor de la mercancía declarada` : `${valor.toLocaleString('es-ES')} EUR de mercancía declarada`,
       `${SIN_DATOS} score de cumplimiento`
     ],
     keyMetrics: {
@@ -577,10 +580,7 @@ async function _getLuciReportInsights(type, reportData) {
   }
 }
 
-async function _exportToPDF(report) {
-  // In production, use a PDF library like pdfkit or puppeteer
-  // For now, return a structured object that represents PDF content
-
+function _contenidoPdf(report) {
   const pdfContent = {
     metadata: {
       title: report.metadata.title,
@@ -627,18 +627,19 @@ async function _exportToPDF(report) {
     });
   }
 
+  return pdfContent;
+}
+
+async function _exportToPDF(report) {
   return {
     success: true,
-    data: Buffer.from(JSON.stringify(pdfContent, null, 2)),
+    data: await generarPdf(_contenidoPdf(report)),
     contentType: 'application/pdf',
     filename: `${report.id}.pdf`
   };
 }
 
-async function _exportToExcel(report) {
-  // In production, use a library like exceljs
-  // For now, return structured data
-
+function _libroExcel(report) {
   const workbook = {
     sheets: []
   };
@@ -670,9 +671,13 @@ async function _exportToExcel(report) {
     }
   }
 
+  return workbook;
+}
+
+async function _exportToExcel(report) {
   return {
     success: true,
-    data: Buffer.from(JSON.stringify(workbook, null, 2)),
+    data: generarXlsx(_libroExcel(report)),
     contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     filename: `${report.id}.xlsx`
   };
@@ -863,5 +868,7 @@ module.exports = {
   deleteReport,
   exportReport,
   getAvailableReportTypes,
-  previewReport
+  previewReport,
+  _contenidoPdf,
+  _libroExcel
 };

@@ -11,7 +11,7 @@
 
 const Deadline = require('../models/Deadline');
 const User = require('../models/User');
-const Expedition = require('../models/Expedition');
+const { resolverTenantAlta } = require('../utils/tenantAlta');
 const logger = require('../config/logger');
 
 /**
@@ -300,10 +300,14 @@ class DeadlineService {
         source: data.source || 'manual'
       };
 
-      // El tenant se hereda de la expedicion de references, nunca del payload.
-      if (!deadlineData.tenantId && deadlineData.references?.expeditionId) {
-        const exp = await Expedition.findById(deadlineData.references.expeditionId).select('tenantId').lean();
-        if (exp?.tenantId) deadlineData.tenantId = exp.tenantId;
+      // El tenant sale del expediente o del usuario: sin el, el plazo no
+      // aparece en ningun listado (todos filtran por empresa).
+      if (!deadlineData.tenantId) {
+        const tenantId = await resolverTenantAlta({
+          expeditionId: deadlineData.references?.expeditionId,
+          userId
+        });
+        if (tenantId) deadlineData.tenantId = tenantId;
       }
 
       const deadline = new Deadline(deadlineData);
@@ -316,6 +320,35 @@ class DeadlineService {
       logger.error('Error creando deadline:', error);
       throw error;
     }
+  }
+
+  /**
+   * Lleva el vencimiento de un requerimiento a «Plazos»: lo crea, lo mueve si
+   * cambia la fecha y lo cierra al presentar la respuesta o resolverse.
+   */
+  async syncRequirement(requirement, userId = null) {
+    const contestado = ['submitted', 'under_review', 'resolved', 'closed'].includes(requirement.status);
+    // Los requerimientos antiguos se guardaron sin empresa y su plazo con la del
+    // expediente: buscando por la del requerimiento no se encontraba y se creaba
+    // otro cada vez. `null` cubre los plazos antiguos que tampoco la tienen.
+    const tenantId = requirement.tenantId
+      || await resolverTenantAlta({ expeditionId: requirement.expeditionId, userId });
+    const plazo = await Deadline.findOne({
+      'references.requirementId': requirement._id, deadlineType: 'requirement_response',
+      tenantId: { $in: [tenantId || null, null] }, active: { $ne: false }
+    });
+    if (!plazo) return contestado ? null : this.createFromRequirement(requirement, userId);
+    if (['completed', 'cancelled'].includes(plazo.status)) return plazo;
+    if (contestado) {
+      await plazo.complete(userId, 'Requerimiento contestado o resuelto');
+      return plazo;
+    }
+    if (new Date(plazo.dueDate).getTime() !== new Date(requirement.deadline).getTime()) {
+      plazo.dueDate = requirement.deadline;
+      plazo.calculateNextAlert();
+      await plazo.save();
+    }
+    return plazo;
   }
 
   /**
@@ -557,7 +590,8 @@ class DeadlineService {
       sortOrder = 'asc'
     } = options;
 
-    const query = { active: true, ...filters };
+    const { status, ...resto } = filters;
+    const query = { active: true, ...resto, ...(status ? Deadline.filtroPorEstado(status) : {}) };
 
     const [deadlines, total] = await Promise.all([
       Deadline.find(query)
@@ -684,10 +718,9 @@ class DeadlineService {
       overdue: overdue.slice(0, 10),
       dueToday,
       summary: {
-        totalPending: stats.byStatus.pending || 0 +
-                      stats.byStatus.approaching || 0 +
-                      stats.byStatus.urgent || 0 +
-                      stats.byStatus.critical || 0,
+        // Todo lo que sigue sin completar, vencido o no: el estado guardado se
+        // calcula al guardar y no envejece solo, por eso no se suma por estado.
+        totalPending: Object.values(stats.byUrgency || {}).reduce((suma, n) => suma + n, 0),
         overdue: stats.overdue,
         dueToday: stats.dueToday,
         dueThisWeek: stats.dueThisWeek
@@ -701,7 +734,8 @@ class DeadlineService {
   async update(id, data, userId = null) {
     const deadline = await _loadOwnedDeadline(id, userId);
 
-    Object.assign(deadline, data);
+    const { tenantId: _tenantId, createdBy: _createdBy, ...cambios } = data || {};
+    Object.assign(deadline, cambios);
     deadline.calculateNextAlert();
     await deadline.save();
 

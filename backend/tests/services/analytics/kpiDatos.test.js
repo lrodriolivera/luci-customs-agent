@@ -46,6 +46,14 @@ describe('datosParaKPIs: mapeo de métricas reales a KPIs', () => {
     });
   });
 
+  test('usa el periodo elegido en pantalla (HUMO-03)', async () => {
+    const desde = new Date('2026-10-01T00:00:00Z');
+    const hasta = new Date('2026-12-26T00:00:00Z');
+    const d = await datosParaKPIs('t', { desde, hasta, periodo: 'this_quarter' });
+    expect(mockMetricas.derechosLiquidados).toHaveBeenCalledWith('t', { desde, hasta });
+    expect(d).toMatchObject({ days: 86, periodo: 'this_quarter' });
+  });
+
   test('activeExpeditions sale de expedientesActivos y sin rango de fechas', async () => {
     await datosParaKPIs('64f000000000000000000001', { dias: 7 });
     expect(mockMetricas.expedientesActivos).toHaveBeenCalledTimes(1);

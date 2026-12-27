@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, documentsAPI, declarationsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import RevisionIA from '../Declarations/RevisionIA'
 import { mensajeErrorGeneracion } from '../../utils/errorGeneracion'
 import {
   ArrowLeftIcon,
@@ -32,10 +33,10 @@ import { textoEvento } from '../../utils/historialExpediente'
 import GoodsEditor from './GoodsEditor'
 import PartiesCard from './PartiesCard'
 import EnviarPago031 from './EnviarPago031'
-import MedidasAeat from '../Classification/MedidasAeat'
+import MedidasAeat, { preferenciaElegida } from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
-import { propuestasC44 } from './propuestasC44'
+import { propuestasC44, esDeOtraOperacion } from './propuestasC44'
 import H1Preview from './H1Preview'
 import GroupageCard, { isMaritime } from './GroupageCard'
 import AeatSumariaLinks from './AeatSumariaLinks'
@@ -43,19 +44,30 @@ import RepresentationCard from './RepresentationCard'
 import H1DataCard from './H1DataCard'
 import ModoPresentacionH1 from './ModoPresentacionH1'
 import FaltanParaPresentar from './FaltanParaPresentar'
+import AnuladaPorLaAduana from './AnuladaPorLaAduana'
+import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
 import AesResultadoSalida from './AesResultadoSalida'
+import { estadoDeclaracion, estadoExpediente } from '../../constants/estadosExpediente'
 import { infoCanal } from '../../utils/canalAeat'
+import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
 import DocumentReader from './DocumentReader'
 
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
 const MAX_PARTIDAS_CONSULTA_AUTOMATICA = 10
 
+const ICONOS_ESTADO = {
+  documents_received: DocumentTextIcon, ready_for_declaration: DocumentTextIcon, declaration_draft: DocumentTextIcon,
+  validating_documents: ExclamationCircleIcon, orange_channel: ExclamationCircleIcon, red_channel: ExclamationCircleIcon,
+  documents_validated: CheckCircleIcon, declaration_submitted: CheckCircleIcon, green_channel: CheckCircleIcon,
+  levante: CheckCircleIcon, completed: CheckCircleIcon
+}
+
 // Con la declaracion ya presentada, la mercancia del expediente es la que
 // consta ante la AEAT: no se edita desde aqui.
 const STATUSES_GOODS_LOCKED = [
-  'declaration_submitted', 'green_channel', 'orange_channel', 'red_channel',
+  'declaration_submitted', 'green_channel', 'yellow_channel', 'orange_channel', 'red_channel',
   'levante', 'completed', 'cancelled'
 ]
 
@@ -104,7 +116,8 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
         setResults(prev => ({ ...prev, [type]: res.data.data }))
       }
     } catch (err) {
-      setError(err.response?.data?.error || `Error en analisis ${type}`)
+      const cortado = err.code === 'ECONNABORTED' || [504, 524].includes(err.response?.status)
+      setError(cortado ? t('expeditions.analysisTimeout') : err.response?.data?.error || `Error en el análisis: ${tabs.find((tab) => tab.id === type)?.label || type}`)
     } finally {
       setLoading(false)
     }
@@ -302,6 +315,10 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderInconsistencies = (data) => {
     if (!data) return null
+    // Un análisis que no terminó no es un expediente sin problemas.
+    if (data.analysisFailed) {
+      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
+    }
     return (
       <div className="space-y-4">
         {/* Summary */}
@@ -325,26 +342,18 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
         {/* Inconsistencies List */}
         {data.inconsistencies && data.inconsistencies.length > 0 && (
           <div className="space-y-3">
-            {data.inconsistencies.map((inc, idx) => (
-              <div key={idx} className={`border rounded-lg p-4 ${
-                inc.severity === 'critical' ? 'border-red-300 bg-red-50' :
-                inc.severity === 'warning' ? 'border-yellow-300 bg-yellow-50' :
-                'border-gray-300 bg-gray-50'
-              }`}>
+            {porGravedad(data.inconsistencies).map((inc, idx) => (
+              <div key={idx} className={`border rounded-lg p-4 ${nivelInconsistencia(inc.severity).caja}`}>
                 <div className="flex items-start justify-between mb-2">
-                  <span className="font-medium text-sm">{inc.type || inc.field}</span>
-                  <span className={`px-2 py-0.5 text-xs rounded ${
-                    inc.severity === 'critical' ? 'bg-red-200 text-red-800' :
-                    inc.severity === 'warning' ? 'bg-yellow-200 text-yellow-800' :
-                    'bg-gray-200 text-gray-800'
-                  }`}>
-                    {inc.severity === 'critical' ? t('expeditions.severityCritical') : inc.severity === 'warning' ? t('expeditions.severityWarning') : t('expeditions.severityInfo')}
+                  <span className="font-medium text-sm">{tipoInconsistencia(inc.type, t)}</span>
+                  <span className={`px-2 py-0.5 text-xs rounded ${nivelInconsistencia(inc.severity).etiqueta}`}>
+                    {t(nivelInconsistencia(inc.severity).clave)}
                   </span>
                 </div>
                 <p className="text-sm text-gray-600">{inc.description || inc.message}</p>
-                {inc.suggestion && (
+                {(inc.recommendation || inc.suggestion) && (
                   <p className="text-xs text-blue-600 mt-2">
-                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.suggestion}
+                    <span className="font-medium">{t('expeditions.suggestion')}:</span> {inc.recommendation || inc.suggestion}
                   </p>
                 )}
               </div>
@@ -664,10 +673,10 @@ export default function ExpeditionDetail() {
 
   // «Usar los datos de la AEAT»: el servidor vuelve a consultar la AEAT y
   // guarda en la partida su arancel e IVA (no se envian desde aqui).
-  const handleApplyAeatRates = async (goodId, medida) => {
+  const handleApplyAeatRates = async (goodId, medida, grupo) => {
     setApplyingAeat(goodId)
     try {
-      const response = await expeditionsAPI.applyAeatRates(id, goodId, medida)
+      const response = await expeditionsAPI.applyAeatRates(id, goodId, medida, ...(grupo ? [grupo] : []))
       setExpedition(response.data?.data || response.data)
       toast.success(t('expeditions.aeatRatesApplied'))
     } catch (error) {
@@ -721,19 +730,21 @@ export default function ExpeditionDetail() {
       .filter((p) => Number(p.numero) === Number(item.itemNumber))
       .flatMap((p) => (p.organismos || []).flatMap((o) => (o.medidas || []).flatMap((m) =>
         (m.documentos || []).map((codigo) => ({ tipo: codigo, descripcion: `${o.nombre || o.organismo} (${m.medida})`, fuente: 'aeat' })))))
-    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).flatMap((m) =>
+    const esExportacion = expedition?.operationType === 'export'
+    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).filter((m) => !esDeOtraOperacion(m, esExportacion)).flatMap((m) =>
       (m.documentos || []).map((d) => ({ tipo: d.codigo, descripcion: d.descripcion, medida: m.codigo, fuente: 'arancel' })))
     return [...deLaAeat, ...delArancel]
   }
 
   // Se parte del expediente recien leido para no pisar cambios de otras tarjetas.
-  const handleSaveParties = async ({ client, exporter }) => {
+  const handleSaveParties = async ({ client, exporter, consignee }) => {
     setSavingParties(true)
     try {
       const actual = await expeditionsAPI.get(id).then((r) => r.data?.data || r.data).catch(() => expedition)
       const response = await expeditionsAPI.update(id, {
         client: { ...(actual?.client || {}), ...client },
-        exporter: { ...(actual?.exporter || {}), ...exporter }
+        exporter: { ...(actual?.exporter || {}), ...exporter },
+        ...(consignee ? { consignee: { ...(actual?.consignee || {}), ...consignee } } : {})
       })
       setExpedition(response.data?.data || response.data)
       toast.success(t('expeditions.parties.saved'))
@@ -933,25 +944,12 @@ export default function ExpeditionDetail() {
   }
 
   const getStatusBadge = (status) => {
-    const statusMap = {
-      'draft': { label: t('expeditions.statusDraft'), class: 'bg-gray-100 text-gray-800', icon: ClockIcon },
-      'pending_documents': { label: t('expeditions.statusPendingDocs'), class: 'bg-yellow-100 text-yellow-800', icon: ClockIcon },
-      'documents_received': { label: t('expeditions.statusDocsReceived'), class: 'bg-blue-100 text-blue-800', icon: DocumentTextIcon },
-      'validating_documents': { label: t('expeditions.statusValidating'), class: 'bg-purple-100 text-purple-800', icon: ExclamationCircleIcon },
-      'documents_validated': { label: t('expeditions.statusDocsValidated'), class: 'bg-indigo-100 text-indigo-800', icon: CheckCircleIcon },
-      'ready_for_declaration': { label: t('expeditions.statusDeclarationReady'), class: 'bg-cyan-100 text-cyan-800', icon: DocumentTextIcon },
-      'declaration_submitted': { label: t('expeditions.statusSubmitted'), class: 'bg-orange-100 text-orange-800', icon: CheckCircleIcon },
-      'declaration_draft': { label: t('expeditions.statusDeclarationDraft'), class: 'bg-slate-100 text-slate-800', icon: DocumentTextIcon },
-      'levante': { label: t('expeditions.statusLevante'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'green_channel': { label: t('expeditions.statusGreenChannel'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon },
-      'completed': { label: t('expeditions.statusCompleted'), class: 'bg-green-100 text-green-800', icon: CheckCircleIcon }
-    }
-    const config = statusMap[status] || { label: status, class: 'bg-gray-100 text-gray-800', icon: ClockIcon }
-    const Icon = config.icon
+    const { label, badge } = estadoExpediente(status, t)
+    const Icon = ICONOS_ESTADO[status] || ClockIcon
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.class} flex items-center gap-1`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${badge} flex items-center gap-1`}>
         <Icon className="w-4 h-4" />
-        {config.label}
+        {label}
       </span>
     )
   }
@@ -964,6 +962,9 @@ export default function ExpeditionDetail() {
     )
   }
 
+  // La tarjeta de la declaracion servia solo para el H1: en exportacion decia
+  // «H1», «despacho a libre practica» y preferencia arancelaria.
+  const esAes = expedition?.operationType === 'export' || (expedition?.declaration?.type === 'AES' && !h1Result)
   const canEditGoods = !STATUSES_GOODS_LOCKED.includes(expedition?.status)
 
   // Nombre del tipo de documento; si no hay traduccion se muestra el codigo.
@@ -977,6 +978,14 @@ export default function ExpeditionDetail() {
   if (!expedition) {
     return null
   }
+
+  // Presentada y sin anular: generarla otra vez borraria su MRN (el backend lo impide con la misma regla).
+  const presentada = yaPresentada(expedition)
+  // Solo el régimen 10 es exportación definitiva; los demás se enseñan sin nombre.
+  // Los guardados antes con un régimen de importación (40) se presentan con el 10.
+  const regimenGuardado = h1Result?.declaration?.regime || expedition.declaration?.regime || ''
+  const codigoAes = /^[123]\d/.test(regimenGuardado) ? regimenGuardado : '10'
+  const regimenAes = codigoAes.startsWith('10') ? `${codigoAes} - ${t('expeditions.permanentExport')}` : codigoAes
 
   return (
     <div className="space-y-6">
@@ -1021,7 +1030,8 @@ export default function ExpeditionDetail() {
           {expedition.operationType === 'import' && (
             <button
               onClick={handleGenerateH1}
-              disabled={generatingH1}
+              disabled={generatingH1 || presentada}
+              title={presentada ? t('expeditions.alreadySubmitted', { mrn: expedition.declaration?.mrn || '—' }) : undefined}
               className="btn-primary flex items-center gap-2"
             >
               <DocumentTextIcon className="w-5 h-5" />
@@ -1045,7 +1055,7 @@ export default function ExpeditionDetail() {
             <H1DataCard expedition={expedition} soloEstado={!canEditGoods} onCambio={reloadExpedition} />
           )}
 
-          {(isMaritime(expedition) || expedition.transport?.loadType) && canEditGoods && (
+          {(isMaritime(expedition) || expedition.transport?.loadType || expedition.operationType === 'import') && canEditGoods && (
             <GroupageCard
               expedition={expedition}
               isSaving={savingTransport}
@@ -1114,16 +1124,20 @@ export default function ExpeditionDetail() {
                   {/* Capa nacional espanola de la partida (IVA, impuestos
                       especiales, controles) segun la AEAT, contrastada con el
                       arancel y el IVA del expediente. */}
+                  {/* En exportacion el servidor deja solo las medidas de salida
+                      para el pais de destino, sin arancel ni IVA. */}
                   {/^\d{10}$/.test(item.taricCode || '') && (
                     <MedidasAeat
-                      key={`${item.taricCode}-${item.originCountry}`}
+                      key={`${item.taricCode}-${item.originCountry}-${expedition.consignee?.address?.country || ''}`}
                       code={item.taricCode}
                       origin={item.originCountry}
-                      compare={{ dutyRate: item.dutyRate, vatRate: item.vatRate }}
-                      onApply={canEditGoods && item._id ? (medida) => handleApplyAeatRates(item._id, medida) : undefined}
+                      operation={expedition.operationType}
+                      destination={expedition.consignee?.address?.country}
+                      compare={{ dutyRate: item.dutyRate, vatRate: item.vatRate, preferenciaElegida: preferenciaElegida(expedition.declaration, item) }}
+                      onApply={canEditGoods && item._id ? (medida, grupo) => handleApplyAeatRates(item._id, medida, grupo) : undefined}
                       applying={applyingAeat === item._id}
                       onLoaded={(datos) => setMedidasAeatPorPartida((prev) => ({ ...prev, [item._id]: datos }))}
-                      autoLoad={(expedition.goods?.length || 0) <= MAX_PARTIDAS_CONSULTA_AUTOMATICA}
+                      autoLoad={(expedition.goods?.length || 0) <= MAX_PARTIDAS_CONSULTA_AUTOMATICA && (expedition.operationType !== 'export' || /^[A-Z]{2}$/i.test(expedition.consignee?.address?.country || ''))}
                       className="mt-3"
                     />
                   )}
@@ -1140,7 +1154,8 @@ export default function ExpeditionDetail() {
                     <DocumentosC44
                       documentos={item.documentosC44 || []}
                       sugerencias={sugerenciasC44(item)}
-                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat)}
+                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat, expedition.operationType === 'export')}
+                      esExportacion={expedition.operationType === 'export'}
                       onSave={canEditGoods && item._id ? (documentos) => handleSaveDocumentosC44(item._id, documentos) : undefined}
                       saving={savingC44 === item._id}
                     />
@@ -1150,6 +1165,7 @@ export default function ExpeditionDetail() {
                       item={item}
                       index={index}
                       isSaving={savingGoods}
+                      unidadSuplementaria={medidasAeatPorPartida[item._id]?.unidadSuplementaria}
                       onSave={(changes) => handleSaveGoods(index, changes)}
                       onCancel={() => setEditingGoodsIndex(null)}
                     />
@@ -1270,6 +1286,16 @@ export default function ExpeditionDetail() {
                   <p className="font-medium">{expedition.transport.documentNumber}</p>
                 </div>
               )}
+              {expedition.transport?.containers?.length > 0 && (
+                <div>
+                  <p className="text-sm text-gray-500">{t('docReading.field.containers')}</p>
+                  <ul className="font-medium">
+                    {expedition.transport.containers.map((c, i) => (
+                      <li key={i}>{c.number || '—'}{c.sealNumber ? ` · ${t('expeditions.seals')}: ${c.sealNumber}` : ''}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {expedition.transport?.carrier && (
                 <div>
                   <p className="text-sm text-gray-500">{t('expeditions.carrier')}</p>
@@ -1282,7 +1308,7 @@ export default function ExpeditionDetail() {
           {/* H1 Generation Result */}
           {(h1Result || expedition.declaration?.xmlContent) && (
             <div className="card border-2 border-green-200 bg-green-50">
-              <h2 className="text-lg font-semibold mb-4 text-green-800">{t('expeditions.h1Generated')}</h2>
+              <h2 className="text-lg font-semibold mb-4 text-green-800">{t(esAes ? 'expeditions.aesGenerated' : 'expeditions.h1Generated')}</h2>
 
               <div className="space-y-3 text-sm">
                 <div>
@@ -1291,7 +1317,7 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.declarationType')}</p>
-                  <p className="font-medium">{t('expeditions.h1Import')}</p>
+                  <p className="font-medium">{t(esAes ? 'declarations.aesExport' : 'expeditions.h1Import')}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.customsOffice')}</p>
@@ -1299,16 +1325,18 @@ export default function ExpeditionDetail() {
                 </div>
                 <div>
                   <p className="text-gray-500">{t('expeditions.regime')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - {t('expeditions.freeCirculation')}</p>
+                  <p className="font-medium">{esAes ? regimenAes : `${h1Result?.declaration?.regime || expedition.declaration?.regime || '40'} - ${t('expeditions.freeCirculation')}`}</p>
                 </div>
-                <div>
-                  <p className="text-gray-500">{t('expeditions.preference')}</p>
-                  <p className="font-medium">{h1Result?.declaration?.preference || expedition.declaration?.preference || '100'}</p>
-                </div>
+                {!esAes && (
+                  <div>
+                    <p className="text-gray-500">{t('expeditions.preference')}</p>
+                    <p className="font-medium">{h1Result?.declaration?.preference || expedition.declaration?.preference || '100'}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
                   <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                    {expedition.declaration?.status === 'draft' ? t('expeditions.statusDraft') : expedition.declaration?.status}
+                    {estadoDeclaracion(expedition.declaration?.status, t)}
                   </span>
                 </div>
               </div>
@@ -1332,10 +1360,14 @@ export default function ExpeditionDetail() {
                     <div>
                       <span className="text-gray-500">{t('expeditions.totalValue')}:</span>
                       {/* El backend envia invoiceValue; totalValue no existe y el valor salia en blanco. */}
-                      <span className="ml-1 font-medium">{formatearImporte(h1Result.summary.invoiceValue ?? h1Result.summary.totalValue, 'EUR')}</span>
+                      <span className="ml-1 font-medium">{formatearImporte(h1Result.summary.invoiceValue ?? h1Result.summary.totalValue, h1Result.summary.invoiceCurrency || 'EUR')}</span>
                     </div>
                   </div>
                 </div>
+              )}
+
+              {h1Result?.declaration && (
+                <RevisionIA expeditionId={id} tipo="H1" version={h1Result.declaration.declarationDate} />
               )}
 
               {h1Result?.warnings && h1Result.warnings.length > 0 && (
@@ -1366,7 +1398,7 @@ export default function ExpeditionDetail() {
                     const url = window.URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = `H1_${expedition.expeditionId}_${expedition.declaration?.lrn || 'draft'}.xml`
+                    a.download = `${esAes ? 'AES' : 'H1'}_${expedition.expeditionId}_${expedition.declaration?.lrn || 'draft'}.xml`
                     a.click()
                     window.URL.revokeObjectURL(url)
                     toast.success(t('expeditions.xmlDownloaded'))
@@ -1376,7 +1408,7 @@ export default function ExpeditionDetail() {
                   <DocumentTextIcon className="w-4 h-4" />
                   {t('expeditions.downloadXml')}
                 </button>
-                <button
+                {!esAes && <button
                   onClick={() => {
                     const dataStr = JSON.stringify(h1Result?.h1Data || expedition.declaration?.h1Data, null, 2)
                     const blob = new Blob([dataStr], { type: 'application/json' })
@@ -1390,7 +1422,7 @@ export default function ExpeditionDetail() {
                   className="btn-secondary text-sm"
                 >
                   {t('expeditions.downloadJson')}
-                </button>
+                </button>}
               </div>
 
               {/* Boton Enviar a AEAT */}
@@ -1503,6 +1535,7 @@ export default function ExpeditionDetail() {
                   </p>
                 )}
               </div>
+              <AnuladaPorLaAduana expedition={expedition} onMarcada={reloadExpedition} />
             </div>
           )}
 

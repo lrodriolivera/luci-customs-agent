@@ -276,13 +276,15 @@ export default function AdminPanel() {
             <div>
               <p className="text-sm text-gray-500">{t('admin.aeatStatus')}</p>
               <p className="text-xl font-bold text-gray-900">
-                {dashboardStats?.system?.aeatStatus === 'connected' ? t('admin.connected') : t('admin.disconnected')}
+                {dashboardStats?.system?.aeatStatus === 'connected'
+                  ? t('admin.connected')
+                  : dashboardStats?.system?.aeatStatus === 'unchecked' ? t('admin.aeatUnchecked') : t('admin.disconnected')}
               </p>
             </div>
             {dashboardStats?.system?.aeatStatus === 'connected' ? (
               <CheckCircleIcon className="w-12 h-12 text-green-500" />
             ) : (
-              <XCircleIcon className="w-12 h-12 text-red-500" />
+              <XCircleIcon className={`w-12 h-12 ${dashboardStats?.system?.aeatStatus === 'unchecked' ? 'text-gray-300' : 'text-red-500'}`} />
             )}
           </div>
         </div>
@@ -800,6 +802,7 @@ export default function AdminPanel() {
   )
 
   // Audit Tab
+  const moduloMasActivo = Object.entries(auditStats?.byModule || {}).sort((a, b) => b[1] - a[1])[0]?.[0]
   const renderAudit = () => (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -815,7 +818,7 @@ export default function AdminPanel() {
         <div className="bg-white rounded-lg shadow p-4">
           <p className="text-sm text-gray-500">{t('admin.mostActiveModule')}</p>
           <p className="text-xl font-bold">
-            {auditStats?.byModule ? Object.entries(auditStats.byModule).sort((a, b) => b[1] - a[1])[0]?.[0] || '-' : '-'}
+            {moduloMasActivo ? auditStats.moduleLabels?.[moduloMasActivo] || moduloMasActivo : '-'}
           </p>
         </div>
         <div className="bg-white rounded-lg shadow p-4">
@@ -854,13 +857,13 @@ export default function AdminPanel() {
             className="border border-gray-300 rounded-lg px-3 py-2"
           >
             <option value="">{t('admin.allActions')}</option>
-            <option value="LOGIN">Login</option>
+            <option value="LOGIN">Entrada</option>
             <option value="CREATE">{t('common.create')}</option>
             <option value="UPDATE">{t('common.update')}</option>
             <option value="DELETE">{t('common.delete')}</option>
             <option value="EXPORT">{t('common.export')}</option>
             <option value="SUBMIT">{t('common.send')}</option>
-            <option value="CONFIG_CHANGE">Config</option>
+            <option value="CONFIG_CHANGE">Configuración</option>
           </select>
           <button
             onClick={() => loadTabData('audit')}
@@ -896,11 +899,11 @@ export default function AdminPanel() {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className="text-lg mr-2">{actionIcons[log.action] || '📝'}</span>
-                  <span className="text-sm text-gray-700">{log.action}</span>
+                  <span className="text-sm text-gray-700">{log.actionLabel || log.action}</span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded">
-                    {log.module}
+                    {log.moduleLabel || log.module}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-600 max-w-md truncate">

@@ -511,6 +511,18 @@ describe('AEATStatusMonitor', () => {
     })
   })
 
+  it('una predicción sin datos dice que no se puede calcular, no «/100» (HUMO-13)', async () => {
+    aeatRealAPI.monitoring.getTracked.mockResolvedValue({ data: { success: true, data: { declarations: [] } } })
+    aeatRealAPI.monitoring.getAlerts.mockResolvedValue({ data: { success: true, data: { alerts: [] } } })
+    aeatRealAPI.getServiceStatus.mockResolvedValue({ data: { success: true, data: null } })
+    aeatRealAPI.monitoring.predictChannel.mockResolvedValue({ data: { success: true, data: {} } })
+    render(<AEATStatusMonitor />)
+    fireEvent.click(await screen.findByText('Predecir Canal'))
+    fireEvent.submit((await screen.findByPlaceholderText(/CN, US, JP/i)).closest('form'))
+    expect(await screen.findByText('No se puede calcular la predicción con estos datos.')).toBeInTheDocument()
+    expect(screen.queryByText('/100')).toBeNull()
+  })
+
   it('handlePredictChannel éxito muestra resultado completo', async () => {
     aeatRealAPI.monitoring.getTracked.mockResolvedValue({ data: { success: true, data: { declarations: [] } } })
     aeatRealAPI.monitoring.getAlerts.mockResolvedValue({ data: { success: true, data: { alerts: [] } } })
@@ -576,10 +588,10 @@ describe('AEATStatusMonitor', () => {
     })
 
     expect(await screen.findByText('Resultado de Predicción')).toBeInTheDocument()
-    expect(screen.getByText(/green:/i)).toBeInTheDocument()
-    expect(screen.getByText(/orange:/i)).toBeInTheDocument()
-    expect(screen.getByText(/red:/i)).toBeInTheDocument()
-    expect(screen.getByText(/yellow:/i)).toBeInTheDocument()
+    expect(screen.getByText(/verde:/i)).toBeInTheDocument()
+    expect(screen.getByText(/naranja:/i)).toBeInTheDocument()
+    expect(screen.getByText(/rojo:/i)).toBeInTheDocument()
+    expect(screen.getByText(/amarillo:/i)).toBeInTheDocument()
     expect(screen.getAllByText('20%').length).toBeGreaterThan(0)
     expect(screen.getAllByText('50%').length).toBeGreaterThan(0)
     expect(screen.getAllByText('10%').length).toBeGreaterThan(0)

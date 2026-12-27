@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, classificationAPI } from '../../services/api'
 import { interpretarImporte } from '../../utils/importe'
@@ -82,6 +82,19 @@ function CodigoInexistente({ suggestion, currentCode, onApply, t }) {
   )
 }
 
+const PAISES_ADUANA = ['ES', 'NL']
+// Por debajo de esta confianza el codigo se ofrece, pero lo aplica la agente.
+const CONFIANZA_MINIMA_APLICAR = 60
+// Al cambiar de aduana, el país del cliente la sigue solo si nadie lo ha cambiado (H1-19).
+const conPaisDeAduana = ({ client, country }, nuevo) => (client.country && client.country !== country ? client : { ...client, country: nuevo })
+// Sentido y destino para la clasificación; el servidor solo admite el código del país.
+const sentidoDeLaOperacion = ({ operationType, consignee }) => {
+  if (operationType === 'IMPORT') return { operationType: 'import' }
+  if (operationType !== 'EXPORT') return {}
+  const destino = (consignee?.country || '').trim()
+  return { operationType: 'export', ...(/^[A-Za-z]{2}$/.test(destino) ? { destinationCountry: destino.toUpperCase() } : {}) }
+}
+
 export default function ExpeditionNew() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -90,7 +103,12 @@ export default function ExpeditionNew() {
   const [classifyingIndex, setClassifyingIndex] = useState(null)
   const [classificationResults, setClassificationResults] = useState({})
 
-  const defaultCountry = localStorage.getItem('activeCustomsCountry') || 'ES'
+  // Los accesos del panel de Aduanas NL abren el alta con ?country=NL.
+  const [searchParams] = useSearchParams()
+  const paisPedido = searchParams.get('country')
+  const defaultCountry = PAISES_ADUANA.includes(paisPedido)
+    ? paisPedido
+    : localStorage.getItem('activeCustomsCountry') || 'ES'
   const [customsCountry, setCustomsCountry] = useState(defaultCountry)
   const isNL = customsCountry === 'NL'
 
@@ -124,6 +142,7 @@ export default function ExpeditionNew() {
       companyName: '',
       address: '',
       city: '',
+      postalCode: '',
       country: ''
     },
     goods: [partidaVacia()],
@@ -229,7 +248,7 @@ export default function ExpeditionNew() {
     setFormData((prev) => ({
       ...prev,
       goods: prev.goods.map((item, i) => (
-        i === index ? { ...item, taricCode: suggestion.code, dutyRate: arancelDe(suggestion) ?? 0 } : item
+        i === index ? { ...item, taricCode: suggestion.code, dutyRate: arancelDe(suggestion) } : item
       ))
     }))
   }
@@ -253,8 +272,12 @@ export default function ExpeditionNew() {
         additionalInfo: {
           material: item.material || '',
           use: item.use || '',
-          origin: item.originCountry || ''
+          origin: item.originCountry || '',
+          quantity: item.quantity ? `${item.quantity} ${item.quantityUnit || ''}`.trim() : '',
+          netWeight: item.netWeight ? `${item.netWeight} kg` : ''
         },
+        // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
+        ...sentidoDeLaOperacion(formData),
         language: 'es'
       })
 
@@ -269,11 +292,18 @@ export default function ExpeditionNew() {
           [index]: data
         })
 
-        // Se rellena con la mejor sugerencia que existe en el catalogo: un
-        // codigo marcado como inexistente (verified === false) no se aplica
-        // solo (UAT 16/Nov/2026: la IA propuso 6302219000).
-        const bestSuggestion = data.suggestions.find(s => s.verified !== false)
-        if (bestSuggestion?.code && bestSuggestion.code !== '0000000000') {
+        // Se rellena sola la propuesta de mas confianza, y solo si existe en
+        // el catalogo (UAT 16/Nov/2026: la IA propuso 6302219000) y es
+        // suficientemente segura. Una alternativa con el 15 % no sustituye a la
+        // principal: decide la agente (UAT por IA, 26/Dic/2026).
+        const confianza = (s) => Number(s?.confidence) || 0
+        const bestSuggestion = data.suggestions.reduce((mejor, s) => (confianza(s) > confianza(mejor) ? s : mejor), data.suggestions[0])
+        const hayCodigo = bestSuggestion?.code && bestSuggestion.code !== '0000000000'
+        if (hayCodigo && bestSuggestion.verified === false) {
+          toast(t('expeditions.couldNotDetermine'), { icon: '⚠️' })
+        } else if (hayCodigo && confianza(bestSuggestion) < CONFIANZA_MINIMA_APLICAR) {
+          toast(t('expeditions.lowConfidenceChoose', { confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
+        } else if (hayCodigo) {
           applyTaric(index, bestSuggestion)
           toast.success(`${t('expeditions.taricSuggested')} ${bestSuggestion.code} (${bestSuggestion.confidence}% ${t('expeditions.confidence')})`)
         } else {
@@ -294,6 +324,15 @@ export default function ExpeditionNew() {
   const applySuggestion = (index, suggestion) => {
     applyTaric(index, suggestion)
     toast.success(t('expeditions.codeApplied', { code: suggestion.code }))
+  }
+
+  // El NIF es obligatorio para crear: se avisa ya en el paso 1, sin impedir seguir (AES-10).
+  const irAMercancia = () => {
+    const { nif } = formData.client
+    if (!nif.trim() || (!isNL && !/^[A-Z0-9]{8,10}$/.test(nif))) {
+      toast.error(isNL ? 'Falta el EORI del cliente' : t('expeditions.nifValidation'))
+    }
+    setStep(2)
   }
 
   const handleSubmit = async (e) => {
@@ -385,7 +424,7 @@ export default function ExpeditionNew() {
           <div className="card space-y-6">
             {/* Country selector */}
             <div>
-              <label className="label">Pais de destino aduanero *</label>
+              <label className="label">País de destino aduanero *</label>
               <div className="flex gap-4">
                 <button
                   type="button"
@@ -395,7 +434,7 @@ export default function ExpeditionNew() {
                       ...prev,
                       country: 'ES',
                       customsOffice: '',
-                      client: { ...prev.client, country: 'ES' }
+                      client: conPaisDeAduana(prev, 'ES')
                     }))
                   }}
                   className={`flex-1 p-3 rounded-xl border-2 transition-colors flex items-center gap-3 ${
@@ -406,7 +445,7 @@ export default function ExpeditionNew() {
                 >
                   <span className="text-2xl">{'\u{1F1EA}\u{1F1F8}'}</span>
                   <div className="text-left">
-                    <span className="font-medium block">Espana (ES)</span>
+                    <span className="font-medium block">España (ES)</span>
                     <span className="text-xs text-gray-500">AEAT</span>
                   </div>
                 </button>
@@ -418,7 +457,7 @@ export default function ExpeditionNew() {
                       ...prev,
                       country: 'NL',
                       customsOffice: 'NL000399',
-                      client: { ...prev.client, country: 'NL' }
+                      client: conPaisDeAduana(prev, 'NL')
                     }))
                   }}
                   className={`flex-1 p-3 rounded-xl border-2 transition-colors flex items-center gap-3 ${
@@ -429,7 +468,7 @@ export default function ExpeditionNew() {
                 >
                   <span className="text-2xl">{'\u{1F1F3}\u{1F1F1}'}</span>
                   <div className="text-left">
-                    <span className="font-medium block">Paises Bajos (NL)</span>
+                    <span className="font-medium block">Países Bajos (NL)</span>
                     <span className="text-xs text-gray-500">DMS 4.0 / DECO</span>
                   </div>
                 </button>
@@ -550,6 +589,7 @@ export default function ExpeditionNew() {
                   className="input"
                   placeholder={isNL ? 'Solo si aplica' : t('expeditions.eoriPlaceholder')}
                 />
+                {!isNL && !formData.client.eori && <p className="text-xs text-gray-500 mt-1">{t('expeditions.parties.eoriAuto')}</p>}
               </div>
               <div className="md:col-span-2">
                 <label className="label">{t('common.address')}</label>
@@ -576,6 +616,20 @@ export default function ExpeditionNew() {
                   value={formData.client.postalCode}
                   onChange={(e) => handleChange('client', 'postalCode', e.target.value)}
                   className="input"
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="client-country">{t('expeditions.parties.country')} *</label>
+                <input
+                  id="client-country"
+                  type="text"
+                  value={formData.client.country}
+                  onChange={(e) => handleChange('client', 'country', e.target.value.toUpperCase())}
+                  className="input"
+                  placeholder={t('expeditions.isoCodePlaceholder')}
+                  pattern="[A-Z]{2}"
+                  maxLength={2}
+                  required
                 />
               </div>
               <div>
@@ -646,12 +700,25 @@ export default function ExpeditionNew() {
                   className="input"
                 />
               </div>
+              {/* El AES exige direccion y codigo postal del destinatario sin EORI. */}
+              {formData.operationType === 'EXPORT' && ['address', 'postalCode'].map((campo) => (
+                <div key={campo}>
+                  <label className="label" htmlFor={`consignee-${campo}`}>{t(`common.${campo}`)}</label>
+                  <input
+                    id={`consignee-${campo}`}
+                    type="text"
+                    value={formData.consignee[campo] || ''}
+                    onChange={(e) => handleChange('consignee', campo, e.target.value)}
+                    className="input"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="flex justify-end pt-4">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                onClick={irAMercancia}
                 className="btn-primary"
               >
                 {t('common.next')}
@@ -765,9 +832,11 @@ export default function ExpeditionNew() {
                     )}
                     {/^\d{10}$/.test(item.taricCode || '') && (
                       <MedidasAeat
-                        key={`${item.taricCode}-${item.originCountry}`}
+                        key={`${item.taricCode}-${item.originCountry}-${formData.operationType}-${formData.consignee.country}`}
                         code={item.taricCode}
                         origin={item.originCountry}
+                        operation={formData.operationType}
+                        destination={formData.consignee.country}
                         compare={{ dutyRate: item.dutyRate }}
                         className="mt-2"
                       />
@@ -849,6 +918,16 @@ export default function ExpeditionNew() {
                           <ul className="list-disc list-inside">
                             {classificationResults[index].warnings.map((w, wIndex) => (
                               <li key={wIndex}>{w}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {classificationResults[index].additionalInfoNeeded?.length > 0 && (
+                        <div className="mt-2 text-xs text-blue-800">
+                          <p className="font-medium">{t('expeditions.infoNeeded')}</p>
+                          <ul className="list-disc list-inside">
+                            {classificationResults[index].additionalInfoNeeded.map((dato, dIndex) => (
+                              <li key={dIndex}>{dato}</li>
                             ))}
                           </ul>
                         </div>

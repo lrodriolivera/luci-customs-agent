@@ -4,8 +4,11 @@
  */
 const { H7Declaration } = require('../models');
 const h7Service = require('../services/h7Service');
+const { conArancelDelCatalogo } = require('../services/arancelH7');
 const logger = require('../config/logger');
 
+const { soloCampos } = require('../utils/soloCampos');
+const { CAMPOS_H7_DEL_DECLARANTE } = require('../constants/camposH7');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { filtroTenantOPlataforma } = require('../utils/tenantGuard');
 /**
@@ -116,7 +119,7 @@ exports.getStats = async (req, res) => {
  */
 exports.create = async (req, res) => {
   try {
-    const data = { ...req.body, tenantId: req.user.tenantId || req.user.organizationId };
+    const data = { ...soloCampos(req.body, CAMPOS_H7_DEL_DECLARANTE), tenantId: req.user.tenantId || req.user.organizationId };
     const result = await h7Service.createDeclaration(data, req.user._id);
 
     if (!result.success) {
@@ -244,7 +247,7 @@ exports.update = async (req, res) => {
     const allowedFields = [
       'trackingNumber', 'carrier', 'iossNumber', 'sender', 'recipient',
       'items', 'totals', 'documents', 'operationType', 'ecommercePlatform',
-      'iossAuthorizationRef'
+      'iossAuthorizationRef', 'invoiceRef', 'mandatoRef', 'documentoPrevio'
     ];
 
     for (const field of allowedFields) {
@@ -254,7 +257,7 @@ exports.update = async (req, res) => {
     }
 
     // Recalcular valores
-    const calculated = h7Service.calculateValues(declaration.toObject());
+    const calculated = await conArancelDelCatalogo(h7Service.calculateValues(declaration.toObject()));
     declaration.totals = calculated.totals;
     declaration.duties = calculated.duties;
     declaration.vatPrepaid = calculated.vatPrepaid;
@@ -619,7 +622,7 @@ exports.addDocument = async (req, res) => {
  */
 exports.calculateDuties = async (req, res) => {
   try {
-    const calculated = h7Service.calculateValues(req.body);
+    const calculated = await conArancelDelCatalogo(h7Service.calculateValues(req.body));
 
     // Crear objeto temporal para calcular
     const tempDeclaration = new H7Declaration(calculated);

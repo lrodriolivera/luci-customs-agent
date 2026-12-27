@@ -78,7 +78,9 @@
     "allTypes": "Tots els tipus",
     "refresh": "Actualitzar",
     "target": "Objectiu",
-    "saving": "Desant..."
+    "saving": "Desant...",
+    "paginationSummary": "Mostrant {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Acabat de desar"
   },
   "nav": {
     "skipToContent": "Saltar al contingut principal",
@@ -260,9 +262,13 @@
     "statCompleted": "Completats",
     "newExpedition": "Nou Expedient",
     "lessThan3Sec": "< 3 seg",
-    "user": "Usuari"
+    "user": "Usuari",
+    "includesCancelled": "inclou {{count}} cancel·lats"
   },
   "expeditions": {
+    "aesGenerated": "Declaració AES generada",
+    "permanentExport": "Exportació definitiva",
+    "seals": "Precintes",
     "title": "Expedients",
     "subtitle": "Gestiona expedients d'importació/exportació",
     "new": "Nou Expedient",
@@ -291,6 +297,13 @@
     "statusRedChannel": "Canal Vermell",
     "statusCompleted": "Completat",
     "statusCancelled": "Cancel·lat",
+    "statusPending": "Pendent",
+    "statusAccepted": "Acceptada",
+    "statusRejected": "Rebutjada",
+    "statusAmendmentRequired": "Requereix rectificació",
+    "statusAmendmentPending": "Rectificació pendent",
+    "statusCorrectionRequired": "Requereix correcció",
+    "statusSubmissionError": "Error en presentar",
     "newTitle": "Nou Expedient",
     "newSubtitle": "Crear expedient d'importació/exportació",
     "stepTypeClient": "Tipus i Client",
@@ -308,6 +321,7 @@
     "companyName": "Raó Social",
     "nifCif": "NIF/CIF",
     "eori": "EORI",
+    "eoriDeduced": "Deduït del NIF (ES + NIF). Comprova que està donat d'alta al cens EORI abans de declarar.",
     "goodsDescription": "Descripció de la Mercaderia",
     "mainMaterial": "Material Principal",
     "useFunction": "Ús/Funció",
@@ -339,12 +353,15 @@
     "taricSuggested": "Codi TARIC suggerit:",
     "confidence": "confiança",
     "couldNotDetermine": "No s'ha pogut determinar el codi automàticament",
+    "lowConfidenceChoose": "La proposta de la IA té poca confiança ({{confidence}} %). Revisa els suggeriments i aplica tu el codi.",
+    "infoNeeded": "Dades que falten per afinar el codi:",
+    "analysisTimeout": "L'anàlisi triga més del previst. Torna a obrir l'expedient d'aquí a uns minuts: si acaba, quedarà desada.",
     "noSuggestions": "No s'han trobat suggeriments",
     "classificationError": "Error en classificar producte",
     "validationErrors": "Errors de validació:",
     "createError": "Error en crear expedient",
     "notFound": "Expedient no trobat",
-    "loadError": "Error en carregar expedient",
+    "loadError": "No s'han pogut carregar els expedients",
     "suggestDocs": "Suggerir Documents",
     "analyzeRisk": "Analitzar Risc",
     "detectInconsistencies": "Detectar Inconsistències",
@@ -388,6 +405,14 @@
     "inconsistenciesDetected": "{{count}} inconsistència(es) detectada(es)",
     "noInconsistencies": "No s'han detectat inconsistències",
     "severityCritical": "Crític",
+    "severityHigh": "Greu",
+    "inconsistencyDataMismatch": "Dades que no coincideixen",
+    "inconsistencyFormatError": "Error de format",
+    "inconsistencyLogicError": "Dada incoherent",
+    "inconsistencyMissingData": "Falten dades",
+    "inconsistencyQualityAlert": "Dada per revisar",
+    "inconsistencyOther": "Avís",
+    "analysisIncomplete": "L'anàlisi no s'ha pogut completar: revisa l'expedient a mà.",
     "severityWarning": "Advertiment",
     "severityInfo": "Info",
     "suggestion": "Suggeriment",
@@ -539,7 +564,7 @@
     "uploadSuccess": "Document pujat",
     "uploadError": "No s'ha pogut pujar el document",
     "uploadSelectFile": "Selecciona un fitxer",
-    "uploadTooLarge": "El fitxer supera el màxim de 50 MB",
+    "uploadTooLarge": "El fitxer supera el màxim de 25 MB",
     "docType": {
       "commercial_invoice": "Factura comercial",
       "proforma_invoice": "Factura proforma",
@@ -614,7 +639,8 @@
       "requirement_received": "Requeriment rebut",
       "requirement_resolved": "Requeriment resolt",
       "note_added": "Nota afegida",
-      "payment_received": "Pagament rebut"
+      "payment_received": "Pagament rebut",
+      "declaration_cancelled_by_customs": "Declaració anul·lada per la duana"
     },
     "aeatRatesApplied": "Aranzel i IVA de la partida actualitzats amb els de l'AEAT",
     "aeatRatesError": "No s'han pogut aplicar les dades de l'AEAT",
@@ -625,7 +651,7 @@
     "aeatDifferencesCancelled": "Presentació cancel·lada: revisa les partides i fes servir les dades de l'AEAT si escau",
     "c44": {
       "title": "Casella 44 · documents de la partida",
-      "help": "Certificats, llicències i declaracions que exigeix l'AEAT. Van a l'H1 d'aquesta partida. Els codis Y no porten número; l'AEAT comprova el número dels certificats SOIVRE/PUE.",
+      "help": "Certificats, llicències i declaracions que exigeix l'AEAT. Van a la declaració d'aquesta partida (H1 o AES). Els codis Y no porten número; l'AEAT comprova el número dels certificats SOIVRE/PUE.",
       "current": "Documents de la casella 44",
       "suggested": "Proposats per l'AEAT (tria els que s'apliquin):",
       "code": "Codi",
@@ -637,17 +663,20 @@
       "isAuthorisation": "És una autorització, no un document de la partida: l'AEAT el rebutja aquí.",
       "saved": "Documents de la casella 44 desats",
       "error": "No s'han pogut desar els documents de la casella 44",
-      "required": "L'AEAT exigeix {{count}} document(s) per a aquesta partida: escriu el número i afegeix-lo.",
+      "required": "L'AEAT demana documents per {{count}} mesura(es) d'aquesta partida: afegeix el que correspongui a la teva mercaderia.",
       "requiredList": "Documents que exigeix l'AEAT",
       "numberFor": "Número del {{tipo}}",
       "addRequired": "Afegir {{tipo}}",
-      "conditional": "Altres {{count}} document(s) possibles que no s'apliquen a un H1 normal",
+      "conditional": "Altres {{count}} document(s) possibles, segons el cas",
       "reason_soloH7": "només en enviaments de poc valor o vendes a distància (H7)",
       "reason_siSeSolicita": "només si se sol·licita la suspensió o la destinació especial",
       "reason_siPreferencia": "només si s'aplica la preferència d'aquest origen",
       "reason_aeatExige": "ho exigeix l'AEAT",
       "reason_medida": "ho demana la mesura",
-      "reason_preferenciaElegida": "prova de la preferència aplicada"
+      "reason_preferenciaElegida": "prova de la preferència aplicada",
+      "helpExport": "Certificats, llicències i declaracions d'aquesta partida. Van a la seva declaració d'exportació (AES). Els codis Y no porten número.",
+      "chooseOne": "{{medida}}: solen ser alternatives, tria la que correspongui.",
+      "reason_alternativa": "una altra opció d'una mesura que ja té document"
     },
     "excise": {
       "title": "Impost especial",
@@ -664,6 +693,11 @@
       "error": "No s'ha pogut desar l'impost especial"
     },
     "parties": {
+      "consignee": "Destinatari",
+      "destinationCountry": "País de destinació (2 lletres)",
+      "requiredExporter": "L'exportador necessita raó social i NIF.",
+      "destinationInvalid": "El país de destinació és un codi de dues lletres (p. ex. US).",
+      "regenerateHintAes": "Si ja has generat l'AES, desa'n les dades o torna'l a generar per actualitzar la vista prèvia.",
       "title": "Parts de l'expedient",
       "supplier": "Exportador (proveïdor)",
       "address": "Adreça",
@@ -671,9 +705,11 @@
       "postalCode": "Codi postal",
       "country": "País (2 lletres)",
       "email": "Correu electrònic",
+      "individual": "L'importador és un particular",
       "eoriAuto": "Si el deixes buit, ES + NIF",
       "required": "L'importador necessita raó social i NIF.",
       "countryInvalid": "El país de l'exportador és un codi de dues lletres (p. ex. CN).",
+      "clientCountryInvalid": "El país de l'empresa és un codi de dues lletres (p. ex. ES o CH).",
       "regenerateHint": "Si ja has generat l'H1, torna'l a generar perquè porti aquestes dades.",
       "saved": "Dades de les parts desades",
       "error": "No s'han pogut desar les dades de les parts"
@@ -706,7 +742,35 @@
       "lastSent": "Últim enviament: {{date}}"
     },
     "supplementaryUnits": "Unitats suplementàries",
-    "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat."
+    "supplementaryUnitsHelp": "Només si el codi TARIC les exigeix (p. ex. nombre d'articles). Si es deixa buit i la quantitat va en peces, LUCI fa servir la quantitat.",
+    "supplementaryUnitsRequired": "Aquest codi TARIC les exigeix. Unitat: {{unidad}}.",
+    "alreadySubmitted": "Ja està presentada amb l'MRN {{mrn}}: per tornar-la a generar cal anul·lar-la abans.",
+    "statusDocsIncomplete": "Docs incomplets",
+    "statusOnHold": "En espera",
+    "statusClassificationPending": "Pendent de classificar",
+    "statusClassificationDone": "Classificat",
+    "customsCancel": {
+      "button": "Marca com a anul·lada per la duana",
+      "explanation": "LUCI no envia res a l'AEAT: només registra que la duana ja ha anul·lat la declaració {{mrn}}. L'MRN queda a l'historial i podràs generar una altra declaració.",
+      "reason": "Motiu de l'anul·lació",
+      "confirm": "Confirmo que la duana ha resolt l'anul·lació d'aquesta declaració.",
+      "submit": "Marca com a anul·lada",
+      "success": "Declaració marcada com a anul·lada per la duana",
+      "error": "No s'ha pogut marcar la declaració com a anul·lada",
+      "done": "Declaració amb MRN {{mrn}} anul·lada el {{date}}. Torna-la a generar per presentar-ne una altra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipus de document de transport",
+      "number": "Número del document de transport",
+      "choose": "Sense confirmar",
+      "proposal": "Pel mode de transport, LUCI proposa {{type}}. No es declara fins que ho confirmis i desis.",
+      "accept": "Confirma aquest tipus",
+      "BL": "Coneixement d'embarcament (BL)",
+      "AWB": "Coneixement aeri (AWB)",
+      "CMR": "Carta de port per carretera (CMR)",
+      "CIM": "Carta de port ferroviària (CIM)"
+    },
+    "h1Guarantee": "Garantia que es declara: {{grn}}"
   },
   "classification": {
     "title": "Classificació TARIC",
@@ -870,6 +934,13 @@
     "codeNotVerified": "Aquest codi no existeix al TARIC com a codi declarable: no es pot declarar. Fes servir un dels codis reals de la subpartida.",
     "codeAlternatives": "Codis declarables de la mateixa subpartida:",
     "aeat": {
+      "dutySpecific": "El dret de l'AEAT per a tercers països és {{aeat}}, no un percentatge. LUCI no el pot desar a la partida ni declarar-lo a l'H1: no donis per bo un aranzel de 0.",
+      "dutyPreferenceSpecific": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}}. Exigeix prova d'origen.",
+      "dutyPreferenceNotChosen": "L'aranzel de l'expedient ({{aeat}} %) coincideix amb una preferència d'aquest origen, però ningú no l'ha triada; el general és {{general}}. Fes servir el general o, si hi ha prova d'origen, tria la preferència.",
+      "dutyMissing": "L'aranzel d'aquesta partida no està calculat. El dret de l'AEAT per a tercers països és {{aeat}} %: aplica'l o tria una preferència.",
+      "dutyUnknown": "L'AEAT no ha donat un dret general per a aquest codi: no s'ha pogut contrastar l'aranzel.",
+      "vatMissing": "La partida no té IVA desat i l'H1 faria servir el 21 %; l'AEAT dona {{aeat}} %.",
+      "dutyMatch": "L'aranzel de l'expedient coincideix amb el de l'AEAT.",
       "consult": "Consultar a l'AEAT",
       "loading": "Consultant l'AEAT…",
       "title": "Aranzel Integrat de l'AEAT",
@@ -887,7 +958,17 @@
       "dutyPreference": "L'aranzel de l'expedient ({{aeat}} %) és una preferència d'aquest origen; el general és {{general}} %. Cal prova d'origen.",
       "ratesMatch": "L'aranzel i l'IVA de l'expedient coincideixen amb els de l'AEAT.",
       "useAeat": "Fer servir les dades de l'AEAT (aranzel {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Fer servir la preferència {{medida}} ({{arancel}} %): cal prova d'origen"
+      "usePreference": "Fer servir la preferència {{medida}} ({{arancel}} %): cal prova d'origen",
+      "tradeDefence": "Drets addicionals a l'aranzel general per a aquest codi i origen: {{medidas}}. No s'inclouen en la comparació: reviseu-los abans de presentar.",
+      "dutyNotPublished": "La consulta de l'AEAT no dona el tipus d'aquest codi addicional: comprova'l al TARIC abans de presentar.",
+      "dutyWithoutDocument": "sense document: {{derecho}}",
+      "dutyWithDocument": "Amb el document {{documento}}: {{derecho}}",
+      "conditionalCodes": "codis addicionals {{codigos}}: tipus segons el document que es presenti",
+      "conditional": "tipus segons el document que es presenti",
+      "metaExport": "Consulta del {{fecha}} · exportació · destinació: {{destino}}",
+      "exportOnly": "Només es mostren les mesures que afecten l'exportació. Altres {{count}} s'apliquen a la importació.",
+      "noExportMeasures": "L'AEAT no retorna mesures d'exportació per a aquest codi i destinació.",
+      "noMeasures": "L'AEAT no retorna mesures per a aquest codi i país."
     },
     "thirdCountryDuty": "Aranzel tercers països",
     "fullRoute": "Veure la ruta completa del codi"
@@ -947,9 +1028,16 @@
     "confirmSendAeat": "Enviar declaració {{type}} a AEAT?",
     "sentToAeatMrn": "Enviat a AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Error en enviar a l'AEAT",
-    "warningsLabel": "Advertiments:"
+    "warningsLabel": "Advertiments:",
+    "noExpeditionsMatch": "Cap expedient d'aquest tipus coincideix amb la cerca"
   },
   "calculator": {
+    "netWeight": "Pes net (kg)",
+    "netWeightHelp": "Necessari si el dret és per pes o hi ha preu d'entrada",
+    "quantity": "Quantitat",
+    "quantityHelp": "Unitats o litres, si el dret va per unitat",
+    "totalMinimum": "Total provisional",
+    "dutyPending": "Falta part del dret",
     "title": "Calculadora de Drets",
     "subtitle": "Calculeu aranzels, IVA i total a pagar per importacions",
     "taricCode": "Codi TARIC",
@@ -1448,6 +1536,10 @@
       "A00": "A00 · Dret de duana",
       "F00": "F00 · Taxa de la Unió (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "L'IVA i el total no inclouen l'aranzel, que LUCI no ha pogut calcular.",
+      "estimated": "Estimació amb el dret de tercers països del TARIC. La liquidació definitiva és la de l'AEAT."
     }
   },
   "channels": {
@@ -1489,6 +1581,7 @@
     "viewAll": "Veure tots",
     "loadingError": "Error en carregar estat del canal",
     "levanteAuthorized": "Aixecament Autoritzat",
+    "levanteNoDate": "A LUCI no consta la data de l'autorització de sortida (levante), així que no hi ha cap resum per descarregar. Comprova-la amb l'MRN a la Seu de l'AEAT.",
     "levanteNumber": "Referència interna LUCI",
     "levanteDate": "Data Aixecament",
     "downloadLevante": "Descarregar Aixecament",
@@ -1549,6 +1642,12 @@
     "levanteDocWithdraw": "La mercaderia es pot retirar del recinte duaner"
   },
   "requirements": {
+    "receivedAt": "Data de recepció",
+    "deadlineHint": "La que indica la duana en el requeriment.",
+    "provisionalDeadline": "Termini provisional posat per LUCI: encara no consta el de la duana. Escriu la data límit que indiqui el requeriment.",
+    "errorDeadline": "No s'ha pogut desar la data límit",
+    "sedeGuide": "Per respondre a la Seu de l'AEAT, obre la consulta detallada de la declaració, adjunta els documents amb «Anexar documentación» i, en acabar, prem «Solicitar despacho» perquè la duana els rebi.",
+    "sedeLink": "Obrir Duanes a la Seu",
     "title": "Requeriments AEAT",
     "subtitle": "Gestió de requeriments i controls",
     "totalLabel": "Total",
@@ -1584,6 +1683,7 @@
     "statusResolved": "Resolt",
     "statusRejected": "Rebutjat",
     "statusClosed": "Tancat",
+    "statusAppealed": "Recorregut",
     "aiResponseGenerated": "Resposta generada amb IA",
     "channel": "Canal",
     "channelOrange": "Taronja",
@@ -1608,6 +1708,14 @@
     "writeResponse": "Escriu una resposta"
   },
   "guarantees": {
+    "authorizedLevel": "Nivell de garantia global autoritzat",
+    "levelNone": "Sense reducció autoritzada",
+    "levelOption": "Reduïda al {{nivel}} %",
+    "levelWaiver": "Dispensa de garantia",
+    "dutyPart": "Aranzels",
+    "vatPart": "IVA",
+    "possibleLevel": "Amb autorització: {{nombre}}",
+    "smartNoAmount": "No s'ha pogut calcular l'import: escriu els aranzels o l'IVA.",
     "globalGuarantee": "Garantia Global (CGU)",
     "individual": "Individual",
     "deposit": "Dipòsit",
@@ -1681,7 +1789,8 @@
     "newTransit": "Nou trànsit",
     "noTransits": "No hi ha trànsits registrats",
     "subtitle": "Gestió d'operacions T1/T2/TIR",
-    "title": "Trànsits NCTS"
+    "title": "Trànsits NCTS",
+    "placeOfLoading": "Lloc de càrrega (ciutat)"
   },
   "billing": {
     "title": "Facturació",
@@ -1827,7 +1936,14 @@
     "usersCount_one": "{{count}} usuari",
     "usersCount_other": "{{count}} usuaris",
     "usersCountUnavailable": "No s'ha pogut obtenir el nombre d'usuaris per rol.",
-    "usersCount": "{{count}} usuaris"
+    "usersCount": "{{count}} usuaris",
+    "prefsSave": "Desar els canvis",
+    "prefsSaved": "Canvis desats",
+    "prefsSaveError": "No s'han pogut desar els canvis",
+    "prefsNotAppliedYet": "Aquestes preferències queden desades, però LUCI encara no les aplica a les altres pantalles ni als avisos.",
+    "securityNotApplied": "Aquests ajustos de seguretat encara no estan disponibles: LUCI no els aplica i per això no es poden canviar.",
+    "logoFormats": "PNG, JPG o WebP de fins a 300 KB",
+    "logoInvalid": "El logotip ha de ser una imatge PNG, JPG o WebP de fins a 300 KB"
   },
   "portal": {
     "welcome": "Benvingut,",
@@ -2086,7 +2202,9 @@
       "receiptReceived": "Justificant de pagament rebut el {{fecha}}. Quedem a l'espera de l'aixecament."
     },
     "docPaymentReceipt031": "Justificant de pagament (model 031)",
-    "docPlasticRecycledCertificate": "Certificat de plàstic reciclat"
+    "docPlasticRecycledCertificate": "Certificat de plàstic reciclat",
+    "fileTooLarge": "supera el màxim de 10 MB i no s'ha pujat",
+    "fileTypeNotAllowed": "format no admès, no s'ha pujat"
   },
   "landing": {
     "features": "Funcions",
@@ -2152,7 +2270,8 @@
     "planBusinessDesc": "Per a operadors amb volum",
     "planEnterpriseDesc": "Per a grans operadors",
     "planCustom": "Personalitzat",
-    "perMonth": "/ mes"
+    "perMonth": "/ mes",
+    "contactError": "No s'ha pogut enviar el missatge. El que heu escrit continua aquí: torneu-ho a provar o escriviu-nos a luci@strixai.ai."
   },
   "notFound": {
     "title": "Pàgina no trobada",
@@ -2397,9 +2516,19 @@
     "aeatUnavailable": "No s’ha pogut consultar l’Aranzel Integrat de l’AEAT: no es mostren tipus ni estalvi. Torneu-ho a provar més tard.",
     "noAeatPreference": "L’AEAT no recull cap preferència aranzelària per a aquest codi i aquest origen: s’aplica el dret de tercers països.",
     "ratesSource": "Tipus de l’Aranzel Integrat de l’AEAT per a aquest codi i aquest origen",
-    "noEur1": "No cal EUR.1: la prova d’origen l’estén l’exportador (o, si l’acord ho admet, es basa en el coneixement de l’importador)."
+    "noEur1": "No cal EUR.1: la prova d’origen l’estén l’exportador (o, si l’acord ho admet, es basa en el coneixement de l’importador).",
+    "exporterNotAccreditedTitle": "Preferència no sol·licitable amb aquest exportador",
+    "exporterNeedsRex": "L'enviament supera els 6.000 EUR: només un exportador registrat (REX) en pot declarar l'origen. Sense ell s'aplica el dret general.",
+    "exporterNeedsAuthorized": "L'enviament supera els 6.000 EUR: només un exportador autoritzat en pot declarar l'origen. Sense ell s'aplica el dret general.",
+    "exporterNumber": "Número de l'exportador en la declaració",
+    "exporterNumberUnchecked": "LUCI no en comprova la validesa"
   },
   "excise": {
+    "platoDegrees": "Grau Plato",
+    "platoHelp": "Decideix l'epígraf de la cervesa de més de 2,8 % vol. Si no l'escrius, s'estima a partir de l'alcohol.",
+    "accrualDate": "Data de la meritació",
+    "subjectHelp": "Subjecte a impostos especials: calcula la quota. Alguns productes, com el vi, tributen a tipus zero.",
+    "minimumApplied": "s'ha aplicat",
     "title": "Calculadora d'Impostos Especials (SILICIE)",
     "subtitle": "Sistema de gestió d'Impostos Especials per a alcohol, tabac, hidrocarburs i electricitat",
     "detectProduct": "1. Detectar Producte",
@@ -2447,6 +2576,8 @@
     "newApplicationOEA": "Nova Sol·licitud OEA"
   },
   "regulations": {
+    "noResults": "No s'han trobat resultats",
+    "eurlexUnavailable": "EUR-Lex no ha contestat a la cerca. Prova amb el número de la norma, per exemple 2024/1157, o cerca a",
     "title": "Cercador de Normativa",
     "subtitle": "Cerqueu al CAU (EUR-Lex) i BOE. Seleccioneu una normativa per analitzar-la amb LUCI.",
     "enterSearch": "Introduiu un terme de cerca",
@@ -2502,7 +2633,8 @@
     "internalNotes": "Notes internes",
     "autoAlerts": "Alertes automàtiques",
     "autoAlertsDesc": "Es configuraran alertes automàtiques segons el tipus de termini seleccionat: 7 dies, 3 dies i 1 dia abans del venciment.",
-    "createButton": "Crear Termini"
+    "createButton": "Crear Termini",
+    "searchPlaceholder": "Cerca per títol o MRN"
   },
   "communications": {
     "title": "Comunicacions amb Inspectors",
@@ -2554,6 +2686,22 @@
     "nctsDesc": "Sistema informatitzat per a gestió de trànsits comunitaris (T1, T2), trànsits TIR i quaderns ATA a la Unió Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranzels + IVA suspesos",
+    "withoutVat": "(sense IVA)",
+    "pendingDuty": "Falta calcular l'aranzel d'alguna mercaderia",
+    "detail": {
+      "back": "Torna a Règims Especials",
+      "loading": "Carregant…",
+      "loadError": "No s'ha pogut obrir el règim.",
+      "status": "Estat",
+      "authorization": "Autorització",
+      "start": "Inici",
+      "deadline": "Venciment",
+      "goods": "Mercaderia",
+      "customsValue": "Valor en duana",
+      "duty": "Aranzels",
+      "vat": "IVA"
+    },
     "title": "Règims Especials",
     "subtitle": "Gestió de règims duaners especials (CAU Art. 210-262)",
     "aiAssistant": "Assistent IA",
@@ -3680,17 +3828,18 @@
     "refresh": "Actualitzar",
     "generateAutoPassword": "Generar contrasenya automàtica",
     "password": "Contrasenya",
-    "minChars": "Mínim 6 caràcters",
+    "minChars": "Mínim 10 caràcters, amb lletra i número",
     "newPasswordOptional": "Nova Contrasenya (opcional)",
     "leaveEmptyNoChange": "Deixar buit per no canviar",
     "createUser": "Crear Usuari",
-    "passwordMinError": "La contrasenya ha de tenir almenys 6 caràcters",
+    "passwordMinError": "La contrasenya ha de tindre almenys 10 caràcters, amb lletra i número",
     "tempPassword": "Contrasenya Temporal",
     "tempPasswordGenerated": "S'ha generat una contrasenya temporal per a:",
     "passwordLabel": "Contrasenya:",
     "passwordCopied": "Contrasenya copiada",
     "tempPasswordImportant": "Compartiu aquesta contrasenya de forma segura amb l'usuari. Es recomana que canviï la contrasenya en el primer inici de sessió.",
-    "understood": "Entès"
+    "understood": "Entès",
+    "aeatUnchecked": "Sense comprovar"
   },
   "ml": {
     "overview": "Vista General",
@@ -3764,7 +3913,8 @@
     "title": "Alguna cosa ha anat malament"
   },
   "inspections": {
-    "title": "Inspeccions"
+    "title": "Inspeccions",
+    "searchPlaceholder": "Cerca per número, MRN o recinte"
   },
   "workflows": {
     "title": "Fluxos de Treball",
@@ -3775,6 +3925,7 @@
     "title": "Vista prèvia de l'H1",
     "hint": "Revisa cada dada abans de presentar la declaració. En ambre, les que l'H1 no porta informades.",
     "missing": "Sense dada",
+    "documentWithoutNumber": "sense número",
     "representative": "Representant",
     "lrnOnSubmit": "S'assigna en presentar",
     "guaranteeNotDeclared": "No es declara",
@@ -3809,6 +3960,8 @@
     "goodsLocation": "Ubicació de les mercaderies",
     "incoterm": "Incoterm",
     "invoiceTotal": "Import total de factura",
+    "exchangeRateBce": "BCE del {{dia}}, vigent el {{mes}}",
+    "exchangeRateMonth": "vigent el {{mes}}",
     "exchangeRate": "Tipus de canvi",
     "freight": "Noli",
     "insurance": "Assegurança",
@@ -3841,7 +3994,9 @@
     "modePost": "postal",
     "modeFixed": "instal·lació fixa",
     "modeInlandWater": "navegació interior",
-    "modeOwn": "propulsió pròpia"
+    "modeOwn": "propulsió pròpia",
+    "provisional": "Vista prèvia provisional: falten dades i no és el que es presentaria a l'AEAT.",
+    "notCalculated": "Sense calcular"
   },
   "groupage": {
     "title": "Càrrega marítima i declaració sumària",
@@ -3871,7 +4026,8 @@
     "aeatDiffers": "No coincideix amb l'expedient ({{packages}} embalums i {{weight}} kg). No impedeix generar ni presentar l'H1: comprova-ho i, si cal, corregeix l'expedient o la documentació.",
     "aeatBillOfLading": "Coneixement: {{value}}",
     "aeatLocation": "Ubicació: {{value}}",
-    "verifyHelp": "Consulta la sumària a l'AEAT amb el certificat de l'empresa i omple bultos, quilos, saldo i ubicació. No cal entrar a la Seu."
+    "verifyHelp": "Consulta la sumària a l'AEAT amb el certificat de l'empresa i omple bultos, quilos, saldo i ubicació. No cal entrar a la Seu.",
+    "titleSummary": "Declaració sumària de les mercaderies"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumària tu mateix a la Seu de l'AEAT",
@@ -3908,6 +4064,14 @@
     "applyError": "No s'han pogut aplicar les dades",
     "locked": "La declaració ja està presentada: les dades no es poden aplicar.",
     "field": {
+      "exporterNif": "NIF de l'exportador",
+      "exporterEori": "EORI de l'exportador",
+      "consigneeName": "Destinatari",
+      "consigneeAddress": "Adreça del destinatari",
+      "consigneeCity": "Ciutat del destinatari",
+      "consigneePostalCode": "Codi postal del destinatari",
+      "consigneeCountry": "País de destinació",
+      "seals": "Precintes",
       "taricCode": "Codi TARIC",
       "originCountry": "País d'origen",
       "packagesQuantity": "Embalums",
@@ -3943,6 +4107,7 @@
     "deleteError": "No s'ha pogut eliminar el document"
   },
   "draftDocs": {
+    "sealsHint": "Separats per comes. Amb diversos contenidors: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Començar per la documentació",
     "intro": "Puja la factura, el packing list i el document de transport. LUCI els llegeix i emplena l'alta; tu ho revises abans de crear l'expedient. Els documents queden adjunts a l'expedient.",
     "selectFiles": "Seleccionar documents",
@@ -3973,6 +4138,7 @@
       "clientAddress": "Adreça del client",
       "clientCity": "Ciutat del client",
       "clientPostalCode": "Codi postal del client",
+      "clientCountry": "País del client",
       "clientPhone": "Telèfon del client",
       "clientEmail": "Correu del client",
       "counterpartName": "Exportador / destinatari",
@@ -3989,6 +4155,11 @@
     "summaryWarnings": "{{count}} avís/os al pas 1."
   },
   "representation": {
+    "indirectHintExport": "Codi 3: el representant actua en nom propi i per compte de l'exportador.",
+    "directHintExport": "Codi 2: el representant actua en nom i per compte de l'exportador.",
+    "selfNoteExport": "Si l'exportador és el titular del certificat digital amb què LUCI presenta (mateix NIF/EORI), LUCI declara autodespatx: no cal triar-ho. Si l'AES ja està generat, torna'l a generar perquè reculli el canvi.",
+    "declarantNoteDirectExport": "El declarant és l'exportador; l'agència el representa i presenta amb el certificat digital associat a LUCI.",
+    "declarantNoteSelfExport": "L'exportador declara per si mateix amb el certificat digital associat a LUCI.",
     "title": "Declarant i representació",
     "intro": "Forma en què l'agència presenta aquesta declaració (casella 14 del DUA).",
     "type": "Forma de representació",

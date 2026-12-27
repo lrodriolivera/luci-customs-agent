@@ -1,4 +1,4 @@
-const { aplicarCauAVistaPrevia } = require('../../../src/services/aeat/h1CauVistaPrevia');
+const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../../../src/services/aeat/h1CauVistaPrevia');
 
 const VISTA = {
   lrn: 'L1',
@@ -103,6 +103,20 @@ describe('vista previa del H1 por el servicio CAU', () => {
   });
 });
 
+describe('vista previa: de cuándo es el tipo de cambio (H1-29)', () => {
+  const conCambio = { ...VISTA, goodsShipment: { ...VISTA.goodsShipment, exchangeRate: 1.0968 } };
+
+  test('lleva el mes en que rige y el día del BCE', () => {
+    const cau = { ...CAU, tipoCambio: { divisa: 'USD', tipo: 1.0968, mes: '2026-12', fechaPublicacion: '2026-11-18' } };
+    expect(aplicarCauAVistaPrevia(conCambio, cau).goodsShipment.exchangeRatePeriod).toEqual({ month: '2026-12', publishedOn: '2026-11-18' });
+  });
+
+  test('con un cambio que no es del BCE no inventa fecha', () => {
+    const cau = { ...CAU, tipoCambio: { divisa: 'MAD', tipo: 10.8, sinTipoBce: true } };
+    expect(aplicarCauAVistaPrevia(conCambio, cau).goodsShipment.exchangeRatePeriod).toBeNull();
+  });
+});
+
 describe('vista previa con una divisa que el BCE no cotiza', () => {
   const enDirhams = {
     ...VISTA,
@@ -174,6 +188,13 @@ describe('vista previa: incoterm y valor en aduana iguales a los del mensaje', (
     expect(vista.dutyTaxFee.totalDuty).toBe(2806.64);
   });
 
+  test('el valor estadístico es el del mensaje, no el reparto del total (H1-05: 7.020,06 frente a 7.020,05)', () => {
+    const partida = { ...CAU.envio.partidas[0], valorEstadistico: 7020.05, valoracion: { metodo: '1', ajustes: [] }, tributos: tributos(7020.05, 842.41, 7862.46, 1651.12) };
+    const vista = aplicarCauAVistaPrevia({ ...conIncoterm, goodsItems: [{ ...VISTA.goodsItems[0], statisticalValue: 7020.06 }] },
+      { ...CAU, envio: { ...CAU.envio, partidas: [partida] } });
+    expect(vista.goodsItems[0]).toMatchObject({ customsValue: 7020.05, statisticalValue: 7020.05 });
+  });
+
   test('varias partidas: suma las bases y las cuotas de todas', () => {
     const partidas = [
       { ...CAU.envio.partidas[0], valoracion: { metodo: '1', ajustes: [] }, tributos: tributos(100, 12, 112, 23.52) },
@@ -185,5 +206,60 @@ describe('vista previa: incoterm y valor en aduana iguales a los del mensaje', (
     expect(vista.dutyTaxFee.vat).toMatchObject({ baseAmount: 336, payableAmount: 70.56 });
     expect(vista.dutyTaxFee.totalDuty).toBe(106.56);
     expect(vista.goodsItems.map((i) => i.valuationAdjustments)).toEqual([[], [{ code: 'AK', amount: 5 }]]);
+  });
+});
+
+describe('vista previa provisional, con datos que faltan (H1-04, H1-10, H1-19)', () => {
+  const expedition = {
+    client: { eori: 'ESB12345674', address: { postalCode: '46001', country: 'ES' } }, goods: [{ dutyRate: undefined }], declaration: {}
+  };
+  const declarante = { eori: 'ESB22477020', representationType: 'direct' };
+  const vista = vistaPreviaProvisional(VISTA, { expedition, declarante, faltan: ['incoterm'] });
+
+  test('se marca y no enseña aduana ni ubicación deducidas del puerto', () => {
+    expect(vista).toMatchObject({ provisional: true, faltan: ['incoterm'] });
+    expect(vista.declarationHeader).toMatchObject({ customsOfficeLodgement: null, customsOfficePresentation: null });
+    expect(vista.goodsShipment).toMatchObject({ goodsLocation: null, placeOfUnloading: null, regionOfDestination: '46' });
+  });
+
+  test('en representación directa el declarante es el importador', () => {
+    expect(vista.declarationHeader.declarant).toMatchObject({ name: 'Importadora SL', identificationNumber: 'ESB12345674' });
+    expect(vista.declarationHeader.representative).toEqual({ name: 'Agencia SL', identificationNumber: 'ESB22477020' });
+  });
+
+  test('la garantía es la que se declararía, no el «1» del generador (H1-13)', () => {
+    const con = (paymentMethod, garantiaGRN) => vistaPreviaProvisional(VISTA, {
+      expedition: { ...expedition, declaration: { paymentMethod } }, declarante, faltan: [], tenant: { customsConfig: { garantiaGRN } }
+    }).guarantee;
+    expect(vista.guarantee).toBeNull();
+    expect(con('R', '26ESAGL2800000054')).toEqual({ guaranteeType: '1', grn: '26ESAGL2800000054' });
+    expect(con('R', undefined)).toBeNull();
+    expect(con('A', '26ESAGL2800000054')).toBeNull();
+  });
+
+  test('sin arancel calculado no da liquidación; con él, la conserva', () => {
+    expect(vista.dutyTaxFee).toMatchObject({ pendiente: true, importDuty: null, vat: null, totalDuty: null });
+    const con = vistaPreviaProvisional(VISTA, { expedition: { ...expedition, goods: [{ dutyRate: 0 }] }, declarante, faltan: [] });
+    expect(con.dutyTaxFee.totalDuty).toBe(3161.84);
+  });
+});
+
+describe('vistaPreviaProvisional con un derecho que no es un porcentaje', () => {
+  const { comprobarDerechoPorPeso } = require('../../../src/services/aeat/derechoPorPesoH1');
+  const ACEITE = { taricCode: '1509200010', dutyRate: 0, vatRate: 21, netWeight: 8280 };
+  const tributos = { importDuty: { rate: 0, amount: 0 }, vat: { rate: 21, amount: 8097.6 }, totalDuty: 8097.6 };
+  const vistaCon = (faltan) => vistaPreviaProvisional({ dutyTaxFee: tributos }, {
+    expedition: { goods: [ACEITE], client: {}, declaration: {} }, declarante: { id: 'ESB22477020' }, faltan
+  }).dutyTaxFee;
+
+  it('no liquida un 0 % ni un IVA de menos aunque el expediente guarde un arancel 0', () => {
+    const faltan = [];
+    comprobarDerechoPorPeso(ACEITE, { thirdCountry: '124.500 EUR/100 kg' }, { n: 1, valorAduana: 38560 }, faltan);
+    expect(faltan).toHaveLength(1);
+    expect(vistaCon(faltan)).toMatchObject({ pendiente: true, importDuty: null, vat: null, totalDuty: null });
+  });
+
+  it('con otros datos pendientes, un 0 % elegido se sigue liquidando', () => {
+    expect(vistaCon(['incoterm'])).toEqual(tributos);
   });
 });

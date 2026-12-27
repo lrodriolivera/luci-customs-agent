@@ -13,8 +13,9 @@ export const DOCUMENT_TYPES = [
   'import_license', 'export_license', 'ce_certificate', 'quality_certificate', 'other'
 ]
 
-// Mismo limite que el backend (middleware/upload.js): 50 MB.
-const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
+// El servidor web corta en 25 MB (client_max_body_size en nginx.conf), antes que
+// el backend (50 MB): un archivo intermedio fallaba sin explicacion.
+const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
 // Documentos cuya fecha hay que indicar: la autorizacion de despacho vale
 // cuatro años desde su fecha, no desde el dia en que se sube.
 export const TYPES_WITH_DATE = ['dispatch_authorization']

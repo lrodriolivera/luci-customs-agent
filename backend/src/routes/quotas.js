@@ -7,7 +7,7 @@
  *    `reservationId` con 30 dias de validez hacia creer lo contrario.
  *  - `GET /by-agreement/:codigo` se retira. La fuente oficial no clasifica los
  *    contingentes por acuerdo comercial y los que se devolvian estaban
- *    inventados (incluido EU-MERCOSUR, que no esta en vigor).
+ *    inventados.
  */
 
 const express = require('express');

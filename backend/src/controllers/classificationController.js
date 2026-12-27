@@ -12,15 +12,19 @@ const { escapeRegex } = require('../utils/escapeRegex');
 const { tipoOficial, aEuros } = require('../services/divisas/tiposCambioOficiales');
 const { controlesPara } = require('../services/taric/controles/controlesOficiales');
 const { consultarArancelIntegrado, ArancelIntegradoError } = require('../services/aeat/arancelIntegrado');
+const { exigenciaSegunAeat } = require('../services/aeat/unidadesSuplementariasH1');
+const { soloExportacion } = require('../services/aeat/medidasExportacion');
+const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
+const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
 /**
  * Sugerir codigo TARIC basado en descripcion
  * POST /api/classification/suggest
  */
 const suggestTaricCode = async (req, res) => {
   try {
-    const { description, additionalInfo, expeditionId, itemIndex } = req.body;
+    const { description, additionalInfo, expeditionId, itemIndex, operationType, destinationCountry } = req.body;
 
     // Obtener contexto del expediente si se proporciona
     let expeditionContext = null;
@@ -31,11 +35,15 @@ const suggestTaricCode = async (req, res) => {
     }
 
     // Llamar al servicio de IA para clasificacion
-    const suggestions = await aiService.classifyProduct({
+    const clasificacion = await aiService.classifyProduct({
       description,
       additionalInfo: additionalInfo || {},
-      expeditionContext
+      expeditionContext,
+      operationType,
+      destinationCountry,
+      conAvisos: true
     });
+    const suggestions = Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions;
 
     // Si hay expediente e itemIndex, guardar sugerencias
     if (expeditionId && itemIndex !== undefined) {
@@ -86,6 +94,9 @@ const suggestTaricCode = async (req, res) => {
       success: true,
       data: {
         suggestions: enrichedSuggestions,
+        // Avisos de la IA («son varias mercancias», datos que faltan): se perdian.
+        warnings: clasificacion.warnings || [],
+        additionalInfoNeeded: clasificacion.additionalInfoNeeded || [],
         query: { description, additionalInfo }
       }
     });
@@ -613,6 +624,7 @@ const applyClassification = async (req, res) => {
     // Escribe el codigo TARIC en el expediente: sin guard se podia modificar
     // la clasificacion de otro cliente conociendo su id.
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
 
     if (!expedition.goods[itemIndex]) {
       return res.status(404).json({
@@ -630,16 +642,20 @@ const applyClassification = async (req, res) => {
     // Obtener info del TARIC para aranceles
     const taricInfo = await TaricCode.findOne({ code: taricCode });
     if (taricInfo) {
-      expedition.goods[itemIndex].dutyRate = taricInfo.duties?.thirdCountry || 0;
+      // Sin arancel en el catalogo se deja sin tipo: un 0 seria inventarlo.
+      const arancel = taricInfo.duties?.thirdCountry;
+      expedition.goods[itemIndex].dutyRate = typeof arancel === 'number' ? arancel : undefined;
       expedition.goods[itemIndex].vatRate = taricInfo.vat?.applicable || 21;
 
       // Calcular montos si hay valor
       // Los tributos se liquidan en euros: la factura en otra divisa se
       // convierte con el tipo oficial del mes (antes se trataba como euros).
       const value = await valorEnEurosDe(expedition.goods[itemIndex]);
-      expedition.goods[itemIndex].dutyAmount = value * (expedition.goods[itemIndex].dutyRate / 100);
-      expedition.goods[itemIndex].vatAmount = (value + expedition.goods[itemIndex].dutyAmount) *
-        (expedition.goods[itemIndex].vatRate / 100);
+      const conArancel = typeof arancel === 'number';
+      expedition.goods[itemIndex].dutyAmount = conArancel ? value * (arancel / 100) : undefined;
+      expedition.goods[itemIndex].vatAmount = conArancel
+        ? (value + expedition.goods[itemIndex].dutyAmount) * (expedition.goods[itemIndex].vatRate / 100)
+        : undefined;
     }
 
     // Timeline
@@ -736,6 +752,10 @@ const calculateDuties = async (req, res) => {
  * impuestos especiales, controles e inspecciones, ademas de las de la UE) para
  * un codigo y un origen. Se consulta la sede con el certificado de la empresa.
  * GET /api/classification/aeat-tariff?code=6302210089&origin=CN
+ *
+ * En una exportacion (`operation=export&destination=CH`) el pais de la consulta
+ * es el de destino: con el origen (Espana) la AEAT no tiene medidas. Solo se
+ * devuelven las que afectan a la salida.
  */
 const getAeatTariff = async (req, res) => {
   const code = String(req.query.code || '').replace(/[\s.]/g, '');
@@ -746,11 +766,19 @@ const getAeatTariff = async (req, res) => {
   if (origin && !/^[A-Z]{2}$/.test(origin)) {
     return res.status(400).json({ success: false, error: 'País de origen no válido (código ISO de dos letras)' });
   }
+  const esExportacion = String(req.query.operation || '').toLowerCase() === 'export';
+  const destination = String(req.query.destination || '').trim().toUpperCase();
+  if (esExportacion && destination && !/^[A-Z]{2}$/.test(destination)) {
+    return res.status(400).json({ success: false, error: 'País de destino no válido (código ISO de dos letras)' });
+  }
+  const pais = (esExportacion ? destination : origin) || undefined;
   try {
-    const data = await consultarArancelIntegrado({ codigo: code, origen: origin || undefined });
-    res.json({ success: true, data });
+    const resultado = await consultarArancelIntegrado({ codigo: code, origen: pais });
+    const datos = esExportacion ? soloExportacion(resultado) : { ...resultado, preferencias: tiposAeat(resultado).preferencias };
+    // Unidad suplementaria que exige el codigo (medida 109), para la ayuda del campo.
+    res.json({ success: true, data: { ...datos, unidadSuplementaria: exigenciaSegunAeat(resultado)?.descripcion || null } });
   } catch (error) {
-    logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${origin || 'erga omnes'}): ${error.message}`);
+    logger.error(`Error consultando el Arancel Integrado de la AEAT (${code}, ${pais || 'erga omnes'}): ${error.message}`);
     const motivo = error instanceof ArancelIntegradoError && error.codigo === 'FORMATO'
       ? 'La AEAT ha cambiado el formato de su consulta del Arancel Integrado'
       : 'No se pudo consultar el Arancel Integrado de la AEAT';

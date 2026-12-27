@@ -9,12 +9,18 @@ const axios = require('axios');
 const logger = require('../config/logger');
 
 const { escapeRegex } = require('../utils/escapeRegex');
+const { CacheAcotada } = require('../utils/cacheAcotada');
 // BOE API Configuration
 const BOE_API_BASE = 'https://www.boe.es/datosabiertos/api';
 const BOE_LEGISLATION_ENDPOINT = '/legislacion-consolidada';
 
 // EUR-Lex Configuration
 const EURLEX_CELLAR_BASE = 'https://publications.europa.eu/resource/cellar';
+// Servicio oficial de la Oficina de Publicaciones para programas. El portal de
+// EUR-Lex contesta HTTP 202 vacio a las peticiones automatizadas; este, no.
+const PUBLICACIONES_CELEX = 'https://publications.europa.eu/resource/celex';
+const MAX_DOCUMENTO = 30 * 1024 * 1024;
+const MAX_ARTICULO = 8000;
 const EURLEX_SEARCH_BASE = 'https://eur-lex.europa.eu/search.html';
 
 // BOE - Normativa aduanera española
@@ -220,10 +226,12 @@ const CAU_REGULATIONS = {
   }
 };
 
+// Un reglamento consolidado ocupa entre 1 y 3 millones de caracteres.
+const CACHE_DOCUMENTOS = { maxEntradas: 50, maxTamano: 20_000_000, caducidadMs: 30 * 60 * 1000 };
+
 class RegulationService {
   constructor() {
-    this.cache = new Map();
-    this.cacheTimeout = 30 * 60 * 1000; // 30 minutes
+    this.cache = new CacheAcotada(CACHE_DOCUMENTOS);
   }
 
   /**
@@ -439,6 +447,12 @@ class RegulationService {
         };
       }
 
+      // «2024/1157» o «1013/2006»: se pide la norma por su numero.
+      const porNumero = await this.buscarPorNumero(query);
+      if (porNumero.length > 0) {
+        return { source: 'EUR-Lex', query, totalResults: porNumero.length, results: porNumero };
+      }
+
       // EUR-Lex has a REST API through CELLAR
       // For searches, we'll use a simplified approach
       const searchUrl = this.buildEURLexSearchUrl(query, type, year);
@@ -455,6 +469,7 @@ class RegulationService {
       });
 
       // Parse results from HTML (simplified)
+      if (!String(response.data || '').trim()) throw new Error(`respuesta vacia (HTTP ${response.status})`);
       const results = this.parseEURLexHTML(response.data, limit);
 
       return {
@@ -467,8 +482,7 @@ class RegulationService {
     } catch (error) {
       logger.error('Error searching EUR-Lex:', error.message);
 
-      // Return mock/catalog data
-      return this.getMockEURLexResults(params.query);
+      return this.sinRespuestaDeEURLex(params.query);
     }
   }
 
@@ -500,6 +514,49 @@ class RegulationService {
     }
 
     return results;
+  }
+
+  /** Codigos CELEX posibles de un numero de norma escrito en la busqueda. */
+  celexDeNumero(query) {
+    const m = /(?:^|\D)(\d{1,4})\/(\d{1,4})(?!\d)/.exec(String(query || ''));
+    if (!m) return [];
+    const esAnio = (n) => Number(n) >= 1952 && Number(n) <= new Date().getFullYear() + 1;
+    // Desde 2015 se escribe año/numero; antes, los reglamentos eran numero/año.
+    const [anio, numero] = esAnio(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+    if (!esAnio(anio)) return [];
+    return ['R', 'L', 'D'].map((tipo) => `3${anio}${tipo}${numero.padStart(4, '0')}`);
+  }
+
+  /** Texto oficial en español de una norma de la UE, o null si no existe. */
+  async descargarDePublicaciones(celex) {
+    const response = await axios.get(`${PUBLICACIONES_CELEX}/${encodeURIComponent(celex)}`, {
+      headers: { Accept: 'application/xhtml+xml', 'Accept-Language': 'es' },
+      responseType: 'text',
+      maxContentLength: MAX_DOCUMENTO,
+      timeout: 20000,
+      validateStatus: (codigo) => (codigo >= 200 && codigo < 300) || codigo === 404
+    });
+    if (response.status === 404) return null;
+    return this.extractTextFromHTML(String(response.data || '')) || null;
+  }
+
+  async buscarPorNumero(query) {
+    const textos = await Promise.all(this.celexDeNumero(query).map(async (celex) => {
+      const texto = await this.descargarDePublicaciones(celex);
+      // El titulo va delante de «EL PARLAMENTO EUROPEO…», «LA COMISIÓN…» o «EL CONSEJO…».
+      const titulo = texto && /((?:REGLAMENTO|DIRECTIVA|DECISIÓN)\b.{10,600}?)(?= (?:EL PARLAMENTO|LA COMISIÓN|EL CONSEJO)\b|$)/.exec(texto)?.[1].trim();
+      if (!titulo) return null;
+      return {
+        id: celex,
+        celex,
+        title: titulo,
+        type: { R: 'Reglamento UE', L: 'Directiva UE', D: 'Decisión UE' }[celex[5]],
+        url: `https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:${celex}`,
+        pdfUrl: `https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:${celex}`,
+        source: 'EUR-Lex'
+      };
+    }));
+    return textos.filter(Boolean);
   }
 
   /**
@@ -559,12 +616,8 @@ class RegulationService {
     const cacheKey = `${source}:${id}`;
 
     // Check cache
-    if (this.cache.has(cacheKey)) {
-      const cached = this.cache.get(cacheKey);
-      if (Date.now() - cached.timestamp < this.cacheTimeout) {
-        return cached.data;
-      }
-    }
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
 
     try {
       let content;
@@ -578,10 +631,7 @@ class RegulationService {
       }
 
       // Cache result
-      this.cache.set(cacheKey, {
-        data: content,
-        timestamp: Date.now()
-      });
+      this.cache.set(cacheKey, content, content.content.length);
 
       return content;
 
@@ -631,41 +681,27 @@ class RegulationService {
    * Get EUR-Lex document content
    */
   async getEURLexDocument(celex) {
+    let textContent = null;
     try {
-      // Get HTML version
-      const htmlUrl = `https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX:${celex}`;
-      const response = await axios.get(htmlUrl, { timeout: 20000 });
-
-      // Extract text content
-      const textContent = this.extractTextFromHTML(response.data);
-
-      // EUR-Lex responde HTTP 202 con CUERPO VACIO cuando no sirve el documento
-      // (peticiones automatizadas, documento en preparacion...). Como el 202 no es un
-      // error, axios no lanza y el documento seguia adelante con content:''. Aguas
-      // abajo, `searchArticle` buscaba el articulo en una cadena vacia y devolvia
-      // `found:false`, asi que la pantalla decia "Articulo no encontrado" -y en verde,
-      // como un resultado normal- para articulos que existen. Un fallo al obtener el
-      // texto no puede presentarse como una respuesta sobre su contenido.
-      if (!textContent || textContent.trim().length === 0) {
-        throw new Error(
-          `EUR-Lex no devolvio el texto del documento ${celex} (HTTP ${response.status}, cuerpo vacio). ` +
-          'Consultar directamente en eur-lex.europa.eu.'
-        );
-      }
-
-      return {
-        id: celex,
-        celex: celex,
-        source: 'EUR-Lex',
-        url: htmlUrl,
-        content: textContent,
-        contentType: 'html',
-        fetchedAt: new Date().toISOString()
-      };
+      textContent = await this.descargarDePublicaciones(celex);
     } catch (error) {
       logger.error(`Error fetching EUR-Lex document ${celex}:`, error.message);
-      throw error;
     }
+    // Sin texto no hay documento: seguir con '' haria decir «articulo no
+    // encontrado» de articulos que existen.
+    if (!textContent) {
+      throw new Error(`no se ha podido leer la norma ${celex} en la fuente oficial. Ábrela en eur-lex.europa.eu.`);
+    }
+
+    return {
+      id: celex,
+      celex: celex,
+      source: 'EUR-Lex',
+      url: `https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:${celex}`,
+      content: textContent,
+      contentType: 'html',
+      fetchedAt: new Date().toISOString()
+    };
   }
 
   /**
@@ -701,29 +737,22 @@ class RegulationService {
     try {
       const doc = await this.getDocumentContent('EUR-Lex', celex);
 
-      // Search for article pattern
-      const articlePatterns = [
-        new RegExp(`Artículo\\s*${escapeRegex(article)}[^0-9]`, 'gi'),
-        new RegExp(`Art\\.?\\s*${escapeRegex(article)}[^0-9]`, 'gi')
+      // El encabezado es «Artículo 74 Métodos…»: detras va el titulo, en
+      // mayuscula. Una cita («artículo 74, apartado 1») no lo es.
+      const patrones = [
+        new RegExp(`Artículo\\s*${escapeRegex(article)}\\.?\\s+(?=[A-ZÁÉÍÓÚÑ«])`),
+        new RegExp(`Artículo\\s*${escapeRegex(article)}[^0-9]`, 'i'),
+        new RegExp(`Art\\.?\\s*${escapeRegex(article)}[^0-9]`, 'i')
       ];
 
-      let found = false;
+      const inicio = patrones.map((p) => doc.content.search(p)).find((i) => i >= 0) ?? -1;
+      const found = inicio >= 0;
       let excerpt = '';
-
-      for (const pattern of articlePatterns) {
-        // OJO: String.match con flag /g devuelve un array de coincidencias SIN
-        // propiedad .index, por lo que "match.index !== undefined" era siempre
-        // falso y searchArticle NUNCA encontraba nada (found:false para todo
-        // articulo, incluso existiendo). Se usa RegExp.exec, que si expone .index.
-        const match = pattern.exec(doc.content);
-        if (match && match.index !== undefined) {
-          found = true;
-          // Extract surrounding text (context)
-          const start = Math.max(0, match.index - 100);
-          const end = Math.min(doc.content.length, match.index + 2000);
-          excerpt = doc.content.substring(start, end);
-          break;
-        }
+      if (found) {
+        // Hasta el encabezado del articulo siguiente.
+        const resto = doc.content.slice(inicio, inicio + MAX_ARTICULO);
+        const siguiente = resto.slice(1).search(/Artículo\s*\d+\s*(?:bis|ter)?\.?\s+(?=[A-ZÁÉÍÓÚÑ«])/);
+        excerpt = siguiente >= 0 ? resto.slice(0, siguiente + 1).trim() : resto;
       }
 
       return {
@@ -731,6 +760,7 @@ class RegulationService {
         article: article,
         found: found,
         excerpt: excerpt,
+        note: 'Texto publicado en el Diario Oficial. Puede tener modificaciones posteriores: comprueba la versión consolidada en EUR-Lex.',
         url: `https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:${celex}#${article}`
       };
 
@@ -766,60 +796,9 @@ class RegulationService {
     }));
   }
 
-  /**
-   * EUR-Lex catalog results (uses local catalog + web search fallback)
-   */
-  getMockEURLexResults(query) {
-    const catalogResults = this.searchCAUCatalog(query);
-
-    if (catalogResults.length > 0) {
-      return {
-        source: 'EUR-Lex',
-        query: query,
-        totalResults: catalogResults.length,
-        results: catalogResults,
-        fromCatalog: true
-      };
-    }
-
-    return {
-      source: 'EUR-Lex',
-      query: query,
-      totalResults: 5,
-      results: [
-        {
-          id: '32013R0952',
-          celex: '32013R0952',
-          title: 'Reglamento (UE) n° 952/2013 - Código Aduanero de la Unión (CAU)',
-          shortName: 'CAU',
-          type: 'Reglamento UE',
-          url: 'https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32013R0952',
-          pdfUrl: 'https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:32013R0952',
-          source: 'EUR-Lex'
-        },
-        {
-          id: '32015R2446',
-          celex: '32015R2446',
-          title: 'Reglamento Delegado (UE) 2015/2446 - Actos delegados CAU',
-          shortName: 'DA-CAU',
-          type: 'Reglamento Delegado UE',
-          url: 'https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32015R2446',
-          pdfUrl: 'https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:32015R2446',
-          source: 'EUR-Lex'
-        },
-        {
-          id: '32015R2447',
-          celex: '32015R2447',
-          title: 'Reglamento de Ejecución (UE) 2015/2447 - Actos de ejecución CAU',
-          shortName: 'IA-CAU',
-          type: 'Reglamento de Ejecución UE',
-          url: 'https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32015R2447',
-          pdfUrl: 'https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:32015R2447',
-          source: 'EUR-Lex'
-        }
-      ],
-      isMock: true
-    };
+  /** EUR-Lex no contesta: se dice, sin poner en su lugar normas que no se han pedido. */
+  sinRespuestaDeEURLex(query) {
+    return { source: 'EUR-Lex', query, totalResults: 0, results: [], unavailable: true };
   }
 
   /**

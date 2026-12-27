@@ -620,6 +620,34 @@ describe('submitH7', () => {
     });
   });
 
+  describe('en produccion no se envian referencias inventadas', () => {
+    const anterior = process.env.AEAT_ENVIRONMENT;
+    beforeEach(() => { process.env.AEAT_ENVIRONMENT = 'production'; });
+    afterEach(() => { if (anterior === undefined) delete process.env.AEAT_ENVIRONMENT; else process.env.AEAT_ENVIRONMENT = anterior; });
+    const AGENCIA = {
+      companyName: 'Agencia SL',
+      businessInfo: { eori: 'ESB22477020', address: { street: 'Calle Real 5', city: 'Huesca', postalCode: '22001', country: 'ES' } }
+    };
+
+    test('sin factura ni documento previo: 422 con lo que falta y sin llamar a la AEAT', async () => {
+      const err = await submitService.submitH7(h7({ documentoPrevio: undefined, invoiceRef: undefined }), AGENCIA).catch(e => e);
+      expect(err).toMatchObject({ status: 422, code: 'DATOS_H7_FALTANTES' });
+      expect(err.faltan.join(' ')).toMatch(/factura/);
+      expect(err.faltan.join(' ')).toMatch(/documento previo/);
+      expect(aeatTransport.sendSoap).not.toHaveBeenCalled();
+    });
+
+    test('con los datos, el XML lleva los reales', async () => {
+      const d = h7({ invoiceRef: 'INV-77', documentoPrevio: { tipo: 'N337', referencia: '26ES00280110000001' } });
+      d.recipient = { ...d.recipient, email: 'ana@example.com' };
+      await submitService.submitH7(d, AGENCIA);
+      expect(soapEnviado()).toContain('INV-77');
+      expect(soapEnviado()).toContain('26ES00280110000001');
+      expect(soapEnviado()).toContain('Huesca');
+      expect(soapEnviado()).not.toMatch(/FACTURA-001|PR000000000ES|Zaragoza|strixai/);
+    });
+  });
+
   describe('declarante: cadena de fallbacks', () => {
     test('cae al nif del h7Declaration cuando no hay tenant', async () => {
       await submitService.submitH7(h7({ declarantNIF: 'B77777777' }), null);
@@ -840,7 +868,7 @@ describe('submitAES', () => {
       .catch((e) => e);
     expect(err.faltan).toEqual(expect.arrayContaining([
       'aduana de salida (expediente › declaración AES)',
-      'número de la factura comercial (expediente › número de factura)',
+      'número de la factura comercial (expediente › declaración AES)',
       'documento de transporte (tipo y número) (expediente › transporte)'
     ]));
     expect(err.message).toMatch(/^Faltan datos para presentar el AES: /);
@@ -908,8 +936,47 @@ describe('submitNCTS', () => {
 
   test('en produccion no aplica defaults PRE', async () => {
     process.env.AEAT_ENVIRONMENT = 'production';
-    const r = await submitService.submitNCTS(transit({ guarantee: {} }));
+    // Tampoco manda el contacto de relleno: lo pide.
+    await expect(submitService.submitNCTS(transit({ guarantee: {} }))).rejects.toMatchObject({ code: 'CONTACTO_FALTANTE' });
+    const tenant = { businessInfo: { eori: 'ESB22477020' }, primaryContact: { name: 'Ana Ruiz', phone: '+34960000001', email: 'ana@agencia.es' } };
+    const r = await submitService.submitNCTS(transit({ guarantee: {} }), { tenant });
     expect(r.success).toBe(true);
+    expect(soapEnviado()).toContain('Ana Ruiz');
+    expect(soapEnviado()).not.toContain('26ES0002800000010');
+  });
+
+  test('sin lugar de carga: en producción lo exige y en PRE manda el de prueba; nunca «STRIX AI SL»', async () => {
+    const principal = { eori: 'ESB22477020' };
+    await submitService.submitNCTS(transit({ principal }));
+    expect(soapEnviado()).toContain('<ent:location>Valencia</ent:location>');
+    expect(soapEnviado()).not.toContain('STRIX AI SL');
+    process.env.AEAT_ENVIRONMENT = 'production';
+    const tenant = { businessInfo: { eori: 'ESB22477020' }, primaryContact: { name: 'Ana Ruiz', phone: '+34960000001', email: 'ana@agencia.es' } };
+    await expect(submitService.submitNCTS(transit({ principal }), { tenant })).rejects.toMatchObject({ code: 'LUGAR_CARGA_FALTANTE' });
+    await submitService.submitNCTS(transit({ principal, placeOfLoading: { location: 'Algeciras' } }), { tenant });
+    expect(aeatTransport.sendSoap.mock.calls.at(-1)[0]).toContain('<ent:location>Algeciras</ent:location>');
+  });
+
+  test('declara bultos con marcas, importe de garantía, precintos y contenedor', async () => {
+    const base = transit();
+    await submitService.submitNCTS(transit({
+      guarantee: { ...base.guarantee, amount: 1234.5 },
+      goodsItems: [{ ...base.goodsItems[0], packages: { count: 0, packageType: 'BX', marks: 'LOTE 7' } }],
+      transport: { mode: '1', containers: [{ number: 'CSQU3054383' }], seals: [{ number: 'P-001' }, { number: ' ' }] }
+    }));
+    const soap = soapEnviado().replace(/\s*\n\s*/g, '');
+    expect(soap).toContain('<ent:typeOfPackages>BX</ent:typeOfPackages><ent:numberOfPackages>0</ent:numberOfPackages><ent:shippingMarks>LOTE 7</ent:shippingMarks>');
+    expect(soap).toContain('<ent:amountToBeCovered>1234.50</ent:amountToBeCovered>');
+    expect(soap).toContain('<ent:containerIndicator>1</ent:containerIndicator>');
+    expect(soap).toContain('<ent:containerIdentificationNumber>CSQU3054383</ent:containerIdentificationNumber><ent:numberOfSeals>1</ent:numberOfSeals><ent:Seal><ent:sequenceNumber>1</ent:sequenceNumber><ent:identifier>P-001</ent:identifier></ent:Seal>');
+  });
+
+  test('camión precintado sin contenedor: el precinto se declara con sus partidas', async () => {
+    await submitService.submitNCTS(transit({ transport: { mode: '3', seals: [{ number: 'P-9' }] } }));
+    const soap = soapEnviado().replace(/\s*\n\s*/g, '');
+    expect(soap).toContain('<ent:containerIndicator>0</ent:containerIndicator>');
+    expect(soap).toContain('<ent:numberOfSeals>1</ent:numberOfSeals>');
+    expect(soap).toContain('<ent:GoodsReference><ent:sequenceNumber>1</ent:sequenceNumber><ent:declarationGoodsItemNumber>1</ent:declarationGoodsItemNumber></ent:GoodsReference>');
   });
 
   test('mapea oficinas de transito', async () => {

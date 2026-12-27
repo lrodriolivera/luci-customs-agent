@@ -28,6 +28,13 @@ const NL_CUSTOMS_OFFICES = [
   { code: 'NL000448', name: 'Venlo' },
 ];
 
+const NOMBRE_ESTADO = {
+  operational: 'Operativo',
+  configured: 'Configurado (sin comprobar)',
+  unavailable: 'No disponible',
+  not_configured: 'Sin configurar'
+};
+
 const NLExpeditionPanel = () => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
@@ -109,7 +116,7 @@ const NLExpeditionPanel = () => {
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-700">DECO</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusColor(health?.systems?.deco?.status)}`}>
-              {health?.systems?.deco?.status || 'desconocido'}
+              {NOMBRE_ESTADO[health?.systems?.deco?.status] || 'Desconocido'}
             </span>
           </div>
           <p className="text-xs text-gray-500">E-commerce (H7, valores bajos)</p>
@@ -123,7 +130,7 @@ const NLExpeditionPanel = () => {
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-700">DMS 4.0</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusColor(health?.systems?.dms?.status)}`}>
-              {health?.systems?.dms?.status || 'desconocido'}
+              {NOMBRE_ESTADO[health?.systems?.dms?.status] || 'Desconocido'}
             </span>
           </div>
           <p className="text-xs text-gray-500">Importacion/Exportacion estandar (H1)</p>
@@ -134,7 +141,7 @@ const NLExpeditionPanel = () => {
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-700">Digipoort</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusColor(health?.systems?.digipoort?.status)}`}>
-              {health?.systems?.digipoort?.status || 'desconocido'}
+              {NOMBRE_ESTADO[health?.systems?.digipoort?.status] || 'Desconocido'}
             </span>
           </div>
           <p className="text-xs text-gray-500">Canal de comunicacion con Douane</p>
@@ -206,21 +213,20 @@ const NLExpeditionPanel = () => {
             <span className="text-xs text-blue-500">Importacion estandar</span>
           </a>
           <a
-            href="/expeditions/new?country=NL&type=H7&batch=true"
+            href="/h7"
             className="flex flex-col items-center gap-2 p-4 bg-green-50 rounded-lg hover:bg-green-100 transition-colors text-center"
           >
             <ArrowUpTrayIcon className="h-6 w-6 text-green-600" />
             <span className="text-sm font-medium text-green-700">Batch DECO</span>
             <span className="text-xs text-green-500">CSV/Excel masivo</span>
           </a>
-          <a
-            href="/channels"
-            className="flex flex-col items-center gap-2 p-4 bg-amber-50 rounded-lg hover:bg-amber-100 transition-colors text-center"
+          <div
+            className="flex flex-col items-center gap-2 p-4 bg-gray-50 rounded-lg text-center"
           >
-            <TruckIcon className="h-6 w-6 text-amber-600" />
-            <span className="text-sm font-medium text-amber-700">Estado CVB</span>
-            <span className="text-xs text-amber-500">Container Release</span>
-          </a>
+            <TruckIcon className="h-6 w-6 text-gray-600" />
+            <span className="text-sm font-medium text-gray-700">Estado CVB</span>
+            <span className="text-xs text-gray-500">Todavía no disponible en LUCI</span>
+          </div>
         </div>
       </div>
 

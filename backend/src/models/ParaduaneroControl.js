@@ -9,6 +9,8 @@
  * - MITERD: Residuos, CITES, productos quimicos REACH
  * - AEMPS: Medicamentos y productos sanitarios
  * - AESAN: Seguridad alimentaria
+ * - INTERIOR: precursores de explosivos (CITCO) y pirotecnia (Guardia Civil)
+ * - AEAT: precursores de drogas (Departamento de Aduanas e II.EE.)
  */
 
 const mongoose = require('mongoose');
@@ -18,7 +20,7 @@ const { nextReference } = require('../utils/sequence');
 
 // Schema para documentos requeridos
 const RequiredDocumentSchema = new mongoose.Schema({
-  code: { type: String, required: true }, // Codigo del documento (ej: C620, N851)
+  code: { type: String, required: true }, // Codigo del documento (ej: N853, N851)
   name: { type: String, required: true },
   description: String,
   mandatory: { type: Boolean, default: true },
@@ -119,7 +121,7 @@ const ParaduaneroControlSchema = new mongoose.Schema({
   // Tipo de control
   controlType: {
     type: String,
-    enum: ['SOIVRE', 'MAPA', 'SANIDAD', 'MITERD', 'AEMPS', 'AESAN'],
+    enum: ['SOIVRE', 'MAPA', 'SANIDAD', 'MITERD', 'AEMPS', 'AESAN', 'INTERIOR', 'AEAT'],
     required: true,
     index: true
   },
@@ -137,6 +139,7 @@ const ParaduaneroControlSchema = new mongoose.Schema({
       'machinery',              // Maquinaria
       'rohs_raee',              // RoHS / RAEE (aparatos electricos y electronicos)
       'rohs_raee_com',          // RoHS / RAEE adicional al de seguridad, por PUE COM (solo si es AEE)
+      'commercial_quality',     // Calidad comercial (Orden PRE/3026/2003)
       // MAPA
       'veterinary',             // Control veterinario
       'phytosanitary',          // Control fitosanitario
@@ -153,6 +156,11 @@ const ParaduaneroControlSchema = new mongoose.Schema({
       'chemicals_reach',        // Productos quimicos REACH
       'ozone_depleting',        // Sustancias que agotan ozono
       'f_gases',                // Gases fluorados
+      // INTERIOR
+      'explosive_precursors',   // Precursores de explosivos
+      'pyrotechnics',           // Articulos pirotecnicos
+      // AEAT
+      'drug_precursors',        // Precursores de drogas
       // Otros
       'other'
     ]
@@ -259,6 +267,11 @@ const ParaduaneroControlSchema = new mongoose.Schema({
     appealDeadline: Date,
     appealed: { type: Boolean, default: false }
   },
+
+  // Por que procede el control, con su norma, y si la mercancia esta prohibida:
+  // sin esto, el aviso del analisis se perdia al crear el control.
+  reason: String,
+  prohibited: { type: Boolean, default: false },
 
   // Notas y comentarios
   notes: String,

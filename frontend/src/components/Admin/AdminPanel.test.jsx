@@ -206,7 +206,8 @@ describe('<AdminPanel />', () => {
 
   test.each([
     ['connected', 'admin.connected'],
-    ['disconnected', 'admin.disconnected']
+    ['disconnected', 'admin.disconnected'],
+    ['unchecked', 'admin.aeatUnchecked']
   ])('dashboard muestra estado AEAT: %s', async (aeatStatus, expected) => {
     const stats = { stats: { ...mockDashboardStats.stats, system: { aeatStatus, aiStatus: 'active' } } }
     api.get.mockResolvedValueOnce({ data: stats })

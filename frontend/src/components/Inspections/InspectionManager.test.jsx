@@ -206,6 +206,19 @@ describe('<InspectionManager />', () => {
     await waitFor(() => expect(inspectionsAPI.getCalendar).toHaveBeenCalled())
   })
 
+  test('el calendario cuenta las inspecciones que enseña, no las de la lista (HUMO-09)', async () => {
+    const inspeccion = (n) => ({ _id: `i${n}`, inspectionNumber: `INSP-${n}`, status: 'pending', scheduling: {} })
+    inspectionsAPI.list.mockResolvedValue({ data: { data: { inspections: [inspeccion(9)], total: 23 } } })
+    inspectionsAPI.getCalendar.mockResolvedValue({ data: { data: { inspections: [inspeccion(1), inspeccion(2)] } } })
+    render(<InspectionManager />, { wrapper: Wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: /Lista/i }))
+    await screen.findByText('INSP-9')
+    fireEvent.click(screen.getByRole('button', { name: /Calendario/i }))
+    expect(await screen.findByText('INSP-2')).toBeInTheDocument()
+    expect(screen.getByText(/Inspecciones de .+ de \d{4}: 2$/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/de 23/)
+  })
+
   test('aplica y limpia filtros en vista lista', async () => {
     inspectionsAPI.list.mockResolvedValue({ data: { data: { inspections: [] } } })
     render(<InspectionManager />, { wrapper: Wrapper })
@@ -215,10 +228,10 @@ describe('<InspectionManager />', () => {
 
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'confirmed' } })
-    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ status: 'confirmed' }))
+    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20, status: 'confirmed' }))
 
     fireEvent.click(screen.getByText(/Limpiar filtros/i))
-    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(inspectionsAPI.list).toHaveBeenCalledWith({ page: 1, limit: 20 }))
   })
 
   test('muestra mensaje cuando no hay inspecciones', async () => {
@@ -407,6 +420,19 @@ describe('<InspectionManager />', () => {
     const createButtons = screen.getAllByRole('button', { name: /Crear Inspeccion/i })
     fireEvent.click(createButtons[0])
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Inspeccion creada correctamente'))
+  })
+
+  test('la inspección recién creada sale en la lista aunque no esté en la primera página (HUMO-09)', async () => {
+    inspectionsAPI.create.mockResolvedValue({ data: { data: { _id: 'i9', inspectionNumber: 'INS-9', status: 'requested', location: { name: 'Recinto QA' } } } })
+    render(<InspectionManager />, { wrapper: Wrapper })
+    await waitFor(() => expect(inspectionsAPI.getDashboard).toHaveBeenCalled())
+    fireEvent.click(screen.getAllByRole('button', { name: /Nueva Inspeccion/i })[0])
+    await screen.findByText('Programar una nueva inspeccion fisica o documental')
+    fireEvent.change(screen.getAllByRole('combobox').find(s => s.value === ''), { target: { value: 'ESBCN' } })
+    fireEvent.click(screen.getAllByRole('button', { name: /Crear Inspeccion/i })[0])
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    fireEvent.click(await screen.findByRole('button', { name: 'Lista' }))
+    expect(await screen.findByText('INS-9')).toBeInTheDocument()
   })
 
   test('usa ubicación personalizada al desmarcar checkbox', async () => {

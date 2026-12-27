@@ -32,6 +32,7 @@ vi.mock('../../services/api', () => ({
   classificationAPI: { aeatTariff: vi.fn() },
   declarationsAPI: {
     generateH1: vi.fn(),
+    aiValidate: vi.fn(() => Promise.reject(new Error("sin IA"))),
     exportXML: vi.fn(),
     submit: vi.fn(),
     update: vi.fn(),
@@ -217,6 +218,24 @@ describe('<ExpeditionDetail />', () => {
     expect(screen.getByDisplayValue('https://portal.strixai.ai/exp123')).toBeInTheDocument()
     fireEvent.click(screen.getAllByText('common.close')[0])
     await waitFor(() => expect(screen.queryByText('expeditions.portalLinkTitle')).not.toBeInTheDocument())
+  })
+
+  test('el resumen del H1 muestra el valor en la divisa de la factura, no siempre en EUR', async () => {
+    declarationsAPI.generateH1.mockResolvedValue({
+      data: {
+        data: {
+          declaration: { lrn: 'ES123456789', customsOffice: 'ES001200', regime: '40', preference: '100' },
+          summary: { totalItems: 1, totalPackages: 12, totalGrossWeight: 924.48, invoiceValue: 184800, invoiceCurrency: 'USD' },
+          warnings: [],
+          xml: '<H1>...</H1>'
+        }
+      }
+    })
+    renderExpeditionDetail()
+    await waitFor(() => screen.getByText('expeditions.generateH1'))
+    fireEvent.click(screen.getByText('expeditions.generateH1'))
+    expect(await screen.findByText(/184\.800,00\s*USD/)).toBeInTheDocument()
+    expect(screen.queryByText(/184\.800,00\s*EUR/)).not.toBeInTheDocument()
   })
 
   test('botón generateH1 llama a declarationsAPI y actualiza estado', async () => {
@@ -411,6 +430,21 @@ describe('<ExpeditionDetail />', () => {
     expect(screen.getByLabelText('Aduana de salida')).toBeInTheDocument()
   })
 
+  test('la tarjeta de una exportación habla del AES, no del H1, y enseña los contenedores con sus precintos', async () => {
+    expeditionsAPI.get.mockResolvedValue({
+      data: { data: {
+        ...mockExpedition, operationType: 'export', transport: { containers: [{ number: 'MSCU1234565', sealNumber: 'ES001' }] },
+        declaration: { type: 'AES', lrn: 'L1', status: 'draft', xmlContent: '<AES/>', customsOffice: 'ES002801', regime: '10' }
+      } }
+    })
+    renderExpeditionDetail()
+    expect(await screen.findByText('expeditions.aesGenerated')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.h1Import')).toBeNull()
+    expect(screen.queryByText('expeditions.preference')).toBeNull()
+    expect(screen.getByText('10 - expeditions.permanentExport')).toBeInTheDocument()
+    expect(screen.getByText(/MSCU1234565 · expeditions.seals: ES001/)).toBeInTheDocument()
+  })
+
   test('downloadPDF descarga blob correctamente', async () => {
     const mockBlob = new Blob(['pdf content'], { type: 'application/pdf' })
     declarationsAPI.downloadPDF.mockResolvedValue({ data: mockBlob })
@@ -549,6 +583,34 @@ describe('<ExpeditionDetail />', () => {
     expect(await screen.findByText('Peso neto mayor que peso bruto')).toBeInTheDocument()
   })
 
+  const detectar = async (data) => {
+    expeditionsAPI.aiDetectInconsistencies.mockResolvedValue({ data: { success: true, data } })
+    renderExpeditionDetail()
+    fireEvent.click(await screen.findByText('expeditions.aiAnalysis'))
+    fireEvent.click(await screen.findByText('expeditions.detectInconsistencies'))
+    fireEvent.click(screen.getByText('expeditions.runAnalysis'))
+  }
+
+  test('inconsistencias: gravedad y tipo traducidos, las graves primero y con su recomendación (AES-30, H1-44)', async () => {
+    await detectar({ hasInconsistencies: true, inconsistencies: [
+      { type: 'QUALITY_ALERT', severity: 'LOW', description: 'Descripción genérica' },
+      { type: 'MISSING_DATA', severity: 'MEDIUM', description: 'Falta la fecha' },
+      { type: 'LOGIC_ERROR', severity: 'CRITICAL', description: '300 toneladas en un contenedor', recommendation: 'Revisa el peso' },
+      { type: 'DATA_MISMATCH', severity: 'HIGH', description: 'Origen distinto' }
+    ] })
+    expect(await screen.findByText('Revisa el peso')).toBeInTheDocument()
+    const etiquetas = screen.getAllByText(/^expeditions\.severity/).map((e) => e.textContent)
+    expect(etiquetas).toEqual(['expeditions.severityCritical', 'expeditions.severityHigh', 'expeditions.severityWarning', 'expeditions.severityInfo'])
+    expect(screen.getByText('expeditions.inconsistencyLogicError')).toBeInTheDocument()
+    expect(screen.queryByText('LOGIC_ERROR')).not.toBeInTheDocument()
+  })
+
+  test('un análisis que no terminó no dice que el expediente está bien', async () => {
+    await detectar({ analysisFailed: true, hasInconsistencies: null, inconsistencies: [] })
+    expect(await screen.findByText('expeditions.analysisIncomplete')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.noInconsistencies')).not.toBeInTheDocument()
+  })
+
   test('panel AI tab full: análisis completo con score y action items', async () => {
     expeditionsAPI.aiFullAnalysis.mockResolvedValue({
       data: {
@@ -672,6 +734,16 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(global.URL.createObjectURL).toHaveBeenCalled())
   })
 
+  test('en una exportación consulta las medidas de salida para el destino y no ofrece aranceles (AES-22 a 35)', async () => {
+    classificationAPI.aeatTariff.mockResolvedValue({ data: { data: { existe: true, operacion: 'export', medidas: [{ codigo: 'VEX-VETEX', tipo: 'nacional', descripcion: 'Control VETERINARIO de productos a la EXPORTACIÓN' }] } } })
+    const goods = [{ ...mockExpedition.goods[0], taricCode: '6109100010', originCountry: 'ES' }]
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, goods, operationType: 'export', consignee: { address: { country: 'MA' } } } } })
+    renderExpeditionDetail()
+    expect(await screen.findByText('Control VETERINARIO de productos a la EXPORTACIÓN')).toBeInTheDocument()
+    expect(classificationAPI.aeatTariff).toHaveBeenCalledWith('6109100010', undefined, { operation: 'export', destination: 'MA' })
+    expect(screen.queryByText('classification.aeat.useAeat')).not.toBeInTheDocument()
+  })
+
   test('renderiza badge de status correcto según operationType', async () => {
     expeditionsAPI.get.mockResolvedValue({
       data: { data: { ...mockExpedition, operationType: 'export' } }
@@ -686,6 +758,16 @@ describe('<ExpeditionDetail />', () => {
     })
     renderExpeditionDetail()
     await waitFor(() => expect(screen.getByText('expeditions.statusGreenChannel')).toBeInTheDocument())
+  })
+
+  test.each([
+    ['orange_channel', 'expeditions.statusOrangeChannel'], ['yellow_channel', 'expeditions.statusYellowChannel'],
+    ['red_channel', 'expeditions.statusRedChannel'], ['on_hold', 'expeditions.statusOnHold'], ['cancelled', 'expeditions.statusCancelled']
+  ])('el estado %s no sale en inglés en la cabecera (HUMO-08)', async (status, clave) => {
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, status } } })
+    renderExpeditionDetail()
+    expect(await screen.findByText(clave)).toBeInTheDocument()
+    expect(screen.queryByText(status)).not.toBeInTheDocument()
   })
 
   test('copia link del portal al portapapeles', async () => {
@@ -1378,3 +1460,45 @@ describe('<ExpeditionDetail /> · impuesto especial de la partida', () => {
   })
 })
 
+
+describe('<ExpeditionDetail /> · declaración ya presentada y expedientes no marítimos (UAT dic/2026)', () => {
+  const abrir = (cambios) => {
+    vi.clearAllMocks()
+    expeditionsAPI.getChecklist.mockResolvedValue({ data: { data: [] } })
+    expeditionsAPI.get.mockResolvedValue({ data: { data: { ...mockExpedition, ...cambios } } })
+    renderExpeditionDetail()
+  }
+  const boton = async () => (await screen.findByText('expeditions.generateH1')).closest('button')
+
+  test('con MRN no se puede volver a generar el H1; anulada, sí', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', mrn: '26ES00280180000014', status: 'submitted' } })
+    expect(await boton()).toBeDisabled()
+    expect(await boton()).toHaveAttribute('title', expect.stringContaining('expeditions.alreadySubmitted'))
+  })
+
+  test('anulada, se puede generar otra vez', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', mrn: '26ES00280180000014', cancelledAt: '2026-12-01' } })
+    expect(await boton()).toBeEnabled()
+  })
+
+  test('simulada o rechazada no está presentada: se puede generar otra vez', async () => {
+    abrir({ operationType: 'import', declaration: { type: 'H1', status: 'submitted', mrn: 'SIM1', aeatResponse: { simulated: true } } })
+    expect(await boton()).toBeEnabled()
+  })
+
+  test('una importación por carretera permite indicar la sumaria', async () => {
+    abrir({ operationType: 'import', transportMode: 'road', transport: {} })
+    expect(await screen.findByLabelText('groupage.summaryNumber')).toBeInTheDocument()
+  })
+
+  test('una exportación guardada con el régimen 40 se enseña con el 10, el que lleva el mensaje (AES-11)', async () => {
+    abrir({ operationType: 'export', declaration: { type: 'AES', regime: '40', lrn: 'L1', xmlContent: '<x/>' } })
+    expect(await screen.findByText('10 - expeditions.permanentExport')).toBeInTheDocument()
+  })
+
+  test('la tarjeta de un AES no dice que es un H1 de importación', async () => {
+    abrir({ operationType: 'export', declaration: { type: 'AES', regime: '10', lrn: 'L1', xmlContent: '<x/>' } })
+    expect(await screen.findByText('expeditions.aesGenerated')).toBeInTheDocument()
+    expect(screen.queryByText('expeditions.h1Import')).not.toBeInTheDocument()
+  })
+})

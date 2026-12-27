@@ -13,8 +13,7 @@
  *   - El unico que existe, 090101, es "Productos de seda o de algodon tejidos en
  *     telares a mano" con saldo en EURO; aqui figuraba como "Platanos" con
  *     850.000.000 kg.
- *   - Habia contingentes atribuidos a EU-MERCOSUR, acuerdo que no esta en vigor,
- *     con saldos concretos.
+ *   - Habia contingentes atribuidos a EU-MERCOSUR con saldos inventados.
  *
  * La base real publica ~1.960 filas para 2026 (un contingente ocupa una fila por
  * periodo de validez). No era un problema de saldos desactualizados: el catalogo
@@ -31,11 +30,10 @@
  *    `null`; no se estima.
  *  - La criticidad es la que declara TARIC, no un umbral de consumo calculado
  *    aqui.
- *  - La elegibilidad por origen NO se resuelve: el listado de QUOTA da un texto
- *    de origenes que a menudo es la descripcion del producto, no una lista de
- *    paises. Se devuelve ese texto con `originVerified: false` para que quien lo
- *    muestre remita a la comprobacion, en vez de filtrar por un dato que no
- *    tiene.
+ *  - La elegibilidad por origen NO se da por comprobada. QUOTA da un texto de
+ *    origenes: si es un pais o un grupo conocido se descartan los contingentes de
+ *    otros paises (`quotaOrigenes.js`); si no lo es, no se filtra. En todo caso va
+ *    `originVerified: false`, para que quien lo muestre remita a la comprobacion.
  *  - Sin tipo in-quota conocido no se calcula ahorro. El "ahorro estimado" que
  *    se mostraba salia de un `inQuota: 0.00` cableado para contingentes que ni
  *    existen.
@@ -44,6 +42,7 @@ const logger = require('../config/logger');
 const TariffQuota = require('../models/TariffQuota');
 
 const { escapeRegex } = require('../utils/escapeRegex');
+const { origenAdmitido } = require('./quotaOrigenes');
 const URL_OFICIAL = 'https://ec.europa.eu/taxation_customs/dds2/taric/quota_consultation.jsp';
 
 /** Antiguedad a partir de la cual el saldo se considera claramente caducado. */
@@ -174,6 +173,14 @@ function presentar(quota, extra = {}) {
   };
 }
 
+const HORAS_POR_DIA = 24;
+/** «10/8/2026, 15:34», en hora de Madrid. */
+const fechaLegible = (fecha) => new Date(fecha).toLocaleString('es-ES', {
+  timeZone: 'Europe/Madrid', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+});
+/** Horas hasta dos dias; despues, dias. */
+const antiguedad = (horas) => (horas < 2 * HORAS_POR_DIA ? `${Math.round(horas)} h` : `${Math.floor(horas / HORAS_POR_DIA)} días`);
+
 /** Avisos que deben acompañar siempre a un contingente. */
 function avisos(quota) {
   const f = frescura(quota);
@@ -184,7 +191,7 @@ function avisos(quota) {
 
   if (f.stale) {
     lista.push(f.syncedAt
-      ? `El saldo mostrado se consulto el ${f.syncedAt} (hace ${Math.round(f.ageHours)} h).`
+      ? `El saldo mostrado se consultó el ${fechaLegible(f.syncedAt)} (hace ${antiguedad(f.ageHours)}).`
       : 'El saldo mostrado no tiene fecha de consulta registrada.');
   }
   if (!quota.initialVolume?.amount) {
@@ -286,13 +293,20 @@ async function checkQuotaAvailability(taricCode, originCountry, quantity, unit =
     (!q.startDate || q.startDate <= hoy) && (!q.endDate || q.endDate >= hoy)
   ));
 
-  const quotas = vigentes.map((q) => {
+  // Los contingentes de otro pais no se ofrecen. Si la fuente no permite saber el
+  // origen («Orígenes múltiples», descripcion del producto) se mantienen con su aviso.
+  const delOrigen = vigentes.filter((q) => origenAdmitido(q.origins, originCountry) !== false);
+
+  const quotas = delOrigen.map((q) => {
     const saldo = aNumero(q.balance?.amount);
     // `available` responde a si el saldo publicado cubre la cantidad pedida.
     // Solo se afirma cuando las dos unidades designan la misma magnitud: un saldo
     // en EURO o en metros cubicos no se convierte a kilos aqui.
     const mismaUnidad = unidadesEquivalentes(unit, q.balance?.unit);
-    const available = saldo === null || mismaUnidad !== true ? null : saldo >= quantity;
+    // Tampoco se afirma que alcance con un saldo caducado: solo puede haber bajado
+    // desde entonces, asi que uno insuficiente si se da por insuficiente.
+    const alcanza = saldo === null || mismaUnidad !== true ? null : saldo >= quantity;
+    const available = alcanza === true && frescura(q).stale ? null : alcanza;
     const coincidencia = tipoCoincidencia(taricCode, q);
 
     return presentar(q, {
@@ -322,6 +336,8 @@ async function checkQuotaAvailability(taricCode, originCountry, quantity, unit =
   return {
     found: quotas.length > 0,
     count: quotas.length,
+    // Contingentes vigentes del codigo que son de otro origen.
+    excludedByOrigin: vigentes.length - delOrigen.length,
     year,
     // Que no haya resultados no prueba que no exista contingente: prueba que el
     // catalogo sincronizado no lo tiene.

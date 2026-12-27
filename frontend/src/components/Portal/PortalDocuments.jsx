@@ -14,6 +14,9 @@ import {
 } from '@heroicons/react/24/outline'
 import { esImportacion } from '../../utils/expedition'
 
+// Maximo por archivo del portal (el mismo que anuncia portal.fileFormats).
+const MAX_BYTES = 10 * 1024 * 1024
+
 // Justificante de pago del modelo 031 (pago previo al levante).
 const TIPO_JUSTIFICANTE_031 = 'customs_payment_receipt'
 // Certificado de plastico reciclado (casilla 44, 1135).
@@ -21,7 +24,7 @@ const TIPO_CERTIFICADO_PLASTICO = 'plastic_recycled_certificate'
 
 export default function PortalDocuments() {
   const { t } = useTranslation()
-  const { expedition, token } = useOutletContext()
+  const { expedition, token, refrescar } = useOutletContext()
   const [searchParams] = useSearchParams()
   const [uploading, setUploading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState([])
@@ -58,7 +61,15 @@ export default function PortalDocuments() {
   const [documentDate, setDocumentDate] = useState('')
   const needsDate = selectedDocType === 'dispatch_authorization'
 
-  const onDrop = useCallback(async (acceptedFiles) => {
+  const onDrop = useCallback(async (acceptedFiles, rechazados = []) => {
+    // Los que no pasan el filtro desaparecian sin decir nada.
+    for (const { file, errors = [] } of rechazados) {
+      const grande = errors.some((e) => e.code === 'file-too-large')
+      toast.error(`${file.name}: ${t(grande ? 'portal.fileTooLarge' : 'portal.fileTypeNotAllowed')}`)
+    }
+    // Sin nada que subir se conserva el tipo elegido.
+    if (acceptedFiles.length === 0) return
+
     if (!selectedDocType) {
       toast.error(t('portal.selectDocFirst'))
       return
@@ -97,14 +108,16 @@ export default function PortalDocuments() {
           type: selectedDocType,
           status: 'error'
         }])
-        toast.error(`${t('portal.uploadError')} ${file.name}`)
+        const motivo = error.response?.data?.error
+        toast.error(`${t('portal.uploadError')} ${file.name}${motivo ? `: ${motivo}` : ''}`)
       }
     }
 
+    await refrescar?.()
     setUploading(false)
     setSelectedDocType('')
     setDocumentDate('')
-  }, [token, selectedDocType, needsDate, documentDate, t])
+  }, [token, selectedDocType, needsDate, documentDate, refrescar, t])
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -114,7 +127,7 @@ export default function PortalDocuments() {
       'application/msword': ['.doc'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
     },
-    maxSize: 10 * 1024 * 1024, // 10MB
+    maxSize: MAX_BYTES,
     disabled: uploading || !selectedDocType || (needsDate && !documentDate)
   })
 

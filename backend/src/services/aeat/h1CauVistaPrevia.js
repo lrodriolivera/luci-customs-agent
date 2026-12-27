@@ -9,6 +9,8 @@
  */
 
 const { MEDIOS_DE_PAGO } = require('./h1CauCodigos');
+const { partes, ubicacionDe, provinciaDe, garantiaDeclarada } = require('./h1CauData');
+const { hayDerechoSinLiquidar } = require('./derechoPorPesoH1');
 const documentosDe = (partida, envio) => [
   ...(partida.documentosPrevios || []),
   ...(partida.documentosJustificativos || []),
@@ -77,6 +79,8 @@ function valoracionDelMensaje(h1Data, partidas) {
       return {
         ...item,
         customsValue: valorAduanaDe(partida),
+        // El del mensaje: el generador lo reparte del total y podia bailar un centimo (H1-05).
+        statisticalValue: partida.valorEstadistico ?? item.statisticalValue,
         valuationAdjustments: (partida.valoracion?.ajustes || []).map((a) => ({ code: a.codigo, amount: a.importe }))
       };
     })
@@ -125,6 +129,10 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
     },
     goodsShipment: {
       ...shipment,
+      // Mes en que rige el tipo oficial y dia del BCE del que sale (H1-29).
+      exchangeRatePeriod: shipment.exchangeRate && datos.tipoCambio?.mes
+        ? { month: datos.tipoCambio.mes, publishedOn: datos.tipoCambio.fechaPublicacion || null }
+        : null,
       // Region de destino: el codigo de provincia que se declara.
       regionOfDestination: envio.destino?.region || shipment.regionOfDestination,
       goodsLocation: ubicacion
@@ -145,4 +153,46 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
   };
 }
 
-module.exports = { aplicarCauAVistaPrevia };
+/**
+ * Vista previa cuando faltan datos y no se puede montar el mensaje: se marca
+ * como provisional y se quita lo que el generador interno rellena por defecto
+ * (aduana deducida del puerto, ubicacion, arancel al 0 %). Declarante y
+ * representante son los que se presentarian.
+ * @param {object} h1Data
+ * @param {{ expedition: object, declarante: object, faltan: string[], tenant?: object }} contexto
+ */
+function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant }) {
+  const cabecera = h1Data.declarationHeader || {};
+  const shipment = h1Data.goodsShipment || {};
+  const ubicacion = ubicacionDe(expedition);
+  const oficina = ubicacion ? `ES${ubicacion.slice(2, 8)}` : null;
+  const personas = partes(expedition, declarante, []);
+  const agencia = cabecera.declarant || {};
+  const directa = Boolean(personas.representante);
+  const arancelPendiente = (expedition.goods || []).some((g) => typeof g.dutyRate !== 'number') || hayDerechoSinLiquidar(faltan);
+  return {
+    ...h1Data,
+    provisional: true,
+    faltan,
+    // La que se declararia de verdad; el generador interno ponia un «1» sin numero.
+    guarantee: garantiaDeclarada(expedition, tenant),
+    dutyTaxFee: arancelPendiente ? { ...h1Data.dutyTaxFee, pendiente: true, importDuty: null, vat: null, totalDuty: null } : h1Data.dutyTaxFee,
+    declarationHeader: {
+      ...cabecera,
+      customsOfficeLodgement: oficina,
+      customsOfficePresentation: oficina,
+      declarant: directa
+        ? { name: cabecera.importer?.name, identificationNumber: personas.declarante.id, representativeStatus: agencia.representativeStatus }
+        : agencia,
+      representative: directa ? { name: agencia.name, identificationNumber: personas.representante.id } : null
+    },
+    goodsShipment: {
+      ...shipment,
+      regionOfDestination: expedition.declaration?.regionOfDestination || provinciaDe(expedition.client?.address),
+      goodsLocation: ubicacion ? { typeOfLocation: 'B', qualifierOfIdentification: 'Y' } : null,
+      placeOfUnloading: ubicacion ? { ...shipment.placeOfUnloading, location: ubicacion } : null
+    }
+  };
+}
+
+module.exports = { aplicarCauAVistaPrevia, vistaPreviaProvisional };

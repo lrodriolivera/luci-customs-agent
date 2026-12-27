@@ -5,7 +5,32 @@
 
 const specialRegimeService = require('../services/specialRegimeService');
 
+const regimenAsesorService = require('../services/regimenAsesorService');
+
+// Cada mercancia consulta el arancel en la base de datos. 999 es el maximo de
+// partidas de una declaracion en la AEAT.
+const MAX_MERCANCIAS = 999;
+
+/** Endpoint del asistente IA: responde con el codigo HTTP que traiga el error. */
+const conAsesor = (funcion) => async (req, res) => {
+  try {
+    res.json({ success: true, data: await funcion(req.body) });
+  } catch (error) {
+    console.error('Error en el asistente de regimenes:', error);
+    res.status(error.status || 500).json({
+      success: false,
+      error: error.status ? error.message : 'El asistente IA no ha podido responder. Vuelve a intentarlo.'
+    });
+  }
+};
+
 const specialRegimeController = {
+  /** POST /api/special-regimes/ai/advise */
+  aiAdvise: conAsesor((datos) => regimenAsesorService.recomendarRegimen(datos)),
+
+  /** POST /api/special-regimes/ai/validate-yield */
+  aiValidateYield: conAsesor((datos) => regimenAsesorService.revisarRendimiento(datos)),
+
   /**
    * POST /api/special-regimes
    * Crear nuevo regimen especial
@@ -386,11 +411,17 @@ const specialRegimeController = {
           error: 'Se requieren goods (array) y regimeCode'
         });
       }
+      if (goods.length > MAX_MERCANCIAS) {
+        return res.status(400).json({
+          success: false,
+          error: `Se pueden calcular hasta ${MAX_MERCANCIAS} mercancías a la vez`
+        });
+      }
 
-      const results = goods.map(good => ({
+      const results = await Promise.all(goods.map(async (good) => ({
         ...good,
-        suspendedDuties: specialRegimeService.calculateSuspendedDuties(good, regimeCode)
-      }));
+        suspendedDuties: await specialRegimeService.derechosSuspendidos(good)
+      })));
 
       const totals = results.reduce((acc, g) => ({
         customsValue: acc.customsValue + (g.customsValue || 0),

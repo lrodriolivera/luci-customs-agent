@@ -86,7 +86,10 @@ describe('checkQuotaAvailability', () => {
 
     expect(r.quotas[0].volume.balanceStale).toBe(true);
     expect(r.quotas[0].volume.balanceAgeHours).toBeGreaterThan(24);
-    expect(r.quotas[0].warnings.some((w) => /se consulto el/i.test(w))).toBe(true);
+    // d3d2d7: la fecha se lee, no sale en formato tecnico
+    const aviso = r.quotas[0].warnings.find((w) => /se consultó el/i.test(w));
+    expect(aviso).toMatch(/el \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} \(hace 3 días\)/);
+    expect(aviso).not.toMatch(/T\d{2}:|Z/);
   });
 
   test('no compara la cantidad cuando la unidad del saldo es otra', async () => {
@@ -301,6 +304,30 @@ describe('checkQuotaAvailability', () => {
 
     expect(r.quotas[0].originVerified).toBe(false);
     expect(r.quotas[0].warnings.some((w) => /elegibilidad por origen/i.test(w))).toBe(true);
+  });
+});
+
+describe('checkQuotaAvailability — origen y saldo caducado', () => {
+  const buscar = (filas, pais, cantidad = 1000) => {
+    TariffQuota.find = jest.fn(() => cadena(filas));
+    return quotaService.checkQuotaAvailability('0302410000', pais, cantidad, 'kg', { year: 2026 });
+  };
+
+  test('no ofrece contingentes de otros paises y dice cuantos ha descartado', async () => {
+    const filas = [['091236', 'Túnez'], ['097016', 'América Central'], ['092452', 'Corea del Sur'], ['099999', 'Orígenes múltiples'], ['090006', 'ERGA OMNES']]
+      .map(([orderNumber, origins]) => contingente090006({ orderNumber, origins }));
+
+    const r = await buscar(filas, 'CR');
+
+    expect(r.quotas.map((q) => q.orderNumber)).toEqual(['097016', '099999', '090006']);
+    expect(r.excludedByOrigin).toBe(2);
+  });
+
+  test('un saldo caducado no se da por suficiente, pero si por insuficiente', async () => {
+    const viejo = [contingente090006({ syncedAt: new Date(Date.now() - 139 * 86400000) })];
+
+    expect((await buscar(viejo, 'NO')).quotas[0].available).toBeNull();
+    expect((await buscar(viejo, 'NO', 30000000)).quotas[0].available).toBe(false);
   });
 });
 

@@ -143,6 +143,9 @@ function _cambios(aviso, previo, officeOfExit) {
       break;
     case 'CINVAL':
       poner('invalidacion', { fecha: d.fechaInvalidacion || null, iniciadaPorAduana: d.iniciadaPorAduana ?? null, justificacion: d.justificacion || null });
+      // La exportacion ya no vale: se puede generar y presentar otra.
+      set['declaration.cancelledAt'] = dia(d.fechaInvalidacion) || dia(aviso.fechaPreparacion) || new Date();
+      set.status = 'cancelled';
       break;
     case 'CONCCE':
       poner('controles', { fecha: d.fechaNotificacion || null, tipoNotificacion: d.tipoNotificacion || null, controles: d.controles || [], documentos: d.documentos || [] });

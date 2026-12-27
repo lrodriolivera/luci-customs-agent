@@ -77,6 +77,15 @@ export default function GuaranteeManager() {
     loadData()
   }, [filters])
 
+  // Enlace del panel: /guarantees?id=… abre la garantía avisada.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')
+    if (!id) return
+    guaranteesAPI.get(id)
+      .then((res) => { if (res.data?.success) setSelectedGuarantee(res.data.data) })
+      .catch(() => toast.error(t('guarantees.errorLoading')))
+  }, [])
+
   const loadData = async () => {
     try {
       setLoading(true)
@@ -1208,7 +1217,12 @@ function GuaranteeForm({ onClose, onCreated }) {
 }
 
 // Calculadora de garantia requerida (sin cambios mayores)
+const NIVELES_AUTORIZADOS = [50, 30, 0]
+const enEuros = (v) => v?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
+
 function GuaranteeCalculator({ onClose }) {
+  const { t } = useTranslation()
+  const nombreDelNivel = (nivel) => (nivel === 0 ? t('guarantees.levelWaiver') : t('guarantees.levelOption', { nivel }))
   const [params, setParams] = useState({
     regime: 'transit',
     subType: 'T1',
@@ -1216,7 +1230,8 @@ function GuaranteeCalculator({ onClose }) {
     dutyAmount: '',
     vatAmount: '',
     duration: 1,
-    oeaStatus: ''
+    oeaStatus: '',
+    authorizedLevel: ''
   })
   const [result, setResult] = useState(null)
   const [aiResult, setAiResult] = useState(null)
@@ -1262,12 +1277,22 @@ function GuaranteeCalculator({ onClose }) {
         dutyAmount: parseFloat(params.dutyAmount) || 0,
         vatAmount: parseFloat(params.vatAmount) || 0,
         duration: parseInt(params.duration) || 1,
-        oeaStatus: params.oeaStatus
+        oeaStatus: params.oeaStatus,
+        authorizedLevel: params.authorizedLevel
       })
 
-      if (response.data.success) {
-        setAiResult(response.data.data)
-        toast.success('Calculo inteligente completado')
+      const datos = response.data.data
+      const conImporte = typeof datos?.calculation?.adjustedAmount === 'number'
+      if (datos?.analysisFailed && !conImporte) {
+        setAiResult(null)
+        toast.error(datos.avisos?.[0] || 'Error en calculo inteligente')
+      } else if (response.data.success) {
+        setAiResult(datos)
+        if (conImporte) {
+          toast.success('Calculo inteligente completado')
+        } else {
+          toast.error(t('guarantees.smartNoAmount'))
+        }
       }
     } catch (error) {
       toast.error('Error en calculo inteligente')
@@ -1372,6 +1397,21 @@ function GuaranteeCalculator({ onClose }) {
             </select>
           </div>
 
+          <div>
+            <label htmlFor="garantia-nivel" className="block text-sm font-medium mb-1">{t('guarantees.authorizedLevel')}</label>
+            <select
+              id="garantia-nivel"
+              value={params.authorizedLevel}
+              onChange={(e) => setParams({ ...params, authorizedLevel: e.target.value })}
+              className="input"
+            >
+              <option value="">{t('guarantees.levelNone')}</option>
+              {NIVELES_AUTORIZADOS.map((nivel) => (
+                <option key={nivel} value={nivel}>{nombreDelNivel(nivel)}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="flex gap-2">
             <button
               onClick={handleCalculate}
@@ -1398,6 +1438,18 @@ function GuaranteeCalculator({ onClose }) {
             <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
               <h3 className="font-semibold text-blue-900 mb-2">Resultado Estandar</h3>
               <div className="space-y-2 text-sm">
+                {result.breakdown && (
+                  <>
+                    <div className="flex justify-between text-gray-600">
+                      <span>{t('guarantees.dutyPart')}:</span>
+                      <span>{enEuros(result.breakdown.dutyAmount)}</span>
+                    </div>
+                    <div className="flex justify-between text-gray-600">
+                      <span>{t('guarantees.vatPart')}:</span>
+                      <span>{enEuros(result.breakdown.vatAmount)}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between">
                   <span>Base de calculo:</span>
                   <span className="font-medium">{result.baseAmount?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</span>
@@ -1412,6 +1464,15 @@ function GuaranteeCalculator({ onClose }) {
                   <span>Garantia Requerida:</span>
                   <span className="text-blue-700">{result.finalAmount?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</span>
                 </div>
+                {result.possibleLevels?.map(({ level, amount }) => (
+                  <div key={level} className="flex justify-between text-xs text-gray-600">
+                    <span>{t('guarantees.possibleLevel', { nombre: nombreDelNivel(level) })}</span>
+                    <span>{enEuros(amount)}</span>
+                  </div>
+                ))}
+                {result.avisos?.map((aviso) => (
+                  <p key={aviso} className="text-xs text-amber-800">{aviso}</p>
+                ))}
               </div>
             </div>
           )}
@@ -1423,7 +1484,11 @@ function GuaranteeCalculator({ onClose }) {
                 Resultado Inteligente
               </h3>
               <div className="space-y-3 text-sm">
-                {aiResult.calculation && (
+                {aiResult.summary && <p>{aiResult.summary}</p>}
+                {aiResult.avisos?.map((aviso) => (
+                  <p key={aviso} className="text-xs text-amber-800">{aviso}</p>
+                ))}
+                {typeof aiResult.calculation?.adjustedAmount === 'number' && (
                   <>
                     <div className="flex justify-between">
                       <span>Importe base:</span>
@@ -1452,7 +1517,7 @@ function GuaranteeCalculator({ onClose }) {
                     <p className="text-xs text-purple-600 font-medium">Consideraciones especiales:</p>
                     <ul className="text-xs text-purple-700 space-y-1">
                       {aiResult.specialConsiderations.map((c, i) => (
-                        <li key={i}><span className="font-medium">{c.factor}:</span> {c.impact}</li>
+                        <li key={i}><span className="font-medium">{c.factor || c.consideration}:</span> {c.impact}</li>
                       ))}
                     </ul>
                   </div>

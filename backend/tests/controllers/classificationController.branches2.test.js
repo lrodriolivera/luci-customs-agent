@@ -334,7 +334,7 @@ describe('classificationController - Cobertura de ramas simples', () => {
   });
 
   describe('applyClassification - Defaults de duties y vat', () => {
-    test('cuando taricInfo.duties es undefined, usa 0', async () => {
+    test('cuando taricInfo.duties es undefined, no inventa un 0 %', async () => {
       const exp = {
         _id: 'exp1',
         tenantId: TENANT_A,
@@ -355,7 +355,7 @@ describe('classificationController - Cobertura de ramas simples', () => {
         .send({ expeditionId: 'exp1', itemIndex: 0, taricCode: '6109100010' });
 
       expect(res.status).toBe(200);
-      expect(exp.goods[0].dutyRate).toBe(0);
+      expect(exp.goods[0].dutyRate).toBeUndefined();
     });
 
     test('cuando taricInfo.vat es undefined, usa 21', async () => {

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { declarationsAPI } from '../../services/api'
 import { formatearImporte } from '../../utils/importe'
 import { MONEDAS_ALTA } from '../../utils/prerrellenoAlta'
 import LiquidacionAeat from './LiquidacionAeat'
+import DocumentoTransporteCampos from './DocumentoTransporteCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
 
 const CIRCUITOS = { V: 'Verde', A: 'Amarillo (pendiente de certificados)', N: 'Naranja (revisión documental)', R: 'Rojo (reconocimiento físico)' }
@@ -18,7 +20,8 @@ const fecha = (iso) => {
 const CAMPOS = [
   'invoiceNumber', 'exporterPostalCode', 'vehicleNationality', 'dispatchAuthorizationScope', 'paymentMethod',
   'freightAmount', 'freightCurrency', 'insuranceAmount', 'insuranceCurrency', 'appliedExchangeRate',
-  'freightAfterEntryAmount', 'freightAfterEntryCurrency', 'procedure', 'additionalProcedure'
+  'freightAfterEntryAmount', 'freightAfterEntryCurrency', 'procedure', 'additionalProcedure',
+  'preference', 'goodsLocation', 'regionOfDestination', 'transportDocumentType', 'transportDocumentNumber'
 ]
 // El backend exige un motivo de al menos cinco caracteres.
 const MOTIVO_MINIMO = 5
@@ -84,6 +87,7 @@ const FORMAS_DE_PAGO = [
  *   `onCambio`: se llama cuando cambia la declaración en la AEAT (p. ej. al activar una predeclaración)
  */
 export default function H1DataCard({ expedition, soloEstado = false, onCambio }) {
+  const { t } = useTranslation()
   const [estado, setEstado] = useState(null)
   const [form, setForm] = useState({ invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: '' })
   const sumar = estado?.datos?.gastosASumar
@@ -114,6 +118,8 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
   const hayCambiosSinGuardar = useRef(false)
   useEffect(() => { if (!hayCambiosSinGuardar.current) cargar() }, [cargar, expedition.updatedAt])
 
+  // La garantía que se enseña es la de la forma de pago guardada.
+  const cambiaElPago = (form.paymentMethod || '') !== (estado?.datos?.paymentMethod || '')
   const ajustesCambiados = Boolean(estado) && ajustesComoTexto(form.otherAdjustments) !== ajustesComoTexto(estado.datos.otherAdjustments)
   const gastosIvaCambiados = Boolean(estado) && gastosIvaComoTexto(form.vatAdditions) !== gastosIvaComoTexto(estado.datos.vatAdditions)
   const cambiar = (campo) => (e) => setForm((previo) => ({ ...previo, [campo]: e.target.value }))
@@ -245,10 +251,46 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
             value={form.vehicleNationality} onChange={cambiar('vehicleNationality')}
           />
         </div>
+        {estado?.datos?.transportDocumentTypes && (
+          <DocumentoTransporteCampos
+            tipos={estado.datos.transportDocumentTypes} tipo={form.transportDocumentType} numero={form.transportDocumentNumber}
+            propuesto={estado.datos.transportDocumentTypeProposed}
+            onTipo={(v) => setForm((previo) => ({ ...previo, transportDocumentType: v }))}
+            onNumero={(v) => setForm((previo) => ({ ...previo, transportDocumentNumber: v }))}
+          />
+        )}
         <div>
           <label className="label" htmlFor="h1-exporter-postcode">Código postal del exportador</label>
           <input id="h1-exporter-postcode" className="input" maxLength={17} value={form.exporterPostalCode || ''} onChange={cambiar('exporterPostalCode')} />
         </div>
+        <div>
+          <label className="label" htmlFor="h1-goods-location">Ubicación de las mercancías (recinto y almacén)</label>
+          <input
+            id="h1-goods-location" className="input uppercase" maxLength={14} placeholder="Diez caracteres"
+            value={form.goodsLocation || ''} onChange={cambiar('goodsLocation')}
+          />
+          <p className="mt-1 text-xs text-gray-500">Se rellena al comprobar la sumaria en la AEAT; si no, escríbela aquí. El H1 se presenta en la aduana de ese recinto.</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="h1-destination-province">Provincia de destino</label>
+          <input
+            id="h1-destination-province" className="input" maxLength={2} inputMode="numeric" placeholder="Dos cifras, p. ej. 28"
+            value={form.regionOfDestination || ''} onChange={cambiar('regionOfDestination')}
+          />
+          <p className="mt-1 text-xs text-gray-500">Vacía: la del código postal del importador. Con un importador de fuera de España hay que indicarla.</p>
+        </div>
+        {Object.keys(estado?.datos?.preferenciasAdmitidas || {}).length > 0 && (
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="h1-preference">Preferencia (casilla 36)</label>
+            <select id="h1-preference" className="input" value={form.preference || '100'} onChange={cambiar('preference')}>
+              {Object.entries(estado.datos.preferenciasAdmitidas).map(([codigo, texto]) => <option key={codigo} value={codigo}>{`${codigo} – ${texto}`}</option>)}
+              {form.preference && !estado.datos.preferenciasAdmitidas[form.preference] && <option value={form.preference}>{form.preference}</option>}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">
+              Las preferencias 2, 3 y 4 exigen una prueba de origen o de estatuto en la casilla 44. Las partidas con el arancel general de la AEAT se declaran con 100.
+            </p>
+          </div>
+        )}
         {regimenes.catalogo && (
           <RegimenH1Campos
             catalogo={regimenes.catalogo} procedure={form.procedure} additionalProcedure={form.additionalProcedure}
@@ -271,6 +313,9 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
           <p className="mt-1 text-xs text-gray-500">
             Con pago previo al levante el importador paga los tributos con el modelo 031 antes del levante. Con pago aplazado, el agente los garantiza con su garantía (GRN de Ajustes).
           </p>
+          {estado?.garantia && !cambiaElPago && (
+            <p className="mt-1 text-xs font-medium text-gray-700">{t('expeditions.h1Guarantee', { grn: estado.garantia.grn || estado.garantia.guaranteeType })}</p>
+          )}
         </div>
         {divisaSinBce && (
           <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3">

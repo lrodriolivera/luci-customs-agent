@@ -217,6 +217,7 @@ app.use(requestMetrics);
 // Audit helper (req.audit())
 const auditService = require('./services/auditService');
 app.use(auditService.middleware);
+app.use(require('./services/auditoria').registrarEscrituras);
 
 // Logging
 // Formato «combined» de morgan con la ruta y el referer saneados: el token del
@@ -300,29 +301,7 @@ app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 
 // Contact form (public, rate limited)
-app.post('/api/contact', authLimiter, express.json(), async (req, res) => {
-  try {
-    const { name, email, company, message } = req.body;
-    if (!name || !email || !message) {
-      return res.status(400).json({ success: false, error: 'Campos obligatorios: nombre, email, mensaje' });
-    }
-    const emailService = require('./services/emailService');
-    await emailService.sendEmail(
-      'luci@strixai.ai',
-      `[LUCI Contact] ${name} - ${company || 'Sin empresa'}`,
-      `<h3>Nuevo contacto desde aduanas.strixai.ai</h3>
-       <p><strong>Nombre:</strong> ${name}</p>
-       <p><strong>Email:</strong> ${email}</p>
-       <p><strong>Empresa:</strong> ${company || 'No indicada'}</p>
-       <p><strong>Mensaje:</strong></p><p>${message}</p>`
-    );
-    logger.info(`Contact form: ${email} (${company})`);
-    res.json({ success: true, message: 'Mensaje enviado correctamente' });
-  } catch (error) {
-    logger.error('Contact form error:', error.message);
-    res.json({ success: true, message: 'Mensaje recibido' });
-  }
-});
+app.use('/api/contact', authLimiter, require('./routes/contact'));
 
 // API Routes
 if (authRoutes) app.use('/api/auth', authRoutes);

@@ -5,6 +5,7 @@
  */
 
 const logger = require('../../config/logger');
+const { estimarCircuito, NOTA_ESTIMACION } = require('../analytics/estimacionCircuito');
 const { crearEstadoPorTenant } = require('./estadoPorTenant');
 
 // ==================== Risk Factors Configuration ====================
@@ -183,86 +184,20 @@ function calculateOperatorRisk(history) {
 
 // ==================== Prediction Model ====================
 
-/**
- * Calculate channel probabilities using weighted scoring
- */
-function calculateChannelProbabilities(features) {
-  // Base probabilities (from historical distribution)
-  let greenProb = 0.70;
-  let yellowProb = 0.15;
-  let orangeProb = 0.10;
-  let redProb = 0.05;
-
-  // Adjust based on country risk
-  const countryAdjustment = features.originCountryRisk * 0.3;
-  greenProb -= countryAdjustment;
-  orangeProb += countryAdjustment * 0.5;
-  redProb += countryAdjustment * 0.5;
-
-  // Adjust based on product risk
-  const productAdjustment = features.productRiskScore * 0.25;
-  greenProb -= productAdjustment;
-  orangeProb += productAdjustment * 0.6;
-  redProb += productAdjustment * 0.4;
-
-  // Adjust based on value
-  if (features.valueCategory === 'very_high') {
-    greenProb -= 0.2;
-    orangeProb += 0.15;
-    redProb += 0.05;
-  } else if (features.valueCategory === 'high') {
-    greenProb -= 0.1;
-    orangeProb += 0.1;
-  }
-
-  // Adjust based on operator
-  if (features.hasOEA) {
-    greenProb += 0.15;
-    orangeProb -= 0.1;
-    redProb -= 0.05;
-  }
-
-  if (features.isNewOperator) {
-    greenProb -= 0.1;
-    yellowProb += 0.05;
-    orangeProb += 0.05;
-  }
-
-  // Adjust based on documents
-  if (!features.hasOriginCertificate && !features.isEUOrigin) {
-    yellowProb += 0.1;
-    greenProb -= 0.1;
-  }
-
-  if (!features.hasInvoice) {
-    yellowProb += 0.15;
-    greenProb -= 0.15;
-  }
-
-  // Value per kg anomaly detection (potential undervaluation)
-  if (features.valuePerKg > 0 && features.valuePerKg < 1) {
-    orangeProb += 0.1;
-    greenProb -= 0.1;
-  }
-
-  // Normalize probabilities
-  const total = greenProb + yellowProb + orangeProb + redProb;
-
+/** Datos de la operacion para la estimacion comun: lo que no se ha informado no puntua. */
+function datosParaEstimar(operationData) {
+  const { originCountry, taricCode, customsValue, weight, documents, previousDeclarations, operatorHistory } = operationData;
   return {
-    green: Math.max(0, greenProb / total),
-    yellow: Math.max(0, yellowProb / total),
-    orange: Math.max(0, orangeProb / total),
-    red: Math.max(0, redProb / total)
+    originCountry,
+    commodityCode: taricCode,
+    customsValue: Number(customsValue) || 0,
+    weight,
+    firstTimeImporter: previousDeclarations !== undefined && previousDeclarations < 5,
+    documentsComplete: Array.isArray(documents)
+      ? documents.some(d => d.type?.toUpperCase() === 'INVOICE')
+      : undefined,
+    oea: operatorHistory?.oea
   };
-}
-
-/**
- * Determine most likely channel
- */
-function determineChannel(probabilities) {
-  const entries = Object.entries(probabilities);
-  entries.sort((a, b) => b[1] - a[1]);
-  return entries[0][0];
 }
 
 // ==================== Public API ====================
@@ -277,32 +212,19 @@ function predictChannel(operationData, tenantId) {
     // Extract features
     const features = extractFeatures(operationData);
 
-    // Calculate probabilities
-    const probabilities = calculateChannelProbabilities(features);
-
-    // Determine predicted channel
-    const predictedChannel = determineChannel(probabilities);
-
-    // Calculate overall risk score
-    const riskScore = 1 - probabilities.green;
-
-    // Generate risk factors explanation
-    const riskFactors = generateRiskFactors(features, operationData);
-
-    // Generate recommendations
-    const recommendations = generateRecommendations(features, riskFactors);
+    // La misma estimacion que el monitor de la AEAT
+    const { riskScore, probabilities, predictedChannel, factors } = estimarCircuito(datosParaEstimar(operationData));
+    const riesgo = (100 - probabilities.green) / 100;
+    const riskFactors = factors.map(({ factor, impact }) => ({ factor, description: factor, severity: impact }));
+    const recommendations = generateRecommendations(features, riskFactors, operationData);
 
     const prediction = {
       predictedChannel,
-      confidence: probabilities[predictedChannel],
-      probabilities: {
-        green: Math.round(probabilities.green * 100),
-        yellow: Math.round(probabilities.yellow * 100),
-        orange: Math.round(probabilities.orange * 100),
-        red: Math.round(probabilities.red * 100)
-      },
-      riskScore: Math.round(riskScore * 100),
-      riskLevel: riskScore < 0.2 ? 'low' : riskScore < 0.4 ? 'medium' : riskScore < 0.6 ? 'high' : 'very_high',
+      confidence: probabilities[predictedChannel] / 100,
+      probabilities,
+      riskScore,
+      note: NOTA_ESTIMACION,
+      riskLevel: riesgo < 0.2 ? 'low' : riesgo < 0.4 ? 'medium' : riesgo < 0.6 ? 'high' : 'very_high',
       riskFactors,
       recommendations,
       features: {
@@ -346,107 +268,23 @@ function predictChannel(operationData, tenantId) {
 }
 
 /**
- * Generate risk factors explanation
- */
-function generateRiskFactors(features, operationData) {
-  const factors = [];
-
-  // Country risk
-  if (features.originCountryRisk >= 0.7) {
-    factors.push({
-      factor: 'origin_country',
-      severity: 'high',
-      description: `Pais de origen ${operationData.originCountry} tiene alto riesgo aduanero`,
-      impact: '+25% probabilidad inspeccion'
-    });
-  } else if (features.originCountryRisk >= 0.5) {
-    factors.push({
-      factor: 'origin_country',
-      severity: 'medium',
-      description: `Pais de origen ${operationData.originCountry} tiene riesgo medio`,
-      impact: '+10% probabilidad inspeccion'
-    });
-  }
-
-  // Product risk
-  if (features.productRiskScore >= 0.7) {
-    factors.push({
-      factor: 'product_category',
-      severity: 'high',
-      description: `Categoria de producto (capitulo ${features.taricChapter}) frecuentemente inspeccionada`,
-      impact: '+20% probabilidad inspeccion'
-    });
-  }
-
-  // Value risk
-  if (features.valueCategory === 'very_high') {
-    factors.push({
-      factor: 'high_value',
-      severity: 'medium',
-      description: 'Valor aduanero muy alto requiere mayor escrutinio',
-      impact: '+15% probabilidad revision documental'
-    });
-  }
-
-  // Missing documents
-  if (!features.hasOriginCertificate && !features.isEUOrigin) {
-    factors.push({
-      factor: 'missing_origin_cert',
-      severity: 'medium',
-      description: 'Sin certificado de origen para mercancia extra-UE',
-      impact: 'Canal amarillo probable'
-    });
-  }
-
-  // New operator
-  if (features.isNewOperator) {
-    factors.push({
-      factor: 'new_operator',
-      severity: 'low',
-      description: 'Operador con pocas declaraciones previas',
-      impact: '+5% probabilidad revision'
-    });
-  }
-
-  // Undervaluation risk
-  if (features.valuePerKg > 0 && features.valuePerKg < 2) {
-    factors.push({
-      factor: 'potential_undervaluation',
-      severity: 'high',
-      description: 'Valor por kg muy bajo, posible subvaloracion',
-      impact: '+30% probabilidad inspeccion fisica'
-    });
-  }
-
-  // OEA benefit
-  if (features.hasOEA) {
-    factors.push({
-      factor: 'oea_certified',
-      severity: 'positive',
-      description: 'Operador certificado OEA',
-      impact: '-15% probabilidad inspeccion'
-    });
-  }
-
-  return factors;
-}
-
-/**
  * Generate recommendations based on risk factors
  */
-function generateRecommendations(features, riskFactors) {
+function generateRecommendations(features, riskFactors, operationData) {
+  // Sin noticias de los documentos no se puede afirmar que falten.
+  const conDocumentos = Array.isArray(operationData.documents);
   const recommendations = [];
 
   // Based on missing documents
-  if (!features.hasOriginCertificate && !features.isEUOrigin) {
+  if (conDocumentos && !features.hasOriginCertificate && !features.isEUOrigin) {
     recommendations.push({
       priority: 'high',
-      action: 'Obtener certificado de origen (EUR.1, Form A, o ATR segun acuerdo)',
+      action: 'Obtener la prueba de origen que prevea el acuerdo con el país, si lo hay',
       benefit: 'Evitar canal amarillo y posible retraso'
     });
   }
 
-  if (!features.hasInvoice) {
+  if (conDocumentos && !features.hasInvoice) {
     recommendations.push({
       priority: 'high',
       action: 'Adjuntar factura comercial completa',

@@ -11,7 +11,7 @@
 
 const Inspection = require('../models/Inspection');
 const User = require('../models/User');
-const Expedition = require('../models/Expedition');
+const { resolverTenantAlta } = require('../utils/tenantAlta');
 const Deadline = require('../models/Deadline');
 const deadlineService = require('./deadlineService');
 const logger = require('../config/logger');
@@ -208,9 +208,10 @@ class InspectionService {
 
       // El tenant se hereda de la expedicion inspeccionada, nunca del payload:
       // sin esto la inspeccion nace sin dueno y el guard la deja pasar.
-      if (!inspectionData.tenantId && inspectionData.expeditionId) {
-        const exp = await Expedition.findById(inspectionData.expeditionId).select('tenantId').lean();
-        if (exp?.tenantId) inspectionData.tenantId = exp.tenantId;
+      // Sin expediente se usa la empresa del usuario que la da de alta.
+      if (!inspectionData.tenantId) {
+        const tenantId = await resolverTenantAlta({ expeditionId: inspectionData.expeditionId, userId });
+        if (tenantId) inspectionData.tenantId = tenantId;
       }
 
       const inspection = new Inspection(inspectionData);

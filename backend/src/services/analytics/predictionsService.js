@@ -7,6 +7,7 @@
  */
 
 const logger = require('../../config/logger');
+const { estimarCircuito, calcularRiesgo } = require('./estimacionCircuito');
 const aiService = require('../aiService');
 const realMetrics = require('./realMetricsService');
 
@@ -63,26 +64,7 @@ async function predictChannel(declarationData, options = {}) {
   try {
     logger.debug(`[Predictions] Predicting channel for declaration`);
 
-    // Risk factors
-    const riskScore = _calculateRiskScore(declarationData);
-
-    // Channel probabilities based on risk score
-    const probabilities = {
-      green: Math.max(0, Math.min(100, 85 - riskScore * 0.8)),
-      orange: Math.min(30, riskScore * 0.4),
-      red: Math.min(20, riskScore * 0.3),
-      yellow: Math.min(15, riskScore * 0.2)
-    };
-
-    // Normalize probabilities
-    const total = probabilities.green + probabilities.orange + probabilities.red + probabilities.yellow;
-    Object.keys(probabilities).forEach(k => {
-      probabilities[k] = Math.round(probabilities[k] / total * 100);
-    });
-
-    // Predicted channel (highest probability)
-    const predictedChannel = Object.entries(probabilities)
-      .sort((a, b) => b[1] - a[1])[0][0];
+    const { riskScore, probabilities, predictedChannel, factors } = estimarCircuito(declarationData);
 
     const result = {
       type: PREDICTION_TYPES.CHANNEL,
@@ -90,7 +72,7 @@ async function predictChannel(declarationData, options = {}) {
       probabilities,
       riskScore,
       confidence: _getConfidenceLevel(Math.max(...Object.values(probabilities))),
-      factors: _identifyRiskFactors(declarationData),
+      factors,
       recommendations: _getChannelRecommendations(predictedChannel, riskScore),
       historicalDistribution: await _distribucionHistoricaDeCanales(options.tenantId),
       modelInfo: { ...SIN_MODELO },
@@ -110,7 +92,7 @@ async function predictChannel(declarationData, options = {}) {
  */
 async function predictInspection(declarationData, options = {}) {
   try {
-    const riskScore = _calculateRiskScore(declarationData);
+    const riskScore = calcularRiesgo(declarationData);
 
     // Base inspection probability
     let inspectionProbability = 5 + riskScore * 0.5;
@@ -331,41 +313,6 @@ function _getConfidenceLevel(confidence) {
   if (confidence > 85) return CONFIDENCE_LEVELS.HIGH;
   if (confidence > 70) return CONFIDENCE_LEVELS.MEDIUM;
   return CONFIDENCE_LEVELS.LOW;
-}
-
-function _calculateRiskScore(data) {
-  let score = 20; // Base score
-
-  // Origin country risk
-  const highRiskOrigins = ['CN', 'HK', 'VN', 'BD', 'PK'];
-  if (highRiskOrigins.includes(data.originCountry)) score += 15;
-
-  // Value risk
-  if (data.customsValue > 100000) score += 20;
-  else if (data.customsValue > 50000) score += 10;
-
-  // Commodity risk
-  if (data.commodityCode?.startsWith('84') || data.commodityCode?.startsWith('85')) score += 5;
-  if (data.commodityCode?.startsWith('61') || data.commodityCode?.startsWith('62')) score += 8;
-
-  // First time importer
-  if (data.firstTimeImporter) score += 25;
-
-  // Document completeness
-  if (data.documentsComplete === false) score += 15;
-
-  return Math.min(100, score);
-}
-
-function _identifyRiskFactors(data) {
-  const factors = [];
-
-  if (data.originCountry === 'CN') factors.push({ factor: 'País de origen de alto riesgo', impact: 'medium' });
-  if (data.customsValue > 100000) factors.push({ factor: 'Valor aduanero elevado', impact: 'high' });
-  if (data.firstTimeImporter) factors.push({ factor: 'Importador sin histórico', impact: 'high' });
-  if (data.documentsComplete === false) factors.push({ factor: 'Documentación incompleta', impact: 'medium' });
-
-  return factors;
 }
 
 function _getChannelRecommendations(channel, riskScore) {

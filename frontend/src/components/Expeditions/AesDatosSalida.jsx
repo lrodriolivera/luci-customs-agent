@@ -2,26 +2,105 @@ import React, { useState } from 'react'
 import toast from 'react-hot-toast'
 import { declarationsAPI } from '../../services/api'
 
+// Modos de transporte de la AEAT (CSRDA018) que puede llevar el tramo interior.
+const MODOS_INTERIOR = [
+  ['3', '3 · Carretera'], ['2', '2 · Ferrocarril'], ['1', '1 · Marítimo'], ['4', '4 · Aéreo'], ['5', '5 · Correo']
+]
+
+const filaVacia = () => ({ number: '', sealNumber: '', goodsItems: '' })
+
+function formularioDe(expedition) {
+  const decl = expedition?.declaration || {}
+  const aes = decl.aes || {}
+  const t = expedition?.transport || {}
+  const destino = expedition?.consignee?.address?.country
+  return {
+    invoiceNumber: expedition?.invoiceNumber || '',
+    customsOffice: decl.customsOffice || '',
+    officeOfExit: decl.officeOfExit || '',
+    goodsLocation: decl.goodsLocation || '',
+    inlandTransportMode: aes.inlandTransportMode || t.inlandTransportMode || '',
+    inlandVehicleId: aes.inlandVehicleId || '',
+    inlandVehicleNationality: aes.inlandVehicleNationality || '',
+    routingCountries: (aes.routingCountries?.length ? aes.routingCountries : ['ES', destino].filter(Boolean)).join(', '),
+    carrierEori: aes.carrierEori || '',
+    consignorEori: aes.consignorEori || '',
+    containers: (t.containers || []).map((c) => ({
+      number: c.number || '', sealNumber: c.sealNumber || '', goodsItems: (c.goodsItems || []).join(', ')
+    }))
+  }
+}
+
+function Campo({ id, etiqueta, ayuda, ...resto }) {
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{etiqueta}</label>
+      <input id={id} className="input" {...resto} />
+      {ayuda && <p className="text-xs text-gray-500 mt-1">{ayuda}</p>}
+    </div>
+  )
+}
+
+function Contenedores({ filas, onCambio, pidePartidas }) {
+  const cambiar = (i, campo, valor) => onCambio(filas.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)))
+  return (
+    <fieldset className="md:col-span-2 space-y-2">
+      <legend className="label">Contenedores y precintos</legend>
+      {filas.length === 0 && <p className="text-sm text-gray-500">Sin contenedores: se declara mercancía no contenerizada.</p>}
+      {filas.map((f, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2">
+          <input className="input flex-1 min-w-[9rem]" aria-label={`Número del contenedor ${i + 1}`} placeholder="MSCU1234565"
+            value={f.number} onChange={(e) => cambiar(i, 'number', e.target.value)} />
+          <input className="input flex-1 min-w-[9rem]" aria-label={`Precintos del contenedor ${i + 1}`} placeholder="Precintos, separados por comas"
+            value={f.sealNumber} onChange={(e) => cambiar(i, 'sealNumber', e.target.value)} />
+          {pidePartidas && (
+            <input className="input w-32" aria-label={`Partidas del contenedor ${i + 1}`} placeholder="Partidas: 1, 2"
+              value={f.goodsItems} onChange={(e) => cambiar(i, 'goodsItems', e.target.value)} />
+          )}
+          <button type="button" className="text-sm text-red-700" aria-label={`Quitar el contenedor ${i + 1}`}
+            onClick={() => onCambio(filas.filter((_, j) => j !== i))}>Quitar</button>
+        </div>
+      ))}
+      <button type="button" className="btn-secondary text-sm" onClick={() => onCambio([...filas, filaVacia()])}>Añadir contenedor</button>
+      <p className="text-xs text-gray-500">Un camión precintado sin contenedor se declara dejando vacío el número y escribiendo sus precintos.</p>
+    </fieldset>
+  )
+}
+
 /**
- * Datos de la declaración AES que no se piden en el alta: aduana de salida
- * (obligatoria; si es la de exportación, la salida es directa) y ubicación de
- * las mercancías (código de 10 caracteres que da la AEAT).
+ * Datos de la declaración AES que no se piden en el alta: aduanas, ubicación
+ * de las mercancías, contenedores y precintos, transporte hasta la aduana de
+ * salida, itinerario, transportista y expedidor. Lo que falte lo enumera la
+ * vista previa y el aviso al presentar.
  *
  * @param {{ expedition: object, onGuardado: () => void }} props
  */
 export default function AesDatosSalida({ expedition, onGuardado }) {
-  const decl = expedition?.declaration || {}
-  const [aduanaSalida, setAduanaSalida] = useState(decl.officeOfExit || '')
-  const [ubicacion, setUbicacion] = useState(decl.goodsLocation || '')
+  const [form, setForm] = useState(() => formularioDe(expedition))
   const [guardando, setGuardando] = useState(false)
+  const poner = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }))
+  const mayus = (v) => v.trim().toUpperCase()
+  const indirecta = mayus(form.officeOfExit) !== '' && mayus(form.officeOfExit) !== mayus(form.customsOffice)
+  const pidePartidas = form.containers.length > 1 && (expedition?.goods?.length || 0) > 1
 
   const guardar = async (e) => {
     e.preventDefault()
     setGuardando(true)
     try {
       await declarationsAPI.update(expedition._id, {
-        officeOfExit: aduanaSalida.trim().toUpperCase(),
-        goodsLocation: ubicacion.trim().toUpperCase()
+        invoiceNumber: form.invoiceNumber.trim(),
+        customsOffice: mayus(form.customsOffice),
+        officeOfExit: mayus(form.officeOfExit),
+        goodsLocation: mayus(form.goodsLocation),
+        aes: {
+          inlandTransportMode: indirecta ? form.inlandTransportMode : '',
+          inlandVehicleId: indirecta ? mayus(form.inlandVehicleId) : '',
+          inlandVehicleNationality: indirecta ? mayus(form.inlandVehicleNationality) : '',
+          routingCountries: mayus(form.routingCountries),
+          carrierEori: mayus(form.carrierEori),
+          consignorEori: mayus(form.consignorEori)
+        },
+        containers: form.containers.filter((c) => c.number.trim() || c.sealNumber.trim())
       })
       toast.success('Datos del AES guardados')
       await onGuardado()
@@ -34,18 +113,59 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
 
   return (
     <form onSubmit={guardar} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div>
-        <label className="label" htmlFor="aes-aduana-salida">Aduana de salida</label>
-        <input id="aes-aduana-salida" className="input" value={aduanaSalida} placeholder="ES004601"
-          onChange={(e) => setAduanaSalida(e.target.value)} />
-        <p className="text-xs text-gray-500 mt-1">Si es la misma que la de exportación ({decl.customsOffice || '—'}), la salida es directa.</p>
+      <div className="md:col-span-2">
+        <Campo id="aes-factura" etiqueta="Número de la factura comercial" maxLength={70}
+          value={form.invoiceNumber} onChange={poner('invoiceNumber')} />
       </div>
-      <div>
-        <label className="label" htmlFor="aes-ubicacion">Ubicación de las mercancías</label>
-        <input id="aes-ubicacion" className="input" value={ubicacion} placeholder="2801AAAAAC"
-          onChange={(e) => setUbicacion(e.target.value)} />
-        <p className="text-xs text-gray-500 mt-1">Código de 10 caracteres de la AEAT; empieza por las 4 últimas cifras de la aduana de exportación.</p>
+      <Campo id="aes-aduana-exportacion" etiqueta="Aduana de exportación" placeholder="ES002801"
+        value={form.customsOffice} onChange={poner('customsOffice')} />
+      <Campo id="aes-aduana-salida" etiqueta="Aduana de salida" placeholder="ES004601"
+        ayuda={`Si es la misma que la de exportación (${form.customsOffice || '—'}), la salida es directa.`}
+        value={form.officeOfExit} onChange={poner('officeOfExit')} />
+      <div className="md:col-span-2">
+        <Campo id="aes-ubicacion" etiqueta="Ubicación de las mercancías" placeholder="2801AAAAAC"
+          ayuda="Código de 10 caracteres de la AEAT; empieza por las 4 últimas cifras de la aduana de exportación."
+          value={form.goodsLocation} onChange={poner('goodsLocation')} />
       </div>
+
+      {indirecta && (
+        <fieldset className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 rounded border border-gray-200 bg-white p-3">
+          <legend className="label">Transporte interior, hasta la aduana de salida</legend>
+          <div>
+            <label className="label" htmlFor="aes-modo-interior">Modo</label>
+            <select id="aes-modo-interior" className="input" value={form.inlandTransportMode} onChange={poner('inlandTransportMode')}>
+              <option value="">Sin indicar</option>
+              {MODOS_INTERIOR.map(([codigo, texto]) => <option key={codigo} value={codigo}>{texto}</option>)}
+            </select>
+          </div>
+          <Campo id="aes-medio-interior" etiqueta="Matrícula o identificación" placeholder="1234BCD"
+            value={form.inlandVehicleId} onChange={poner('inlandVehicleId')} />
+          <Campo id="aes-nacionalidad-interior" etiqueta="Nacionalidad" placeholder="ES" maxLength={2}
+            value={form.inlandVehicleNationality} onChange={poner('inlandVehicleNationality')} />
+          <p role="note" className="md:col-span-3 text-xs text-amber-800">
+            Salida indirecta: cuando la mercancía llegue a {mayus(form.officeOfExit)} hay que comunicar su llegada a esa aduana
+            (mensaje CC507C), que decide su propio circuito. LUCI no envía esa comunicación: la hace quien presenta la mercancía allí.
+          </p>
+        </fieldset>
+      )}
+
+      <Contenedores filas={form.containers} pidePartidas={pidePartidas}
+        onCambio={(containers) => setForm((f) => ({ ...f, containers }))} />
+
+      <fieldset className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 rounded border border-gray-200 bg-white p-3">
+        <legend className="label">Datos de seguridad</legend>
+        <p className="md:col-span-3 text-xs text-gray-600">
+          La declaración se presenta con datos de seguridad (Security = 2) y sirve también de declaración sumaria de salida.
+        </p>
+        <Campo id="aes-ruta" etiqueta="Países de la ruta" placeholder="ES, MA, US"
+          ayuda="En orden, con las escalas, desde España hasta el destino."
+          value={form.routingCountries} onChange={poner('routingCountries')} />
+        <Campo id="aes-transportista" etiqueta="EORI del transportista" ayuda="Opcional. Distinto del declarante."
+          value={form.carrierEori} onChange={poner('carrierEori')} />
+        <Campo id="aes-expedidor" etiqueta="EORI del expedidor" ayuda="Opcional. Quien entrega la mercancía al transportista."
+          value={form.consignorEori} onChange={poner('consignorEori')} />
+      </fieldset>
+
       <div className="md:col-span-2">
         <button type="submit" disabled={guardando} className="btn-secondary text-sm">
           {guardando ? 'Guardando…' : 'Guardar datos del AES'}

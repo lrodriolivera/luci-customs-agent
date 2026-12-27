@@ -120,6 +120,8 @@ describe('create', () => {
 
     expect(res.body.data.client.nif).toBe('B12345678');
     expect(res.body.data.client.eori).toBe('ESB12345678');
+    // AES-10: queda dicho que nadie lo ha escrito.
+    expect(res.body.data.client.eoriDeducido).toBe(true);
   });
 
   test('numera los goods y castea los importes', async () => {

@@ -36,8 +36,12 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 const aeatSubmitService = require('./aeat/aeatSubmitService');
 const { codigoAdicionalH7, validarPartidasH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
 const logger = require('../config/logger');
+const { conArancelDelCatalogo } = require('./arancelH7');
 const { ErrorValidacion } = require('./forms/identificadorAduanero');
 const { simulacionPermitida, MENSAJE_SIMULACION_NO_PERMITIDA } = require('../utils/simulacionAduanas');
+
+const { soloCampos } = require('../utils/soloCampos');
+const { CAMPOS_H7_DEL_DECLARANTE } = require('../constants/camposH7');
 
 // Estados desde los que se puede (re)presentar: un H7 rechazado se corrige y se vuelve a enviar.
 const ESTADOS_PRESENTABLES = ['draft', 'pending', 'rejected'];
@@ -212,7 +216,7 @@ class H7Service {
       }
 
       // Calcular valores
-      const calculatedData = this.calculateValues(data);
+      const calculatedData = await conArancelDelCatalogo(this.calculateValues(data));
 
       // Crear declaracion
       const declaration = new H7Declaration({
@@ -509,7 +513,7 @@ class H7Service {
     for (let i = 0; i < declarations.length; i++) {
       try {
         const data = {
-          ...declarations[i],
+          ...soloCampos(declarations[i], CAMPOS_H7_DEL_DECLARANTE),
           tenantId,
           batch: {
             id: batchId,

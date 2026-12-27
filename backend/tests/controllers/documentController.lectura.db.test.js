@@ -137,7 +137,7 @@ describe('extractDocument rellena los huecos del H1', () => {
   const LECTURA_BL = () => ({
     ...normalizarExtraccion({
       legible: true, tipoDetectado: 'bill_of_lading', confianza: 85,
-      transporte: { numeroDocumento: 'MEDU8198800', contenedores: [], precintos: ['MSCU1150584400', 'SL264686400'], indicacionesCarga: ['40HC'] }
+      transporte: { numeroDocumento: 'MEDU8198800', contenedores: [], precintos: ['TGHU8842217', 'SL264686400'], indicacionesCarga: ['40HC'] }
     }),
     leido: true
   });
@@ -202,7 +202,7 @@ describe('extractDocument rellena los huecos del H1', () => {
 
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.transport.loadType).toBeUndefined();
-    expect(guardado.transport.containers.map(c => c.number)).toEqual(['MSCU1150584']);
+    expect(guardado.transport.containers.map(c => c.number)).toEqual(['TGHU8842217']);
     // El numero del BL no es un dato del H1: sigue como propuesta.
     expect(guardado.transport.documentNumber).toBeUndefined();
     expect(res.body.data.proposal.map(c => c.clave)).toContain('transport.documentNumber');

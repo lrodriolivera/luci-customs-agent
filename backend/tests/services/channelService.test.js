@@ -119,7 +119,7 @@ describe('Canal Amarillo — certificados pendientes', () => {
     expect(r.channel).toBe('yellow');
     expect(r.success).toBe(true);
     // Cap 85 -> declaracion CE de conformidad pendiente
-    expect(r.pendingCertificates.some(c => c.code === 'C057')).toBe(true);
+    expect(r.pendingCertificates.some(c => c.code === 'DOC-CE')).toBe(true);
     expect(r.message).toMatch(/CANAL AMARILLO/);
 
     const guardado = await Expedition.findById(exp._id);
@@ -131,7 +131,7 @@ describe('Canal Amarillo — certificados pendientes', () => {
       goods: [{ description: 'Carne', taricCode: '0201100000', originCountry: 'AR', grossWeight: 500 }]
     });
     const r = await channelService.processChannelAssignment(exp._id, 'yellow', {}, usuario);
-    const sanitario = r.pendingCertificates.find(c => c.code === 'C620');
+    const sanitario = r.pendingCertificates.find(c => c.code === 'CERT-SANITARIO');
     expect(sanitario).toBeDefined();
     expect(sanitario.mandatory).toBe(true);
     expect(sanitario.authority).toBe('MAPA');
@@ -296,7 +296,7 @@ describe('helpers de configuracion y documentos', () => {
 
   test('_getTaricSpecificDocuments: textil (cap 61) exige composicion', () => {
     const items = channelService._getTaricSpecificDocuments({ goods: [{ taricCode: '6109100000' }] });
-    expect(items.some(i => i.code === 'Y923')).toBe(true);
+    expect(items.some(i => i.code === 'COMPOSICION')).toBe(true);
   });
 
   test('_hasDocument reconoce un documento validado', () => {
@@ -304,5 +304,29 @@ describe('helpers de configuracion y documentos', () => {
     expect(channelService._hasDocument(exp, 'commercial_invoice')).toBe(true);
     expect(channelService._hasDocument(exp, 'packing_list')).toBe(false);
     expect(channelService._hasDocument({ documents: [] }, 'commercial_invoice')).toBe(false);
+  });
+});
+
+describe('empresa del requerimiento automático', () => {
+  const Deadline = require('../../src/models/Deadline');
+  const deadlineService = require('../../src/services/deadlineService');
+  const TENANT = new mongoose.Types.ObjectId();
+  const plazosDe = (id) => Deadline.countDocuments({ tenantId: { $exists: true }, 'references.requirementId': id });
+
+  test.each(['orange', 'red'])('canal %s: lleva la del expediente y su plazo no se duplica', async (canal) => {
+    const exp = await crearExpediente({ tenantId: TENANT });
+    const { requirementId } = await channelService.processChannelAssignment(exp._id, canal, {}, usuario);
+    const req = await Requirement.findById(requirementId);
+    expect(String(req.tenantId)).toBe(String(TENANT));
+    await deadlineService.syncRequirement(req);
+    expect(await plazosDe(requirementId)).toBe(1);
+  });
+
+  test('un requerimiento antiguo sin empresa encuentra su plazo en vez de crear otro', async () => {
+    const exp = await crearExpediente({ tenantId: TENANT });
+    const { requirementId } = await channelService.processChannelAssignment(exp._id, 'orange', {}, usuario);
+    await Requirement.updateOne({ _id: requirementId }, { $unset: { tenantId: 1 } });
+    await deadlineService.syncRequirement(await Requirement.findById(requirementId));
+    expect(await plazosDe(requirementId)).toBe(1);
   });
 });

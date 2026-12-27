@@ -15,6 +15,52 @@
 const mongoose = require('mongoose');
 const { tenantListGuard } = require('../utils/tenantListGuard');
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+const ESTADOS_CERRADOS = ['completed', 'cancelled'];
+
+/** Medianoche (hora del servidor) del dia de una fecha, con desplazamiento en dias. */
+function inicioDelDia(fecha = new Date(), dias = 0) {
+  const d = new Date(fecha);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + dias);
+  return d;
+}
+
+/**
+ * Dias naturales que faltan. Un plazo vence al ACABAR su dia: los que se dan de
+ * alta solo con fecha se guardan a las 00:00 y no pueden salir como vencidos
+ * el mismo dia en que vencen.
+ */
+function diasNaturales(vencimiento) {
+  return Math.round((inicioDelDia(vencimiento) - inicioDelDia()) / DIA_MS);
+}
+
+function estadoPorFecha(vencimiento) {
+  const dias = diasNaturales(vencimiento);
+  if (dias < 0) return 'overdue';
+  if (dias === 0) return 'critical';
+  if (dias <= 2) return 'urgent';
+  if (dias <= 7) return 'approaching';
+  return 'pending';
+}
+
+/**
+ * Filtro de Mongo equivalente a estadoPorFecha. El campo status solo se
+ * recalcula al guardar, asi que filtrar por el no encontraba los plazos que
+ * habian vencido sin que nadie los tocara.
+ */
+function filtroPorEstado(estado) {
+  const rangos = {
+    overdue: { $lt: inicioDelDia() },
+    critical: { $gte: inicioDelDia(), $lt: inicioDelDia(undefined, 1) },
+    urgent: { $gte: inicioDelDia(undefined, 1), $lt: inicioDelDia(undefined, 3) },
+    approaching: { $gte: inicioDelDia(undefined, 3), $lt: inicioDelDia(undefined, 8) },
+    pending: { $gte: inicioDelDia(undefined, 8) }
+  };
+  if (!rangos[estado]) return { status: estado };
+  return { dueDate: rangos[estado], status: { $nin: ESTADOS_CERRADOS } };
+}
+
 // Schema para configuración de alertas
 const AlertConfigSchema = new mongoose.Schema({
   daysBeforeDeadline: { type: Number, required: true }, // Días antes del vencimiento
@@ -252,11 +298,7 @@ DeadlineSchema.index({ createdAt: -1 });
 // Virtual: días restantes
 DeadlineSchema.virtual('daysRemaining').get(function() {
   if (!this.dueDate) return null;
-  const now = new Date();
-  const due = new Date(this.dueDate);
-  const diffTime = due - now;
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
+  return diasNaturales(this.dueDate);
 });
 
 // Virtual: horas restantes
@@ -272,7 +314,7 @@ DeadlineSchema.virtual('hoursRemaining').get(function() {
 // Virtual: está vencido
 DeadlineSchema.virtual('isOverdue').get(function() {
   if (!this.dueDate) return false;
-  return new Date() > new Date(this.dueDate) && !['completed', 'cancelled', 'extended'].includes(this.status);
+  return diasNaturales(this.dueDate) < 0 && !ESTADOS_CERRADOS.includes(this.status);
 });
 
 // Virtual: nivel de urgencia
@@ -293,21 +335,15 @@ DeadlineSchema.pre('save', function(next) {
     return next();
   }
 
-  const days = this.daysRemaining;
-
-  if (days < 0) {
-    this.status = 'overdue';
-  } else if (days === 0) {
-    this.status = 'critical';
-  } else if (days <= 2) {
-    this.status = 'urgent';
-  } else if (days <= 7) {
-    this.status = 'approaching';
-  } else {
-    this.status = 'pending';
-  }
+  if (this.dueDate) this.status = estadoPorFecha(this.dueDate);
 
   next();
+});
+
+// Al leer: el estado guardado envejece; el que se devuelve es el de hoy.
+DeadlineSchema.post('init', function() {
+  if (!this.dueDate || !this.status || ESTADOS_CERRADOS.includes(this.status)) return;
+  this.status = estadoPorFecha(this.dueDate);
 });
 
 // Methods
@@ -367,7 +403,8 @@ DeadlineSchema.methods.calculateNextAlert = function() {
 // Statics
 DeadlineSchema.statics.findPending = function(filters = {}) {
   const query = {
-    status: { $in: ['pending', 'approaching', 'urgent', 'critical'] },
+    dueDate: { $gte: inicioDelDia() },
+    status: { $nin: ESTADOS_CERRADOS },
     active: true,
     ...filters
   };
@@ -375,8 +412,10 @@ DeadlineSchema.statics.findPending = function(filters = {}) {
 };
 
 DeadlineSchema.statics.findOverdue = function(filters = {}) {
+  // Por fecha y no por status: el estado solo se recalcula al guardar, asi que
+  // un plazo que vence sin que nadie lo toque nunca pasaba a 'overdue'.
   return this.find({
-    status: 'overdue',
+    ...filtroPorEstado('overdue'),
     active: true,
     ...filters
   }).sort({ dueDate: 1 });
@@ -386,8 +425,9 @@ DeadlineSchema.statics.findUrgent = function(hoursThreshold = 48, filters = {}) 
   const threshold = new Date();
   threshold.setHours(threshold.getHours() + hoursThreshold);
 
+  // Los ya vencidos no son «proximas 48 h»: los devuelve findOverdue.
   return this.find({
-    dueDate: { $lte: threshold },
+    dueDate: { $gte: inicioDelDia(), $lte: threshold },
     status: { $nin: ['completed', 'cancelled'] },
     active: true,
     ...filters
@@ -450,7 +490,7 @@ DeadlineSchema.statics.getStats = async function(filters = {}) {
           urgency: {
             $switch: {
               branches: [
-                { case: { $lt: ['$dueDate', new Date()] }, then: 'overdue' },
+                { case: { $lt: ['$dueDate', inicioDelDia()] }, then: 'overdue' },
                 { case: { $lt: ['$dueDate', new Date(Date.now() + 24*60*60*1000)] }, then: 'critical' },
                 { case: { $lt: ['$dueDate', new Date(Date.now() + 48*60*60*1000)] }, then: 'urgent' },
                 { case: { $lt: ['$dueDate', new Date(Date.now() + 7*24*60*60*1000)] }, then: 'approaching' }
@@ -466,7 +506,7 @@ DeadlineSchema.statics.getStats = async function(filters = {}) {
 
   const overdue = await this.countDocuments({
     ...match,
-    dueDate: { $lt: new Date() },
+    dueDate: { $lt: inicioDelDia() },
     status: { $nin: ['completed', 'cancelled'] }
   });
 
@@ -482,7 +522,7 @@ DeadlineSchema.statics.getStats = async function(filters = {}) {
   const dueThisWeek = await this.countDocuments({
     ...match,
     dueDate: {
-      $gte: new Date(),
+      $gte: inicioDelDia(),
       $lt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
     },
     status: { $nin: ['completed', 'cancelled'] }
@@ -511,3 +551,4 @@ DeadlineSchema.statics.getCalendarView = async function(startDate, endDate, filt
 DeadlineSchema.plugin(tenantListGuard, { modelo: 'Deadline' });
 
 module.exports = mongoose.model('Deadline', DeadlineSchema);
+module.exports.filtroPorEstado = filtroPorEstado;

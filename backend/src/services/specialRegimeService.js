@@ -12,7 +12,10 @@
 const SpecialRegime = require('../models/SpecialRegime');
 const Guarantee = require('../models/Guarantee');
 
+const TaricCode = require('../models/TaricCode');
 const { escapeRegex } = require('../utils/escapeRegex');
+const { derechoDelCatalogo } = require('./taric/derechoDelCatalogo');
+const { getVATRateByChapter } = require('./dutyCalculationService');
 /**
  * Carga el documento comprobando que pertenece a quien lo pide.
  * Las escrituras pasaban el id directo al servicio sin mirar owner.
@@ -41,14 +44,17 @@ const DEFAULT_DEADLINES = {
   'TIR': 0
 };
 
-// Tipos de arancel por codigo TARIC (simplificado para demo)
-const TARIFF_RATES = {
-  default: 0.05,      // 5% por defecto
-  agricultural: 0.15, // 15% productos agricolas
-  textile: 0.12,      // 12% textiles
-  electronics: 0.03,  // 3% electronica
-  vehicles: 0.10      // 10% vehiculos
-};
+/** Duracion en meses escrita por la agente, o null si no es un numero de meses valido. */
+const mesesEscritos = (valor) => (Number.isInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null);
+const redondear = (v) => Math.round(v * 100) / 100;
+const redondearPeso = (kg) => Math.round(kg * 1000) / 1000;
+
+function _exigirArancelCalculado(regime, accion) {
+  const sinCalcular = (regime.goods || []).find((g) => g.suspendedDuties?.pending);
+  if (sinCalcular) {
+    throw new Error(`No se puede ${accion}: falta el arancel de una mercancía. ${sinCalcular.suspendedDuties.note}`);
+  }
+}
 
 const specialRegimeService = {
   /**
@@ -73,17 +79,17 @@ const specialRegimeService = {
         deadlineDate = new Date(startDate);
         deadlineDate.setDate(deadlineDate.getDate() + (data.transitDays || 8));
       } else {
-        const defaultMonths = (configured === undefined || configured === null) ? 12 : configured;
+        // La duracion escrita manda sobre el plazo por defecto.
+        const defaultMonths = mesesEscritos(data.durationMonths) ?? configured ?? 12;
         deadlineDate = new Date(startDate);
         deadlineDate.setMonth(deadlineDate.getMonth() + defaultMonths);
       }
     }
 
     // Calcular derechos suspendidos para cada mercancia
-    const goods = (data.goods || []).map(good => {
-      const suspendedDuties = this.calculateSuspendedDuties(good, data.regimeCode);
-      return { ...good, suspendedDuties };
-    });
+    const goods = await Promise.all((data.goods || []).map(async (good) => ({
+      ...good, suspendedDuties: await this.derechosSuspendidos(good)
+    })));
 
     const regime = new SpecialRegime({
       ...data,
@@ -98,35 +104,52 @@ const specialRegimeService = {
     return regime;
   },
 
+  /** Derechos suspendidos con el tipo de terceros paises del catalogo TARIC. */
+  async derechosSuspendidos(good) {
+    const codigo = String(good.taricCode || '').replace(/\D/g, '');
+    const code = codigo.length === 8 ? codigo.padEnd(10, '0') : codigo;
+    const enCatalogo = code ? await TaricCode.findOne({ code }).select('duties').lean() : null;
+    return this.calculateSuspendedDuties(good, enCatalogo?.duties);
+  },
+
   /**
-   * Calcular derechos suspendidos
+   * Derechos de lo que queda en el deposito. Si ahora no se pueden recalcular
+   * (el codigo ya no esta en el catalogo, falta un dato...), se prorratea el
+   * importe guardado: a cero, la garantia dejaria de cubrir la mercancia.
    */
-  calculateSuspendedDuties(good, regimeCode) {
-    const customsValue = good.customsValue || 0;
-
-    // Determinar tasa arancelaria (simplificado)
-    const taricPrefix = (good.taricCode || '').substring(0, 2);
-    let tariffRate = TARIFF_RATES.default;
-
-    if (['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].includes(taricPrefix)) {
-      tariffRate = TARIFF_RATES.agricultural;
-    } else if (['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '62', '63'].includes(taricPrefix)) {
-      tariffRate = TARIFF_RATES.textile;
-    } else if (['84', '85', '90'].includes(taricPrefix)) {
-      tariffRate = TARIFF_RATES.electronics;
-    } else if (['87'].includes(taricPrefix)) {
-      tariffRate = TARIFF_RATES.vehicles;
-    }
-
-    const tariff = customsValue * tariffRate;
-    const vat = (customsValue + tariff) * 0.21; // 21% IVA
-    const excise = 0; // Impuestos especiales (solo para ciertos productos)
-
+  async derechosTrasLaSalida(good, proportion) {
+    const guardado = good.suspendedDuties;
+    const recalculado = await this.derechosSuspendidos(good);
+    if (!recalculado.pending || !guardado || guardado.pending || !(guardado.total > 0)) return recalculado;
+    const parte = (v) => redondear((v || 0) * proportion);
     return {
-      tariff: Math.round(tariff * 100) / 100,
-      vat: Math.round(vat * 100) / 100,
+      tariff: parte(guardado.tariff), vat: parte(guardado.vat), excise: parte(guardado.excise), total: parte(guardado.total),
+      tariffRate: guardado.tariffRate ?? null, vatRate: guardado.vatRate ?? null, pending: false,
+      note: `Importe prorrateado del anterior, sin recalcular: ${recalculado.note}`
+    };
+  },
+
+  /**
+   * Calcular derechos suspendidos. Si el arancel no se puede calcular no se
+   * estima: `pending` y `note` lo dicen, y el regimen no se puede activar asi.
+   */
+  calculateSuspendedDuties(good, duties) {
+    const customsValue = good.customsValue || 0;
+    const { importe, tipo, nota } = derechoDelCatalogo(good, duties);
+    const excise = 0; // Los impuestos especiales no se calculan aqui
+    if (importe === null) {
+      return { tariff: 0, vat: 0, excise, total: 0, tariffRate: null, vatRate: null, pending: true, note: nota };
+    }
+    const vatRate = getVATRateByChapter(good.taricCode).rate;
+    const vat = (customsValue + importe) * (vatRate / 100);
+    return {
+      tariff: redondear(importe),
+      vat: redondear(vat),
       excise,
-      total: Math.round((tariff + vat + excise) * 100) / 100
+      total: redondear(importe + vat + excise),
+      tariffRate: tipo,
+      vatRate,
+      pending: false
     };
   },
 
@@ -140,8 +163,12 @@ const specialRegimeService = {
       throw new Error('Solo se pueden autorizar regimenes en borrador o pendientes');
     }
 
+    // Lo concede la aduana: LUCI no puede inventarlo (UAT 27/Dic/2026).
+    const number = String(authorizationData.number || '').trim();
+    if (!number) throw new Error('Falta el número de autorización que concede la aduana');
+
     regime.authorization = {
-      number: authorizationData.number || this.generateAuthNumber(regime.regimeCode),
+      number,
       date: new Date(),
       expiryDate: authorizationData.expiryDate,
       controlOffice: authorizationData.controlOffice,
@@ -162,15 +189,6 @@ const specialRegimeService = {
   },
 
   /**
-   * Generar numero de autorizacion
-   */
-  generateAuthNumber(regimeCode) {
-    const year = new Date().getFullYear();
-    const random = Math.floor(Math.random() * 100000).toString().padStart(5, '0');
-    return `ES${regimeCode}${year}${random}`;
-  },
-
-  /**
    * Activar regimen (iniciar uso)
    */
   async activate(regimeId, userId) {
@@ -179,6 +197,8 @@ const specialRegimeService = {
     if (regime.status !== 'authorized') {
       throw new Error('Solo se pueden activar regimenes autorizados');
     }
+
+    _exigirArancelCalculado(regime, 'activar');
 
     // Verificar garantia si es requerida
     if (regime.totals.totalGuaranteed > 0 && !regime.guarantee?.guaranteeId) {
@@ -221,6 +241,10 @@ const specialRegimeService = {
     if (userId && guarantee.owner && String(guarantee.owner) !== String(userId)) {
       throw new Error('Garantia no encontrada');
     }
+
+    // Sin todos los aranceles no se sabe que importe afectar, y el saldo quedaria
+    // consumido en un regimen que no se puede activar.
+    _exigirArancelCalculado(regime, 'vincular la garantía');
 
     // Verificar que la garantia tiene saldo suficiente. El modelo Guarantee usa
     // availableAmount/consumedAmount (no un subdoc `balance`, que no existe).
@@ -435,7 +459,10 @@ const specialRegimeService = {
       throw new Error('No se pueden anadir mercancias en el estado actual');
     }
 
-    const suspendedDuties = this.calculateSuspendedDuties(goodsData, regime.regimeCode);
+    const suspendedDuties = await this.derechosSuspendidos(goodsData);
+    if (suspendedDuties.pending && regime.status === 'active') {
+      throw new Error(`No se puede añadir a un régimen activo: ${suspendedDuties.note}`);
+    }
     const good = { ...goodsData, suspendedDuties };
 
     regime.goods.push(good);
@@ -487,7 +514,10 @@ const specialRegimeService = {
     // Recalcular derechos proporcionales
     const proportion = good.quantity / (good.quantity + exitData.quantity);
     good.customsValue *= proportion;
-    good.suspendedDuties = this.calculateSuspendedDuties(good, '71');
+    // El peso sale con la mercancia: sin esto un derecho por peso no bajaba.
+    if (good.netWeight) good.netWeight = redondearPeso(good.netWeight * proportion);
+    if (good.grossWeight) good.grossWeight = redondearPeso(good.grossWeight * proportion);
+    good.suspendedDuties = await this.derechosTrasLaSalida(good, proportion);
 
     // Si queda en 0, eliminar
     if (good.quantity === 0) {
@@ -635,7 +665,7 @@ const specialRegimeService = {
       // Por regimen
       if (stats.byRegime[r.regimeCode]) {
         stats.byRegime[r.regimeCode].count++;
-        stats.byRegime[r.regimeCode].suspendedDuties += r.totals?.totalGuaranteed || 0;
+        if (r.status === 'active') stats.byRegime[r.regimeCode].suspendedDuties += r.totals?.totalGuaranteed || 0;
       }
 
       // Por estado
@@ -645,7 +675,8 @@ const specialRegimeService = {
 
       // Totales
       stats.totals.customsValue += r.totals?.customsValue || 0;
-      stats.totals.suspendedDuties += r.totals?.suspendedDuties || 0;
+      // Solo los activos: un borrador todavia no suspende ningun derecho.
+      if (r.status === 'active') stats.totals.suspendedDuties += r.totals?.suspendedDuties || 0;
       stats.totals.guaranteedAmount += r.guarantee?.amount || 0;
 
       // Alertas
@@ -747,10 +778,10 @@ const specialRegimeService = {
 
     // Recalcular si hay cambios en mercancias
     if (updateData.goods) {
-      regime.goods = updateData.goods.map(g => ({
+      regime.goods = await Promise.all(updateData.goods.map(async (g) => ({
         ...g,
-        suspendedDuties: this.calculateSuspendedDuties(g, regime.regimeCode)
-      }));
+        suspendedDuties: await this.derechosSuspendidos(g)
+      })));
       regime.calculateTotals();
     }
 

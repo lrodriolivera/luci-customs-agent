@@ -10,7 +10,7 @@
  * un CMR con el numero del expediente) que la AEAT ya no debe recibir.
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
-const { ErrorValidacion, eoriDe, formaRepresentacionDe } = require('../forms/identificadorAduanero');
+const { ErrorValidacion, eoriDe, esEspanola, formaRepresentacionDe } = require('../forms/identificadorAduanero');
 const { cambioObligatorio, aEuros } = require('../divisas/cambioDelExpediente');
 const { lugarDeEntrega } = require('../forms/lugarDeEntrega');
 const { ajustesDelValor, ajustesDeLaPartida, valorConAjustes, CODIGO_TRANSPORTE_TRAS_LA_ENTRADA, CODIGO_BASE_IVA } = require('../forms/ajustesDelValor');
@@ -18,18 +18,20 @@ const { CODIGO_AJUSTE } = require('../forms/gastosHastaLaFrontera');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
 const { unidadesDeLaPartida } = require('./unidadesSuplementariasH1');
+const {
+  documentoDeTransporte, preferenciaDeLaPartida, tipoArancelDe, comprobarComercioEspecial, comprobarDeclaranteEstablecido,
+  comprobarDestinoFinal, comprobarDescripcion
+} = require('./h1CauReglas');
 
 // Medios de pago que obligan a declarar garantia con regimen 40 (regla C0616).
 const PAGOS_CON_GARANTIA = new Set(['O', 'R', 'S', 'T', 'U', 'V', 'G']);
 // Tipos de garantia que llevan GRN (regla C0648).
 const GARANTIAS_CON_GRN = new Set(['0', '1', '2', '4']);
 const MODO_FRONTERA = { sea: '1', maritime: '1', rail: '2', road: '3', air: '4' };
-// Tipo de identificacion del medio de llegada segun el modo (lista de la UE).
-const TIPO_MEDIO_LLEGADA = { sea: '11', maritime: '11', rail: '21', road: '30', air: '40' };
-const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
 const AMBITOS_AUTORIZACION = { global: null, OCRE: 'OCRE', OSRE: 'OSRE' };
 const DOCUMENTO_DIVISA_SIN_BCE = '1017';
 
@@ -53,7 +55,7 @@ function aduana(valor) {
 /** Ubicacion de las mercancias «ES00RRRRAAAAAA» (14 caracteres, regla ESR0394). */
 function ubicacionDe(expedition) {
   const declarada = texto(expedition.declaration?.goodsLocation);
-  if (declarada && /^ES00[A-Z0-9]{10}$/i.test(declarada)) return declarada.toUpperCase();
+  if (declarada && /^(ES00)?[A-Z0-9]{10}$/i.test(declarada)) return `ES00${declarada.slice(-10).toUpperCase()}`;
   const deSumaria = texto(expedition.transport?.summaryDeclaration?.aeat?.location);
   return deSumaria && /^[A-Z0-9]{10}$/i.test(deSumaria) ? `ES00${deSumaria.toUpperCase()}` : null;
 }
@@ -76,6 +78,18 @@ function avisoAduanaDistinta(expedition) {
     texto: `La aduana elegida (${elegida}) no es la del recinto donde están las mercancías (${recinto}): `
       + `el H1 se presentará en ${recinto}. Presentarlo en otra aduana es despacho centralizado y exige `
       + 'la autorización C513 de la AEAT, que LUCI no gestiona.'
+  };
+}
+
+/** Aviso (no bloquea) cuando la ubicacion escrita en el expediente no es la que la AEAT da para la sumaria. */
+function avisoUbicacionDistinta(expedition) {
+  const declarada = expedition ? ubicacionDe(expedition)?.slice(4) : null;
+  const deSumaria = texto(expedition?.transport?.summaryDeclaration?.aeat?.location)?.toUpperCase();
+  if (!declarada || !deSumaria || declarada === deSumaria.slice(-10)) return null;
+  return {
+    codigo: 'UBICACION_DISTINTA_DE_LA_SUMARIA',
+    texto: `La ubicación de las mercancías del expediente (${declarada}) no es la de la declaración sumaria (${deSumaria}): `
+      + 'comprueba dónde está la mercancía antes de presentar.'
   };
 }
 
@@ -123,8 +137,8 @@ function exportadorDe(exporter, faltan) {
  */
 function partes(expedition, declarante, faltan) {
   const cliente = expedition.client || {};
-  const idImportador = conPais(eoriDe(cliente) || cliente.taxId || cliente.nif);
-  if (!idImportador) faltan.push('EORI o NIF del importador');
+  const idImportador = conPais(eoriDe(cliente) || (esEspanola(cliente) && (cliente.taxId || cliente.nif)));
+  if (!idImportador) faltan.push(esEspanola(cliente) ? 'EORI o NIF del importador' : 'EORI del importador (no está en España: su NIF no sirve)');
   const idAgente = conPais(declarante?.eori);
   if (!idAgente) faltan.push('EORI del representante');
   const forma = formaRepresentacionDe(declarante, cliente);
@@ -175,9 +189,7 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
   // La nacionalidad del medio activo es obligatoria salvo ferrocarril, postal e instalaciones fijas (ESC0931).
   const nacionalidad = texto(transporte.vehicleNationality);
   if (!nacionalidad && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
-  const tipoDocumento = DOCUMENTO_TRANSPORTE[String(transporte.documentType || '').toUpperCase()];
-  const numeroDocumento = texto(transporte.documentNumber);
-  if (!tipoDocumento || !numeroDocumento) faltan.push('documento de transporte (tipo y número)');
+  const documento = documentoDeTransporte(expedition, faltan);
 
   return {
     contenedores: contenedores.length > 0,
@@ -187,10 +199,11 @@ function expedicionDe(expedition, numerosDePartida, faltan) {
     // Cada contenedor debe decir que partidas lleva (ESC0907); LUCI no guarda el reparto: todas.
     equipos: contenedores.map((contenedor) => ({ contenedor, partidas: numerosDePartida })),
     ubicacion: ubicacion ? { tipo: 'B', calificador: 'Y', autorizacion: ubicacion } : null,
-    medioLlegada: texto(transporte.vehicleId) && TIPO_MEDIO_LLEGADA[modo]
-      ? { tipo: TIPO_MEDIO_LLEGADA[modo], id: transporte.vehicleId.trim().slice(0, 35) } : null,
+    // La AEAT rechaza el medio de llegada si no se declara el modo de transporte interior (50108), y
+    // LUCI no pide ese modo en el H1: el buque o vuelo del expediente no se declara.
+    medioLlegada: null,
     nacionalidadMedioActivo: nacionalidad ? nacionalidad.toUpperCase() : null,
-    documentosTransporte: tipoDocumento && numeroDocumento ? [{ tipo: tipoDocumento, referencia: numeroDocumento }] : []
+    documentosTransporte: documento ? [documento] : []
   };
 }
 
@@ -243,6 +256,10 @@ function avisosDelRegimen(regimen, adicional, n, faltan) {
   }
 }
 
+/** La medida 109 del Arancel Integrado, anotada al aplicar los datos de la AEAT (error 50928 si no se declaran). */
+const exigenciaDeLaAeat = (good, codigo) => (good.aeatTariff?.codigoConUnidadSuplementaria === codigo
+  ? { tipo: '', descripcion: 'la unidad de la medida 109 del Arancel Integrado de la AEAT' } : undefined);
+
 function partidaDe(expedition, good, indice, contexto, faltan) {
   const n = indice + 1;
   const codigo = String(good.taricCode || '').replace(/\D/g, '');
@@ -261,7 +278,9 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   // Valor estadistico: el de la frontera de la UE (factura + flete y seguro hasta
   // la UE − transporte posterior), sin los demas ajustes (canones, comisiones…).
   const valorFrontera = redondear(valorEuros + importeDe(CODIGO_AJUSTE) - importeDe(CODIGO_TRANSPORTE_TRAS_LA_ENTRADA));
-  const tipoArancel = good.dutyRate || 0;
+  // El aviso del derecho por peso ya explica por que no hay tipo: no se piden las dos cosas.
+  const porPeso = comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
+  const tipoArancel = porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
   const tipoIva = good.vatRate ?? 21;
   const arancel = redondear(valorAduana * tipoArancel / 100);
   // Base del IVA = valor en aduana (ya sin el BA) + arancel. El transporte
@@ -287,6 +306,12 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   if (!texto(good.originCountry)) faltan.push(`país de origen de la partida ${n}`);
   const adicional = String(expedition.declaration?.additionalProcedure || '');
   avisosDelRegimen(regimenDelExpediente(expedition.declaration), adicional, n, faltan);
+  comprobarDestinoFinal(expedition.declaration, good, n, faltan);
+  const descripcion = texto(good.descriptionEs) || texto(good.description);
+  comprobarDescripcion(descripcion, n, faltan);
+  const documentosC44 = separarDocumentosC44(good.documentosC44);
+  // Con su propia factura en la casilla 44, la partida no lleva la del expediente.
+  const conFacturaPropia = documentosC44.justificativos.some((d) => d.tipo === 'N380');
 
   return {
     numero: n,
@@ -302,17 +327,17 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ]
     },
     origen: texto(good.originCountry)?.toUpperCase(),
-    descripcion: texto(good.descriptionEs) || texto(good.description),
+    descripcion,
     codigo: {
       sa6: codigo.slice(0, 6), nc2: codigo.slice(6, 8), taric2: codigo.slice(8, 10),
       ...(ie.adicionalesNacionales.length > 0 ? { adicionalesNacionales: ie.adicionalesNacionales } : {})
     },
     masaBruta: good.grossWeight, masaNeta: good.netWeight,
-    unidadesSuplementarias: unidadesDeLaPartida(good, contexto.unidadesExigidas?.[codigo], n, faltan),
+    unidadesSuplementarias: unidadesDeLaPartida(good, contexto.unidadesExigidas?.[codigo] || exigenciaDeLaAeat(good, codigo), n, faltan),
     // El importe de factura va en la divisa de la factura; las bases, en euros.
     // Una divisa sin tipo del BCE se declara en euros (el contravalor).
     importeFactura: contexto.cambio.sinTipoBce ? valorEuros : valor,
-    preferencia: String(expedition.declaration?.preference || '100'),
+    preferencia: preferenciaDeLaPartida(expedition.declaration, good, n, faltan),
     tributos: [
       { tipo: 'A00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoArancel, importe: valorAduana, cuota: arancel }] },
       ...(ie.tributo ? [ie.tributo] : []),
@@ -324,12 +349,11 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     // Factura (N380) y los documentos de la casilla 44 que la agente ha
     // añadido a la partida a partir del Arancel Integrado de la AEAT.
     documentosJustificativos: [
-      ...(contexto.factura ? [{ tipo: 'N380', referencia: contexto.factura }] : []),
-      ...separarDocumentosC44(good.documentosC44).justificativos
-        .filter((d) => !(d.tipo === 'N380' && d.referencia === contexto.factura)),
+      ...(contexto.factura && !conFacturaPropia ? [{ tipo: 'N380', referencia: contexto.factura }] : []),
+      ...documentosC44.justificativos,
       ...plastico.documentos
     ],
-    referenciasAdicionales: separarDocumentosC44(good.documentosC44).referencias,
+    referenciasAdicionales: documentosC44.referencias,
     valoracion: {
       metodo: String(expedition.valuation?.method || '1'),
       // Guia CAU v3.20 pag. 73: AdditionsAndDeductions (code CSRDC791, amount) solo por partida.
@@ -339,6 +363,20 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   };
 }
 
+/** Garantias que se declaran en el H1: la del expediente o, si no, la de Ajustes de la agencia. */
+function garantiasDelH1(expedition, tenant, faltan = []) {
+  const decl = expedition.declaration || {};
+  const config = tenant?.customsConfig || {};
+  const medio = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
+  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan) };
+}
+
+/** Garantia que se declara, para enseñarla: null si no se declara o falta. */
+function garantiaDeclarada(expedition, tenant) {
+  const [garantia] = garantiasDelH1(expedition, tenant).garantias;
+  return garantia ? { guaranteeType: garantia.tipo, grn: garantia.referencias[0].grn || null } : null;
+}
+
 /**
  * @param {object} expedition
  * @param {{ declarante: object, cambio?: object, cambiosGastos?: object, tenant?: object, mensajeId: string, lrn?: string, fecha?: Date, test?: boolean }} opciones
@@ -346,7 +384,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
  * @returns {object} datos para `buildH1CauXML`
  * @throws {ErrorValidacion} 422 con `faltan`: lo que hay que completar
  */
-function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {} } = {}) {
+function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {} } = {}) {
   // Predeclaracion (tipo D): la activa la aduana cuando la sumaria este activa, o el operador con CC432A.
   if (predeclaracion && !MODOS_ACTIVACION.includes(predeclaracion)) {
     throw new ErrorValidacion(`El modo de activación de la predeclaración debe ser ${MODOS_ACTIVACION.join(' u ')}`, { code: 'MODO_ACTIVACION_NO_VALIDO' });
@@ -356,9 +394,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   const goods = expedition.goods || [];
   const tipoCambio = cambioObligatorio(expedition, cambio);
 
-  const config = tenant?.customsConfig || {};
-  const medioDePago = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
-  const garantias = garantiasDe({ medio: medioDePago, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan);
+  const { medio: medioDePago, garantias } = garantiasDelH1(expedition, tenant, faltan);
 
   const personas = partes(expedition, declarante, faltan);
   const ubicacion = ubicacionDe(expedition);
@@ -367,14 +403,17 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   // un despacho centralizado nacional, que exige una autorizacion (C513) que
   // LUCI no gestiona: la AEAT lo rechaza con el error 10940. La aduana del
   // expediente solo se usa si no se conoce la ubicacion.
-  const aduanaDespacho = (ubicacion ? aduana(`ES${ubicacion.slice(2, 8)}`) : null) || aduana(decl.customsOffice || config.customsOffice);
+  const aduanaDespacho = (ubicacion ? aduana(`ES${ubicacion.slice(2, 8)}`) : null) || aduana(decl.customsOffice || tenant?.customsConfig?.customsOffice);
   if (!aduanaDespacho) faltan.push('aduana de despacho');
   if (!texto(decl.lrn) && !texto(lrn)) faltan.push('referencia local de la declaración (LRN)');
   if (goods.length === 0) faltan.push('al menos una partida');
 
   const paisExpedicion = (texto(expedition.exporter?.country) || texto(goods[0]?.originCountry) || '').toUpperCase() || null;
   if (!paisExpedicion) faltan.push('país de expedición');
-  const region = provinciaDe(expedition.client?.address);
+  comprobarComercioEspecial(expedition, paisExpedicion, faltan);
+  comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
+  // La provincia de destino puede no ser la del importador (o no tener este una en España).
+  const region = texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
   if (!region) faltan.push('provincia de destino (código postal del importador)');
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');
@@ -388,7 +427,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',
@@ -416,6 +455,8 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
         // 1017: «Codigo de divisa sin tipo de cambio de referencia en el BCE y cambio aplicado».
         ...(tipoCambio.sinTipoBce ? [{ tipo: DOCUMENTO_DIVISA_SIN_BCE, referencia: `${tipoCambio.divisa} ${tipoCambio.tipo}` }] : [])
       ],
+      // I1033 = S: importador particular (AEAT, Informacion complementaria H1 v3.26, separata 5).
+      informacionAdicional: expedition.client?.esParticular ? [{ codigo: 'I1033', texto: 'S' }] : [],
       expedicion: expedicionDe(expedition, numeros, faltan),
       partidas: goods.map((g, i) => partidaDe(expedition, g, i, contexto, faltan))
     }
@@ -432,4 +473,4 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   return datos;
 }
 
-module.exports = { expeditionToH1CauData, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, PAGOS_CON_GARANTIA };
+module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA };

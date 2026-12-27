@@ -15,6 +15,7 @@ vi.mock('react-hot-toast', () => ({
 vi.mock('../../services/api', () => ({
   guaranteesAPI: {
     list: vi.fn(),
+    get: vi.fn(),
     getStats: vi.fn(),
     getAlerts: vi.fn(),
     activate: vi.fn(),
@@ -719,6 +720,47 @@ describe('<GuaranteeManager />', () => {
     })
   })
 
+  test('calculadora: el cálculo inteligente sin importe no se da por completado', async () => {
+    guaranteesAPI.aiSmartCalculate.mockResolvedValue({ data: { success: true, data: { calculation: { adjustedAmount: null }, avisos: ['Faltan importes'] } } })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Calculo Inteligente/i }))
+    expect(await screen.findByText('Faltan importes')).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith('guarantees.smartNoAmount')
+    expect(screen.queryByText('Importe Ajustado:')).not.toBeInTheDocument()
+  })
+
+  test('calculadora: envía el nivel autorizado y enseña niveles posibles, desglose y avisos', async () => {
+    guaranteesAPI.calculate.mockResolvedValue({ data: { success: true, data: {
+      baseAmount: 3100, oeaReduction: 0, finalAmount: 3100, breakdown: { dutyAmount: 1000, vatAmount: 2100 },
+      possibleLevels: [{ level: 50, amount: 1550 }], avisos: ['Necesita autorización']
+    } } })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.change(await screen.findByLabelText('guarantees.authorizedLevel'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Calculo Estandar' }))
+    expect(await screen.findByText('Necesita autorización')).toBeInTheDocument()
+    expect(guaranteesAPI.calculate).toHaveBeenCalledWith(expect.objectContaining({ authorizedLevel: '30' }))
+    expect(screen.getByText('guarantees.dutyPart:')).toBeInTheDocument()
+    expect(screen.getByText('guarantees.possibleLevel')).toBeInTheDocument()
+  })
+
+  test('calculadora inteligente: si la IA no completa el cálculo da error y no un importe', async () => {
+    guaranteesAPI.aiSmartCalculate.mockResolvedValue({
+      data: { success: true, data: { analysisFailed: true, calculation: null } }
+    })
+    render(<GuaranteeManager />)
+    await waitFor(() => expect(screen.getByText('guarantees.title')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /guarantees.calculator/i }))
+    fireEvent.click(await screen.findByText('Calculo Inteligente'))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Error en calculo inteligente'))
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.queryByText('Resultado Inteligente')).not.toBeInTheDocument()
+  })
+
   test('calculadora: muestra error si el cálculo falla', async () => {
     guaranteesAPI.calculate.mockRejectedValue(new Error('API error'))
 
@@ -1014,5 +1056,20 @@ describe('<GuaranteeManager />', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalles' })[0])
 
     await waitFor(() => expect(screen.getByText('Sin movimientos')).toBeInTheDocument())
+  })
+
+  test('el enlace del panel abre la garantía avisada (HUMO-02)', async () => {
+    window.history.pushState({}, '', '/guarantees?id=g9')
+    guaranteesAPI.getMovements.mockResolvedValue({ data: { success: true, data: [] } })
+    guaranteesAPI.get.mockResolvedValue({
+      data: { success: true, data: { _id: 'g9', name: 'Garantía avisada', type: 'CGU', status: 'active', totalAmount: 1, availableAmount: 0 } }
+    })
+    try {
+      render(<GuaranteeManager />)
+      expect(await screen.findByText('Garantía avisada')).toBeInTheDocument()
+      expect(guaranteesAPI.get).toHaveBeenCalledWith('g9')
+    } finally {
+      window.history.pushState({}, '', '/')
+    }
   })
 })

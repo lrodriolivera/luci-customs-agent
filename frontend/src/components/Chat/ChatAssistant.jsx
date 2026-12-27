@@ -4,6 +4,7 @@ import { chatAPI, knowledgeAPI } from '../../services/api'
 import { PaperAirplaneIcon, SparklesIcon } from '@heroicons/react/24/solid'
 import { BookOpenIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline'
 import ChatMessageText from '../common/ChatMessageText'
+import { turnosAnteriores } from '../../utils/historialAsistente'
 
 export default function ChatAssistant() {
   const { t } = useTranslation()
@@ -48,7 +49,8 @@ export default function ChatAssistant() {
     try {
       const response = await chatAPI.send({
         message: newMessage,
-        context_type: 'agent'
+        context_type: 'agent',
+        historial: turnosAnteriores(messages)
       })
 
       const aiMessage = {

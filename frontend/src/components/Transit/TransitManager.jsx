@@ -42,6 +42,9 @@ import {
   construirPayloadControl
 } from './transitControl'
 import { accionesNctsOperador, FormularioNctsOperador } from './TransitOperadorNcts'
+import { formularioVacio, partidaVacia, transitoAFormulario, formularioATransito } from './transitFormulario'
+import TransitBultos from './TransitBultos'
+import RevisionTransito from './RevisionTransito'
 
 const TRANSIT_TYPES = {
   T1: { label: 'T1 - No Union', color: 'blue', description: 'Mercancias no comunitarias' },
@@ -817,6 +820,7 @@ export default function TransitManager() {
   const [filters, setFilters] = useState({ transitType: '', status: '', search: '' })
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0 })
   const [showCreateForm, setShowCreateForm] = useState(false)
+  const [editando, setEditando] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
   const [actionLoading, setActionLoading] = useState(null)
   const [showAIPanel, setShowAIPanel] = useState(null) // transit object or null
@@ -920,7 +924,9 @@ export default function TransitManager() {
 
     switch (transit.status) {
       case 'draft':
-        actions.push({ key: 'submit', label: 'Enviar a NCTS', color: 'blue' })
+        // Con datos que faltan se ofrece corregirlos, no enviarlos.
+        actions.push({ key: 'edit', label: 'Editar', color: 'cyan', edit: true })
+        actions.push({ key: 'submit', label: 'Enviar a NCTS', color: 'blue', bloqueada: transit.revision?.faltan?.length > 0 })
         actions.push({ key: 'delete', label: 'Eliminar', color: 'red' })
         break
       case 'submitted':
@@ -1256,17 +1262,20 @@ export default function TransitManager() {
                                   // Las acciones con `form` no se ejecutan al
                                   // pulsar: abren el formulario que recoge los
                                   // datos que el mensaje necesita.
-                                  if (action.form === true) setShowControlForm(transit)
+                                  if (action.edit) setEditando(transit)
+                                  else if (action.form === true) setShowControlForm(transit)
                                   else if (action.form) setFormularioNcts({ tipo: action.form, transit })
                                   else handleAction(transit._id, action.key)
                                 }}
-                                disabled={actionLoading === `${transit._id}-${action.key}`}
+                                disabled={action.bloqueada || actionLoading === `${transit._id}-${action.key}`}
                                 className={`px-3 py-1.5 text-sm rounded-lg bg-${action.color}-100 text-${action.color}-800 hover:bg-${action.color}-200 disabled:opacity-50`}
                               >
                                 {actionLoading === `${transit._id}-${action.key}` ? 'Procesando...' : action.label}
                               </button>
                             ))}
                           </div>
+
+                          <RevisionTransito revision={transit.revision} />
 
                           {/* Por que faltan "Notificar Llegada"/"Notificar Descarga":
                               el transito no termina en Espana y esos avisos se
@@ -1369,11 +1378,14 @@ export default function TransitManager() {
       </div>
 
       {/* Create Form Modal */}
-      {showCreateForm && (
+      {(showCreateForm || editando) && (
         <TransitCreateForm
-          onClose={() => setShowCreateForm(false)}
+          key={editando?._id || 'nuevo'}
+          transit={editando}
+          onClose={() => { setShowCreateForm(false); setEditando(null) }}
           onCreated={() => {
             setShowCreateForm(false)
+            setEditando(null)
             loadData()
           }}
         />
@@ -1600,23 +1612,9 @@ function TransitControlForm({ transit, onClose, onRecorded }) {
 }
 
 // ==================== Create Form Component with AI Auto-Complete ====================
-function TransitCreateForm({ onClose, onCreated }) {
-  const [formData, setFormData] = useState({
-    reference: '',
-    transitType: 'T1',
-    principal: { eori: '', name: '', address: { street: '', city: '', postalCode: '', country: 'ES' } },
-    departureOffice: { code: '', name: '', country: 'ES' },
-    destinationOffice: { code: '', name: '', country: '' },
-    transport: { mode: '3', vehicleId: '', nationality: '' },
-    seals: [{ number: '', sealType: 'customs', affixedBy: '' }],
-    guarantee: { type: '1', grn: '' },
-    route: { countries: [] },
-    // 'D' = predeclaracion: se presenta antes que la mercancia (CC170C despues).
-    additionalDeclarationType: 'A',
-    // `prevDocType` / `prevDocRef` son campos de formulario: handleSubmit los
-    // convierte en `previousDocuments` (el formato del modelo) y los descarta.
-    goodsItems: [{ itemNumber: 1, description: '', taricCode: '', grossWeight: 0, packages: { count: 1, type: 'CT' }, prevDocType: 'N337', prevDocRef: '' }]
-  })
+function TransitCreateForm({ transit = null, onClose, onCreated }) {
+  const { t } = useTranslation()
+  const [formData, setFormData] = useState(() => (transit ? transitoAFormulario(transit) : formularioVacio()))
   const [loading, setLoading] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -1655,39 +1653,13 @@ function TransitCreateForm({ onClose, onCreated }) {
       setLoading(true)
       setError(null)
 
-      // El modelo guarda los precintos en `transport.seals`; enviarlos en la raiz
-      // hacia que Mongoose descartase la clave sin avisar y el precinto escrito por
-      // el usuario desaparecia, presentandose el transito sin precintos declarados.
-      const { seals, ...resto } = formData
-      const precintos = (seals || []).filter(s => s.number?.trim())
-
-      // AEAT exige al menos un documento previo por partida en el IE015 ("No vienen
-      // Previous Document..."), asi que el formulario lo pide en campos aparte y
-      // aqui se traduce al formato del modelo. Si el usuario los deja en blanco no
-      // se manda la clave: un array vacio no cumple la regla y ademas Mongoose
-      // guardaria una partida con un documento sin tipo ni referencia.
-      const partidas = (resto.goodsItems || []).map(({ prevDocType, prevDocRef, ...g }, idx) => {
-        const tipo = prevDocType?.trim()
-        const referencia = prevDocRef?.trim()
-        if (!tipo || !referencia) return g
-        return {
-          ...g,
-          previousDocuments: [{ type: tipo, reference: referencia, goodsItemNumber: String(idx + 1) }]
-        }
-      })
-
-      const payload = {
-        ...resto,
-        goodsItems: partidas,
-        transport: { ...resto.transport, seals: precintos, sealCount: precintos.length }
-      }
-
-      const res = await transitAPI.create(payload)
+      const payload = formularioATransito(formData)
+      const res = transit ? await transitAPI.update(transit._id, payload) : await transitAPI.create(payload)
       if (res.data.success) {
         onCreated()
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Error creando transito')
+      setError(err.response?.data?.error || (transit ? 'Error guardando transito' : 'Error creando transito'))
     } finally {
       setLoading(false)
     }
@@ -1697,7 +1669,7 @@ function TransitCreateForm({ onClose, onCreated }) {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b flex items-center justify-between">
-          <h2 className="text-xl font-bold">Nuevo Transito NCTS</h2>
+          <h2 className="text-xl font-bold">{transit ? 'Editar Transito NCTS' : 'Nuevo Transito NCTS'}</h2>
           <button
             onClick={handleAIAutoComplete}
             disabled={aiLoading}
@@ -1856,8 +1828,10 @@ function TransitCreateForm({ onClose, onCreated }) {
                   value={formData.principal.eori}
                   onChange={(e) => setFormData(f => ({
                     ...f,
-                    principal: { ...f.principal, eori: e.target.value }
+                    principal: { ...f.principal, eori: e.target.value.toUpperCase() }
                   }))}
+                  pattern="[A-Z]{2}(?=[A-Z0-9]*[0-9])[A-Z0-9]{1,15}"
+                  title="País (2 letras) y hasta 15 caracteres, p. ej. ESB12345674"
                   className="w-full border rounded-lg px-3 py-2"
                   required
                 />
@@ -1889,8 +1863,10 @@ function TransitCreateForm({ onClose, onCreated }) {
                 value={formData.departureOffice.code}
                 onChange={(e) => setFormData(f => ({
                   ...f,
-                  departureOffice: { ...f.departureOffice, code: e.target.value }
+                  departureOffice: { ...f.departureOffice, code: e.target.value.toUpperCase() }
                 }))}
+                pattern="[A-Z]{2}[A-Z0-9]{6}"
+                title="8 caracteres: país (2) y código (6)"
                 className="w-full border rounded-lg px-3 py-2"
                 required
               />
@@ -1903,12 +1879,48 @@ function TransitCreateForm({ onClose, onCreated }) {
                 value={formData.destinationOffice.code}
                 onChange={(e) => setFormData(f => ({
                   ...f,
-                  destinationOffice: { ...f.destinationOffice, code: e.target.value }
+                  destinationOffice: { ...f.destinationOffice, code: e.target.value.toUpperCase() }
                 }))}
+                pattern="[A-Z]{2}[A-Z0-9]{6}"
+                title="8 caracteres: país (2) y código (6)"
                 className="w-full border rounded-lg px-3 py-2"
                 required
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="transit-ubicacion" className="block text-sm text-gray-600 mb-1">
+              Ubicación de la mercancía en la aduana de partida
+            </label>
+            <input
+              id="transit-ubicacion"
+              type="text"
+              placeholder="Recinto (4) y ubicación (6)"
+              pattern="[A-Z0-9]{10}"
+              title="10 caracteres: recinto (4) y ubicación (6)"
+              value={formData.locationAuthorisationNumber}
+              onChange={(e) => {
+                const valor = e.target.value.toUpperCase()
+                setFormData(f => ({ ...f, locationAuthorisationNumber: valor }))
+              }}
+              className="w-full border rounded-lg px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="transit-lugar-carga" className="block text-sm text-gray-600 mb-1">{t('transit.placeOfLoading')}</label>
+            <input
+              id="transit-lugar-carga"
+              type="text"
+              maxLength={35}
+              value={formData.placeOfLoading.location}
+              onChange={(e) => {
+                const location = e.target.value
+                setFormData(f => ({ ...f, placeOfLoading: { ...f.placeOfLoading, location } }))
+              }}
+              className="w-full border rounded-lg px-3 py-2"
+            />
           </div>
 
           {/* Transport */}
@@ -1929,7 +1941,7 @@ function TransitCreateForm({ onClose, onCreated }) {
           </div>
 
           {/* Guarantee */}
-          {formData.transitType === 'T1' && (
+          {formData.transitType !== 'TIR' && (
             <div>
               <h3 className="font-medium mb-2">Garantia</h3>
               <div className="grid grid-cols-2 gap-4">
@@ -1953,6 +1965,19 @@ function TransitCreateForm({ onClose, onCreated }) {
                   onChange={(e) => setFormData(f => ({
                     ...f,
                     guarantee: { ...f.guarantee, grn: e.target.value }
+                  }))}
+                  className="w-full border rounded-lg px-3 py-2"
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Importe a cubrir (EUR)"
+                  aria-label="Importe a cubrir por la garantía, en euros"
+                  value={formData.guarantee.amount ?? ''}
+                  onChange={(e) => setFormData(f => ({
+                    ...f,
+                    guarantee: { ...f.guarantee, amount: e.target.value }
                   }))}
                   className="w-full border rounded-lg px-3 py-2"
                 />
@@ -1986,6 +2011,18 @@ function TransitCreateForm({ onClose, onCreated }) {
                 className="w-full border rounded-lg px-3 py-2"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="transit-contenedor" className="block font-medium mb-2">Contenedor (si lo hay)</label>
+            <input
+              id="transit-contenedor"
+              type="text"
+              placeholder="Numero de contenedor (ej: CSQU3054383)"
+              value={formData.containerNumber}
+              onChange={(e) => setFormData(f => ({ ...f, containerNumber: e.target.value }))}
+              className="w-full border rounded-lg px-3 py-2"
+            />
           </div>
 
           {/* Precintos / Seals */}
@@ -2073,15 +2110,7 @@ function TransitCreateForm({ onClose, onCreated }) {
                 type="button"
                 onClick={() => setFormData(f => ({
                   ...f,
-                  goodsItems: [...f.goodsItems, {
-                    itemNumber: f.goodsItems.length + 1,
-                    description: '',
-                    taricCode: '',
-                    grossWeight: 0,
-                    packages: { count: 1, type: 'CT' },
-                    prevDocType: 'N337',
-                    prevDocRef: ''
-                  }]
+                  goodsItems: [...f.goodsItems, partidaVacia(f.goodsItems.length + 1)]
                 }))}
                 className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1"
               >
@@ -2148,6 +2177,15 @@ function TransitCreateForm({ onClose, onCreated }) {
                   )}
                 </div>
 
+                <TransitBultos
+                  item={item}
+                  numero={idx + 1}
+                  onChange={(cambio) => setFormData(f => ({
+                    ...f,
+                    goodsItems: f.goodsItems.map((g, i) => (i === idx ? { ...g, ...cambio } : g))
+                  }))}
+                />
+
                 {/* Documento previo: AEAT lo exige por partida en el IE015. Sin el,
                     el envio se rechazaba con "No vienen Previous Document..." y el
                     formulario no ofrecia ninguna forma de aportarlo. */}
@@ -2193,7 +2231,7 @@ function TransitCreateForm({ onClose, onCreated }) {
               disabled={loading}
               className="px-4 py-2 bg-luci text-white rounded-lg hover:bg-luci-dark disabled:opacity-50"
             >
-              {loading ? 'Creando...' : 'Crear Transito'}
+              {transit ? (loading ? 'Guardando...' : 'Guardar Transito') : (loading ? 'Creando...' : 'Crear Transito')}
             </button>
           </div>
         </form>

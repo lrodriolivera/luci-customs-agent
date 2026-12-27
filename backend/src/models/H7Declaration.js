@@ -124,6 +124,11 @@ const H7DeclarationSchema = new mongoose.Schema({
   // en representacion indirecta; en directa la AEAT no lo admite (guia H7 v3.23).
   iossAuthorizationRef: { type: String, trim: true, maxlength: 70 },
 
+  // Numero de la factura comercial (documento de soporte N380 del mensaje).
+  invoiceRef: { type: String, trim: true, maxlength: 70 },
+  // Referencia de la autorizacion de despacho del declarante (documento 1018, IOSS).
+  mandatoRef: { type: String, trim: true, maxlength: 70 },
+
   // === GARANTIA ===
   garantiaGRN: { type: String, default: '' },  // Jose Antonio: 26ESAGL2800000054
 
@@ -345,7 +350,9 @@ const H7DeclarationSchema = new mongoose.Schema({
     // Arancel (0% para la mayoria de envios B2C bajo 150 EUR)
     tariff: {
       rate: { type: Number, default: 0 },
-      amount: { type: Number, default: 0 }
+      amount: { type: Number, default: 0 },
+      // true: no se ha podido calcular; false: calculado con el catalogo TARIC
+      pending: Boolean
     },
 
     // IVA
@@ -572,11 +579,13 @@ H7DeclarationSchema.methods.calculateDuties = function(fecha = new Date()) {
     tariffAmount = REG_2026_382.derechoFijoPorArticulo * numArticulos;
     this.aplicarDerechoFijo2026 = true;
     this.duties.tariff.rate = 0; // no es porcentual, es cuota fija
+    this.duties.tariff.pending = undefined;
   } else {
     // Fuera del supuesto del derecho fijo: arancel porcentual segun la tasa del envio
     // (0 por defecto; puede venir informada por clasificacion TARIC).
     const tariffRate = this.duties.tariff.rate || 0;
-    tariffAmount = customsValue * (tariffRate / 100);
+    // Ya calculado con el catalogo (puede ser por peso o con varios tipos): se respeta.
+    tariffAmount = this.duties.tariff.pending === false ? this.duties.tariff.amount : customsValue * (tariffRate / 100);
     this.aplicarDerechoFijo2026 = false;
   }
 

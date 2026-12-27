@@ -248,3 +248,77 @@ describe('sin valores ficticios: 422 con la lista de lo que falta y dónde', () 
       .toThrow(/Falta el EORI del cliente/);
   });
 });
+
+describe('contenedores, precintos, transporte interior, ruta y seguridad (guía V1.26)', () => {
+  const xmlDe = (cambios, opciones = {}) => buildAESExportXML(expeditionToAesData(expedienteAes(cambios), { tenant: TENANT_AGENTE, ...opciones }));
+  const transporte = (extra) => ({ ...expedienteAes().transport, ...extra });
+  const declaracion = (aes, extra = {}) => ({ ...expedienteAes().declaration, ...extra, aes });
+  const dosPartidas = () => [expedienteAes().goods[0], { ...expedienteAes().goods[0], itemNumber: 2 }];
+
+  test('sin contenedor: containerIndicator 0 y sin TransportEquipment', () => {
+    const xml = xmlDe({});
+    expect(xml).toContain('<ent:containerIndicator>0</ent:containerIndicator>');
+    expect(xml).not.toContain('TransportEquipment');
+  });
+
+  test('contenedor con dos precintos: containerIndicator 1 y los dos precintos', () => {
+    const xml = xmlDe({ transport: transporte({ containers: [{ number: 'mscu 123456-5', sealNumber: 'ES001234, ES001235' }] }) });
+    expect(xml).toContain('<ent:containerIndicator>1</ent:containerIndicator>');
+    const equipo = bloque(xml, 'TransportEquipment');
+    expect(equipo).toContain('<ent:containerIdentificationNumber>MSCU1234565</ent:containerIdentificationNumber>');
+    expect(equipo).toContain('<ent:numberOfSeals>2</ent:numberOfSeals>');
+    expect(equipo).toContain('<ent:identifier>ES001234</ent:identifier>');
+    expect(equipo).toContain('<ent:identifier>ES001235</ent:identifier>');
+  });
+
+  test('varios contenedores y varias partidas: pide qué partidas van en cada uno', () => {
+    const containers = [{ number: 'MSCU1234565' }, { number: 'TGHU8842210' }];
+    expect(faltanDe(expedienteAes({ goods: dosPartidas(), transport: transporte({ containers }) })).join(' '))
+      .toMatch(/qué partidas van en el contenedor MSCU1234565.*TGHU8842210/);
+    const asignados = [{ number: 'MSCU1234565', goodsItems: [1] }, { number: 'TGHU8842210', goodsItems: [2] }];
+    expect(xmlDe({ goods: dosPartidas(), transport: transporte({ containers: asignados }) }))
+      .toContain('<ent:declarationGoodsItemNumber>2</ent:declarationGoodsItemNumber>');
+  });
+
+  test('contenedor completo (FCL) sin número: falta', () => {
+    expect(faltanDe(expedienteAes({ transport: transporte({ loadType: 'FCL' }) })).join(' ')).toMatch(/número del contenedor/);
+  });
+
+  test('salida indirecta por mar: no copia el buque como transporte interior, lo pide', () => {
+    const cambios = { transportMode: 'maritime', transport: transporte({ vehicleId: 'MSC ANNA', vehicleNationality: 'PA' }) };
+    const faltan = faltanDe(expedienteAes({ ...cambios, declaration: declaracion(undefined, { officeOfExit: 'ES004601' }) })).join(' ');
+    expect(faltan).toMatch(/modo de transporte interior/);
+    const xml = xmlDe({
+      ...cambios,
+      declaration: declaracion({ inlandTransportMode: '3', inlandVehicleId: '1234bcd', inlandVehicleNationality: 'es' }, { officeOfExit: 'ES004601' })
+    });
+    expect(xml).toContain('<ent:inlandModeOfTransport>3</ent:inlandModeOfTransport>');
+    expect(xml).toContain('<ent:modeOfTransportAtTheBorder>1</ent:modeOfTransportAtTheBorder>');
+    expect(bloque(xml, 'DepartureTransportMeans')).toMatch(/>30<[\s\S]*>1234BCD<[\s\S]*>ES</);
+    expect(bloque(xml, 'ActiveBorderTransportMeans')).toMatch(/>11<[\s\S]*>MSC ANNA<[\s\S]*>PA</);
+  });
+
+  test('escalas: los países de la ruta van en su orden; sin el destino, falta', () => {
+    const xml = xmlDe({ declaration: declaracion({ routingCountries: ['ES', 'MA', 'US'] }) });
+    expect([...xml.matchAll(/<ent:CountryOfRoutingOfConsignment>[\s\S]*?<ent:country>(..)</g)].map((m) => m[1])).toEqual(['ES', 'MA', 'US']);
+    expect(faltanDe(expedienteAes({ declaration: declaracion({ routingCountries: ['ES', 'MA'] }) })).join(' ')).toMatch(/falta el de destino, US/);
+  });
+
+  test('transportista y expedidor por su EORI; el transportista no puede ser el declarante', () => {
+    const xml = xmlDe({ declaration: declaracion({ carrierEori: 'NL123456789', consignorEori: 'ESB12345674' }) });
+    expect(bloque(xml, 'Carrier')).toContain('NL123456789');
+    expect(bloque(xml, 'Consignor')).toContain('ESB12345674');
+    expect(faltanDe(expedienteAes({ declaration: declaracion({ carrierEori: 'ES89890010F' }) })).join(' ')).toMatch(/no puede ser el mismo que el declarante/);
+  });
+
+  test('factura en divisa: valor estadístico en euros con el tipo oficial', () => {
+    const goods = [{ ...expedienteAes().goods[0], currency: 'CAD' }];
+    const datos = expeditionToAesData(expedienteAes({ goods }), { tenant: TENANT_AGENTE, cambio: { divisa: 'CAD', tipo: 1.6 } });
+    expect(datos.goodsItems[0]).toMatchObject({ value: 1000, statisticalValue: 625 });
+  });
+
+  test('descripción de más de 512 caracteres: se pide acortarla, no se recorta en silencio', () => {
+    const goods = [{ ...expedienteAes().goods[0], description: 'x'.repeat(513) }];
+    expect(faltanDe(expedienteAes({ goods })).join(' ')).toMatch(/512 caracteres como máximo \(tiene 513\)/);
+  });
+});

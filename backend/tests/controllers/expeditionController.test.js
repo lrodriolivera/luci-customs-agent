@@ -157,13 +157,13 @@ describe('expeditionController.list', () => {
     test('ordena por createdAt descendente por defecto', async () => {
       const chain = mockChain();
       await request(appConUsuario(ADMIN)).get('/api/expeditions');
-      expect(chain.sort).toHaveBeenCalledWith({ createdAt: -1 });
+      expect(chain.sort).toHaveBeenCalledWith({ createdAt: -1, _id: -1 });
     });
 
     test('respeta sortBy y sortOrder', async () => {
       const chain = mockChain();
       await request(appConUsuario(ADMIN)).get('/api/expeditions?sortBy=status&sortOrder=asc');
-      expect(chain.sort).toHaveBeenCalledWith({ status: 1 });
+      expect(chain.sort).toHaveBeenCalledWith({ status: 1, _id: -1 });
     });
   });
 

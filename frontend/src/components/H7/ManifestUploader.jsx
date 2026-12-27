@@ -248,7 +248,7 @@ export default function ManifestUploader({ onClose, onCreated }) {
                   o haz clic para seleccionar archivo
                 </p>
                 <p className="text-xs text-gray-400">
-                  Formatos aceptados: CSV, TXT, TSV (max 50MB)
+                  Formatos aceptados: CSV, TXT, TSV (máx. 25 MB)
                 </p>
                 <input
                   id="manifest-file-input"

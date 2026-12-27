@@ -7,6 +7,14 @@ const exciseDutiesService = require('../../src/services/exciseDutiesService');
 describe('Excise Duties Service', () => {
 
   describe('detectExciseProduct', () => {
+    test.each([
+      ['2402209000', 'Cigarrillos'],
+      ['2402100000', 'Cigarros (puros) y cigarritos'],
+      ['2402', 'Cigarros (puros), cigarritos y cigarrillos']
+    ])('%s se rotula como «%s» (274635)', (codigo, rotulo) => {
+      expect(exciseDutiesService.detectExciseProduct(codigo)).toMatchObject({ category: 'TOBACCO', description: rotulo });
+    });
+
     test('should detect alcohol products (beer)', () => {
       const result = exciseDutiesService.detectExciseProduct('2203000010');
 
@@ -172,13 +180,14 @@ describe('Excise Duties Service', () => {
 
       expect(result.applicable).toBe(true);
       expect(result.subcategory).toBe('INTERMEDIATE');
-      expect(result.rate).toBe(38.48);
-      expect(result.amount).toBe(384.8);  // 10 hl x 38,48 €/hl
+      // Art. 34: 38,48 €/hl solo hasta 15 % vol; por encima, 64,13 €/hl.
+      expect(result.rate).toBe(64.13);
+      expect(result.amount).toBe(641.3);  // 10 hl x 64,13 €/hl
       expect(result.unit).toBe('€/hl');
       expect(result.legalBasis).toBe('Ley 38/1992, art. 34');
     });
 
-    test('should exempt wine with less than 1.2% alcohol', () => {
+    test('el vino de hasta 1,2 % vol no está sujeto', () => {
       const product = {
         taricCode: '2204210000',
         quantity: 1000,
@@ -189,7 +198,7 @@ describe('Excise Duties Service', () => {
       const result = exciseDutiesService.calculateAlcoholExcise(product);
 
       expect(result.applicable).toBe(false);
-      expect(result.exemption).toContain('exentos');
+      expect(result.exemption).toContain('No sujeto');
     });
 
     test('should calculate excise for spirits', () => {
@@ -310,8 +319,9 @@ describe('Excise Duties Service', () => {
   describe('calculateHydrocarbonExcise', () => {
     test('should calculate excise for gasoline', () => {
       const product = {
-        taricCode: '2710121100',
+        taricCode: '2710124100',
         quantity: 10000, // 10,000 liters
+        accrualDate: '2026-01-15', // antes de las rebajas temporales
         productType: 'GASOLINE',
         unit: 'L'
       };
@@ -329,8 +339,9 @@ describe('Excise Duties Service', () => {
 
     test('should calculate excise for diesel', () => {
       const product = {
-        taricCode: '2710192100',
+        taricCode: '2710194300',
         quantity: 20000,
+        accrualDate: '2026-01-15',
         productType: 'DIESEL',
         unit: 'L'
       };
@@ -355,8 +366,90 @@ describe('Excise Duties Service', () => {
 
       expect(result.applicable).toBe(true);
       expect(result.subcategory).toBe('LPG');
-      expect(result.amount).toBe(320); // 5000 / 1000 * 64
+      expect(result.amount).toBe(287.35); // 5 t × 57,47 €/t (epígrafe 1.6)
     });
+  });
+
+  // Tipos por periodo: tabla «Resumen Tipos Impositivos. 2026» de la AEAT y RDL 49/2026.
+  describe('hidrocarburos: tipo vigente en la fecha del devengo', () => {
+    const calcular = (datos) => exciseDutiesService.calculateHydrocarbonExcise({ quantity: 1000, unit: 'L', accrualDate: '2026-12-26', ...datos });
+
+    test.each([
+      ['2710124590', '2026-12-26', 272.69],
+      ['2710194229', '2026-12-26', 179],
+      ['2710194229', '2026-05-10', 330],
+      ['2710194229', '2026-08-10', 279],
+      ['2710124590', '2027-01-10', 322.69],
+      ['2710124990', '2026-12-26', 303.92],
+      ['2710124590', '2026-01-10', 472.69]
+    ])('%s con devengo el %s: %d € por 1.000 L', (taricCode, accrualDate, importe) => {
+      expect(calcular({ taricCode, accrualDate }).amount).toBe(importe);
+    });
+
+    test('avisa de la rebaja temporal con su norma, su plazo y el tipo ordinario', () => {
+      const r = calcular({ taricCode: '2710194229' });
+      expect(r.avisos.join(' ')).toMatch(/Real Decreto-ley 25\/2026.*31\/12\/2026.*379,00/);
+      expect(r.ordinaryRate).toBe(379);
+    });
+
+    test('después de la última fecha comprobada usa el ordinario y lo avisa', () => {
+      const r = calcular({ taricCode: '2710194229', accrualDate: '2027-02-01' });
+      expect(r.amount).toBe(379);
+      expect(r.avisos.join(' ')).toMatch(/31\/01\/2027.*prorrogado/);
+    });
+
+    test('el fuelóleo y el queroseno no se liquidan como gasóleo', () => {
+      expect(calcular({ taricCode: '2710196200', quantity: 10, unit: 'ton' })).toMatchObject({ subcategory: 'FUEL_OIL', amount: 150 });
+      expect(calcular({ taricCode: '2710192100' })).toMatchObject({ subcategory: 'KEROSENE', amount: 378 });
+    });
+
+    test('los lubricantes van por la tarifa 2.ª y avisan de la exención por destino', () => {
+      const r = calcular({ taricCode: '2710198100', quantity: 1000, unit: 'kg' });
+      expect(r.amount).toBe(15);
+      expect(r.avisos.join(' ')).toMatch(/2\.11.*exento.*51\.1/);
+    });
+
+    test('no calcula si la unidad no sirve para el epígrafe o el código no lo decide', () => {
+      expect(calcular({ taricCode: '2711210000' })).toMatchObject({ applicable: false, error: expect.stringMatching(/gigajulios/) });
+      expect(calcular({ taricCode: '2710194229', unit: 'kg' })).toMatchObject({ applicable: false, error: expect.stringMatching(/litros/) });
+      expect(calcular({ taricCode: '2710' })).toMatchObject({ applicable: false, error: expect.stringMatching(/tipo de producto/) });
+    });
+  });
+
+  describe('vino, productos intermedios y bebidas derivadas', () => {
+    const calcular = (taricCode, alcoholContent, resto = {}) => exciseDutiesService.calculateExciseDuty({ taricCode, quantity: 1000, unit: 'L', alcoholContent, ...resto });
+
+    test('el vino de 13 % sale sujeto a tipo cero, no como error ni exento', () => {
+      const r = calcular('2204219895', 13);
+      expect(r).toMatchObject({ applicable: true, rate: 0, amount: 0, legalBasis: 'Ley 38/1992, art. 30' });
+      expect(r.note).toMatch(/tipo cero.*No es una exención/);
+    });
+
+    test('el vermú de 15 % tributa a 38,48 €/hl y el de 18 % a 64,13 €/hl', () => {
+      expect(calcular('2205101000', 15)).toMatchObject({ applicable: true, subcategory: 'INTERMEDIATE', amount: 384.8 });
+      expect(calcular('2205109000', 18).amount).toBe(641.3);
+    });
+
+    test('por encima de 22 % tributa como alcohol y bebidas derivadas (art. 36.b)', () => {
+      expect(calcular('2205109000', 25).amount).toBe(2397.35);
+    });
+
+    test('las bebidas derivadas avisan de la precinta y de sus excepciones', () => {
+      const avisos = calcular('2208308200', 40).avisos.join(' ');
+      expect(avisos).toMatch(/precinta/i);
+      expect(avisos).toMatch(/0,5 litros.*1 decilitro/);
+      expect(calcular('2207100000', 96).avisos).toEqual([]);
+    });
+
+    test('la cerveza avisa si el grado Plato es estimado', () => {
+      expect(calcular('2203000100', 8).avisos.join(' ')).toMatch(/Plato estimado \(20\)/);
+      expect(calcular('2203000100', 8, { platoDegrees: 18 }).avisos).toEqual([]);
+    });
+  });
+
+  test('las labores del tabaco dicen si se ha aplicado el mínimo', () => {
+    const r = exciseDutiesService.calculateTobaccoExcise({ taricCode: '2403991000', quantity: 1, unit: 'kg', price: 10 });
+    expect(r).toMatchObject({ amount: 30, minimumTax: 30, minimumApplied: true });
   });
 
   describe('calculateElectricityExcise', () => {

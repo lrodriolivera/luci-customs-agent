@@ -117,6 +117,9 @@ describe('H1Preview', () => {
     expect(within(partida).getByText('h1Preview.packages').nextElementSibling).toHaveTextContent('12, CT, N/M')
     expect(within(partida).getByText('h1Preview.procedure').nextElementSibling).toHaveTextContent('40.00')
     expect(within(partida).getByText('h1Preview.documents').nextElementSibling).toHaveTextContent('N380, INV-2026-001')
+
+    render(<H1Preview h1Data={{ ...h1Data, goodsItems: [{ ...h1Data.goodsItems[0], supportingDocuments: [{ type: 'N271', reference: null }] }] }} />)
+    expect(screen.getByText('N271, h1Preview.documentWithoutNumber')).toBeInTheDocument()
   })
 
   test('el régimen va con su descripción oficial y el adicional con la suya', () => {
@@ -231,5 +234,17 @@ describe('H1Preview', () => {
   test('sin ajustes no muestra la casilla', () => {
     render(<H1Preview h1Data={h1Data} />)
     expect(screen.queryByText('h1Preview.valuationAdjustments')).not.toBeInTheDocument()
+  })
+
+  test('provisional: lo dice, enumera lo que falta y no da una liquidación sin arancel', () => {
+    render(<H1Preview h1Data={{ provisional: true, faltan: ['tipo de arancel de la partida 1'], dutyTaxFee: { pendiente: true, importDuty: null, vat: null, totalDuty: null } }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('tipo de arancel de la partida 1')
+    expect(screen.getAllByText('h1Preview.notCalculated')).toHaveLength(3)
+  })
+
+  test('el tipo de cambio dice de qué fecha es (H1-29)', () => {
+    const conFecha = { ...h1Data, goodsShipment: { ...h1Data.goodsShipment, exchangeRatePeriod: { month: '2026-12', publishedOn: '2026-11-18' } } }
+    render(<H1Preview h1Data={conFecha} />)
+    expect(screen.getByText('1.08 · h1Preview.exchangeRateBce:{"dia":"18/11/2026","mes":"12/2026"}')).toBeInTheDocument()
   })
 })

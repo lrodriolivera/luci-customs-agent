@@ -160,11 +160,27 @@ describe('searchEURLex', () => {
     expect(res.results[0].celex).toMatch(/^320/);
   });
 
-  test('ante error de red cae al mock/catalogo', async () => {
+  test('si EUR-Lex falla o contesta vacio lo dice y no enseña normas ajenas', async () => {
     axios.get.mockRejectedValue(new Error('timeout'));
-    const res = await regulationService.searchEURLex({ query: 'terminoquenoexiste' });
-    expect(res.isMock || res.fromCatalog).toBeTruthy();
-    expect(res.results.length).toBeGreaterThanOrEqual(1);
+    expect(await regulationService.searchEURLex({ query: 'terminoquenoexiste' })).toMatchObject({ results: [], totalResults: 0, unavailable: true });
+    axios.get.mockResolvedValue({ status: 202, data: '' });
+    expect(await regulationService.searchEURLex({ query: 'terminoquenoexiste' })).toMatchObject({ results: [], unavailable: true });
+  });
+
+  test('«2024/1157» encuentra el reglamento de traslados de residuos', async () => {
+    axios.get.mockImplementation(async (url) => (url.endsWith('/32024R1157')
+      ? { status: 200, data: '<title>L_1</title><p>REGLAMENTO (UE) 2024/1157 DEL PARLAMENTO EUROPEO Y DEL CONSEJO</p><p>relativo a los traslados de residuos</p><p>EL PARLAMENTO EUROPEO Y EL CONSEJO DE LA UNIÓN EUROPEA,</p>' }
+      : { status: 404, data: '' }));
+    const res = await regulationService.searchEURLex({ query: '2024/1157' });
+    expect(res.results).toHaveLength(1);
+    expect(res.results[0]).toMatchObject({ celex: '32024R1157', type: 'Reglamento UE' });
+    expect(res.results[0].title).toBe('REGLAMENTO (UE) 2024/1157 DEL PARLAMENTO EUROPEO Y DEL CONSEJO relativo a los traslados de residuos');
+  });
+
+  test('celexDeNumero entiende año/número y número/año', () => {
+    expect(regulationService.celexDeNumero('Reglamento 1013/2006')[0]).toBe('32006R1013');
+    expect(regulationService.celexDeNumero('952/2013')[0]).toBe('32013R0952');
+    expect(regulationService.celexDeNumero('residuos')).toEqual([]);
   });
 });
 
@@ -225,6 +241,12 @@ describe('getDocumentContent (con cache)', () => {
     expect(axios.get).not.toHaveBeenCalled();
   });
 
+  test('la caché no crece sin límite', async () => {
+    axios.get.mockResolvedValue({ data: '<p>Contenido BOE</p>' });
+    for (let i = 0; i < 60; i++) await regulationService.getDocumentContent('BOE', `BOE-${i}`);
+    expect(regulationService.cache.size).toBe(50);
+  });
+
   test('fuente EUR-Lex obtiene el documento por CELEX', async () => {
     axios.get.mockResolvedValue({ data: '<div>Texto UE</div>' });
     const doc = await regulationService.getDocumentContent('EUR-Lex', '32013R0952');
@@ -258,7 +280,7 @@ describe('getDocumentContent (con cache)', () => {
     axios.get.mockResolvedValue({ status: 202, data: '' });
     await expect(
       regulationService.getDocumentContent('EUR-Lex', '32013R0952')
-    ).rejects.toThrow(/no devolvio el texto/i);
+    ).rejects.toThrow(/no se ha podido leer la norma 32013R0952/i);
   });
 
   test('BOE con cuerpo vacio tampoco pasa por documento', async () => {
@@ -277,6 +299,15 @@ describe('getDocumentContent (con cache)', () => {
 });
 
 describe('searchArticle', () => {
+  test('lee el servicio de publicaciones y devuelve el artículo entero, no una cita', async () => {
+    axios.get.mockClear();
+    axios.get.mockResolvedValue({ status: 200, data: '<p>según el artículo 74, apartado 1.</p><p>Artículo 74</p><p>Métodos secundarios de valoración en aduana</p><p>1. En caso de que el artículo 70 no se aplique.</p><p>Artículo 75</p><p>Otro</p>' });
+    const res = await regulationService.searchArticle('32013R9074', '74');
+    expect(axios.get.mock.calls[0][0]).toBe('https://publications.europa.eu/resource/celex/32013R9074');
+    expect(res.excerpt).toBe('Artículo 74 Métodos secundarios de valoración en aduana 1. En caso de que el artículo 70 no se aplique.');
+    expect(res.note).toMatch(/versión consolidada/);
+  });
+
   test('encuentra el articulo y extrae un extracto', async () => {
     const contenido = 'Preambulo. Artículo 5. El valor en aduana se determina... resto del texto.';
     axios.get.mockResolvedValue({ data: `<p>${contenido}</p>` });
@@ -312,15 +343,6 @@ describe('catalogos y searchAll', () => {
     expect(cat.length).toBeGreaterThanOrEqual(10);
     expect(cat.every(r => r.source === 'BOE')).toBe(true);
     expect(cat[0].url).toContain('boe.es');
-  });
-
-  test('getMockEURLexResults usa catalogo si hay match, si no el fallback fijo', () => {
-    const conCatalogo = regulationService.getMockEURLexResults('CAU');
-    expect(conCatalogo.fromCatalog).toBe(true);
-
-    const sinCatalogo = regulationService.getMockEURLexResults('xyz-no-existe');
-    expect(sinCatalogo.isMock).toBe(true);
-    expect(sinCatalogo.results.length).toBe(3);
   });
 
   test('searchAll combina BOE + EUR-Lex y suma totales', async () => {

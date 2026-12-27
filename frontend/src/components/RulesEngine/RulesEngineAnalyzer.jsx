@@ -285,15 +285,8 @@ export default function RulesEngineAnalyzer() {
                       <div key={idx} className={`p-3 rounded-md ${getSeverityColor(alert.severity)}`}>
                         <div className="flex items-start">
                           <ExclamationTriangleIcon className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
-                          {/* El `code` es un identificador interno (NO_AGREEMENTS,
-                              SANCTIONS_HIT...), no texto de interfaz: se pintaba en
-                              negrita como titular del aviso. El texto para el usuario
-                              es `message`; el codigo queda como referencia discreta
-                              para dar parte de una incidencia. */}
-                          <div>
-                            <p className="font-medium text-sm">{alert.message}</p>
-                            {alert.code && <p className="text-xs opacity-70 mt-0.5">{alert.code}</p>}
-                          </div>
+                          {/* `code` es un identificador interno en ingles: no se ensena. */}
+                          <p className="font-medium text-sm">{alert.message}</p>
                         </div>
                       </div>
                     ))}
@@ -307,10 +300,7 @@ export default function RulesEngineAnalyzer() {
                       <div key={idx} className="p-3 rounded-md bg-yellow-50 text-yellow-800">
                         <div className="flex items-start">
                           <InformationCircleIcon className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <p className="font-medium text-sm">{warning.message}</p>
-                            {warning.code && <p className="text-xs opacity-70 mt-0.5">{warning.code}</p>}
-                          </div>
+                          <p className="font-medium text-sm">{warning.message}</p>
                         </div>
                       </div>
                     ))}
@@ -319,14 +309,23 @@ export default function RulesEngineAnalyzer() {
               </div>
 
               {/* Impuestos */}
-              {analysis.taxes && (
+              {/* `total` llega vacio cuando no hay impuestos que calcular (exportacion o
+                  embargo): antes `null.toFixed` tiraba la pagina entera. */}
+              {analysis.taxes && analysis.taxes.total == null && (
+                <div className="bg-white rounded-lg shadow-md p-6 text-sm text-gray-600">
+                  {analysis.controls?.sanctions?.action === 'block_operation'
+                    ? 'No se calculan impuestos: la operación no se puede despachar.'
+                    : 'No se calculan impuestos de importación para esta operación.'}
+                </div>
+              )}
+              {analysis.taxes && analysis.taxes.total != null && (
                 <div className="bg-white rounded-lg shadow-md p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <CurrencyEuroIcon className="h-6 w-6 mr-2 text-green-600" />
                     Impuestos y Aranceles
                   </h3>
                   <div className="space-y-2">
-                    {analysis.taxes.tariff && (
+                    {analysis.taxes.tariff != null && (
                       <div className="flex justify-between py-2 border-b">
                         <span className="text-gray-600">Arancel:</span>
                         <span className="font-semibold">{analysis.taxes.tariff.toFixed(2)} EUR</span>
@@ -353,14 +352,14 @@ export default function RulesEngineAnalyzer() {
               )}
 
               {/* Recomendaciones */}
-              {analysis.summary.recommendations && analysis.summary.recommendations.length > 0 && (
+              {analysis.recommendations?.length > 0 && (
                 <div className="bg-white rounded-lg shadow-md p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <DocumentTextIcon className="h-6 w-6 mr-2 text-blue-600" />
                     Recomendaciones
                   </h3>
                   <div className="space-y-3">
-                    {analysis.summary.recommendations.map((rec, idx) => (
+                    {analysis.recommendations.map((rec, idx) => (
                       <div key={idx} className="p-3 bg-blue-50 rounded-md">
                         <p className="text-sm text-blue-900">{rec.message}</p>
                         {rec.action && (

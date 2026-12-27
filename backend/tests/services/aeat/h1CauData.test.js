@@ -73,6 +73,20 @@ describe('H1 CAU: quién declara según la representación', () => {
   });
 });
 
+describe('H1 CAU: importador particular (H1-26)', () => {
+  const particular = () => datos(expediente({ client: { ...expediente().client, esParticular: true } }));
+
+  test('lo declara con I1033 = S en el envío, y a una empresa no', () => {
+    expect(buildH1CauXML(particular()).replace(/\s+/g, '').replace(/<(\/?)\w+:/g, '<$1'))
+      .toContain('<AdditionalInformation><sequenceNumber>1</sequenceNumber><code>I1033</code><text>S</text></AdditionalInformation>');
+    expect(buildH1CauXML(datos())).not.toContain('I1033');
+  });
+
+  siHayXmllint('el mensaje cumple el XSD oficial', () => {
+    expect(validar(particular())).toBeNull();
+  });
+});
+
 describe('H1 CAU: autorización de despacho', () => {
   test('por defecto, autorización global registrada en la AEAT: no se declara documento (UAT 16/Nov/2026)', () => {
     expect(datos().envio.documentosJustificativos).toEqual([]);
@@ -128,12 +142,18 @@ describe('H1 CAU: importes, divisa y documentos', () => {
     expect(p.documentosPrevios).toEqual([{ tipo: 'N337', referencia: '26ES00280180000014', tipoBultos: 'CT', bultos: 90, unidad: 'KGMG', cantidad: 995, partida: 1 }]);
   });
 
+  // Rechazo real de PRE (26/12/2026): «50108 El valor … de Arrival transport means está presente y no
+  // debería estarlo ya que el valor de inlandModeOfTransport contiene alguno de los valores 5 o 7 o blanco».
+  test('no declara el medio de llegada mientras no se declare el modo de transporte interior (50108)', () => {
+    expect(d.envio.expedicion.modoInterior).toBeUndefined();
+    expect(d.envio.expedicion.medioLlegada).toBeNull();
+  });
+
   test('documento de transporte real, factura real y ubicación, sin valores inventados', () => {
     expect(d.envio.expedicion.documentosTransporte).toEqual([{ tipo: 'N705', referencia: 'MSCU20268198800' }]);
     expect(p.documentosJustificativos).toEqual([{ tipo: 'N380', referencia: 'FAC-2026-118' }]);
     expect(d.envio.expedicion.ubicacion).toEqual({ tipo: 'B', calificador: 'Y', autorizacion: 'ES002801AAAAAA' });
     expect(d.aduanaPresentacion).toBe('ES002801');
-    expect(d.envio.expedicion.medioLlegada).toEqual({ tipo: '11', id: 'MSC AURORA' });
     expect(d.envio.expedicion.nacionalidadMedioActivo).toBe('PA');
     expect(d.envio.destino).toEqual({ pais: 'ES', region: '46' });
     expect(d.envio.entrega).toEqual({ incoterm: 'CIF', lugar: 'Valencia', pais: 'ES' });
@@ -367,6 +387,34 @@ describe('H1 CAU: datos que faltan', () => {
 
   test('una factura en dólares sin tipo de cambio no se convierte a 1', () => {
     expect(() => expeditionToH1CauData(expediente(), { declarante: AGENTE, mensajeId: 'X' })).toThrow('USD');
+  });
+});
+
+describe('H1 CAU: aduana de despacho sin ubicación de las mercancías', () => {
+  const sinUbicacion = (customsOffice) => {
+    const base = expediente();
+    return { ...base, transport: { ...base.transport, summaryDeclaration: { number: '28016000001', item: '1' } }, declaration: { ...base.declaration, customsOffice } };
+  };
+  const faltanDe = (exp, tenant) => {
+    try { datos(exp, { tenant }); return []; } catch (e) { if (!e.faltan) throw e; return e.faltan; }
+  };
+
+  test('sin aduana en el expediente se usa la de Ajustes de la agencia', () => {
+    expect(faltanDe(sinUbicacion(undefined), { customsConfig: { customsOffice: 'ES002801' } })).not.toContain('aduana de despacho');
+  });
+
+  test('sin aduana en ningún sitio se pide, no da un error interno', () => {
+    expect(faltanDe(sinUbicacion(undefined), undefined)).toContain('aduana de despacho');
+  });
+});
+
+describe('H1 CAU: importador de otro país sin EORI', () => {
+  test('pide el EORI y no declara su NIF como identificador', () => {
+    const base = expediente();
+    const exp = { ...base, client: { ...base.client, eori: '', nif: 'CHE123456', address: { ...base.client.address, country: 'CH' } } };
+    let error;
+    try { datos(exp); } catch (e) { error = e; }
+    expect(error?.faltan?.join(' ')).toContain('EORI del importador');
   });
 });
 
@@ -609,6 +657,19 @@ describe('H1 CAU: unidades suplementarias que exige el código (error 50928)', (
     const exp = expediente({ goods: [{ ...base.goods[0], taricCode: '8471300000', quantity: 480, unit: 'PCS', supplementaryUnits: undefined }] });
     const d = datos(exp, { unidadesExigidas: { '8471300000': { tipo: 'p/st', descripcion: 'Numero de articulos' } } });
     expect(d.envio.partidas[0].unidadesSuplementarias).toBe(480);
+  });
+
+  test('con un derecho por peso no se presenta con arancel 0 (H1-17)', () => {
+    const exp = expediente();
+    const codigo = String(exp.goods[0].taricCode).replace(/\D/g, '');
+    const derechosNoPorcentuales = { [codigo]: { thirdCountry: 0, specific: { amount: 124.5, unit: 'EUR/100 kg' } } };
+    let error;
+    try { datos(exp, { derechosNoPorcentuales }); } catch (e) { error = e; }
+    expect(error?.faltan?.join(' ')).toMatch(/arancel de la partida 1: .*124,5 EUR\/100 kg/);
+    // Sin tipo guardado se dice una sola vez, con el derecho real.
+    const sinTipo = expediente({ goods: [{ ...exp.goods[0], dutyRate: undefined }] });
+    try { datos(sinTipo, { derechosNoPorcentuales }); } catch (e) { error = e; }
+    expect(error.faltan.filter((f) => /arancel de la partida 1/.test(f))).toHaveLength(1);
   });
 
   test('si no se puede deducir, LUCI lo pide antes de enviar', () => {

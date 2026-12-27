@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, declarationsAPI, knowledgeAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import RevisionIA from './RevisionIA'
 import { mensajeErrorGeneracion } from '../../utils/errorGeneracion'
 import {
   DocumentTextIcon,
@@ -11,9 +12,15 @@ import {
   CheckCircleIcon
 } from '@heroicons/react/24/outline'
 
+const MAX_EXPEDIENTES = 50
+const ESPERA_BUSQUEDA_MS = 300
+const TIPO_OPERACION = { H1: 'import', AES: 'export' }
+
 export default function DeclarationGenerator() {
   const { t } = useTranslation()
   const [expeditions, setExpeditions] = useState([])
+  const [totalExpeditions, setTotalExpeditions] = useState(0)
+  const [busqueda, setBusqueda] = useState('')
   const [selectedExpedition, setSelectedExpedition] = useState(null)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
@@ -31,25 +38,60 @@ export default function DeclarationGenerator() {
     preference: '100'
   })
   const [regimeInfo, setRegimeInfo] = useState(null)
-  const [generatedDeclaration, setGeneratedDeclaration] = useState(null)
+  const [generada, setGenerada] = useState(null)
+  // Solo se enseña con el expediente del que salio: al elegir otro, su revision se hacia sobre el que no era.
+  const generatedDeclaration = generada && generada.expedicion === selectedExpedition?._id ? generada.datos : null
   // Confirmación de envío a AEAT/DMS con modal propio en vez de confirm() nativo
   // (el nativo bloquea la automatización del navegador y es UX pobre).
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
+  // Busca en el servidor y solo del tipo que toca: antes se cargaban los 20
+  // ultimos de importacion y exportacion juntos, y uno anterior no se podia elegir.
   useEffect(() => {
+    let vigente = true
+    const texto = busqueda.trim()
+
     const fetchExpeditions = async () => {
       try {
-        const response = await expeditionsAPI.list({})
-        setExpeditions(response.data.data?.expeditions || response.data.expeditions || [])
+        const response = await expeditionsAPI.list({
+          operationType: TIPO_OPERACION[declarationType],
+          limit: MAX_EXPEDIENTES,
+          ...(texto ? { search: texto } : {})
+        })
+        if (!vigente) return
+        const datos = response.data.data || response.data
+        const lista = datos.expeditions || []
+        setExpeditions(lista)
+        setTotalExpeditions(datos.pagination?.total ?? lista.length)
       } catch (error) {
+        if (!vigente) return
         console.error('Error fetching expeditions:', error)
+        toast.error(t('expeditions.loadError'))
       } finally {
-        setLoading(false)
+        if (vigente) setLoading(false)
       }
     }
 
-    fetchExpeditions()
-  }, [])
+    const espera = setTimeout(fetchExpeditions, texto ? ESPERA_BUSQUEDA_MS : 0)
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+    }
+  }, [declarationType, busqueda])
+
+  // Un expediente de importacion elegido no vale para una AES, ni al reves.
+  const cambiarTipo = (tipo) => {
+    if (tipo === declarationType) return
+    setDeclarationType(tipo)
+    setSelectedExpedition(null)
+    setGenerada(null)
+    setAeatResult(null)
+  }
+
+  const elegirExpediente = (exp) => {
+    if (exp._id !== selectedExpedition?._id) setAeatResult(null)
+    setSelectedExpedition(exp)
+  }
 
   useEffect(() => {
     const fetchRegimeInfo = async () => {
@@ -73,7 +115,7 @@ export default function DeclarationGenerator() {
     }
 
     setGenerating(true)
-    setGeneratedDeclaration(null)
+    setGenerada(null)
 
     try {
       // generate-direct usa el modo "expediente existente" cuando recibe
@@ -89,11 +131,11 @@ export default function DeclarationGenerator() {
             preference: options.preference
           })
         : await declarationsAPI.generateAES({
-            expeditionId: selectedExpedition._id,
-            exportType: options.regime
+            // Sin régimen: las opciones de esta pantalla son las del H1 (40...) y la exportación es siempre 10.
+            expeditionId: selectedExpedition._id
           })
 
-      setGeneratedDeclaration(response.data)
+      setGenerada({ expedicion: selectedExpedition._id, datos: response.data })
       toast.success(t('declarations.declarationGeneratedType', { type: declarationType }))
     } catch (error) {
       toast.error(mensajeErrorGeneracion(error, t('declarations.errorGenerating'), t))
@@ -223,7 +265,7 @@ export default function DeclarationGenerator() {
             <h2 className="text-lg font-semibold mb-4">{t('declarations.declarationType')}</h2>
             <div className="flex gap-4">
               <button
-                onClick={() => setDeclarationType('H1')}
+                onClick={() => cambiarTipo('H1')}
                 className={`flex-1 p-4 rounded-xl border-2 transition-colors ${
                   declarationType === 'H1'
                     ? 'border-luci bg-luci-light'
@@ -235,7 +277,7 @@ export default function DeclarationGenerator() {
                 <p className="text-sm text-gray-500 mt-1">{isNL ? 'Declaracion de importacion via DMS 4.0 (Douane)' : t('declarations.h1Description')}</p>
               </button>
               <button
-                onClick={() => setDeclarationType('AES')}
+                onClick={() => cambiarTipo('AES')}
                 className={`flex-1 p-4 rounded-xl border-2 transition-colors ${
                   declarationType === 'AES'
                     ? 'border-luci bg-luci-light'
@@ -252,6 +294,14 @@ export default function DeclarationGenerator() {
           {/* Expedition Selection */}
           <div className="card">
             <h2 className="text-lg font-semibold mb-4">{t('declarations.selectExpedition')}</h2>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder={t('expeditions.searchPlaceholder')}
+              aria-label={t('expeditions.searchPlaceholder')}
+              className="input mb-3"
+            />
 
             {loading ? (
               <div className="flex justify-center py-8">
@@ -259,9 +309,10 @@ export default function DeclarationGenerator() {
               </div>
             ) : expeditions.length === 0 ? (
               <p className="text-gray-500 text-center py-8">
-                {t('declarations.noExpeditionsAvailable')}
+                {t(busqueda.trim() ? 'declarations.noExpeditionsMatch' : 'declarations.noExpeditionsAvailable')}
               </p>
             ) : (
+              <>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {expeditions.filter(exp => {
                   const opType = (exp.operationType || '').toLowerCase()
@@ -271,7 +322,7 @@ export default function DeclarationGenerator() {
                 }).map((exp) => (
                   <div
                     key={exp._id}
-                    onClick={() => setSelectedExpedition(exp)}
+                    onClick={() => elegirExpediente(exp)}
                     className={`p-4 rounded-lg border-2 cursor-pointer transition-colors ${
                       selectedExpedition?._id === exp._id
                         ? 'border-luci bg-luci-light'
@@ -290,6 +341,12 @@ export default function DeclarationGenerator() {
                   </div>
                 ))}
               </div>
+              {totalExpeditions > expeditions.length && (
+                <p className="mt-2 text-xs text-gray-500">
+                  {t('common.paginationSummary', { desde: 1, hasta: expeditions.length, total: totalExpeditions })}
+                </p>
+              )}
+              </>
             )}
           </div>
 
@@ -418,6 +475,23 @@ export default function DeclarationGenerator() {
                 <h2 className="text-lg font-semibold">{t('declarations.generated')}</h2>
               </div>
 
+              {generatedDeclaration.data?.faltan?.length > 0 && (
+                <div className="mb-4 p-3 bg-yellow-50 rounded-lg text-sm text-yellow-800">
+                  <p className="font-medium mb-1">Datos que faltan para presentarla. Complétalos en el expediente:</p>
+                  <ul className="list-disc list-inside">
+                    {generatedDeclaration.data.faltan.map((dato) => <li key={dato}>{dato}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {selectedExpedition && generatedDeclaration.data?.declaration && (
+                <RevisionIA
+                  expeditionId={selectedExpedition._id}
+                  tipo={generatedDeclaration.data.declaration.type}
+                  version={generatedDeclaration.data.declaration.declarationDate}
+                />
+              )}
+
               {generatedDeclaration.warnings?.length > 0 && (
                 <div className="mb-4 p-3 bg-yellow-50 rounded-lg text-sm">
                   <p className="font-medium text-yellow-800 mb-1">{t('declarations.warningsLabel')}</p>
@@ -440,18 +514,21 @@ export default function DeclarationGenerator() {
                 </div>
               )}
 
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <pre className="text-xs overflow-x-auto">
-                  {JSON.stringify(generatedDeclaration.declaration_data, null, 2)}
-                </pre>
-              </div>
+              {generatedDeclaration.declaration_data && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <pre className="text-xs overflow-x-auto">
+                    {JSON.stringify(generatedDeclaration.declaration_data, null, 2)}
+                  </pre>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Sidebar - Regime Info */}
         <div className="space-y-6">
-          {regimeInfo && !regimeInfo.error && (
+          {/* El régimen elegido es de importación: en una AES no se explica. */}
+          {declarationType === 'H1' && regimeInfo && !regimeInfo.error && (
             <div className="card">
               <h3 className="font-semibold text-gray-900 mb-3">
                 {t('declarations.regime')} {regimeInfo.code}: {regimeInfo.name}

@@ -39,9 +39,9 @@ function datos(extra = {}) {
     destinationOffice: { code: 'ES002901' },
     transport: { mode: '3' },
     principal: { eori: 'ESB22477020', name: 'STRIX AI SL' },
-    guarantee: { type: '1' },
+    guarantee: { type: '1', amount: 1500 },
     locationAuthorisationNumber: '2801AAAAAA',
-    goodsItems: [{ description: 'Ropa de cama', taricCode: '6302100000', grossWeight: 25, netWeight: 20, packages: { count: 2 } }],
+    goodsItems: [{ description: 'Ropa de cama', taricCode: '6302100000', grossWeight: 25, netWeight: 20, packages: { count: 2, packageType: 'CT', marks: 'S/M' } }],
     ...extra
   };
 }
@@ -117,7 +117,7 @@ describe('amend (CC013C)', () => {
     const t = await predeclarado();
     aeat.submitNCTSAmendment.mockResolvedValue({ success: true, mrn: MRN, estado: 'PA', csv: 'CSV013' });
 
-    const cambios = { goodsItems: [{ description: 'Ropa de cama modificada', taricCode: '6302100000', grossWeight: 24, netWeight: 20, packages: { count: 2 } }] };
+    const cambios = { goodsItems: [{ description: 'Ropa de cama modificada', taricCode: '6302100000', grossWeight: 24, netWeight: 20, packages: { count: 2, packageType: 'CT', marks: 'S/M' } }] };
     const r = await transitService.amend(t._id, cambios, owner);
 
     const [enviado] = aeat.submitNCTSAmendment.mock.calls[0];
@@ -133,7 +133,7 @@ describe('amend (CC013C)', () => {
   test('si la AEAT rechaza, el expediente conserva los datos admitidos', async () => {
     const t = await predeclarado();
     aeat.submitNCTSAmendment.mockResolvedValue({ success: false, error: 'TARIC inexistente' });
-    await expect(transitService.amend(t._id, { goodsItems: [{ description: 'Otra', taricCode: '6302100000', grossWeight: 5 }] }, owner))
+    await expect(transitService.amend(t._id, { goodsItems: [{ description: 'Otra', taricCode: '6302100000', grossWeight: 5, netWeight: 4, packages: { count: 1, packageType: 'CT', marks: 'S/M' } }] }, owner))
       .rejects.toThrow('TARIC inexistente');
     expect((await Transit.findById(t._id)).goodsItems[0].description).toBe('Ropa de cama');
   });

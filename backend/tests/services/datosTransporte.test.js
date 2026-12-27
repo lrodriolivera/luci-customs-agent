@@ -73,10 +73,10 @@ describe('datosTransporte', () => {
 
     // UAT 16/Nov/2026 (EXP-2026-74AEEBBC): el BL traia «MSCU1150584400 40HC /
     // Seal SL264686400» y el contenedor acabo entre los precintos.
-    test('una matricula con cifras de mas se toma por sus 11 primeros caracteres y se señala', () => {
+    test('una matricula con cifras de mas no se recorta: ni contenedor ni precinto, y se señala', () => {
       const r = separarContenedoresYPrecintos([], ['MSCU1150584400', 'SL264686400', '40HC']);
 
-      expect(r.contenedores).toEqual(['MSCU1150584']);
+      expect(r.contenedores).toEqual([]);
       // El tamaño del contenedor no es un precinto.
       expect(r.precintos).toEqual(['SL264686400']);
       expect(r.cifrasDeMas).toEqual([{ leido: 'MSCU1150584400', numero: 'MSCU1150584', digitoCorrecto: false }]);

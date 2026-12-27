@@ -4,7 +4,23 @@
  */
 
 const exciseDutiesService = require('../services/exciseDutiesService');
+const { comprobarDeclarable } = require('../services/taric/declarable');
 const logger = require('../config/logger');
+
+/**
+ * Avisa si el catalogo dice que el codigo no se puede declarar. No bloquea: la
+ * deteccion va por la partida y el catalogo puede ir por detras del TARIC.
+ */
+async function avisosDelCodigo(taricCode) {
+  try {
+    const r = await comprobarDeclarable(taricCode);
+    if (!r?.comprobado || r.declarable) return [];
+    return [`${r.motivo}. El resultado sale solo de los primeros dígitos: comprueba el código en el TARIC antes de declarar.`];
+  } catch (error) {
+    logger.warn(`[ExciseDutiesController] No se pudo comprobar el codigo ${taricCode}: ${error.message}`);
+    return [];
+  }
+}
 
 /**
  * POST /api/excise/detect
@@ -21,7 +37,10 @@ exports.detectExciseProduct = async (req, res) => {
       });
     }
 
-    const result = exciseDutiesService.detectExciseProduct(taricCode);
+    const result = {
+      ...exciseDutiesService.detectExciseProduct(taricCode),
+      avisos: await avisosDelCodigo(taricCode)
+    };
 
     res.json({
       success: true,

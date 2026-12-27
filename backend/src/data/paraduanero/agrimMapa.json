@@ -1,0 +1,3979 @@
+{
+"fuente": "Orden PJC/756/2024, de 22 de julio, anexo I.A, apartado 3.7 (capítulos 7 a 24)",
+"url": "https://www.boe.es/buscar/act.php?id=BOE-A-2024-15204",
+"vigenteDesde": "2024-10-01",
+"sha256": "c3ac27ee49e636d249030afc6b721e7baf5817591e6544221ba62b2536e3578c",
+"paisesExceptuados": [
+"AD",
+"CH",
+"FO",
+"IS",
+"LI",
+"MC",
+"NO",
+"SM"
+],
+"entradas": [
+{
+"nc": "07019010"
+},
+{
+"nc": "07019050"
+},
+{
+"nc": "07019090"
+},
+{
+"nc": "070200"
+},
+{
+"nc": "07031019"
+},
+{
+"nc": "07031090"
+},
+{
+"nc": "070320"
+},
+{
+"nc": "070390"
+},
+{
+"nc": "07041010"
+},
+{
+"nc": "07041090"
+},
+{
+"nc": "070420"
+},
+{
+"nc": "07049010"
+},
+{
+"nc": "07049090"
+},
+{
+"nc": "070511"
+},
+{
+"nc": "070519"
+},
+{
+"nc": "070521"
+},
+{
+"nc": "070529"
+},
+{
+"nc": "070610"
+},
+{
+"nc": "07069010"
+},
+{
+"nc": "07069030"
+},
+{
+"nc": "07069090"
+},
+{
+"nc": "07070005"
+},
+{
+"nc": "07070090"
+},
+{
+"nc": "070810"
+},
+{
+"nc": "070820"
+},
+{
+"nc": "070890"
+},
+{
+"nc": "070920"
+},
+{
+"nc": "070930"
+},
+{
+"nc": "070940"
+},
+{
+"nc": "070951"
+},
+{
+"nc": "070952"
+},
+{
+"nc": "070953"
+},
+{
+"nc": "070954"
+},
+{
+"nc": "070955"
+},
+{
+"nc": "070956"
+},
+{
+"nc": "070959"
+},
+{
+"nc": "07096010"
+},
+{
+"nc": "07096091"
+},
+{
+"nc": "07096099",
+"condicion": "(++) Que no se destinen a la fabricación industrial de aceites esenciales o de resinoides."
+},
+{
+"nc": "070970"
+},
+{
+"nc": "070991"
+},
+{
+"nc": "07099210"
+},
+{
+"nc": "07099290"
+},
+{
+"nc": "07099310"
+},
+{
+"nc": "07099390"
+},
+{
+"nc": "07099910"
+},
+{
+"nc": "07099920"
+},
+{
+"nc": "07099940"
+},
+{
+"nc": "07099950"
+},
+{
+"nc": "07099960"
+},
+{
+"nc": "07099990"
+},
+{
+"nc": "071010"
+},
+{
+"nc": "071021"
+},
+{
+"nc": "071022"
+},
+{
+"nc": "071029"
+},
+{
+"nc": "071030"
+},
+{
+"nc": "071040"
+},
+{
+"nc": "07108010"
+},
+{
+"nc": "07108051"
+},
+{
+"nc": "07108059"
+},
+{
+"nc": "07108061"
+},
+{
+"nc": "07108069"
+},
+{
+"nc": "07108070"
+},
+{
+"nc": "07108080"
+},
+{
+"nc": "07108085"
+},
+{
+"nc": "07108095"
+},
+{
+"nc": "071090"
+},
+{
+"nc": "07112010"
+},
+{
+"nc": "07112090"
+},
+{
+"nc": "071140"
+},
+{
+"nc": "071151"
+},
+{
+"nc": "071159"
+},
+{
+"nc": "07119010"
+},
+{
+"nc": "07119030"
+},
+{
+"nc": "07119050"
+},
+{
+"nc": "07119070"
+},
+{
+"nc": "07119080"
+},
+{
+"nc": "07119090"
+},
+{
+"nc": "071220"
+},
+{
+"nc": "071231"
+},
+{
+"nc": "071232"
+},
+{
+"nc": "071233"
+},
+{
+"nc": "071234"
+},
+{
+"nc": "071239"
+},
+{
+"nc": "07129005"
+},
+{
+"nc": "07129019"
+},
+{
+"nc": "07129030"
+},
+{
+"nc": "07129050"
+},
+{
+"nc": "07129090"
+},
+{
+"nc": "07131090"
+},
+{
+"nc": "071320"
+},
+{
+"nc": "071331"
+},
+{
+"nc": "071332"
+},
+{
+"nc": "07133390"
+},
+{
+"nc": "071334"
+},
+{
+"nc": "071340"
+},
+{
+"nc": "071350"
+},
+{
+"nc": "071360"
+},
+{
+"nc": "071390"
+},
+{
+"nc": "071410"
+},
+{
+"nc": "07142010"
+},
+{
+"nc": "07142090"
+},
+{
+"nc": "071430"
+},
+{
+"nc": "071440"
+},
+{
+"nc": "071450"
+},
+{
+"nc": "07149020"
+},
+{
+"nc": "07149090"
+},
+{
+"nc": "080111"
+},
+{
+"nc": "080112"
+},
+{
+"nc": "080119"
+},
+{
+"nc": "080121"
+},
+{
+"nc": "080122"
+},
+{
+"nc": "080131"
+},
+{
+"nc": "080132"
+},
+{
+"nc": "08021110"
+},
+{
+"nc": "08021190"
+},
+{
+"nc": "08021210"
+},
+{
+"nc": "08021290"
+},
+{
+"nc": "080221"
+},
+{
+"nc": "080222"
+},
+{
+"nc": "080231"
+},
+{
+"nc": "080232"
+},
+{
+"nc": "080241"
+},
+{
+"nc": "080242"
+},
+{
+"nc": "080251"
+},
+{
+"nc": "080252"
+},
+{
+"nc": "080261"
+},
+{
+"nc": "080262"
+},
+{
+"nc": "080270"
+},
+{
+"nc": "080280"
+},
+{
+"nc": "080291"
+},
+{
+"nc": "080292"
+},
+{
+"nc": "08029910"
+},
+{
+"nc": "08029990"
+},
+{
+"nc": "08031010"
+},
+{
+"nc": "08031090"
+},
+{
+"nc": "08039011"
+},
+{
+"nc": "08039019"
+},
+{
+"nc": "08039090"
+},
+{
+"nc": "080410"
+},
+{
+"nc": "08042010"
+},
+{
+"nc": "08042090"
+},
+{
+"nc": "080430"
+},
+{
+"nc": "080440"
+},
+{
+"nc": "080450"
+},
+{
+"nc": "08051022"
+},
+{
+"nc": "08051024"
+},
+{
+"nc": "08051028"
+},
+{
+"nc": "08051080"
+},
+{
+"nc": "08052110"
+},
+{
+"nc": "08052190"
+},
+{
+"nc": "080522"
+},
+{
+"nc": "080529"
+},
+{
+"nc": "080540"
+},
+{
+"nc": "08055010"
+},
+{
+"nc": "08055090"
+},
+{
+"nc": "080590"
+},
+{
+"nc": "08061010"
+},
+{
+"nc": "08061090"
+},
+{
+"nc": "08062010"
+},
+{
+"nc": "08062030"
+},
+{
+"nc": "08062090"
+},
+{
+"nc": "080711"
+},
+{
+"nc": "080719"
+},
+{
+"nc": "080720"
+},
+{
+"nc": "08081010"
+},
+{
+"nc": "08081080"
+},
+{
+"nc": "08083010"
+},
+{
+"nc": "08083090"
+},
+{
+"nc": "080840"
+},
+{
+"nc": "080910"
+},
+{
+"nc": "080921"
+},
+{
+"nc": "080929"
+},
+{
+"nc": "08093020"
+},
+{
+"nc": "08093030"
+},
+{
+"nc": "08093080"
+},
+{
+"nc": "08094005"
+},
+{
+"nc": "08094090"
+},
+{
+"nc": "081010"
+},
+{
+"nc": "08102010"
+},
+{
+"nc": "08102090"
+},
+{
+"nc": "08103010"
+},
+{
+"nc": "08103030"
+},
+{
+"nc": "08103090"
+},
+{
+"nc": "08104010"
+},
+{
+"nc": "08104030"
+},
+{
+"nc": "08104050"
+},
+{
+"nc": "08104090"
+},
+{
+"nc": "081050"
+},
+{
+"nc": "081060"
+},
+{
+"nc": "081070"
+},
+{
+"nc": "081090"
+},
+{
+"nc": "08109020"
+},
+{
+"nc": "08109075"
+},
+{
+"nc": "08111011"
+},
+{
+"nc": "08111019"
+},
+{
+"nc": "08111090"
+},
+{
+"nc": "08112011"
+},
+{
+"nc": "08112019"
+},
+{
+"nc": "08112031"
+},
+{
+"nc": "08112039"
+},
+{
+"nc": "08112051"
+},
+{
+"nc": "08112059"
+},
+{
+"nc": "08112090"
+},
+{
+"nc": "08119011"
+},
+{
+"nc": "08119019"
+},
+{
+"nc": "08119031"
+},
+{
+"nc": "08119039"
+},
+{
+"nc": "08119050"
+},
+{
+"nc": "08119070"
+},
+{
+"nc": "08119075"
+},
+{
+"nc": "08119080"
+},
+{
+"nc": "08119085"
+},
+{
+"nc": "08119095"
+},
+{
+"nc": "081210"
+},
+{
+"nc": "08129025"
+},
+{
+"nc": "08129030"
+},
+{
+"nc": "08129040"
+},
+{
+"nc": "08129070"
+},
+{
+"nc": "08129098"
+},
+{
+"nc": "081310"
+},
+{
+"nc": "081320"
+},
+{
+"nc": "081330"
+},
+{
+"nc": "08134010"
+},
+{
+"nc": "08134030"
+},
+{
+"nc": "08134050"
+},
+{
+"nc": "08134065"
+},
+{
+"nc": "08134095"
+},
+{
+"nc": "08135012"
+},
+{
+"nc": "08135015"
+},
+{
+"nc": "08135019"
+},
+{
+"nc": "08135031"
+},
+{
+"nc": "08135039"
+},
+{
+"nc": "08135091"
+},
+{
+"nc": "08135099"
+},
+{
+"nc": "081400",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "090111"
+},
+{
+"nc": "090112"
+},
+{
+"nc": "090121"
+},
+{
+"nc": "090122"
+},
+{
+"nc": "09019010"
+},
+{
+"nc": "09019090"
+},
+{
+"nc": "090210"
+},
+{
+"nc": "090220"
+},
+{
+"nc": "090230"
+},
+{
+"nc": "090240"
+},
+{
+"nc": "090300"
+},
+{
+"nc": "090411"
+},
+{
+"nc": "090412"
+},
+{
+"nc": "09042110"
+},
+{
+"nc": "09042190"
+},
+{
+"nc": "090422"
+},
+{
+"nc": "090510"
+},
+{
+"nc": "090520"
+},
+{
+"nc": "090611"
+},
+{
+"nc": "090619"
+},
+{
+"nc": "090620"
+},
+{
+"nc": "090710"
+},
+{
+"nc": "090720"
+},
+{
+"nc": "090811"
+},
+{
+"nc": "090812"
+},
+{
+"nc": "090821"
+},
+{
+"nc": "090822"
+},
+{
+"nc": "090831"
+},
+{
+"nc": "090832"
+},
+{
+"nc": "090921"
+},
+{
+"nc": "090922"
+},
+{
+"nc": "090931"
+},
+{
+"nc": "090932"
+},
+{
+"nc": "090961"
+},
+{
+"nc": "090962"
+},
+{
+"nc": "091011"
+},
+{
+"nc": "091012"
+},
+{
+"nc": "09102010"
+},
+{
+"nc": "09102090"
+},
+{
+"nc": "091030"
+},
+{
+"nc": "09109105"
+},
+{
+"nc": "09109110"
+},
+{
+"nc": "09109190"
+},
+{
+"nc": "09109910"
+},
+{
+"nc": "09109931"
+},
+{
+"nc": "09109933"
+},
+{
+"nc": "09109939"
+},
+{
+"nc": "09109950"
+},
+{
+"nc": "09109991"
+},
+{
+"nc": "09109999"
+},
+{
+"nc": "100119",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100199",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100290",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100390",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100490",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100590",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "10061030"
+},
+{
+"nc": "10061050"
+},
+{
+"nc": "10061071"
+},
+{
+"nc": "10061079"
+},
+{
+"nc": "10061090"
+},
+{
+"nc": "10062011"
+},
+{
+"nc": "10062013"
+},
+{
+"nc": "10062015"
+},
+{
+"nc": "10062017"
+},
+{
+"nc": "10062019"
+},
+{
+"nc": "10062092"
+},
+{
+"nc": "10062094"
+},
+{
+"nc": "10062096"
+},
+{
+"nc": "10062098"
+},
+{
+"nc": "10062099"
+},
+{
+"nc": "10063021"
+},
+{
+"nc": "10063023"
+},
+{
+"nc": "10063025"
+},
+{
+"nc": "10063027"
+},
+{
+"nc": "10063029"
+},
+{
+"nc": "10063042"
+},
+{
+"nc": "10063044"
+},
+{
+"nc": "10063046"
+},
+{
+"nc": "10063048"
+},
+{
+"nc": "10063049"
+},
+{
+"nc": "10063061"
+},
+{
+"nc": "10063063"
+},
+{
+"nc": "10063065"
+},
+{
+"nc": "10063067"
+},
+{
+"nc": "10063069"
+},
+{
+"nc": "10063092"
+},
+{
+"nc": "10063094"
+},
+{
+"nc": "10063096"
+},
+{
+"nc": "10063098"
+},
+{
+"nc": "10063099"
+},
+{
+"nc": "100640"
+},
+{
+"nc": "100790",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100810",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100829",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100830",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100840",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100850",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100860",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "100890",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11010011",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11010015",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11010090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11022010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11022090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11029010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11029030",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11029050",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11029070",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11029090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031110",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031310",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031390",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031920",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031940",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031950",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11031990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032025",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032030",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032040",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032050",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032060",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11032090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041210",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041290",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041910",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041930",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041950",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041961",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041969",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041991",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11041999",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042240",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042250",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042295",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042340",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042398",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042904",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042905",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042908",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042917",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042930",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042951",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042955",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042959",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042981",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042985",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11042989",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11043010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11043090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110510",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110520",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110610",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11062010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11062090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11063010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11063090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11071011",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11071019",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11071091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11071099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110720",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110811",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110812",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110813",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110814",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11081910",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "11081990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110820",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "110900",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120241",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120242",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120300",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12040090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12051090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120590",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12060091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12060099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120710",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120729",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120730",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12074090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12075090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120760",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120770",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12079190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12079991",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12079996",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120810",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "120890",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12102010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12102090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121120",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12119086",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121221"
+},
+{
+"nc": "12129120",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12129180",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121292",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121293",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "121294",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12129941",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12129949",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12129995",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "12149090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130120",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130212",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130213",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130214",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13021905",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13021970",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13022010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13022090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130231",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13023210",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "13023290",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "130239",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "140490",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15071090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15079090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15081090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15089090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "150920",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "150930",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "150940",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "150990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "151010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "151090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15111090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15119011",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15119019",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15119099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15121191",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15121199",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15121990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15122190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15122990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131191",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131199",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131911",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131919",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131991",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15131999",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132130",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132911",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132919",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132950",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15132990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15141190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15141990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15149190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15149990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15151990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15152190",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15152990",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15153090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15155019",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15155099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15159039",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15159051",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15159059",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15159091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15159099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15162091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15162096",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15162098",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15171010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15171090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15179010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15179091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15179093",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15179099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15180010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15180091",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "15180099",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011210",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011290",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011310",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011390",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011410",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17011490",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170191",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17019910",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17019990",
+"condicion": "Solo cuando se encuentre destinada al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170211",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170219",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17022010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17022090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17023010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17023050",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17023090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17024010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17024090",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170250",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17026010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17026080",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17026095",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029010",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029030",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029050",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029071",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029075",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029079",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029080",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17029095",
+"condicion": "Solo cuando se encuentren destinadas al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170310",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "170390",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "17041010"
+},
+{
+"nc": "17041090"
+},
+{
+"nc": "17049010"
+},
+{
+"nc": "17049030"
+},
+{
+"nc": "17049051"
+},
+{
+"nc": "17049055"
+},
+{
+"nc": "17049061"
+},
+{
+"nc": "17049065"
+},
+{
+"nc": "17049071"
+},
+{
+"nc": "17049075"
+},
+{
+"nc": "17049081"
+},
+{
+"nc": "17049099"
+},
+{
+"nc": "180100"
+},
+{
+"nc": "180200",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "180310"
+},
+{
+"nc": "180320"
+},
+{
+"nc": "180400"
+},
+{
+"nc": "180500"
+},
+{
+"nc": "18061015"
+},
+{
+"nc": "18061020"
+},
+{
+"nc": "18061030"
+},
+{
+"nc": "18061090"
+},
+{
+"nc": "18062010"
+},
+{
+"nc": "18062030"
+},
+{
+"nc": "18062050"
+},
+{
+"nc": "18062070"
+},
+{
+"nc": "18062080"
+},
+{
+"nc": "18062095"
+},
+{
+"nc": "180631"
+},
+{
+"nc": "18063210"
+},
+{
+"nc": "18063290"
+},
+{
+"nc": "18069011"
+},
+{
+"nc": "18069019"
+},
+{
+"nc": "18069031"
+},
+{
+"nc": "18069039"
+},
+{
+"nc": "18069050"
+},
+{
+"nc": "18069060"
+},
+{
+"nc": "18069070"
+},
+{
+"nc": "18069090"
+},
+{
+"nc": "190110"
+},
+{
+"nc": "190120"
+},
+{
+"nc": "19019011"
+},
+{
+"nc": "19019019"
+},
+{
+"nc": "19019091"
+},
+{
+"nc": "19019095"
+},
+{
+"nc": "19019099"
+},
+{
+"nc": "190211"
+},
+{
+"nc": "19021910"
+},
+{
+"nc": "19021990"
+},
+{
+"nc": "19022010"
+},
+{
+"nc": "19022030"
+},
+{
+"nc": "19022091"
+},
+{
+"nc": "19022099"
+},
+{
+"nc": "19023010"
+},
+{
+"nc": "19023090"
+},
+{
+"nc": "19024010"
+},
+{
+"nc": "19024090"
+},
+{
+"nc": "190300"
+},
+{
+"nc": "19041010"
+},
+{
+"nc": "19041030"
+},
+{
+"nc": "19041090"
+},
+{
+"nc": "19042010"
+},
+{
+"nc": "19042091"
+},
+{
+"nc": "19042095"
+},
+{
+"nc": "19042099"
+},
+{
+"nc": "190430"
+},
+{
+"nc": "19049010"
+},
+{
+"nc": "19049080"
+},
+{
+"nc": "190510"
+},
+{
+"nc": "19052010"
+},
+{
+"nc": "19052030"
+},
+{
+"nc": "19052090"
+},
+{
+"nc": "19053111"
+},
+{
+"nc": "19053119"
+},
+{
+"nc": "19053130"
+},
+{
+"nc": "19053191"
+},
+{
+"nc": "19053199"
+},
+{
+"nc": "19053205"
+},
+{
+"nc": "19053211"
+},
+{
+"nc": "19053219"
+},
+{
+"nc": "19053291"
+},
+{
+"nc": "19053299"
+},
+{
+"nc": "19054010"
+},
+{
+"nc": "19054090"
+},
+{
+"nc": "19059010"
+},
+{
+"nc": "19059020"
+},
+{
+"nc": "19059030"
+},
+{
+"nc": "19059045"
+},
+{
+"nc": "19059055"
+},
+{
+"nc": "19059070"
+},
+{
+"nc": "19059080"
+},
+{
+"nc": "200110"
+},
+{
+"nc": "20019010"
+},
+{
+"nc": "20019020"
+},
+{
+"nc": "20019030"
+},
+{
+"nc": "20019040"
+},
+{
+"nc": "20019050"
+},
+{
+"nc": "20019065"
+},
+{
+"nc": "20019070"
+},
+{
+"nc": "20019092"
+},
+{
+"nc": "20019097"
+},
+{
+"nc": "20021011"
+},
+{
+"nc": "20021019"
+},
+{
+"nc": "20021090"
+},
+{
+"nc": "20029011"
+},
+{
+"nc": "20029019"
+},
+{
+"nc": "20029041"
+},
+{
+"nc": "20029049"
+},
+{
+"nc": "20031020"
+},
+{
+"nc": "20031030"
+},
+{
+"nc": "20039010"
+},
+{
+"nc": "20039090"
+},
+{
+"nc": "20041010"
+},
+{
+"nc": "20041091"
+},
+{
+"nc": "20041099"
+},
+{
+"nc": "20049010"
+},
+{
+"nc": "20049030"
+},
+{
+"nc": "20049050"
+},
+{
+"nc": "20049091"
+},
+{
+"nc": "20049098"
+},
+{
+"nc": "200510"
+},
+{
+"nc": "20052010"
+},
+{
+"nc": "20052020"
+},
+{
+"nc": "20052080"
+},
+{
+"nc": "200540"
+},
+{
+"nc": "200551"
+},
+{
+"nc": "200559"
+},
+{
+"nc": "200560"
+},
+{
+"nc": "200570"
+},
+{
+"nc": "200580"
+},
+{
+"nc": "200591"
+},
+{
+"nc": "20059910"
+},
+{
+"nc": "20059920"
+},
+{
+"nc": "20059930"
+},
+{
+"nc": "20059950"
+},
+{
+"nc": "20059960"
+},
+{
+"nc": "20059980"
+},
+{
+"nc": "20060010"
+},
+{
+"nc": "20060031"
+},
+{
+"nc": "20060035"
+},
+{
+"nc": "20060038"
+},
+{
+"nc": "20060091"
+},
+{
+"nc": "20060099"
+},
+{
+"nc": "200710"
+},
+{
+"nc": "20071010"
+},
+{
+"nc": "20071091"
+},
+{
+"nc": "20071099"
+},
+{
+"nc": "20079110"
+},
+{
+"nc": "20079130"
+},
+{
+"nc": "20079190"
+},
+{
+"nc": "20079910"
+},
+{
+"nc": "20079920"
+},
+{
+"nc": "20079931"
+},
+{
+"nc": "20079933"
+},
+{
+"nc": "20079935"
+},
+{
+"nc": "20079939"
+},
+{
+"nc": "20079950"
+},
+{
+"nc": "20079993"
+},
+{
+"nc": "20079997"
+},
+{
+"nc": "20081110"
+},
+{
+"nc": "20081191"
+},
+{
+"nc": "20081196"
+},
+{
+"nc": "20081198"
+},
+{
+"nc": "20081912"
+},
+{
+"nc": "20081913"
+},
+{
+"nc": "20081919"
+},
+{
+"nc": "20081992"
+},
+{
+"nc": "20081993"
+},
+{
+"nc": "20081995"
+},
+{
+"nc": "20081999"
+},
+{
+"nc": "20082011"
+},
+{
+"nc": "20082019"
+},
+{
+"nc": "20082031"
+},
+{
+"nc": "20082039"
+},
+{
+"nc": "20082051"
+},
+{
+"nc": "20082059"
+},
+{
+"nc": "20082071"
+},
+{
+"nc": "20082079"
+},
+{
+"nc": "20082090"
+},
+{
+"nc": "20083011"
+},
+{
+"nc": "20083019"
+},
+{
+"nc": "20083031"
+},
+{
+"nc": "20083039"
+},
+{
+"nc": "20083051"
+},
+{
+"nc": "20083055"
+},
+{
+"nc": "20083059"
+},
+{
+"nc": "20083071"
+},
+{
+"nc": "20083075"
+},
+{
+"nc": "20083079"
+},
+{
+"nc": "20083090"
+},
+{
+"nc": "20084011"
+},
+{
+"nc": "20084019"
+},
+{
+"nc": "20084021"
+},
+{
+"nc": "20084029"
+},
+{
+"nc": "20084031"
+},
+{
+"nc": "20084039"
+},
+{
+"nc": "20084051"
+},
+{
+"nc": "20084059"
+},
+{
+"nc": "20084071"
+},
+{
+"nc": "20084079"
+},
+{
+"nc": "20084090"
+},
+{
+"nc": "20085011"
+},
+{
+"nc": "20085019"
+},
+{
+"nc": "20085031"
+},
+{
+"nc": "20085039"
+},
+{
+"nc": "20085051"
+},
+{
+"nc": "20085059"
+},
+{
+"nc": "20085061"
+},
+{
+"nc": "20085069"
+},
+{
+"nc": "20085071"
+},
+{
+"nc": "20085079"
+},
+{
+"nc": "20085092"
+},
+{
+"nc": "20085098"
+},
+{
+"nc": "20086011"
+},
+{
+"nc": "20086019"
+},
+{
+"nc": "20086031"
+},
+{
+"nc": "20086039"
+},
+{
+"nc": "20086050"
+},
+{
+"nc": "20086060"
+},
+{
+"nc": "20086070"
+},
+{
+"nc": "20086090"
+},
+{
+"nc": "20087011"
+},
+{
+"nc": "20087019"
+},
+{
+"nc": "20087031"
+},
+{
+"nc": "20087039"
+},
+{
+"nc": "20087051"
+},
+{
+"nc": "20087059"
+},
+{
+"nc": "20087061"
+},
+{
+"nc": "20087069"
+},
+{
+"nc": "20087071"
+},
+{
+"nc": "20087079"
+},
+{
+"nc": "20087092"
+},
+{
+"nc": "20087098"
+},
+{
+"nc": "20088011"
+},
+{
+"nc": "20088019"
+},
+{
+"nc": "20088031"
+},
+{
+"nc": "20088039"
+},
+{
+"nc": "20088050"
+},
+{
+"nc": "20088070"
+},
+{
+"nc": "20088090"
+},
+{
+"nc": "200891"
+},
+{
+"nc": "20089311"
+},
+{
+"nc": "20089319"
+},
+{
+"nc": "20089321"
+},
+{
+"nc": "20089329"
+},
+{
+"nc": "20089391"
+},
+{
+"nc": "20089393"
+},
+{
+"nc": "20089399"
+},
+{
+"nc": "20089703"
+},
+{
+"nc": "20089705"
+},
+{
+"nc": "20089712"
+},
+{
+"nc": "20089714"
+},
+{
+"nc": "20089716"
+},
+{
+"nc": "20089718"
+},
+{
+"nc": "20089732"
+},
+{
+"nc": "20089734"
+},
+{
+"nc": "20089736"
+},
+{
+"nc": "20089738"
+},
+{
+"nc": "20089751"
+},
+{
+"nc": "20089759"
+},
+{
+"nc": "20089772"
+},
+{
+"nc": "20089774"
+},
+{
+"nc": "20089776"
+},
+{
+"nc": "20089778"
+},
+{
+"nc": "20089792"
+},
+{
+"nc": "20089793"
+},
+{
+"nc": "20089794"
+},
+{
+"nc": "20089796"
+},
+{
+"nc": "20089797"
+},
+{
+"nc": "20089798"
+},
+{
+"nc": "20089911"
+},
+{
+"nc": "20089919"
+},
+{
+"nc": "20089921"
+},
+{
+"nc": "20089923"
+},
+{
+"nc": "20089924"
+},
+{
+"nc": "20089928"
+},
+{
+"nc": "20089931"
+},
+{
+"nc": "20089934"
+},
+{
+"nc": "20089936"
+},
+{
+"nc": "20089937"
+},
+{
+"nc": "20089938"
+},
+{
+"nc": "20089940"
+},
+{
+"nc": "20089941"
+},
+{
+"nc": "20089943"
+},
+{
+"nc": "20089945"
+},
+{
+"nc": "20089948"
+},
+{
+"nc": "20089949"
+},
+{
+"nc": "20089951"
+},
+{
+"nc": "20089963"
+},
+{
+"nc": "20089967"
+},
+{
+"nc": "20089972"
+},
+{
+"nc": "20089978"
+},
+{
+"nc": "20089985"
+},
+{
+"nc": "20089991"
+},
+{
+"nc": "20089999"
+},
+{
+"nc": "20091111"
+},
+{
+"nc": "20091119"
+},
+{
+"nc": "20091191"
+},
+{
+"nc": "20091199"
+},
+{
+"nc": "200912"
+},
+{
+"nc": "20091911"
+},
+{
+"nc": "20091919"
+},
+{
+"nc": "20091991"
+},
+{
+"nc": "20091998"
+},
+{
+"nc": "200921"
+},
+{
+"nc": "20092911"
+},
+{
+"nc": "20092919"
+},
+{
+"nc": "20092991"
+},
+{
+"nc": "20092999"
+},
+{
+"nc": "20093111"
+},
+{
+"nc": "20093119"
+},
+{
+"nc": "20093151"
+},
+{
+"nc": "20093159"
+},
+{
+"nc": "20093191"
+},
+{
+"nc": "20093199"
+},
+{
+"nc": "20093911"
+},
+{
+"nc": "20093919"
+},
+{
+"nc": "20093931"
+},
+{
+"nc": "20093939"
+},
+{
+"nc": "20093951"
+},
+{
+"nc": "20093955"
+},
+{
+"nc": "20093959"
+},
+{
+"nc": "20093991"
+},
+{
+"nc": "20093995"
+},
+{
+"nc": "20093999"
+},
+{
+"nc": "20094192"
+},
+{
+"nc": "20094199"
+},
+{
+"nc": "20094911"
+},
+{
+"nc": "20094919"
+},
+{
+"nc": "20094930"
+},
+{
+"nc": "20094991"
+},
+{
+"nc": "20094993"
+},
+{
+"nc": "20094999"
+},
+{
+"nc": "20095010"
+},
+{
+"nc": "20095090"
+},
+{
+"nc": "20096110"
+},
+{
+"nc": "20096190"
+},
+{
+"nc": "20096911"
+},
+{
+"nc": "20096919"
+},
+{
+"nc": "20096951"
+},
+{
+"nc": "20096959"
+},
+{
+"nc": "20096971"
+},
+{
+"nc": "20096979"
+},
+{
+"nc": "20096990"
+},
+{
+"nc": "200971"
+},
+{
+"nc": "20097120"
+},
+{
+"nc": "20097199"
+},
+{
+"nc": "20097911"
+},
+{
+"nc": "20097919"
+},
+{
+"nc": "20097930"
+},
+{
+"nc": "20097991"
+},
+{
+"nc": "20097998"
+},
+{
+"nc": "20098111"
+},
+{
+"nc": "20098119"
+},
+{
+"nc": "20098131"
+},
+{
+"nc": "20098151"
+},
+{
+"nc": "20098159"
+},
+{
+"nc": "20098195"
+},
+{
+"nc": "20098199"
+},
+{
+"nc": "20098911"
+},
+{
+"nc": "20098919"
+},
+{
+"nc": "20098934"
+},
+{
+"nc": "20098935"
+},
+{
+"nc": "20098936"
+},
+{
+"nc": "20098938"
+},
+{
+"nc": "20098950"
+},
+{
+"nc": "20098961"
+},
+{
+"nc": "20098963"
+},
+{
+"nc": "20098969"
+},
+{
+"nc": "20098971"
+},
+{
+"nc": "20098973"
+},
+{
+"nc": "20098979"
+},
+{
+"nc": "20098985"
+},
+{
+"nc": "20098986"
+},
+{
+"nc": "20098988"
+},
+{
+"nc": "20098989"
+},
+{
+"nc": "20098996"
+},
+{
+"nc": "20098997"
+},
+{
+"nc": "20098999"
+},
+{
+"nc": "20099011"
+},
+{
+"nc": "20099019"
+},
+{
+"nc": "20099021"
+},
+{
+"nc": "20099029"
+},
+{
+"nc": "20099031"
+},
+{
+"nc": "20099039"
+},
+{
+"nc": "20099041"
+},
+{
+"nc": "20099049"
+},
+{
+"nc": "20099051"
+},
+{
+"nc": "20099059"
+},
+{
+"nc": "20099071"
+},
+{
+"nc": "20099073"
+},
+{
+"nc": "20099079"
+},
+{
+"nc": "20099092"
+},
+{
+"nc": "20099094"
+},
+{
+"nc": "20099095"
+},
+{
+"nc": "20099096"
+},
+{
+"nc": "20099097"
+},
+{
+"nc": "20099098"
+},
+{
+"nc": "210111"
+},
+{
+"nc": "21011292"
+},
+{
+"nc": "21011298"
+},
+{
+"nc": "21012020"
+},
+{
+"nc": "21012092"
+},
+{
+"nc": "21012098"
+},
+{
+"nc": "21013011"
+},
+{
+"nc": "21013019"
+},
+{
+"nc": "21013091"
+},
+{
+"nc": "21013099"
+},
+{
+"nc": "21021031"
+},
+{
+"nc": "21021039"
+},
+{
+"nc": "21021090"
+},
+{
+"nc": "21022011"
+},
+{
+"nc": "21022019"
+},
+{
+"nc": "21022090"
+},
+{
+"nc": "210230"
+},
+{
+"nc": "210310"
+},
+{
+"nc": "210320"
+},
+{
+"nc": "21033010"
+},
+{
+"nc": "21033090"
+},
+{
+"nc": "21039010"
+},
+{
+"nc": "21039030"
+},
+{
+"nc": "21039090"
+},
+{
+"nc": "210410"
+},
+{
+"nc": "210420"
+},
+{
+"nc": "21050010"
+},
+{
+"nc": "21050091"
+},
+{
+"nc": "21050099"
+},
+{
+"nc": "21061020"
+},
+{
+"nc": "21061080"
+},
+{
+"nc": "21069020"
+},
+{
+"nc": "21069030"
+},
+{
+"nc": "21069051"
+},
+{
+"nc": "21069055"
+},
+{
+"nc": "21069059"
+},
+{
+"nc": "21069092"
+},
+{
+"nc": "21069098"
+},
+{
+"nc": "22011011"
+},
+{
+"nc": "22011019"
+},
+{
+"nc": "22011090"
+},
+{
+"nc": "220190"
+},
+{
+"nc": "220210"
+},
+{
+"nc": "220291"
+},
+{
+"nc": "22029911"
+},
+{
+"nc": "22029915"
+},
+{
+"nc": "22029919"
+},
+{
+"nc": "22029991"
+},
+{
+"nc": "22029995"
+},
+{
+"nc": "22029999"
+},
+{
+"nc": "22030001"
+},
+{
+"nc": "22030009"
+},
+{
+"nc": "22030010"
+},
+{
+"nc": "22041011"
+},
+{
+"nc": "22041013"
+},
+{
+"nc": "22041015"
+},
+{
+"nc": "22041091"
+},
+{
+"nc": "22041093"
+},
+{
+"nc": "22041094"
+},
+{
+"nc": "22041096"
+},
+{
+"nc": "22041098"
+},
+{
+"nc": "22042106"
+},
+{
+"nc": "22042107"
+},
+{
+"nc": "22042108"
+},
+{
+"nc": "22042109"
+},
+{
+"nc": "22042111"
+},
+{
+"nc": "22042112"
+},
+{
+"nc": "22042113"
+},
+{
+"nc": "22042117"
+},
+{
+"nc": "22042118"
+},
+{
+"nc": "22042119"
+},
+{
+"nc": "22042122"
+},
+{
+"nc": "22042123"
+},
+{
+"nc": "22042124"
+},
+{
+"nc": "22042126"
+},
+{
+"nc": "22042127"
+},
+{
+"nc": "22042128"
+},
+{
+"nc": "22042131"
+},
+{
+"nc": "22042132"
+},
+{
+"nc": "22042134"
+},
+{
+"nc": "22042136"
+},
+{
+"nc": "22042137"
+},
+{
+"nc": "22042138"
+},
+{
+"nc": "22042142"
+},
+{
+"nc": "22042143"
+},
+{
+"nc": "22042144"
+},
+{
+"nc": "22042146"
+},
+{
+"nc": "22042147"
+},
+{
+"nc": "22042148"
+},
+{
+"nc": "22042161"
+},
+{
+"nc": "22042162"
+},
+{
+"nc": "22042166"
+},
+{
+"nc": "22042167"
+},
+{
+"nc": "22042168"
+},
+{
+"nc": "22042169"
+},
+{
+"nc": "22042171"
+},
+{
+"nc": "22042174"
+},
+{
+"nc": "22042176"
+},
+{
+"nc": "22042177"
+},
+{
+"nc": "22042178"
+},
+{
+"nc": "22042179"
+},
+{
+"nc": "22042180"
+},
+{
+"nc": "22042181"
+},
+{
+"nc": "22042182"
+},
+{
+"nc": "22042183"
+},
+{
+"nc": "22042184"
+},
+{
+"nc": "22042185"
+},
+{
+"nc": "22042186"
+},
+{
+"nc": "22042187"
+},
+{
+"nc": "22042188"
+},
+{
+"nc": "22042189"
+},
+{
+"nc": "22042190"
+},
+{
+"nc": "22042191"
+},
+{
+"nc": "22042193"
+},
+{
+"nc": "22042194"
+},
+{
+"nc": "22042195"
+},
+{
+"nc": "22042196"
+},
+{
+"nc": "22042197"
+},
+{
+"nc": "22042198"
+},
+{
+"nc": "22042210"
+},
+{
+"nc": "22042222"
+},
+{
+"nc": "22042223"
+},
+{
+"nc": "22042224"
+},
+{
+"nc": "22042226"
+},
+{
+"nc": "22042227"
+},
+{
+"nc": "22042228"
+},
+{
+"nc": "22042232"
+},
+{
+"nc": "22042233"
+},
+{
+"nc": "22042238"
+},
+{
+"nc": "22042278"
+},
+{
+"nc": "22042279"
+},
+{
+"nc": "22042280"
+},
+{
+"nc": "22042281"
+},
+{
+"nc": "22042282"
+},
+{
+"nc": "22042283"
+},
+{
+"nc": "22042284"
+},
+{
+"nc": "22042285"
+},
+{
+"nc": "22042286"
+},
+{
+"nc": "22042288"
+},
+{
+"nc": "22042290"
+},
+{
+"nc": "22042291"
+},
+{
+"nc": "22042293"
+},
+{
+"nc": "22042294"
+},
+{
+"nc": "22042295"
+},
+{
+"nc": "22042296"
+},
+{
+"nc": "22042297"
+},
+{
+"nc": "22042298"
+},
+{
+"nc": "22042910"
+},
+{
+"nc": "22042922"
+},
+{
+"nc": "22042923"
+},
+{
+"nc": "22042924"
+},
+{
+"nc": "22042926"
+},
+{
+"nc": "22042927"
+},
+{
+"nc": "22042928"
+},
+{
+"nc": "22042932"
+},
+{
+"nc": "22042938"
+},
+{
+"nc": "22042978"
+},
+{
+"nc": "22042980"
+},
+{
+"nc": "22042982"
+},
+{
+"nc": "22042984"
+},
+{
+"nc": "22042985"
+},
+{
+"nc": "22042986"
+},
+{
+"nc": "22042988"
+},
+{
+"nc": "22042990"
+},
+{
+"nc": "22042991"
+},
+{
+"nc": "22042993"
+},
+{
+"nc": "22042994"
+},
+{
+"nc": "22042995"
+},
+{
+"nc": "22042996"
+},
+{
+"nc": "22042997"
+},
+{
+"nc": "22042998"
+},
+{
+"nc": "22043010"
+},
+{
+"nc": "22043092"
+},
+{
+"nc": "22043094"
+},
+{
+"nc": "22043096"
+},
+{
+"nc": "22043098"
+},
+{
+"nc": "22051010"
+},
+{
+"nc": "22051090"
+},
+{
+"nc": "22059010"
+},
+{
+"nc": "22059090"
+},
+{
+"nc": "22060010"
+},
+{
+"nc": "22060031"
+},
+{
+"nc": "22060039"
+},
+{
+"nc": "22060051"
+},
+{
+"nc": "22060059"
+},
+{
+"nc": "22060081"
+},
+{
+"nc": "22060089"
+},
+{
+"nc": "220710"
+},
+{
+"nc": "22082012"
+},
+{
+"nc": "22082014"
+},
+{
+"nc": "22082016"
+},
+{
+"nc": "22082018"
+},
+{
+"nc": "22082026"
+},
+{
+"nc": "22082028"
+},
+{
+"nc": "22082062"
+},
+{
+"nc": "22082066"
+},
+{
+"nc": "22082069"
+},
+{
+"nc": "22082086"
+},
+{
+"nc": "22082088"
+},
+{
+"nc": "22083011"
+},
+{
+"nc": "22083019"
+},
+{
+"nc": "22083030"
+},
+{
+"nc": "22083041"
+},
+{
+"nc": "22083049"
+},
+{
+"nc": "22083061"
+},
+{
+"nc": "22083069"
+},
+{
+"nc": "22083071"
+},
+{
+"nc": "22083079"
+},
+{
+"nc": "22083082"
+},
+{
+"nc": "22083088"
+},
+{
+"nc": "22084011"
+},
+{
+"nc": "22084031"
+},
+{
+"nc": "22084039"
+},
+{
+"nc": "22084051"
+},
+{
+"nc": "22084091"
+},
+{
+"nc": "22084099"
+},
+{
+"nc": "22085011"
+},
+{
+"nc": "22085019"
+},
+{
+"nc": "22085091"
+},
+{
+"nc": "22085099"
+},
+{
+"nc": "22086011"
+},
+{
+"nc": "22086019"
+},
+{
+"nc": "22086091"
+},
+{
+"nc": "22086099"
+},
+{
+"nc": "22087010"
+},
+{
+"nc": "22087090"
+},
+{
+"nc": "22089011"
+},
+{
+"nc": "22089019"
+},
+{
+"nc": "22089033"
+},
+{
+"nc": "22089038"
+},
+{
+"nc": "22089041"
+},
+{
+"nc": "22089045"
+},
+{
+"nc": "22089048"
+},
+{
+"nc": "22089054"
+},
+{
+"nc": "22089056"
+},
+{
+"nc": "22089069"
+},
+{
+"nc": "22089071"
+},
+{
+"nc": "22089075"
+},
+{
+"nc": "22089077"
+},
+{
+"nc": "22089078"
+},
+{
+"nc": "22089091"
+},
+{
+"nc": "22089099"
+},
+{
+"nc": "22090011"
+},
+{
+"nc": "22090019"
+},
+{
+"nc": "22090091"
+},
+{
+"nc": "22090099"
+},
+{
+"nc": "23021010",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23021090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23023010",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23023090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23024002",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23024008",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23024010",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23024090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230250",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23031011",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23031019",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23031090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23032010",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23032090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230330",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230400",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230500",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230610",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230620",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230630",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230641",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230649",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230650",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "230660",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23069005",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23070011",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23070019",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "23070090",
+"condicion": "Solo cuando se encuentre destinado al consumo humano o a la industria alimentaria."
+},
+{
+"nc": "240210"
+},
+{
+"nc": "24022010"
+},
+{
+"nc": "24022090"
+},
+{
+"nc": "240290"
+},
+{
+"nc": "240311"
+},
+{
+"nc": "24031910"
+},
+{
+"nc": "24031990"
+},
+{
+"nc": "240391"
+},
+{
+"nc": "24039910"
+},
+{
+"nc": "24039990"
+},
+{
+"nc": "240411"
+},
+{
+"nc": "240412"
+},
+{
+"nc": "24041910",
+"condicion": "Solo cuando sean un riesgo para la salud pública."
+},
+{
+"nc": "24041990"
+},
+{
+"nc": "24049190"
+},
+{
+"nc": "240499"
+}
+]
+}

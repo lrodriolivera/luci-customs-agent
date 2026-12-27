@@ -125,6 +125,17 @@ function parsearListado(html) {
   return filas;
 }
 
+/**
+ * Periodo del que interesa el saldo: el vigente hoy; si no hay, el ultimo que ha
+ * empezado, y si ninguno ha empezado, el ultimo publicado.
+ */
+function elegirPeriodo(filas, hoy = new Date().toISOString().slice(0, 10)) {
+  const recientes = [...filas].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+  const empezado = (f) => (f.startDate || '') <= hoy;
+  return recientes.find((f) => empezado(f) && (!f.endDate || f.endDate >= hoy)) ||
+    recientes.find(empezado) || recientes[0];
+}
+
 /** Valor de un campo etiquetado de la pagina de detalle, ya aplanada. */
 function campo(texto, etiqueta) {
   // El valor va tras la etiqueta separado por celdas vacias; se corta en la
@@ -225,7 +236,8 @@ async function consultarContingente(orderNumber, year, cookieDada) {
   const filas = parsearListado(listado.res.body);
   if (!filas.length) return null;
 
-  const fila = filas[0];
+  // El mismo numero de orden ocupa una fila por periodo: la primera puede haber acabado.
+  const fila = elegirPeriodo(filas);
   const detalle = await getConSesion(
     `${BASE}quota_tariff_details.jsp?Lang=es&Code=${orderNumber}&StartDate=${fila.startDate}`,
     listado.cookie
@@ -255,6 +267,9 @@ async function consultarContingente(orderNumber, year, cookieDada) {
  *    contingente con varios periodos de validez ocupa una fila por periodo. Ese
  *    no es el final del listado: cortar ahi devolvia 1.125 de las ~1.960 filas.
  *    El final se reconoce por una pagina SIN FILAS.
+ *
+ * `opciones.limiteEn` (milisegundos de epoca) corta la paginacion con un error:
+ * con la fuente lenta, cada pagina puede tardar hasta TIMEOUT_MS.
  */
 async function listarAno(year, opciones = {}) {
   let cookie = opciones.cookie || await abrirSesion();
@@ -262,6 +277,7 @@ async function listarAno(year, opciones = {}) {
   const filasTodas = [];
 
   for (let pagina = 0; pagina < tope; pagina++) {
+    if (Date.now() >= (opciones.limiteEn ?? Infinity)) throw new Error(`QUOTA: plazo agotado leyendo el listado (página ${pagina + 1})`);
     const offset = pagina * POR_PAGINA;
     const url = `${BASE}quota_list.jsp?Lang=es&Year=${year}&Expand=true&Offset=${offset}`;
 
@@ -277,23 +293,21 @@ async function listarAno(year, opciones = {}) {
     filasTodas.push(...filas);
   }
 
-  // Se devuelve una entrada por numero de orden, quedandose con el periodo mas
-  // reciente: es el que decide el saldo que se puede pedir hoy.
+  // Se devuelve una entrada por numero de orden, con el periodo que decide el saldo
+  // que se puede pedir hoy.
   const porOrden = new Map();
   for (const fila of filasTodas) {
-    const previa = porOrden.get(fila.orderNumber);
-    if (!previa || (fila.startDate || '') > (previa.startDate || '')) {
-      porOrden.set(fila.orderNumber, fila);
-    }
+    porOrden.set(fila.orderNumber, [...(porOrden.get(fila.orderNumber) || []), fila]);
   }
 
-  return [...porOrden.values()];
+  return [...porOrden.values()].map((filas) => elegirPeriodo(filas));
 }
 
 module.exports = {
   parsearImporte,
   parsearListado,
   parsearDetalle,
+  elegirPeriodo,
   consultarContingente,
   listarAno,
   abrirSesion

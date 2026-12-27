@@ -74,6 +74,7 @@ describe('requisitos del H1', () => {
     expect(res.body.data).toEqual({
       servicio: 'cau', listo: false, faltan: error.faltan,
       datos: {
+        preference: '100', preferenciasAdmitidas: expect.objectContaining({ 100: expect.any(String), 300: expect.any(String) }), goodsLocation: '', regionOfDestination: '',
         invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: '',
         incoterm: '', gastosASumar: null,
         freightAmount: null, freightCurrency: 'EUR', insuranceAmount: null, insuranceCurrency: 'EUR',
@@ -81,12 +82,15 @@ describe('requisitos del H1', () => {
         otherAdjustments: [], codigosDeAjuste: expect.objectContaining({ AB: expect.any(String), AI: expect.any(String), BF: expect.any(String) }),
         vatAdditions: [], conceptosBaseIva: expect.objectContaining({ THC: expect.any(String), T3: expect.any(String) }),
         invoiceCurrency: 'EUR', invoiceCurrencyWithoutBce: false, appliedExchangeRate: null,
-        procedure: '4000', additionalProcedure: ''
+        procedure: '4000', additionalProcedure: '',
+        transportDocumentNumber: '', transportDocumentType: '', transportDocumentTypeProposed: null,
+        transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
       },
       anulacion: { presentada: false, anulable: false },
       liquidacionAeat: null,
       predeclaracion: null,
-      avisos: []
+      avisos: [],
+      garantia: null
     });
   });
 
@@ -104,6 +108,17 @@ describe('requisitos del H1', () => {
       codigo: 'ADUANA_DISTINTA_DEL_RECINTO', elegida: 'ES003001', recinto: 'ES002801',
       texto: expect.stringContaining('el H1 se presentará en ES002801')
     })]);
+  });
+
+  test.each([
+    ['R', '26ESAGL2800000054', { guaranteeType: '1', grn: '26ESAGL2800000054' }],
+    ['R', '', null],
+    ['A', '26ESAGL2800000054', null]
+  ])('con pago %s y GRN de Ajustes «%s» dice qué garantía se declara', async (paymentMethod, garantiaGRN, garantia) => {
+    mockPreparar.mockResolvedValue({ requestXML: '<x/>' });
+    mockTenant.findById.mockReturnValue({ lean: async () => ({ customsConfig: { h1Service: 'cau', garantiaGRN } }) });
+    mockExpedition.findById.mockResolvedValue(expediente({ declaration: { paymentMethod } }));
+    expect((await request(app()).get('/api/declarations/e1/h1/requisitos')).body.data.garantia).toEqual(garantia);
   });
 
   test('con todo completo está listo', async () => {
@@ -126,6 +141,27 @@ describe('requisitos del H1', () => {
 });
 
 describe('datos del H1 en el expediente', () => {
+  test('documento de transporte: propone el tipo del modo y guarda el que confirma la agente', async () => {
+    mockPreparar.mockResolvedValue({ requestXML: '<x/>' });
+    const exp = expediente({ transportMode: 'road', transport: { documentNumber: 'CMR-1' } });
+    mockExpedition.findById.mockResolvedValue(exp);
+
+    const antes = await request(app()).get('/api/declarations/e1/h1/requisitos');
+    expect(antes.body.data.datos).toMatchObject({ transportDocumentNumber: 'CMR-1', transportDocumentType: '', transportDocumentTypeProposed: 'CMR' });
+
+    const res = await request(app()).put('/api/declarations/e1/h1/datos').send({ transportDocumentType: 'cmr', transportDocumentNumber: ' CMR-2 ' });
+    expect(res.status).toBe(200);
+    expect(exp.transport).toMatchObject({ documentType: 'CMR', documentNumber: 'CMR-2' });
+    expect(res.body.data).toMatchObject({ transportDocumentType: 'CMR', transportDocumentTypeProposed: null });
+  });
+
+  test.each([[{ transportDocumentType: 'constructor' }], [{ transportDocumentType: 'XX' }], [{ transportDocumentNumber: 'X'.repeat(71) }]])('rechaza %j', async (body) => {
+    const exp = expediente();
+    mockExpedition.findById.mockResolvedValue(exp);
+    expect((await request(app()).put('/api/declarations/e1/h1/datos').send(body)).status).toBe(400);
+    expect(exp.save).not.toHaveBeenCalled();
+  });
+
   test('guarda solo esos campos y deja intacto el resto del transporte y del representante', async () => {
     const exp = expediente();
     mockExpedition.findById.mockResolvedValue(exp);
@@ -558,3 +594,28 @@ describe('gastos a añadir a la base del IVA (THC, T3)', () => {
   });
 });
 
+
+describe('preferencia, ubicación y provincia de destino (UAT dic/2026)', () => {
+  const guardar = async (cuerpo) => {
+    const exp = expediente();
+    mockExpedition.findById.mockResolvedValue(exp);
+    return { exp, res: await request(app()).put('/api/declarations/e1/h1/datos').send(cuerpo) };
+  };
+
+  test('se guardan y se devuelven', async () => {
+    const { exp, res } = await guardar({ preference: '300', goodsLocation: 'es004601abcdef', regionOfDestination: '28' });
+    expect(res.status).toBe(200);
+    expect(exp.declaration).toMatchObject({ preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '28' });
+    expect(res.body.data).toMatchObject({ preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '28' });
+  });
+
+  test.each([
+    [{ preference: '000' }, 'preferencia'], [{ goodsLocation: 'Valencia' }, 'diez caracteres'], [{ regionOfDestination: '99' }, 'del 01 al 52'],
+    [{ procedure: '8295' }, 'régimen 82']
+  ])('no admite %j', async (cuerpo, mensaje) => {
+    const { exp, res } = await guardar(cuerpo);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain(mensaje);
+    expect(exp.save).not.toHaveBeenCalled();
+  });
+});

@@ -6,8 +6,8 @@
  * se ejecuta de verdad. BD efimera, NUNCA produccion.
  *
  * Cubre en particular:
- *   - createRequirement: hereda tenant/mrn del expediente, deadline por defecto
- *     +14 dias, transiciona el expediente a orange_channel/red_channel, 201.
+ *   - createRequirement: hereda tenant/mrn del expediente, fecha limite
+ *     obligatoria (400 si falta), sale en Plazos, transiciona el expediente a orange_channel/red_channel, 201.
  *   - updateRequirement: REGRESION del bug del timeline (status_changed no se
  *     disparaba porque se comparaba tras Object.assign) + guard de tenant.
  *   - addResponse: solo en estados permitidos (400 en el resto).
@@ -207,7 +207,9 @@ describe('requirementController (BD real)', () => {
             requirementType: 'documentary',
             channel: 'orange',
             subject: 'Factura comercial',
-            description: 'Aporte factura'
+            description: 'Aporte factura',
+            deadline: '2099-01-15',
+            receivedAt: '2026-01-02'
           },
           user
         },
@@ -218,11 +220,102 @@ describe('requirementController (BD real)', () => {
       const creado = res.body.data;
       expect(String(creado.tenantId)).toBe(TENANT_A.toString());
       expect(creado.mrn).toBe('25ES00280012345678'); // heredado de declaration.mrn
-      // deadline por defecto: +14 dias (no aporto uno)
-      expect(new Date(creado.deadline).getTime()).toBeGreaterThan(Date.now());
+      expect(new Date(creado.deadline).toISOString()).toBe('2099-01-15T00:00:00.000Z');
+      // El vencimiento sale tambien en «Plazos».
+      const plazo = await require('../../src/models/Deadline').findOne({ 'references.requirementId': creado._id });
+      expect(plazo).toMatchObject({ deadlineType: 'requirement_response', dueDate: new Date('2099-01-15') });
+      expect(String(plazo.tenantId)).toBe(TENANT_A.toString());
+      expect(new Date(creado.receivedAt).toISOString()).toContain('2026-01-02');
       // el expediente paso a orange_channel
       const recargado = await Expedition.findById(exp._id);
       expect(recargado.status).toBe('orange_channel');
+    });
+
+    it('sin fecha límite no inventa un plazo: la pide (400) y no crea nada', async () => {
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement(
+        { body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y' }, user },
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toMatch(/fecha límite/);
+      expect(await Requirement.countDocuments({ expeditionId: exp._id })).toBe(0);
+    });
+
+    it.each([
+      ['futura', '2099-01-02', '2099-01-15', /futura/],
+      ['posterior a la fecha límite', '2026-01-20', '2026-01-15', /posterior a la fecha límite/]
+    ])('rechaza una recepción %s', async (_, receivedAt, deadline, motivo) => {
+      const exp = await crearExpediente(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement(
+        { body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y', receivedAt, deadline }, user: usuario(TENANT_A) },
+        res
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toMatch(motivo);
+    });
+
+    it('al corregir la fecha y al resolver, «Plazos» se actualiza', async () => {
+      const Deadline = require('../../src/models/Deadline');
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement({ body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y', deadline: '2099-01-15' }, user }, res);
+      const id = String(res.body.data._id);
+      await controller.updateRequirement({ params: { id }, body: { deadline: '2099-02-20' }, user }, crearRes());
+      expect((await Deadline.findOne({ 'references.requirementId': id })).dueDate).toEqual(new Date('2099-02-20'));
+      await controller.resolveRequirement({ params: { id }, body: { status: 'levante', notes: 'ok' }, user }, crearRes());
+      expect((await Deadline.findOne({ 'references.requirementId': id })).status).toBe('completed');
+    });
+
+    it('el vencimiento sale en Plazos, se mueve con el requerimiento y se cierra al resolver (0ae427)', async () => {
+      const Deadline = require('../../src/models/Deadline');
+      const exp = await crearExpediente(TENANT_A);
+      const user = usuario(TENANT_A);
+      const res = crearRes();
+      await controller.createRequirement({
+        body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel: 'orange', subject: 'X', description: 'Y', deadline: '2099-01-15' },
+        user
+      }, res);
+      const buscar = () => Deadline.find({ tenantId: TENANT_A, 'references.requirementId': res.body.data._id });
+      let [plazo] = await buscar();
+      expect(plazo.dueDate.toISOString()).toContain('2099-01-15');
+
+      const params = { id: String(res.body.data._id) };
+      await controller.updateRequirement({ params, body: { deadline: '2099-02-20' }, user }, crearRes());
+      [plazo] = await buscar();
+      expect(plazo.dueDate.toISOString()).toContain('2099-02-20');
+
+      await controller.updateRequirement({ params, body: { status: 'resolved' }, user }, crearRes());
+      const plazos = await buscar();
+      expect(plazos).toHaveLength(1);
+      expect(plazos[0].status).toBe('completed');
+    });
+
+    it.each([
+      // [circuito real, estado previo, circuito del requerimiento, estado esperado]
+      ['yellow', 'declaration_submitted', 'orange', 'yellow_channel'],
+      ['green', 'green_channel', 'orange', 'green_channel'],
+      ['red', 'red_channel', 'orange', 'red_channel'],
+      ['green', 'completed', 'red', 'completed'],
+      [undefined, 'declaration_submitted', 'yellow', 'yellow_channel']
+    ])('el estado no contradice el circuito real (%s, %s, requerimiento %s) (HUMO-08)', async (circuito, status, channel, esperado) => {
+      const user = usuario(TENANT_A);
+      const exp = await crearExpediente(TENANT_A);
+      exp.status = status;
+      if (circuito) exp.declaration.channel = circuito;
+      await exp.save();
+
+      const res = crearRes();
+      await controller.createRequirement(
+        { body: { expeditionId: exp._id.toString(), requirementType: 'documentary', channel, subject: 'Factura', description: 'Aporte factura', deadline: '2099-01-15' }, user },
+        res
+      );
+      expect(res.statusCode).toBe(201);
+      expect((await Expedition.findById(exp._id)).status).toBe(esperado);
     });
 
     it('canal rojo transiciona el expediente a red_channel', async () => {
@@ -231,7 +324,7 @@ describe('requirementController (BD real)', () => {
 
       const res = crearRes();
       await controller.createRequirement(
-        { body: { expeditionId: exp._id.toString(), requirementType: 'physical', channel: 'red', subject: 'Inspeccion', description: 'Canal rojo' }, user },
+        { body: { expeditionId: exp._id.toString(), requirementType: 'physical', channel: 'red', subject: 'Inspeccion', description: 'Canal rojo', deadline: '2099-01-15' }, user },
         res
       );
 
@@ -291,6 +384,36 @@ describe('requirementController (BD real)', () => {
       const recargado = await Requirement.findById(req._id);
       expect(recargado.timeline.some(t => t.action === 'status_changed')).toBe(false);
       expect(recargado.priority).toBe('urgent');
+    });
+
+    it('solo cambia los campos editables: ni empresa, ni historial, ni respuestas', async () => {
+      const user = usuario(TENANT_A);
+      const req = await crearRequerimiento(TENANT_A);
+      const ajeno = new mongoose.Types.ObjectId();
+      const res = crearRes();
+      await controller.updateRequirement({
+        params: { id: req._id.toString() },
+        body: {
+          _id: ajeno, tenantId: TENANT_B, expeditionId: ajeno, mrn: 'OTRO', createdBy: ajeno, assignedTo: ajeno,
+          timeline: [], responses: [{ responseNumber: 9, responseType: 'documentary', notes: 'falsa' }],
+          resolution: { status: 'levante' }, resolvedAt: new Date(), aeatCommunication: { notificationNumber: 'X' },
+          physicalInspection: { completed: true }, notifications: [{ type: 'email' }], status: 'in_progress', internalNotes: 'nota'
+        },
+        user
+      }, res);
+
+      expect(res.statusCode).toBe(200);
+      const d = (await Requirement.findById(req._id)).toObject();
+      expect(String(d.tenantId)).toBe(String(TENANT_A));
+      expect(String(d.expeditionId)).toBe(String(req.expeditionId));
+      expect(d.mrn).toBe(req.mrn);
+      expect([d.createdBy, d.assignedTo, d.resolvedAt, d.physicalInspection]).toEqual([undefined, undefined, undefined, undefined]);
+      expect(d.responses).toHaveLength(0);
+      expect(d.notifications).toHaveLength(0);
+      expect(d.resolution?.status).toBeUndefined();
+      expect(d.aeatCommunication?.notificationNumber).toBeUndefined();
+      expect(d.timeline.map((t) => t.action)).toEqual(['status_changed']);
+      expect(d).toMatchObject({ status: 'in_progress', internalNotes: 'nota' });
     });
 
     it('devuelve 404 y no toca el requerimiento de otro tenant', async () => {
@@ -1247,7 +1370,8 @@ describe('requirementController (BD real)', () => {
             requirementType: 'documentary',
             channel: 'orange',
             subject: 'X',
-            description: 'Y'
+            description: 'Y',
+            deadline: '2099-01-15'
             // NO provee mrn ni lrn
           },
           user

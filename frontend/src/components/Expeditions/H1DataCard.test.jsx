@@ -54,6 +54,34 @@ describe('<H1DataCard />', () => {
     olvidarCatalogoRegimenesH1()
   })
 
+  test('documento de transporte: propone el tipo del modo, lo confirma la agente y se guarda', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global',
+      transportDocumentType: '', transportDocumentNumber: 'DOC-1', transportDocumentTypeProposed: 'CMR',
+      transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
+    } }))
+    updateH1Data.mockResolvedValue({ data: { success: true } })
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1' }} />)
+    await waitFor(() => expect(container.querySelector('#h1-transport-document-type')).toBeInTheDocument())
+    expect(container.querySelector('#h1-transport-document-type')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: /h1TransportDoc.accept|Confirmar/ }))
+    expect(container.querySelector('#h1-transport-document-type')).toHaveValue('CMR')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', { transportDocumentType: 'CMR' }))
+  })
+
+  test('con pago aplazado enseña la garantía que se declara (H1-13)', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({
+      garantia: { guaranteeType: '1', grn: '26ESAGL2800000054' },
+      datos: { invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', paymentMethod: 'R' }
+    }))
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1' }} />)
+    expect(await screen.findByText(/h1Guarantee|26ESAGL2800000054/)).toBeInTheDocument()
+    // Al cambiar la forma de pago sin guardar deja de ser cierto.
+    fireEvent.change(container.querySelector('#h1-payment-method'), { target: { value: 'A' } })
+    expect(screen.queryByText(/h1Guarantee|26ESAGL2800000054/)).not.toBeInTheDocument()
+  })
+
   test('régimen: desplegable con las combinaciones oficiales agrupadas y guarda 40.71', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: { invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '' } }))
     updateH1Data.mockResolvedValue({ data: { success: true } })
@@ -478,6 +506,21 @@ describe('<H1DataCard />', () => {
     expect(screen.getAllByText('+5,81')).toHaveLength(2)
   })
 
+  test('con diferencia total 0 no dice que la AEAT liquida 0,00 EUR más (H1-06, H1-11)', async () => {
+    const conArancelCero = { ...comparacion(false, 1194.19), partidas: [{ numero: 1, tributos: [
+      { tipo: 'A00', luci: { base: 1000, cuota: 0 }, aeat: null, diferencia: 0 },
+      { tipo: 'B00', luci: { base: 1000, cuota: 210 }, aeat: { base: 900, cuota: 210 }, diferencia: 0 }
+    ] }] }
+    getH1Requirements.mockResolvedValue(respuesta({ listo: true, faltan: [], anulacion: { presentada: true, anulable: false },
+      liquidacionAeat: { fuente: 'consulta', comparacion: conArancelCero, certificados: null } }))
+    render(<H1DataCard expedition={presentada} soloEstado />)
+
+    expect(await screen.findByText(/El total de la AEAT es el mismo que el de LUCI/)).toBeInTheDocument()
+    expect(screen.queryByText(/La AEAT liquida/)).not.toBeInTheDocument()
+    expect(screen.getByText('Arancel (A00)').closest('tr')).not.toHaveClass('bg-red-50')
+    expect(screen.getByText('IVA (B00)').closest('tr')).toHaveClass('bg-red-50')
+  })
+
   test('lista los certificados que exige la AEAT por partida y organismo', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ listo: true, faltan: [], anulacion: { presentada: true, anulable: false },
       liquidacionAeat: { fuente: 'presentacion', comparacion: null, certificados: CERT } }))
@@ -589,5 +632,21 @@ describe('<H1DataCard />', () => {
 
     expect(await screen.findByRole('button', { name: 'Consultar estado en la AEAT' })).toBeInTheDocument()
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  test('ubicación, provincia de destino y preferencia se pueden indicar y se guardan', async () => {
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      dispatchAuthorizationScope: 'global', goodsLocation: '', regionOfDestination: '', preference: '100',
+      preferenciasAdmitidas: { 100: 'Régimen arancelario erga omnes', 300: 'Otras preferencias arancelarias (acuerdos)' }
+    } }))
+    updateH1Data.mockResolvedValue({ data: { success: true } })
+    render(<H1DataCard expedition={{ _id: 'e1' }} />)
+
+    fireEvent.change(await screen.findByLabelText('Preferencia (casilla 36)'), { target: { value: '300' } })
+    fireEvent.change(screen.getByLabelText('Ubicación de las mercancías (recinto y almacén)'), { target: { value: '4601ABCDEF' } })
+    fireEvent.change(screen.getByLabelText('Provincia de destino'), { target: { value: '46' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', { preference: '300', goodsLocation: '4601ABCDEF', regionOfDestination: '46' }))
   })
 })

@@ -482,20 +482,21 @@ class TaricService {
     // Productos agricolas (capitulos 01-24)
     if (parseInt(chapter) <= 24) {
       documents.push({
-        code: 'C400',
+        code: 'N851',
         name: 'Certificado fitosanitario',
         mandatory: ['CN', 'IN', 'BR', 'MX', 'CO', 'EC', 'PE'].includes(origin),
-        authority: 'SOIVRE'
+        authority: 'MAPA'
       });
     }
 
     // Productos de origen animal
     if (['01', '02', '03', '04', '05', '15', '16'].includes(chapter)) {
       documents.push({
-        code: 'N851',
-        name: 'Documento veterinario de entrada (DVE)',
+        ...(chapter === '01'
+          ? { code: 'C640', name: 'DSCE-A: documento sanitario común de entrada de animales' }
+          : { code: 'N853', name: 'DSCE-P: documento sanitario común de entrada de productos' }),
         mandatory: true,
-        authority: 'Sanidad Exterior'
+        authority: 'MAPA'
       });
     }
 
@@ -509,7 +510,7 @@ class TaricService {
     // Electronica (capitulo 85)
     if (chapter === '85') {
       documents.push({
-        code: 'Y922',
+        code: 'DOC-CE',
         name: 'Marcado CE',
         mandatory: true,
         description: 'Declaracion de conformidad CE'
@@ -802,6 +803,8 @@ class TaricService {
    */
   async recordSearch(params) {
     const { userId, tenantId, code, searchType, found, source, description, responseTime, resultSummary } = params;
+    // El historial es de cada usuario: una consulta sin sesion no se guarda.
+    if (!userId) return;
 
     try {
       await TaricSearchHistory.create({
@@ -817,7 +820,7 @@ class TaricService {
         resultSummary
       });
     } catch (error) {
-      logger.warn('Error guardando historial de busqueda:', error.message);
+      logger.warn(`Error guardando historial de busqueda: ${error.message}`);
     }
   }
 

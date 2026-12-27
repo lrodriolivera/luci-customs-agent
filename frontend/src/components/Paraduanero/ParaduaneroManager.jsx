@@ -23,13 +23,13 @@ import {
 const CONTROL_TYPES = {
   SOIVRE: {
     label: 'SOIVRE',
-    fullName: 'Servicio Oficial de Inspeccion',
+    fullName: 'Servicio Oficial de Inspección',
     color: 'blue',
     bgLight: 'bg-blue-50',
     borderColor: 'border-blue-200',
     textColor: 'text-blue-700',
     icon: ShieldCheckIcon,
-    description: 'Productos industriales, juguetes, electricos, textiles'
+    description: 'Seguridad de productos, RoHS/RAEE y calidad comercial'
   },
   MAPA: {
     label: 'MAPA',
@@ -39,7 +39,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-green-200',
     textColor: 'text-green-700',
     icon: BeakerIcon,
-    description: 'Control veterinario, fitosanitario, piensos'
+    description: 'Control veterinario, fitosanitario, alimentos y piensos'
   },
   SANIDAD: {
     label: 'SANIDAD',
@@ -49,17 +49,17 @@ const CONTROL_TYPES = {
     borderColor: 'border-red-200',
     textColor: 'text-red-700',
     icon: DocumentCheckIcon,
-    description: 'Productos alimentarios, cosmeticos, farmaceuticos'
+    description: 'Productos de origen humano y alimentos no animales para exportar'
   },
   MITERD: {
     label: 'MITERD',
-    fullName: 'Transicion Ecologica',
+    fullName: 'Transición Ecológica',
     color: 'purple',
     bgLight: 'bg-purple-50',
     borderColor: 'border-purple-200',
     textColor: 'text-purple-700',
     icon: ExclamationTriangleIcon,
-    description: 'CITES, residuos, quimicos REACH'
+    description: 'CITES, residuos, químicos REACH'
   },
   AEMPS: {
     label: 'AEMPS',
@@ -69,7 +69,7 @@ const CONTROL_TYPES = {
     borderColor: 'border-indigo-200',
     textColor: 'text-indigo-700',
     icon: BeakerIcon,
-    description: 'Medicamentos, productos sanitarios'
+    description: 'Medicamentos, productos sanitarios y cosméticos'
   },
   AESAN: {
     label: 'AESAN',
@@ -80,8 +80,63 @@ const CONTROL_TYPES = {
     textColor: 'text-orange-700',
     icon: DocumentCheckIcon,
     description: 'Seguridad alimentaria'
+  },
+  INTERIOR: {
+    label: 'INTERIOR',
+    fullName: 'Ministerio del Interior',
+    color: 'indigo',
+    bgLight: 'bg-indigo-50',
+    borderColor: 'border-indigo-200',
+    textColor: 'text-indigo-700',
+    icon: ExclamationTriangleIcon,
+    description: 'Precursores de explosivos y pirotecnia'
+  },
+  AEAT: {
+    label: 'AEAT',
+    fullName: 'Departamento de Aduanas e Impuestos Especiales',
+    color: 'purple',
+    bgLight: 'bg-purple-50',
+    borderColor: 'border-purple-200',
+    textColor: 'text-purple-700',
+    icon: ExclamationTriangleIcon,
+    description: 'Precursores de drogas'
   }
 }
+
+// Nombre en pantalla de cada subtipo del modelo ParaduaneroControl: la prueba
+// falla si el servidor puede crear uno que no este aqui.
+const SUBTIPOS = {
+  industrial_products: 'Productos industriales',
+  toys: 'Juguetes',
+  electrical: 'Material eléctrico',
+  ppe: 'Equipos de protección individual',
+  textiles: 'Productos textiles',
+  machinery: 'Maquinaria',
+  rohs_raee: 'RoHS y RAEE',
+  rohs_raee_com: 'RoHS y RAEE (solo si es un aparato eléctrico o electrónico)',
+  cites_flora: 'CITES: flora protegida',
+  cites_fauna: 'CITES: fauna protegida',
+  waste: 'Residuos y aparatos usados',
+  chemicals_reach: 'Productos químicos (REACH)',
+  ozone_depleting: 'Sustancias que agotan la capa de ozono',
+  f_gases: 'Gases fluorados',
+  other: 'Otros controles',
+  commercial_quality: 'Calidad comercial',
+  food_safety: 'Seguridad alimentaria',
+  veterinary: 'Control veterinario',
+  phytosanitary: 'Control fitosanitario',
+  animal_feed: 'Piensos',
+  explosive_precursors: 'Precursores de explosivos',
+  drug_precursors: 'Precursores de drogas',
+  pyrotechnics: 'Pirotecnia',
+  cosmetics: 'Cosméticos',
+  pharmaceuticals: 'Medicamentos',
+  medical_devices: 'Productos sanitarios'
+}
+
+// Solo se ensena el codigo si es un certificado del TARIC (casilla 44): los
+// demas documentos llevan una clave interna que podria tomarse por oficial.
+const CODIGO_OFICIAL = /^[A-Z]\d{3}$/
 
 // Estados con colores
 const STATUS_CONFIG = {
@@ -90,7 +145,7 @@ const STATUS_CONFIG = {
   documents_submitted: { label: 'Docs. enviados', color: 'blue', icon: DocumentCheckIcon },
   inspection_pending: { label: 'Insp. pendiente', color: 'orange', icon: CalendarDaysIcon },
   inspection_scheduled: { label: 'Insp. programada', color: 'indigo', icon: CalendarDaysIcon },
-  under_inspection: { label: 'En inspeccion', color: 'purple', icon: BeakerIcon },
+  under_inspection: { label: 'En inspección', color: 'purple', icon: BeakerIcon },
   lab_analysis: { label: 'En laboratorio', color: 'pink', icon: BeakerIcon },
   treatment_required: { label: 'Req. tratamiento', color: 'red', icon: ExclamationTriangleIcon },
   approved: { label: 'Aprobado', color: 'green', icon: CheckCircleIcon },
@@ -98,6 +153,17 @@ const STATUS_CONFIG = {
   rejected: { label: 'Rechazado', color: 'red', icon: XCircleIcon },
   cancelled: { label: 'Cancelado', color: 'gray', icon: XCircleIcon }
 }
+
+const ESTADO_PROHIBIDO = { label: 'Prohibido', color: 'red', icon: XCircleIcon }
+
+// Los controles creados antes de guardar el motivo lo llevan en su primer evento:
+// «Control MAPA creado - PROHIBIDO: ...».
+const motivoDe = (control) => control.reason ||
+  control.timeline?.find((e) => e.action === 'control_created')?.description?.split(/ creado - (.*)/s)[1] || ''
+
+const estaProhibido = (control) => Boolean(control.prohibited) || motivoDe(control).includes('PROHIBIDO')
+
+const partidasDe = (goods = []) => goods.map((g) => g.itemNumber).filter(Boolean).join(', ')
 
 export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
   const { t } = useTranslation()
@@ -141,7 +207,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
       setAnalysis(response.data?.data)
       if (silencioso) return
       if (response.data?.data?.controlsRequired === 0) {
-        toast.success('No se requieren controles paraduaneros')
+        toast('No se han encontrado controles para estos códigos. Compruebe las medidas en la AEAT.')
       } else {
         toast.success(`Se detectaron ${response.data?.data?.controlsRequired} controles necesarios`)
       }
@@ -158,7 +224,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
     ? 'Pulse "Analizar" para detectar si se requieren controles'
     : analysis.controlsRequired > 0
       ? 'Use «Crear Controles» para darlos de alta en el expediente'
-      : 'El análisis no ha encontrado controles para esta mercancía'
+      : 'El análisis no ha encontrado controles para estos códigos. No sustituye a la consulta de medidas en la AEAT.'
 
   const handleCreateControls = async () => {
     setCreating(true)
@@ -255,6 +321,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                   <span className={`w-2 h-2 rounded-full bg-${CONTROL_TYPES[ctrl.controlType]?.color || 'gray'}-500`} />
                   {ctrl.controlType}
                 </p>
+                {partidasDe(ctrl.affectedGoods) && <p className="mt-1">Partida: {partidasDe(ctrl.affectedGoods)}</p>}
                 <p className="mt-1">{ctrl.reason}</p>
                 {ctrl.notes && <p className="mt-1 text-yellow-800 italic">{ctrl.notes}</p>}
               </li>
@@ -271,7 +338,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
       )}
 
       {/* Medidas de control de la UE por partida, con sus certificados (TARIC oficial) */}
-      {analysis && <MedidasOficialesTaric partidas={analysis.officialMeasures || []} />}
+      {analysis && <MedidasOficialesTaric partidas={analysis.officialMeasures || []} exportacion={analysis.operationType === 'export'} />}
 
       {/* Lista de controles existentes */}
       {controls.length === 0 ? (
@@ -288,7 +355,12 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
         <div className="space-y-3">
           {controls.map((control) => {
             const typeConfig = CONTROL_TYPES[control.controlType] || CONTROL_TYPES.SOIVRE
-            const statusConfig = STATUS_CONFIG[control.status] || STATUS_CONFIG.pending
+            const motivo = motivoDe(control)
+            const prohibido = estaProhibido(control)
+            const sinResolver = !['approved', 'conditional', 'rejected', 'cancelled'].includes(control.status)
+            const statusConfig = prohibido && sinResolver
+              ? ESTADO_PROHIBIDO
+              : STATUS_CONFIG[control.status] || STATUS_CONFIG.pending
             const StatusIcon = statusConfig.icon
             const TypeIcon = typeConfig.icon
             const isExpanded = expandedControl === control._id
@@ -318,7 +390,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                           </span>
                         </div>
                         <p className="text-sm text-gray-600">
-                          {control.subType?.replace(/_/g, ' ')}
+                          {SUBTIPOS[control.subType] || SUBTIPOS.other}
                         </p>
                       </div>
                     </div>
@@ -351,10 +423,18 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                 {/* Contenido expandido */}
                 {isExpanded && (
                   <div className="p-4 bg-white border-t space-y-4">
+                    {/* Motivo y nota del analisis */}
+                    {(motivo || control.notes) && (
+                      <div className={`p-3 rounded-lg text-sm border ${prohibido ? 'bg-red-50 border-red-200 text-red-800' : 'bg-yellow-50 border-yellow-200 text-yellow-800'}`}>
+                        {motivo && <p className={prohibido ? 'font-medium' : ''}>{motivo}</p>}
+                        {control.notes && <p className={motivo ? 'mt-1' : ''}>{control.notes}</p>}
+                      </div>
+                    )}
+
                     {/* Mercancias afectadas */}
                     {control.affectedGoods?.length > 0 && (
                       <div>
-                        <p className="text-sm font-medium text-gray-700 mb-2">Mercancias afectadas:</p>
+                        <p className="text-sm font-medium text-gray-700 mb-2">Mercancías afectadas:</p>
                         <div className="text-sm text-gray-600 space-y-1">
                           {control.affectedGoods.map((good, idx) => (
                             <div key={idx} className="flex items-center gap-2">
@@ -386,7 +466,9 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                                 )}
                                 <div>
                                   <span className="text-sm font-medium">{doc.name}</span>
-                                  <span className="text-xs text-gray-500 ml-2">({doc.code})</span>
+                                  {CODIGO_OFICIAL.test(doc.code) && (
+                                    <span className="text-xs text-gray-500 ml-2">({doc.code})</span>
+                                  )}
                                   {doc.mandatory && (
                                     <span className="text-xs text-red-500 ml-1">*</span>
                                   )}
@@ -413,7 +495,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                     {control.inspection?.required && (
                       <div className="p-3 bg-orange-50 rounded-lg">
                         <p className="text-sm font-medium text-orange-800 mb-2">
-                          Inspeccion requerida
+                          Inspección requerida
                         </p>
                         {control.inspection.scheduled ? (
                           <div className="text-sm text-orange-700 space-y-1">
@@ -436,7 +518,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                         Vence: {new Date(control.deadline).toLocaleDateString('es-ES')}
                         {control.daysUntilDeadline !== null && (
                           <span className="ml-1">
-                            ({control.daysUntilDeadline > 0 ? `${control.daysUntilDeadline} dias` : 'Vencido'})
+                            ({control.daysUntilDeadline > 0 ? `${control.daysUntilDeadline} días` : 'Vencido'})
                           </span>
                         )}
                       </div>
@@ -449,7 +531,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                           Certificado emitido: {control.certificate.certificateNumber}
                         </p>
                         <p className="text-xs text-green-600">
-                          Valido hasta: {new Date(control.certificate.validUntil).toLocaleDateString('es-ES')}
+                          Válido hasta: {new Date(control.certificate.validUntil).toLocaleDateString('es-ES')}
                         </p>
                       </div>
                     )}
@@ -457,7 +539,8 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                     {/* Acciones rapidas */}
                     {!['approved', 'rejected', 'cancelled'].includes(control.status) && (
                       <div className="flex gap-2 pt-2 border-t">
-                        <button
+                        {/* Una prohibicion no se aprueba (el servidor tambien lo rechaza) */}
+                        {!prohibido && <button
                           onClick={(e) => {
                             e.stopPropagation()
                             handleChangeStatus(control._id, 'approved', 'Aprobado manualmente')
@@ -465,7 +548,7 @@ export default function ParaduaneroManager({ expeditionId, onControlsChange }) {
                           className="px-3 py-1.5 text-xs bg-green-600 text-white rounded hover:bg-green-700"
                         >
                           Aprobar
-                        </button>
+                        </button>}
                         <button
                           onClick={(e) => {
                             e.stopPropagation()

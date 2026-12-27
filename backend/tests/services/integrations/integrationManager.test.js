@@ -327,8 +327,8 @@ describe('IntegrationManager', () => {
       expect(integrationManager.statusCache.get('VUA')).toBe('simulation');
       expect(integrationManager.statusCache.get('TRACES')).toBe('simulation');
       expect(integrationManager.statusCache.get('NCTS')).toBe('simulation');
-      // AEAT no tiene servicio (codigo muerto eliminado): inactive, no simulado.
-      expect(integrationManager.statusCache.get('AEAT')).toBe('inactive');
+      // AEAT sin probar todavia: se dice, no se da por conectada ni inactiva.
+      expect(integrationManager.statusCache.get('AEAT')).toBe('unchecked');
     });
 
     test('debe actualizar lastHealthCheck con timestamp', async () => {
@@ -890,20 +890,32 @@ describe('IntegrationManager', () => {
   });
 
   describe('getUsageStats', () => {
-    test('debe retornar estadísticas simuladas de uso', () => {
+    test('sin medición no inventa cifras (HUMO-12)', () => {
       const stats = integrationManager.getUsageStats();
+      expect(stats.integrations).toBeNull();
+      expect(stats.totals).toBeNull();
+      expect(stats.message).toMatch(/no mide/);
+    });
+  });
 
-      expect(stats).toHaveProperty('period', 'last_30_days');
-      expect(stats).toHaveProperty('integrations');
-      expect(stats).toHaveProperty('totals');
+  describe('estado honesto (HUMO-12, HUMO-16)', () => {
+    test('un servicio en simulación sale como simulación aunque testConnectivity no lo diga', async () => {
+      tracesService.simulationMode = true;
+      tracesService.testConnectivity.mockResolvedValue({ success: true, environment: 'simulation', message: 'Modo simulación activo' });
+      const r = await integrationManager.healthCheck();
+      expect(r.integrations.TRACES).toMatchObject({ status: 'simulation', simulationMode: true });
+      expect((await integrationManager.checkIntegration('TRACES')).status).toBe('simulation');
+      delete tracesService.simulationMode;
+    });
 
-      expect(stats.integrations).toHaveProperty('AEAT');
-      expect(stats.integrations).toHaveProperty('VUA');
-      expect(stats.integrations).toHaveProperty('TRACES');
-      expect(stats.integrations).toHaveProperty('NCTS');
-
-      expect(stats.totals.calls).toBeGreaterThan(0);
-      expect(stats.totals.successRate).toBeGreaterThan(0);
+    test('la AEAT sale con el resultado de la última prueba real', async () => {
+      const aeat = require('../../../src/services/aeat/aeatRealService');
+      const antes = aeat.connectionStatus;
+      aeat.connectionStatus = { ...antes, lastCheck: '2026-12-26T10:00:00Z', isConnected: true };
+      expect((await integrationManager.healthCheck()).integrations.AEAT.status).toBe('active');
+      aeat.connectionStatus = { ...antes, lastCheck: '2026-12-26T10:00:00Z', isConnected: false };
+      expect((await integrationManager.healthCheck()).integrations.AEAT.status).toBe('error');
+      aeat.connectionStatus = antes;
     });
   });
 

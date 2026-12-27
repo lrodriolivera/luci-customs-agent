@@ -159,6 +159,6 @@ describe('aiService.classifyProduct — ruta jerarquica y codigos declarables', 
   });
 
   it('la clave de cache cambia de version: las respuestas del prompt anterior no se sirven', () => {
-    expect(aiService._classificationCacheKey('Impresora', {})).toMatch(/^taric_class_v3_[0-9a-f]{32}$/);
+    expect(aiService._classificationCacheKey('Impresora', {})).toMatch(/^taric_class_v6_[0-9a-f]{32}$/);
   });
 });

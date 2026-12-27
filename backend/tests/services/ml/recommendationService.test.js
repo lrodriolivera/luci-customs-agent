@@ -100,6 +100,26 @@ describe('Recommendation Service', () => {
     });
   });
 
+  describe('prueba de origen de cada acuerdo (HUMO-14)', () => {
+    const accion = (originCountry) => generateRecommendations({ originCountry, taricCode: '6109100010', customsValue: 100000 })
+      .recommendations.find(r => r.category === 'preferences');
+
+    test.each(['KR', 'CA', 'JP', 'GB', 'CL', 'SG'])('%s no usa EUR.1: pide la declaracion de origen', (pais) => {
+      const rec = accion(pais);
+      expect(JSON.stringify(rec)).not.toMatch(/EUR\.1/);
+      expect(rec.action).toMatch(/(declaración|comunicación) (de|sobre el) origen/i);
+    });
+
+    test('Corea: exportador autorizado por encima de 6.000 EUR', () => {
+      expect(accion('KR').action).toMatch(/exportador autorizado si el envío supera 6\.000 EUR/);
+    });
+
+    test.each([['MX', /EUR\.1/], ['CH', /EUR\.1/], ['VN', /EUR\.1/], ['TR', /A\.TR/]])('%s conserva su certificado', (pais, esperado) => {
+      expect(accion(pais).action).toMatch(esperado);
+      expect(accion(pais).action).not.toMatch(/Form A|Statement/);
+    });
+  });
+
   describe('getQuickRecommendations', () => {
     test('should provide quick recommendations array', () => {
       const result = getQuickRecommendations('CN', '8517120000', 50000);
@@ -134,18 +154,18 @@ describe('Recommendation Service', () => {
   describe('PREFERENCE_AGREEMENTS', () => {
     test('should have Canada CETA agreement', () => {
       expect(PREFERENCE_AGREEMENTS.CA).toBeDefined();
-      expect(PREFERENCE_AGREEMENTS.CA.name).toBe('CETA (Canada)');
+      expect(PREFERENCE_AGREEMENTS.CA.name).toBe('CETA (Canadá)');
       expect(PREFERENCE_AGREEMENTS.CA.avgSaving).toBeGreaterThan(0);
     });
 
     test('should have Japan JEFTA agreement', () => {
       expect(PREFERENCE_AGREEMENTS.JP).toBeDefined();
-      expect(PREFERENCE_AGREEMENTS.JP.name).toBe('JEFTA (Japan)');
+      expect(PREFERENCE_AGREEMENTS.JP.name).toBe('UE-Japón');
     });
 
     test('should have UK TCA agreement', () => {
       expect(PREFERENCE_AGREEMENTS.GB).toBeDefined();
-      expect(PREFERENCE_AGREEMENTS.GB.name).toContain('TCA');
+      expect(PREFERENCE_AGREEMENTS.GB.name).toContain('Reino Unido');
     });
 
     test('should include certificates for each agreement', () => {

@@ -25,6 +25,9 @@ require('../../src/models/Expedition');
 
 usarBaseDeDatosEnMemoria();
 
+const TaricCode = require('../../src/models/TaricCode');
+beforeEach(() => TaricCode.create({ code: '8534001100', level: 10, description: { es: 'Circuitos impresos' }, duties: { thirdCountry: 3 } }));
+
 const OWNER = new mongoose.Types.ObjectId();
 
 // Mercancia valida (cumple los required del RegimeGoodsSchema).
@@ -71,7 +74,7 @@ async function crearGarantia(total = 100000, owner = OWNER) {
 // Crea un regimen en el estado deseado recorriendo las transiciones reales.
 async function regimenActivo(regimeCode = '51', { conGarantia = true } = {}) {
   const r = await specialRegimeService.create(datos(regimeCode), OWNER);
-  await specialRegimeService.authorize(r._id, { controlOffice: 'ES00' }, OWNER);
+  await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001', controlOffice: 'ES00' }, OWNER);
   if (conGarantia) {
     const g = await crearGarantia();
     await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
@@ -88,7 +91,7 @@ describe('create', () => {
     expect(r.reference).toMatch(/^IP-\d{4}-\d{5}$/);
     expect(r.status).toBe('draft');
     expect(String(r.owner)).toBe(String(OWNER));
-    // 85 -> electronics 3%: 10000*0.03=300 tariff; vat=(10300)*0.21=2163
+    // Tipo del catalogo, 3%: 10000*0.03=300 tariff; vat=(10300)*0.21=2163
     expect(r.goods[0].suspendedDuties.tariff).toBe(300);
     expect(r.goods[0].suspendedDuties.vat).toBeCloseTo(2163, 2);
     expect(r.totals.totalGuaranteed).toBeCloseTo(2463, 2);
@@ -108,21 +111,19 @@ describe('create', () => {
   });
 });
 
-// ===================== calculateSuspendedDuties (todas las tasas) =====================
+describe('duración y arancel sin calcular (HUMO-10)', () => {
+  const meses = (r) => (r.deadlineDate.getFullYear() - r.startDate.getFullYear()) * 12 + r.deadlineDate.getMonth() - r.startDate.getMonth();
 
-describe('calculateSuspendedDuties', () => {
-  const svc = specialRegimeService;
-  test('agricola 15%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '08010000' }, '51').tariff).toBe(150);
+  test.each([['51', 6], ['53', 9], ['71', 18]])('el régimen %s vence a los %d meses escritos', async (codigo, durationMonths) => {
+    const r = await specialRegimeService.create(datos(codigo, { durationMonths, startDate: '2026-12-10' }), OWNER);
+    expect(meses(r)).toBe(durationMonths);
   });
-  test('textil 12%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '61091000' }, '51').tariff).toBe(120);
-  });
-  test('vehiculos 10%', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000, taricCode: '87032000' }, '51').tariff).toBe(100);
-  });
-  test('default 5% cuando no hay taricCode', () => {
-    expect(svc.calculateSuspendedDuties({ customsValue: 1000 }, '51').tariff).toBe(50);
+
+  test('un código fuera del catálogo queda pendiente y no deja activar', async () => {
+    const r = await specialRegimeService.create(datos('51', { goods: [good({ taricCode: '99999999' })] }), OWNER);
+    expect(r.goods[0].suspendedDuties.pending).toBe(true);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
+    await expect(specialRegimeService.activate(r._id, OWNER)).rejects.toThrow(/falta el arancel/);
   });
 });
 
@@ -131,7 +132,7 @@ describe('calculateSuspendedDuties', () => {
 describe('authorize / activate', () => {
   test('activate exige garantia cuando totalGuaranteed > 0', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, { controlOffice: 'ES00' }, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001', controlOffice: 'ES00' }, OWNER);
     // Sin vincular garantia y con totalGuaranteed>0 -> error.
     await expect(specialRegimeService.activate(r._id, OWNER))
       .rejects.toThrow(/garantia/i);
@@ -152,7 +153,7 @@ describe('authorize / activate', () => {
 describe('linkGuarantee', () => {
   test('afecta el saldo de la garantia y registra el movimiento', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(100000);
 
     const { guarantee } = await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
@@ -164,7 +165,7 @@ describe('linkGuarantee', () => {
 
   test('saldo insuficiente lanza', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(10); // insuficiente
 
     await expect(specialRegimeService.linkGuarantee(r._id, g._id, OWNER))
@@ -173,7 +174,7 @@ describe('linkGuarantee', () => {
 
   test('garantia de otro owner: mismo error que si no existiera', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(100000, new mongoose.Types.ObjectId()); // ajena
 
     await expect(specialRegimeService.linkGuarantee(r._id, g._id, OWNER))
@@ -248,7 +249,7 @@ describe('discharge', () => {
       datos('53', { subType: 'partial_relief', temporaryAdmission: { monthlyDutyPercent: 3 } }),
       OWNER
     );
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia();
     await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
     await specialRegimeService.activate(r._id, OWNER);
@@ -312,6 +313,26 @@ describe('partialExit', () => {
     );
     // 100 -> 60 unidades
     expect(res.goods[0].quantity).toBe(60);
+  });
+
+  test('prorratea los pesos y con ellos el derecho por peso', async () => {
+    await TaricCode.updateOne({ code: '8534001100' }, { $set: { duties: { thirdCountry: 0, specific: { amount: 100, unit: 'EUR/100 kg' } } } });
+    const r = await regimenActivo('71');
+    r.goods[0].grossWeight = 60;
+    await r.save();
+    expect(r.goods[0].suspendedDuties.tariff).toBe(50);
+    const res = await specialRegimeService.partialExit(r._id, { goodId: r.goods[0]._id.toString(), quantity: 40 }, OWNER);
+    expect(res.goods[0]).toMatchObject({ netWeight: 30, grossWeight: 36 });
+    expect(res.goods[0].suspendedDuties.tariff).toBe(30);
+  });
+
+  test('si no se puede recalcular, prorratea lo guardado en vez de ponerlo a cero', async () => {
+    const r = await regimenActivo('71');
+    await TaricCode.deleteMany({});
+    await specialRegimeService.partialExit(r._id, { goodId: r.goods[0]._id.toString(), quantity: 40 }, OWNER);
+    const { suspendedDuties } = (await SpecialRegime.findById(r._id).lean()).goods[0];
+    expect(suspendedDuties).toMatchObject({ tariff: 180, vat: 1297.8, total: 1477.8, pending: false });
+    expect(suspendedDuties.note).toMatch(/prorrateado/);
   });
 
   test('elimina la mercancia si la cantidad llega a 0', async () => {
@@ -385,6 +406,16 @@ describe('getStats', () => {
     expect(stats.byRegime['51'].count).toBe(1);
     expect(stats.byRegime['71'].count).toBe(1);
     expect(stats.byStatus.draft).toBe(2);
+  });
+
+  test('los derechos suspendidos son los de los regimenes activos, no los borradores (HUMO-10)', async () => {
+    await specialRegimeService.create(datos('51'), OWNER);
+    expect((await specialRegimeService.getStats(OWNER)).totals.suspendedDuties).toBe(0);
+
+    const activo = await regimenActivo('51');
+    const stats = await specialRegimeService.getStats(OWNER);
+    expect(activo.totals.suspendedDuties).toBeGreaterThan(0);
+    expect(stats.totals.suspendedDuties).toBe(activo.totals.suspendedDuties);
   });
 
   test('aplica filtros de regimeCode y estado', async () => {

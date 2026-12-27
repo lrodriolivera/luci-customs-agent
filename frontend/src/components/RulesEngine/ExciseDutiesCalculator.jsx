@@ -10,6 +10,10 @@ import {
   DocumentTextIcon
 } from '@heroicons/react/24/outline'
 
+/** Fecha de hoy en España, AAAA-MM-DD (la del devengo si no se cambia). */
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+const CERVEZA = /^2203/
+
 export default function ExciseDutiesCalculator() {
   const { t } = useTranslation()
   const [detecting, setDetecting] = useState(false)
@@ -22,8 +26,10 @@ export default function ExciseDutiesCalculator() {
     quantity: '',
     unit: 'L',
     alcoholContent: '',
+    platoDegrees: '',
     price: '',
-    productType: ''
+    productType: '',
+    accrualDate: hoy()
   })
 
   const handleDetect = async (e) => {
@@ -78,6 +84,8 @@ export default function ExciseDutiesCalculator() {
         quantity: parseFloat(formData.quantity),
         unit: formData.unit,
         alcoholContent: formData.alcoholContent ? parseFloat(formData.alcoholContent) : undefined,
+        ...(CERVEZA.test(formData.taricCode) && formData.platoDegrees ? { platoDegrees: parseFloat(formData.platoDegrees) } : {}),
+        ...(detection?.category === 'HYDROCARBONS' ? { accrualDate: formData.accrualDate } : {}),
         price: formData.price ? parseFloat(formData.price) : undefined,
         productType: formData.productType || undefined
       })
@@ -165,7 +173,7 @@ export default function ExciseDutiesCalculator() {
                 type="text"
                 value={formData.taricCode}
                 onChange={(e) => setFormData({ ...formData, taricCode: e.target.value })}
-                placeholder="ej. 2203000010 (cerveza)"
+                placeholder="ej. 2203000100 (cerveza)"
                 maxLength={10}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500"
               />
@@ -227,6 +235,7 @@ export default function ExciseDutiesCalculator() {
                     <option value="L">Litros (L)</option>
                     <option value="kg">Kilogramos (kg)</option>
                     <option value="ton">Toneladas (ton)</option>
+                    <option value="GJ">Gigajulios (GJ)</option>
                     <option value="units">Unidades</option>
                     <option value="kWh">Kilovatios-hora (kWh)</option>
                     <option value="MWh">Megavatios-hora (MWh)</option>
@@ -251,6 +260,24 @@ export default function ExciseDutiesCalculator() {
                 </div>
               )}
 
+              {CERVEZA.test(formData.taricCode) && (
+                <div>
+                  <label htmlFor="excise-plato" className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('excise.platoDegrees')}
+                  </label>
+                  <input
+                    id="excise-plato"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={formData.platoDegrees}
+                    onChange={(e) => setFormData({ ...formData, platoDegrees: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{t('excise.platoHelp')}</p>
+                </div>
+              )}
+
               {detection.category === 'TOBACCO' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -269,6 +296,17 @@ export default function ExciseDutiesCalculator() {
 
               {detection.category === 'HYDROCARBONS' && (
                 <div>
+                  <label htmlFor="excise-devengo" className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('excise.accrualDate')}
+                  </label>
+                  <input
+                    id="excise-devengo"
+                    type="date"
+                    required
+                    value={formData.accrualDate}
+                    onChange={(e) => setFormData({ ...formData, accrualDate: e.target.value })}
+                    className="w-full mb-4 px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500"
+                  />
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tipo de Producto
                   </label>
@@ -339,6 +377,14 @@ export default function ExciseDutiesCalculator() {
                 Resultado de Detección
               </h3>
 
+              {detection.avisos?.length > 0 && (
+                <ul role="alert" className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md space-y-2">
+                  {detection.avisos.map((aviso) => (
+                    <li key={aviso} className="text-sm text-amber-900">{aviso}</li>
+                  ))}
+                </ul>
+              )}
+
               {detection.subject ? (
                 <div>
                   <div className={`p-4 rounded-lg mb-4 ${getCategoryColor(detection.category)}`}>
@@ -350,7 +396,7 @@ export default function ExciseDutiesCalculator() {
                   <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
                     <p className="text-sm font-medium text-yellow-900">⚠️ Producto Sujeto a IIEE</p>
                     <p className="text-xs text-yellow-800 mt-1">
-                      Este producto requiere cálculo y pago de Impuestos Especiales
+                      {t('excise.subjectHelp')}
                     </p>
                   </div>
                 </div>
@@ -388,7 +434,7 @@ export default function ExciseDutiesCalculator() {
                           <span className="font-medium">{calculation.subcategory}</span>
                         </div>
                       )}
-                      {calculation.rate && (
+                      {calculation.rate !== undefined && (
                         <div className="flex justify-between py-2 border-b">
                           <span className="text-gray-600">Tarifa:</span>
                           <span className="font-medium">{calculation.rate} {calculation.unit}</span>
@@ -415,13 +461,29 @@ export default function ExciseDutiesCalculator() {
                           <span className="text-gray-600">Componente proporcional:</span>
                           <span>{calculation.proportionalComponent.toFixed(2)} EUR</span>
                         </div>
-                        {calculation.minimumTax && (
-                          <div className="flex justify-between text-sm py-1">
-                            <span className="text-gray-600">Impuesto mínimo:</span>
-                            <span>{calculation.minimumTax.toFixed(2)} EUR</span>
-                          </div>
-                        )}
                       </div>
+                    )}
+                    {calculation.minimumTax > 0 && (
+                      <div className="mt-2 flex justify-between text-sm py-1">
+                        <span className="text-gray-600">
+                          Impuesto mínimo:{calculation.minimumApplied && <strong className="ml-1">{t('excise.minimumApplied')}</strong>}
+                        </span>
+                        <span>{calculation.minimumTax.toFixed(2)} EUR</span>
+                      </div>
+                    )}
+
+                    {calculation.epigraph && (
+                      <p className="mt-2 text-sm text-gray-700">{calculation.epigraph}</p>
+                    )}
+                    {calculation.legalBasis && (
+                      <p className="mt-1 text-xs text-gray-500">{calculation.legalBasis}</p>
+                    )}
+                    {calculation.avisos?.length > 0 && (
+                      <ul role="status" className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md space-y-2">
+                        {calculation.avisos.map((aviso) => (
+                          <li key={aviso} className="text-sm text-amber-900">{aviso}</li>
+                        ))}
+                      </ul>
                     )}
 
                     {calculation.note && (

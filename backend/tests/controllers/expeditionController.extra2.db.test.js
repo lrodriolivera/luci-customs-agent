@@ -211,6 +211,37 @@ describe('create: transformaciones de datos', () => {
     expect(res.body.data.consignee.address.city).toBe('Sevilla');
   });
 
+  test('importador sin calle: se guardan la ciudad y el pais (H1-19)', async () => {
+    const res = crearRes();
+    await ctrl.create({
+      body: {
+        operationType: 'import', transportMode: 'road',
+        client: { companyName: 'Fromage SA', nif: 'n1234567a', address: '', city: 'Gruyères', postalCode: '1663', country: 'ch' },
+        goods: [{ description: 'Item', quantity: 1, invoiceValue: 100 }]
+      },
+      user: usuario()
+    }, res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.client.address).toMatchObject({ city: 'Gruyères', postalCode: '1663', country: 'CH' });
+    // «ES» + su NIF no es un EORI: no se inventa a un cliente extranjero.
+    expect(res.body.data.client.eori || '').toBe('');
+    expect(res.body.data.client.eoriDeducido).toBe(false);
+  });
+
+  test('consignee sin calle: se guardan la ciudad y el pais de destino', async () => {
+    const res = crearRes();
+    await ctrl.create({
+      body: {
+        operationType: 'export', transportMode: 'road', client: { companyName: 'Test', nif: 'b12345678' },
+        consignee: { companyName: 'US Corp', address: '', city: 'Miami', country: 'US' },
+        goods: [{ description: 'Item', quantity: 1, invoiceValue: 100 }]
+      },
+      user: usuario()
+    }, res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.consignee.address).toMatchObject({ city: 'Miami', country: 'US' });
+  });
+
   test('incoterm como string se transforma en objeto', async () => {
     const user = usuario();
     const res = crearRes();

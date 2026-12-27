@@ -80,6 +80,22 @@ const MERCHANDISE_UNITS = [
   { code: 'TNE', label: 'Toneladas' }
 ];
 
+// Como llegan escritas las unidades en facturas y declaraciones. Solo
+// equivalencias inequivocas: lo demas se pregunta, no se adivina.
+const UNIDADES_EQUIVALENTES = {
+  KG: 'KGM', KGS: 'KGM',
+  PCS: 'PCE', PC: 'PCE', PZ: 'PCE', PZS: 'PCE', H87: 'PCE',
+  NAR: 'UNI', C62: 'UNI', UN: 'UNI', UD: 'UNI', UDS: 'UNI', UNIT: 'UNI', UNITS: 'UNI', EA: 'UNI',
+  MTK: 'M2', MTQ: 'M3', PR: 'PAR', DZN: 'DOZ', L: 'LTR'
+};
+
+/** Codigo SOIVRE de una unidad, o null si no tiene equivalencia segura. */
+const normalizarUnidad = (unidad) => {
+  const codigo = String(unidad || '').trim().toUpperCase();
+  const valida = codigo === 'LTR' || MERCHANDISE_UNITS.some(u => u.code === codigo);
+  return valida ? codigo : (UNIDADES_EQUIVALENTES[codigo] || null);
+};
+
 // =============================================
 // TIPOS DE CERTIFICADO SOLICITADO
 // =============================================
@@ -302,5 +318,6 @@ module.exports = {
   OPERATION_TYPES,
   DOCUMENT_TYPES,
   SOIVRE_CENTERS,
-  INSPECTION_POINTS
+  INSPECTION_POINTS,
+  normalizarUnidad
 };

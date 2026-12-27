@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 
 /**
  * PortalLayout — la envoltura del portal del cliente.
@@ -15,9 +15,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { changeLanguage: vi.fn(), language: 'es' } })
 }))
 
+let contexto
 vi.mock('react-router-dom', () => ({
   useParams: () => ({ token: 'tok-abc' }),
-  Outlet: () => null,
+  Outlet: ({ context }) => { contexto = context; return null },
   NavLink: ({ children }) => <span>{children}</span>,
   Link: ({ children }) => <span>{children}</span>
 }))
@@ -46,6 +47,19 @@ describe('PortalLayout', () => {
     render(<PortalLayout />)
 
     expect(await screen.findByText(/EXP-2026-C5004700/)).toBeInTheDocument()
+  })
+
+  it('refrescar trae el expediente actual, y si falla conserva el que había (6e4fa0)', async () => {
+    const con = (received) => ({ data: { data: { expeditionId: 'EXP-1', documentChecklist: [{ received }] } } })
+    portalAPI.access.mockResolvedValueOnce(con(false)).mockResolvedValueOnce(con(true)).mockRejectedValueOnce(new Error('red'))
+    render(<PortalLayout />)
+    await screen.findByText(/EXP-1/)
+
+    await act(() => contexto.refrescar())
+    expect(contexto.expedition.documentChecklist[0].received).toBe(true)
+
+    await act(() => contexto.refrescar())
+    expect(contexto.expedition.documentChecklist[0].received).toBe(true)
   })
 
   it('avisa cuando el enlace no es valido', async () => {

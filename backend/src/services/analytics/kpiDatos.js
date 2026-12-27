@@ -46,17 +46,18 @@ function _dias(dias) {
 /**
  * @param {string|ObjectId|null|undefined} tenantId ambito: string/ObjectId = ese tenant;
  *   undefined = super admin de plataforma (agrega todos los tenants); null = sin tenant (vacio).
- * @param {{ dias?: number }} [opciones]
+ * @param {{ dias?: number, desde?: Date, hasta?: Date, periodo?: string }} [opciones]
+ *   el periodo elegido en pantalla (desde/hasta) manda sobre `dias`
  * @returns {Promise<object>} `data` para kpiService (vacio si no hay ambito)
  */
-async function datosParaKPIs(tenantId, { dias = DIAS_POR_DEFECTO } = {}) {
+async function datosParaKPIs(tenantId, { dias = DIAS_POR_DEFECTO, desde, hasta, periodo } = {}) {
   // realMetrics no filtra con tenantId null, y aqui "sin tenant" no ve nada.
   if (tenantId === null) return {};
 
-  const days = _dias(dias);
-  const hasta = new Date();
-  const desde = new Date(hasta.getTime() - days * MS_POR_DIA);
-  const rango = { desde, hasta };
+  const fin = hasta || new Date();
+  const ini = desde || new Date(fin.getTime() - _dias(dias) * MS_POR_DIA);
+  const days = desde ? Math.max(1, Math.round((fin - ini) / MS_POR_DIA)) : _dias(dias);
+  const rango = { desde: ini, hasta: fin };
 
   const [volumen, canales, derechos, tiempos, activos] = await Promise.all([
     realMetrics.volumenDeclaraciones(tenantId, rango),
@@ -69,6 +70,7 @@ async function datosParaKPIs(tenantId, { dias = DIAS_POR_DEFECTO } = {}) {
   return {
     totalDeclarations: volumen.total,
     days,
+    ...(periodo ? { periodo } : {}),
     greenChannel: canales.conCanalAsignado > 0
       ? redondear1((canales.canales.green / canales.conCanalAsignado) * 100)
       : null,

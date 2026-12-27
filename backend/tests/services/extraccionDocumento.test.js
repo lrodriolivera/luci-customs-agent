@@ -6,7 +6,7 @@
  * de prueba del caso H1-01, recortadas.
  */
 const {
-  normalizarExtraccion, proponerCambios, aplicarCambios, SYSTEM_PROMPT, construirPrompt
+  normalizarExtraccion, proponerCambios, aplicarCambios, rellenarHuecosH1, SYSTEM_PROMPT, construirPrompt
 } = require('../../src/services/documentos/extraccionDocumento');
 
 const LECTURA_FACTURA = {
@@ -43,7 +43,7 @@ describe('extraccionDocumento', () => {
     test('una respuesta vacia o con forma inesperada da el esquema completo con nulos', () => {
       for (const bruto of [undefined, null, 'texto', [], {}]) {
         const d = normalizarExtraccion(bruto);
-        expect(d.exportador).toEqual({ nombre: null, direccion: null, ciudad: null, codigoPostal: null, pais: null, telefono: null, email: null });
+        expect(d.exportador).toEqual({ nombre: null, identificacionFiscal: null, direccion: null, ciudad: null, codigoPostal: null, pais: null, telefono: null, email: null });
         expect(d.partidas).toEqual([]);
         expect(d.totales).toEqual({ bultos: null, pesoBrutoKg: null, pesoNetoKg: null });
         expect(d.transporte.contenedores).toEqual([]);
@@ -135,16 +135,16 @@ describe('extraccionDocumento', () => {
 
     // UAT 16/Nov/2026 (EXP-2026-74AEEBBC): «Container No. / Seal: MSCU1150584400
     // 40HC / Seal SL264686400». El contenedor acababa en precintos y el tipo de carga en null.
-    test('BL con el contenedor con cifras de mas y su tamaño: contenedor de 11 caracteres, nota y FCL', () => {
+    test('BL con el contenedor con cifras de mas y su tamaño: no lo rellena recortado, lo avisa y sugiere FCL', () => {
       const d = normalizarExtraccion({
         tipoDetectado: 'bill_of_lading',
         transporte: { contenedores: [], precintos: ['MSCU1150584400', 'SL264686400'], tipoCarga: null, indicacionesCarga: ['40HC'] }
       });
-      expect(d.transporte).toMatchObject({ contenedores: ['MSCU1150584'], precintos: ['SL264686400'], tipoCarga: null });
+      expect(d.transporte).toMatchObject({ contenedores: [], precintos: ['SL264686400'], tipoCarga: null });
       expect(d.notas).toEqual([
         'Precintos (no son contenedores): SL264686400.',
-        'El documento trae el contenedor MSCU1150584400 con cifras de más: se ha tomado MSCU1150584 (4 letras y 7 cifras, ISO 6346); su dígito de control no cuadra: compruébalo con el documento.',
-        'El BL no indica FCL ni LCL: confírmalo con operaciones. Parece FCL: trae contenedor (MSCU1150584 40HC).'
+        'El documento trae el contenedor MSCU1150584400, que no es un número válido (4 letras y 7 cifras, ISO 6346): no se ha rellenado. Pide el número correcto.',
+        'El BL no indica FCL ni LCL: confírmalo con operaciones. Parece FCL: trae contenedor (MSCU1150584400 40HC).'
       ]);
     });
 
@@ -177,8 +177,8 @@ describe('extraccionDocumento', () => {
 
       expect(cont(['TGHU8842217 (40HC)', 'tghu 884221-7', 'Container MSCU1150584 / seal 99'])).toEqual(['TGHU8842217', 'MSCU1150584']);
       // El mismo contenedor leido dos veces es uno solo.
-      // Con cifras de mas se toman los 11 primeros caracteres (y se anota).
-      expect(cont(['MSCU1150584400'])).toEqual(['MSCU1150584']);
+      // Con cifras de mas no se recorta: se deja vacio (y se anota).
+      expect(cont(['MSCU1150584400'])).toEqual([]);
       expect(cont([null, '', 'N/A'])).toEqual([]);
     });
 
@@ -194,6 +194,50 @@ describe('extraccionDocumento', () => {
 
       expect(d.legible).toBe(false);
       expect(d.notas).toEqual(['ilegible', '7']);
+    });
+  });
+
+  describe('exportacion: NIF y EORI del exportador, destinatario y precintos', () => {
+    const LECTURA = {
+      tipoDetectado: 'commercial_invoice',
+      exportador: { nombre: 'Aceites SL', identificacionFiscal: 'ES-B12345674', codigoPostal: '41001' },
+      importador: { nombre: 'US Corp', direccion: '1 Main St', ciudad: 'Miami', codigoPostal: '33101', pais: 'US' }
+    };
+
+    test('el NIF y el EORI del exportador van al cliente y el importador, al destinatario', () => {
+      const datos = normalizarExtraccion(LECTURA);
+      expect(datos.exportador.identificacionFiscal).toBe('ES-B12345674');
+      const cambios = proponerCambios({ operationType: 'export', client: { companyName: 'Aceites SL' } }, datos, 'commercial_invoice');
+      const por = Object.fromEntries(cambios.map((c) => [c.clave, c.nuevo]));
+      expect(por).toMatchObject({ 'client.nif': 'B12345674', 'client.eori': 'ESB12345674', 'client.address.postalCode': '41001', 'consignee.address.country': 'US', 'consignee.address.postalCode': '33101' });
+      expect(Object.keys(por).some((k) => k.startsWith('exporter.'))).toBe(false);
+    });
+
+    test('no rellena solo el NIF si el documento es de otra empresa', () => {
+      const datos = normalizarExtraccion(LECTURA);
+      const expedition = (companyName) => ({ operationType: 'export', client: { companyName }, set: jest.fn() });
+      expect(rellenarHuecosH1(expedition('Otra Empresa SL'), datos, 'commercial_invoice').map((c) => c.clave)).not.toContain('client.nif');
+      expect(rellenarHuecosH1(expedition('Aceites SL'), datos, 'commercial_invoice').map((c) => c.clave)).toContain('client.nif');
+    });
+
+    test('un VAT que no es español no se da por NIF', () => {
+      const datos = normalizarExtraccion({ exportador: { identificacionFiscal: 'DE123456789' } });
+      expect(proponerCambios({ operationType: 'export' }, datos, 'commercial_invoice')).toEqual([]);
+    });
+
+    test('un solo contenedor: sus precintos se guardan con el', () => {
+      const datos = normalizarExtraccion({ tipoDetectado: 'bill_of_lading', transporte: { contenedores: ['TGHU8842217'], precintos: ['SL1', 'SL2'] } });
+      const expedition = { operationType: 'export', set(clave, valor) { this.escrito = { [clave]: valor }; } };
+      aplicarCambios(expedition, datos, 'bill_of_lading', ['transport.containers']);
+      expect(expedition.escrito).toEqual({ 'transport.containers': [{ number: 'TGHU8842217', sealNumber: 'SL1, SL2' }] });
+    });
+
+    test('varios contenedores: solo los precintos que el documento asigna; el resto no se reparte', () => {
+      const transporte = { contenedores: ['TGHU8842217', 'TXGU7359270'], precintos: ['SL1', 'SL2'] };
+      expect(normalizarExtraccion({ transporte }).transporte.equipos.map((x) => x.precintos)).toEqual([[], []]);
+      const precintosPorContenedor = [{ contenedor: 'TXGU7359270', precintos: ['SL2'] }];
+      expect(normalizarExtraccion({ transporte: { ...transporte, precintosPorContenedor } }).transporte.equipos)
+        .toEqual([{ numero: 'TGHU8842217', precintos: [] }, { numero: 'TXGU7359270', precintos: ['SL2'] }]);
     });
   });
 

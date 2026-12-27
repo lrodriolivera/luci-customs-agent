@@ -24,6 +24,8 @@
 const mongoose = require('mongoose');
 const { H7Declaration, Expedition, Transit, Inspection, Requirement, Guarantee, Payment, User } = require('../../models');
 const logger = require('../../config/logger');
+const { tipoOficial, aEuros } = require('../divisas/tiposCambioOficiales');
+const { cambioAplicado } = require('../divisas/cambioDelExpediente');
 
 /** Milisegundos en una hora, para los calculos de duracion. */
 const MS_POR_HORA = 3600000;
@@ -34,7 +36,7 @@ const MS_POR_HORA = 3600000;
  */
 const NO_DISPONIBLE = Object.freeze({
   SIN_PAGOS: 'No hay pagos registrados en el sistema: la recaudacion cobrada no se puede calcular',
-  SIN_VALOR_MERCANCIA: 'Los expedientes no tienen valor de mercancia informado (goodsSummary.totalValue = 0)',
+  SIN_VALOR_MERCANCIA: 'Las declaraciones presentadas del periodo no tienen valor de mercancia informado',
   SIN_HISTORICO: 'No hay suficiente historico para proyectar: se necesitan al menos 90 dias de datos',
   SIN_MODELO: 'No hay modelo entrenado: las predicciones requieren un historico del que aun no se dispone',
   SIN_FUENTE_CUMPLIMIENTO: 'La analitica de cumplimiento detallada (errores, plazos, puntuacion, OEA, riesgos) no tiene datos de origen: solo se calculan las tasas de rechazo e inspeccion, disponibles en /api/analytics/dashboard',
@@ -165,7 +167,44 @@ function _tipoDeducidoDelMrn() {
  * su total por tributo, asi que arancel+iva puede no coincidir con el total
  * liquidado, igual que para H7 lo liquidado y lo calculado pueden diferir.
  */
-async function _resumenH1AES(tenantId, { desde, hasta } = {}) {
+async function _resumenH1AES(tenantId, rango = {}) {
+  const filas = await Expedition.aggregate([
+    ..._etapasH1AESPresentados(tenantId, rango),
+    {
+      $group: {
+        _id: '$_tipo',
+        n: { $sum: 1 },
+        totalDuties: { $sum: { $ifNull: ['$calculations.totalDuties', 0] } },
+        totalVat: { $sum: { $ifNull: ['$calculations.totalVat', 0] } },
+        totalLiquidado: {
+          $sum: {
+            $ifNull: [
+              '$declaration.aeatResponse.liquidacion.totalAPagar',
+              { $add: [{ $ifNull: ['$calculations.totalDuties', 0] }, { $ifNull: ['$calculations.totalVat', 0] }] }
+            ]
+          }
+        }
+      }
+    }
+  ]);
+
+  const porTipo = { H1: 0, AES: 0 };
+  let total = 0, totalDuties = 0, totalVat = 0, totalLiquidado = 0;
+  for (const fila of filas) {
+    // Defensivo: con el $match de las etapas, _id solo puede ser 'H1' o 'AES'.
+    if (fila._id !== 'H1' && fila._id !== 'AES') continue;
+    porTipo[fila._id] = fila.n;
+    total += fila.n;
+    totalDuties += fila.totalDuties || 0;
+    totalVat += fila.totalVat || 0;
+    totalLiquidado += fila.totalLiquidado || 0;
+  }
+
+  return { total, porTipo, totalDuties, totalVat, totalLiquidado };
+}
+
+/** Etapas que dejan solo los H1 y AES presentados en el rango, con _tipo y _presentadoEn. */
+function _etapasH1AESPresentados(tenantId, { desde, hasta } = {}) {
   const filtroBase = _filtro(tenantId, {
     deletedAt: null,
     'declaration.cancelledAt': null,
@@ -176,7 +215,7 @@ async function _resumenH1AES(tenantId, { desde, hasta } = {}) {
     ]
   });
 
-  const filas = await Expedition.aggregate([
+  return [
     { $match: filtroBase },
     {
       $addFields: {
@@ -214,40 +253,8 @@ async function _resumenH1AES(tenantId, { desde, hasta } = {}) {
           }
         }
       }
-    },
-    {
-      $group: {
-        _id: '$_tipo',
-        n: { $sum: 1 },
-        customsValue: { $sum: { $ifNull: ['$calculations.customsValue', 0] } },
-        totalDuties: { $sum: { $ifNull: ['$calculations.totalDuties', 0] } },
-        totalVat: { $sum: { $ifNull: ['$calculations.totalVat', 0] } },
-        totalLiquidado: {
-          $sum: {
-            $ifNull: [
-              '$declaration.aeatResponse.liquidacion.totalAPagar',
-              { $add: [{ $ifNull: ['$calculations.totalDuties', 0] }, { $ifNull: ['$calculations.totalVat', 0] }] }
-            ]
-          }
-        }
-      }
     }
-  ]);
-
-  const porTipo = { H1: 0, AES: 0 };
-  let total = 0, customsValue = 0, totalDuties = 0, totalVat = 0, totalLiquidado = 0;
-  for (const fila of filas) {
-    // Defensivo: con el $match de arriba, _id solo puede ser 'H1' o 'AES'.
-    if (fila._id !== 'H1' && fila._id !== 'AES') continue;
-    porTipo[fila._id] = fila.n;
-    total += fila.n;
-    customsValue += fila.customsValue || 0;
-    totalDuties += fila.totalDuties || 0;
-    totalVat += fila.totalVat || 0;
-    totalLiquidado += fila.totalLiquidado || 0;
-  }
-
-  return { total, porTipo, customsValue, totalDuties, totalVat, totalLiquidado };
+  ];
 }
 
 /**
@@ -406,16 +413,18 @@ async function derechosLiquidados(tenantId, { desde, hasta } = {}) {
         arancel: { $sum: '$duties.tariff.amount' },
         iva: { $sum: '$duties.vat.amount' },
         total: { $sum: '$duties.totalDue' },
-        valorEnAduana: { $sum: '$totals.customsValue' },
         n: { $sum: 1 }
       }
     }
   ]);
-  const h1aes = await _resumenH1AES(tenantId, { desde, hasta });
+  const [h1aes, valor] = await Promise.all([
+    _resumenH1AES(tenantId, { desde, hasta }),
+    valorMercancia(tenantId, { desde, hasta })
+  ]);
 
   const h7 = (!r || r.n === 0)
-    ? { n: 0, arancel: 0, iva: 0, total: 0, valorEnAduana: 0 }
-    : { n: r.n, arancel: r.arancel || 0, iva: r.iva || 0, total: r.total || 0, valorEnAduana: r.valorEnAduana || 0 };
+    ? { n: 0, arancel: 0, iva: 0, total: 0 }
+    : { n: r.n, arancel: r.arancel || 0, iva: r.iva || 0, total: r.total || 0 };
 
   const declaraciones = h7.n + h1aes.total;
   if (declaraciones === 0) {
@@ -430,7 +439,9 @@ async function derechosLiquidados(tenantId, { desde, hasta } = {}) {
     arancel: redondear(h7.arancel + h1aes.totalDuties),
     iva: redondear(h7.iva + h1aes.totalVat),
     total: redondear(total),
-    valorEnAduana: redondear(h7.valorEnAduana + h1aes.customsValue),
+    // La misma cifra que el informe: null si ninguna declaracion lo informa.
+    valorEnAduana: valor.disponible ? valor.total : null,
+    declaracionesSinValor: valor.sinValor,
     medioPorDeclaracion: redondear(total / declaraciones)
   };
 }
@@ -552,29 +563,81 @@ async function recaudacionCobrada(tenantId, { desde, hasta } = {}) {
   };
 }
 
+/** Importe de factura de un expediente en euros; null si falta o no se puede convertir. */
+async function _facturaEnEuros(expediente) {
+  const partidas = (expediente.goods || []).filter((g) => g.invoiceValue > 0);
+  if (partidas.length === 0) return null;
+  let total = 0;
+  for (const { invoiceValue, currency } of partidas) {
+    const divisa = String(currency || 'EUR').trim().toUpperCase();
+    const cambio = await tipoOficial(divisa, { fecha: new Date(expediente._presentadoEn) })
+      .catch((error) => {
+        logger.warn(`[RealMetrics] Sin tipo de cambio de ${divisa}: ${error.message}`);
+        return null;
+      }) || cambioAplicado(expediente, divisa);
+    if (!cambio) return null;
+    total += aEuros(invoiceValue, cambio.tipo);
+  }
+  return total;
+}
+
+/** Valor en euros de un H1/AES presentado: en aduana si esta calculado; si no, el de factura. */
+async function _valorEnEuros(expediente) {
+  const c = expediente.calculations || {};
+  // Los H1 importados sin valor estadistico copian ahi la factura en su divisa.
+  const esFacturaSinConvertir = c.customsValue === c.invoiceTotal
+    && String(c.invoiceCurrency || 'EUR').toUpperCase() !== 'EUR';
+  if (c.customsValue > 0 && !esFacturaSinConvertir) return c.customsValue;
+  return _facturaEnEuros(expediente);
+}
+
+const H7_SIN_PRESENTAR = ['draft', 'validating', 'pending'];
+
 /**
- * Valor total de la mercancia declarada en expedientes.
+ * Valor de la mercancia de las declaraciones PRESENTADAS en el periodo (H7, H1
+ * y AES), en euros. Es la unica definicion: la usan la pantalla de analitica y
+ * sus informes. No entran los expedientes sin presentar.
  *
- * NO CALCULABLE hoy: goodsSummary.totalValue esta a 0 en los 25 expedientes.
- * Igual que arriba, se comprueba en ejecucion y se activara solo.
+ * Las declaraciones sin valor o en una divisa sin tipo de cambio no se suman:
+ * se cuentan en `sinValor` para que quien lo lea sepa que falta algo.
  */
 async function valorMercancia(tenantId, { desde, hasta } = {}) {
-  const filtro = _conRango(
-    _filtro(tenantId, { deletedAt: null, 'goodsSummary.totalValue': { $gt: 0 } }),
-    desde, hasta
-  );
-  const n = await Expedition.countDocuments(filtro);
+  const [filasH7, expedientes] = await Promise.all([
+    H7Declaration.aggregate([
+      { $match: _conRango(_filtro(tenantId, { deletedAt: null, status: { $nin: H7_SIN_PRESENTAR } }), desde, hasta) },
+      { $group: { _id: null, total: { $sum: '$totals.customsValue' }, n: { $sum: 1 } } }
+    ]),
+    Expedition.aggregate([
+      ..._etapasH1AESPresentados(tenantId, { desde, hasta }),
+      {
+        $project: {
+          _presentadoEn: 1,
+          appliedExchangeRate: 1,
+          'calculations.customsValue': 1,
+          'calculations.invoiceTotal': 1,
+          'calculations.invoiceCurrency': 1,
+          'goods.invoiceValue': 1,
+          'goods.currency': 1
+        }
+      }
+    ])
+  ]);
+  const h7 = filasH7[0] || { total: 0, n: 0 };
 
-  if (n === 0) {
-    return { disponible: false, motivo: NO_DISPONIBLE.SIN_VALOR_MERCANCIA };
+  let total = h7.total || 0;
+  let sinValor = 0;
+  // En serie: el tipo de cambio de un mes queda en memoria tras la primera vez.
+  for (const expediente of expedientes) {
+    const valor = await _valorEnEuros(expediente);
+    if (valor === null) sinValor += 1;
+    else total += valor;
   }
 
-  const [r] = await Expedition.aggregate([
-    { $match: filtro },
-    { $group: { _id: null, total: { $sum: '$goodsSummary.totalValue' }, n: { $sum: 1 } } }
-  ]);
-
-  return { disponible: true, expedientes: r.n, total: Math.round((r.total || 0) * 100) / 100 };
+  const declaraciones = h7.n + expedientes.length;
+  if (declaraciones > 0 && sinValor === declaraciones) {
+    return { disponible: false, motivo: NO_DISPONIBLE.SIN_VALOR_MERCANCIA, declaraciones, sinValor };
+  }
+  return { disponible: true, declaraciones, sinValor, total: Math.round(total * 100) / 100 };
 }
 
 /**

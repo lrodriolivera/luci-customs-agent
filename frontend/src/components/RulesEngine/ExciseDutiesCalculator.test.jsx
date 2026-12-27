@@ -24,11 +24,24 @@ describe('<ExciseDutiesCalculator />', () => {
     vi.clearAllMocks()
   })
 
-  const getTaricInput = () => screen.getByPlaceholderText(/ej\. 2203000010 \(cerveza\)/i)
+  const getTaricInput = () => screen.getByPlaceholderText(/ej\. 2203000100 \(cerveza\)/i)
   const getDescriptionInput = () => screen.getByPlaceholderText(/Descripción del producto/i)
   const getQuantityInput = () => screen.getByPlaceholderText(/1000/i)
   const getAlcoholContentInput = () => screen.getByPlaceholderText(/5\.0/i)
   const getPriceInput = () => screen.getByPlaceholderText(/5000\.00/i)
+
+  test('avisa de un código que no existe y deja seguir con el cálculo (927c96)', async () => {
+    exciseAPI.detect.mockResolvedValue({ data: { success: true, data: {
+      subject: true, category: 'ALCOHOL', categoryName: 'Bebidas Alcohólicas', description: 'Cerveza', taricRange: '2203-2203',
+      avisos: ['El código 2203000010 no existe en el catálogo TARIC vigente.']
+    } } })
+    render(<ExciseDutiesCalculator />)
+    fireEvent.change(getTaricInput(), { target: { value: '2203000010' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Detectar Producto' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('2203000010 no existe')
+    expect(screen.getByText('2. Calcular Impuesto')).toBeInTheDocument()
+  })
 
   describe('Renderizado inicial', () => {
     test('renderiza el título y sección de detección', () => {
@@ -660,7 +673,8 @@ describe('<ExciseDutiesCalculator />', () => {
         unit: 'L',
         alcoholContent: undefined,
         price: undefined,
-        productType: undefined
+        productType: undefined,
+        accrualDate: expect.any(String)
       }))
     })
 
@@ -808,7 +822,8 @@ describe('<ExciseDutiesCalculator />', () => {
         unit: 'L',
         alcoholContent: undefined,
         price: undefined,
-        productType: 'DIESEL'
+        productType: 'DIESEL',
+        accrualDate: expect.any(String)
       }))
     })
 
@@ -1337,6 +1352,47 @@ describe('<ExciseDutiesCalculator />', () => {
       render(<ExciseDutiesCalculator />)
       const input = getTaricInput()
       expect(input).toHaveAttribute('maxLength', '10')
+    })
+  })
+
+  describe('avisos, tipo cero y fecha del devengo (campaña e2e)', () => {
+    const abrir = async (codigo, category, resultado) => {
+      exciseAPI.detect.mockResolvedValue({ data: { success: true, data: { subject: true, category, categoryName: 'X', description: 'Y', taricRange: '22' } } })
+      exciseAPI.calculate.mockResolvedValue({ data: { success: true, data: { applicable: true, category, ...resultado } } })
+      render(<ExciseDutiesCalculator />)
+      fireEvent.change(getTaricInput(), { target: { value: codigo } })
+      fireEvent.submit(screen.getByText('1. Detectar Producto').closest('form'))
+      await screen.findByText('2. Calcular Impuesto')
+      fireEvent.change(getQuantityInput(), { target: { value: '1000' } })
+    }
+    const calcular = () => fireEvent.submit(screen.getByText('2. Calcular Impuesto').closest('form'))
+
+    test('el vino enseña 0,00 EUR, el tipo cero y los avisos', async () => {
+      await abrir('2204219895', 'ALCOHOL', { amount: 0, rate: 0, unit: '€/hl', avisos: ['Aviso de prueba'], legalBasis: 'Ley 38/1992, art. 30' })
+      calcular()
+      expect(await screen.findByText('0.00 EUR')).toBeInTheDocument()
+      expect(screen.getByText('0 €/hl')).toBeInTheDocument()
+      expect(screen.getByText('Aviso de prueba')).toBeInTheDocument()
+    })
+
+    test('la cerveza envía el grado Plato escrito', async () => {
+      await abrir('2203000100', 'ALCOHOL', { amount: 1, avisos: [] })
+      fireEvent.change(screen.getByLabelText('excise.platoDegrees'), { target: { value: '18' } })
+      calcular()
+      await waitFor(() => expect(exciseAPI.calculate).toHaveBeenCalledWith(expect.objectContaining({ platoDegrees: 18 })))
+    })
+
+    test('los hidrocarburos envían la fecha del devengo', async () => {
+      await abrir('2710194229', 'HYDROCARBONS', { amount: 179, rate: 179 })
+      fireEvent.change(screen.getByLabelText('excise.accrualDate'), { target: { value: '2026-12-26' } })
+      calcular()
+      await waitFor(() => expect(exciseAPI.calculate).toHaveBeenCalledWith(expect.objectContaining({ accrualDate: '2026-12-26' })))
+    })
+
+    test('el mínimo se enseña también sin componente específico', async () => {
+      await abrir('2403991000', 'TOBACCO', { amount: 30, minimumTax: 30, minimumApplied: true })
+      calcular()
+      expect(await screen.findByText(/Impuesto mínimo:/)).toHaveTextContent('excise.minimumApplied')
     })
   })
 })

@@ -78,7 +78,9 @@
     "allTypes": "Todos los tipos",
     "refresh": "Actualizar",
     "target": "Objetivo",
-    "saving": "Guardando..."
+    "saving": "Guardando...",
+    "paginationSummary": "Mostrando {{desde}}-{{hasta}} de {{total}}",
+    "justSaved": "Recién guardado"
   },
   "nav": {
     "skipToContent": "Saltar al contenido principal",
@@ -260,9 +262,13 @@
     "statCompleted": "Completados",
     "newExpedition": "Nuevo Expediente",
     "lessThan3Sec": "< 3 seg",
-    "user": "Usuario"
+    "user": "Usuario",
+    "includesCancelled": "incluye {{count}} cancelados"
   },
   "expeditions": {
+    "aesGenerated": "Declaración AES generada",
+    "permanentExport": "Exportación definitiva",
+    "seals": "Precintos",
     "title": "Expedientes",
     "subtitle": "Gestiona expedientes de importación/exportación",
     "new": "Nuevo Expediente",
@@ -293,6 +299,13 @@
     "statusRedChannel": "Canal Rojo",
     "statusCompleted": "Completado",
     "statusCancelled": "Cancelado",
+    "statusPending": "Pendiente",
+    "statusAccepted": "Aceptada",
+    "statusRejected": "Rechazada",
+    "statusAmendmentRequired": "Requiere rectificación",
+    "statusAmendmentPending": "Rectificación pendiente",
+    "statusCorrectionRequired": "Requiere corrección",
+    "statusSubmissionError": "Error al presentar",
     "newTitle": "Nuevo Expediente",
     "newSubtitle": "Crear expediente de importación/exportación",
     "stepTypeClient": "Tipo y Cliente",
@@ -310,6 +323,7 @@
     "companyName": "Razón Social",
     "nifCif": "NIF/CIF",
     "eori": "EORI",
+    "eoriDeduced": "Deducido del NIF (ES + NIF). Comprueba que está dado de alta en el censo EORI antes de declarar.",
     "goodsDescription": "Descripción de la Mercancía",
     "mainMaterial": "Material Principal",
     "useFunction": "Uso/Función",
@@ -341,12 +355,15 @@
     "taricSuggested": "Código TARIC sugerido:",
     "confidence": "confianza",
     "couldNotDetermine": "No se pudo determinar código automáticamente",
+    "lowConfidenceChoose": "La propuesta de la IA tiene poca confianza ({{confidence}} %). Revisa las sugerencias y aplica tú el código.",
+    "infoNeeded": "Datos que faltan para afinar el código:",
+    "analysisTimeout": "El análisis tarda más de lo previsto. Vuelve a abrir el expediente en unos minutos: si termina, quedará guardado.",
     "noSuggestions": "No se encontraron sugerencias",
     "classificationError": "Error al clasificar producto",
     "validationErrors": "Errores de validación:",
     "createError": "Error al crear expediente",
     "notFound": "Expediente no encontrado",
-    "loadError": "Error al cargar expediente",
+    "loadError": "No se han podido cargar los expedientes",
     "suggestDocs": "Sugerir Documentos",
     "analyzeRisk": "Analizar Riesgo",
     "detectInconsistencies": "Detectar Inconsistencias",
@@ -390,6 +407,14 @@
     "inconsistenciesDetected": "{{count}} inconsistencia(s) detectada(s)",
     "noInconsistencies": "No se detectaron inconsistencias",
     "severityCritical": "Crítico",
+    "severityHigh": "Grave",
+    "inconsistencyDataMismatch": "Datos que no coinciden",
+    "inconsistencyFormatError": "Error de formato",
+    "inconsistencyLogicError": "Dato incoherente",
+    "inconsistencyMissingData": "Faltan datos",
+    "inconsistencyQualityAlert": "Dato por revisar",
+    "inconsistencyOther": "Aviso",
+    "analysisIncomplete": "El análisis no se pudo completar: revisa el expediente a mano.",
     "severityWarning": "Advertencia",
     "severityInfo": "Info",
     "suggestion": "Sugerencia",
@@ -539,7 +564,7 @@
     "uploadSuccess": "Documento subido",
     "uploadError": "No se pudo subir el documento",
     "uploadSelectFile": "Selecciona un archivo",
-    "uploadTooLarge": "El archivo supera el máximo de 50 MB",
+    "uploadTooLarge": "El archivo supera el máximo de 25 MB",
     "docType": {
       "commercial_invoice": "Factura comercial",
       "proforma_invoice": "Factura proforma",
@@ -614,7 +639,8 @@
       "requirement_received": "Requerimiento recibido",
       "requirement_resolved": "Requerimiento resuelto",
       "note_added": "Nota añadida",
-      "payment_received": "Pago recibido"
+      "payment_received": "Pago recibido",
+      "declaration_cancelled_by_customs": "Declaración anulada por la aduana"
     },
     "aeatRatesApplied": "Arancel e IVA de la partida actualizados con los de la AEAT",
     "aeatRatesError": "No se pudieron aplicar los datos de la AEAT",
@@ -625,7 +651,7 @@
     "aeatDifferencesCancelled": "Presentación cancelada: revisa las partidas y usa los datos de la AEAT si corresponde",
     "c44": {
       "title": "Casilla 44 · documentos de la partida",
-      "help": "Certificados, licencias y declaraciones que exige la AEAT. Van en el H1 de esta partida. Los códigos Y no llevan número; el número de los certificados SOIVRE/PUE lo comprueba la AEAT.",
+      "help": "Certificados, licencias y declaraciones que exige la AEAT. Van en la declaración de esta partida (H1 o AES). Los códigos Y no llevan número; el número de los certificados SOIVRE/PUE lo comprueba la AEAT.",
       "current": "Documentos de la casilla 44",
       "suggested": "Propuestos por la AEAT (elige los que apliquen):",
       "code": "Código",
@@ -637,17 +663,20 @@
       "isAuthorisation": "Es una autorización, no un documento de la partida: la AEAT lo rechaza aquí.",
       "saved": "Documentos de la casilla 44 guardados",
       "error": "No se pudieron guardar los documentos de la casilla 44",
-      "required": "La AEAT exige {{count}} documento(s) para esta partida: escribe el número y añádelo.",
+      "required": "La AEAT pide documentos por {{count}} medida(s) de esta partida: añade el que corresponda a tu mercancía.",
       "requiredList": "Documentos que exige la AEAT",
       "numberFor": "Número del {{tipo}}",
       "addRequired": "Añadir {{tipo}}",
-      "conditional": "Otros {{count}} documento(s) posibles que no aplican a un H1 normal",
+      "conditional": "Otros {{count}} documento(s) posibles, según el caso",
       "reason_soloH7": "solo en envíos de escaso valor o ventas a distancia (H7)",
       "reason_siSeSolicita": "solo si se solicita la suspensión o el destino especial",
       "reason_siPreferencia": "solo si se aplica la preferencia de este origen",
       "reason_aeatExige": "lo exige la AEAT",
       "reason_medida": "lo pide la medida",
-      "reason_preferenciaElegida": "prueba de la preferencia aplicada"
+      "reason_preferenciaElegida": "prueba de la preferencia aplicada",
+      "helpExport": "Certificados, licencias y declaraciones de esta partida. Van en su declaración de exportación (AES). Los códigos Y no llevan número.",
+      "chooseOne": "{{medida}}: suelen ser alternativas, elige la que corresponda.",
+      "reason_alternativa": "otra opción de una medida que ya tiene documento"
     },
     "excise": {
       "title": "Impuesto especial",
@@ -664,6 +693,11 @@
       "error": "No se pudo guardar el impuesto especial"
     },
     "parties": {
+      "consignee": "Destinatario",
+      "destinationCountry": "País de destino (2 letras)",
+      "requiredExporter": "El exportador necesita razón social y NIF.",
+      "destinationInvalid": "El país de destino es un código de dos letras (p. ej. US).",
+      "regenerateHintAes": "Si ya generaste el AES, guarda sus datos o vuelve a generarlo para actualizar la vista previa.",
       "title": "Partes del expediente",
       "supplier": "Exportador (proveedor)",
       "address": "Dirección",
@@ -671,9 +705,11 @@
       "postalCode": "Código postal",
       "country": "País (2 letras)",
       "email": "Correo electrónico",
+      "individual": "El importador es un particular",
       "eoriAuto": "Si lo dejas vacío, ES + NIF",
       "required": "El importador necesita razón social y NIF.",
       "countryInvalid": "El país del exportador es un código de dos letras (p. ej. CN).",
+      "clientCountryInvalid": "El país de la empresa es un código de dos letras (p. ej. ES o CH).",
       "regenerateHint": "Si ya generaste el H1, vuelve a generarlo para que lleve estos datos.",
       "saved": "Datos de las partes guardados",
       "error": "No se pudieron guardar los datos de las partes"
@@ -706,7 +742,35 @@
       "lastSent": "Último envío: {{date}}"
     },
     "supplementaryUnits": "Unidades suplementarias",
-    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad."
+    "supplementaryUnitsHelp": "Solo si el código TARIC las exige (p. ej. número de artículos). Si se deja vacío y la cantidad va en piezas, LUCI usa la cantidad.",
+    "supplementaryUnitsRequired": "Este código TARIC las exige. Unidad: {{unidad}}.",
+    "alreadySubmitted": "Ya está presentada con el MRN {{mrn}}: para volver a generarla hay que anularla antes.",
+    "statusDocsIncomplete": "Docs Incompletos",
+    "statusOnHold": "En espera",
+    "statusClassificationPending": "Pendiente de clasificar",
+    "statusClassificationDone": "Clasificado",
+    "customsCancel": {
+      "button": "Marcar como anulada por la aduana",
+      "explanation": "LUCI no envía nada a la AEAT: solo registra que la aduana ya ha anulado la declaración {{mrn}}. El MRN queda en el historial y podrás generar otra declaración.",
+      "reason": "Motivo de la anulación",
+      "confirm": "Confirmo que la aduana ha resuelto la anulación de esta declaración.",
+      "submit": "Marcar como anulada",
+      "success": "Declaración marcada como anulada por la aduana",
+      "error": "No se pudo marcar la declaración como anulada",
+      "done": "Declaración con MRN {{mrn}} anulada el {{date}}. Genérala de nuevo para presentar otra."
+    },
+    "h1TransportDoc": {
+      "type": "Tipo de documento de transporte",
+      "number": "Número del documento de transporte",
+      "choose": "Sin confirmar",
+      "proposal": "Por el modo de transporte, LUCI propone {{type}}. No se declara hasta que lo confirmes y guardes.",
+      "accept": "Confirmar este tipo",
+      "BL": "Conocimiento de embarque (BL)",
+      "AWB": "Conocimiento aéreo (AWB)",
+      "CMR": "Carta de porte por carretera (CMR)",
+      "CIM": "Carta de porte ferroviaria (CIM)"
+    },
+    "h1Guarantee": "Garantía que se declara: {{grn}}"
   },
   "classification": {
     "title": "Clasificación TARIC",
@@ -870,6 +934,13 @@
     "codeNotVerified": "Este código no existe en el TARIC como código declarable: no se puede declarar. Usa uno de los códigos reales de la subpartida.",
     "codeAlternatives": "Códigos declarables de la misma subpartida:",
     "aeat": {
+      "dutySpecific": "El derecho de la AEAT para terceros países es {{aeat}}, no un porcentaje. LUCI no puede guardarlo en la partida ni declararlo en el H1: no des por bueno un arancel de 0.",
+      "dutyPreferenceSpecific": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}}. Exige prueba de origen.",
+      "dutyPreferenceNotChosen": "El arancel del expediente ({{aeat}} %) coincide con una preferencia de este origen, pero nadie la ha elegido; el general es {{general}}. Usa el general o, si hay prueba de origen, elige la preferencia.",
+      "dutyMissing": "El arancel de esta partida no está calculado. El derecho de la AEAT para terceros países es {{aeat}} %: aplícalo o elige una preferencia.",
+      "dutyUnknown": "La AEAT no ha dado un derecho general para este código: no se ha podido contrastar el arancel.",
+      "vatMissing": "La partida no tiene IVA guardado y el H1 usaría el 21 %; la AEAT da {{aeat}} %.",
+      "dutyMatch": "El arancel del expediente coincide con el de la AEAT.",
       "consult": "Consultar en la AEAT",
       "loading": "Consultando la AEAT…",
       "title": "Arancel Integrado de la AEAT",
@@ -887,7 +958,17 @@
       "dutyPreference": "El arancel del expediente ({{aeat}} %) es una preferencia de este origen; el general es {{general}} %. Exige prueba de origen.",
       "ratesMatch": "El arancel y el IVA del expediente coinciden con los de la AEAT.",
       "useAeat": "Usar los datos de la AEAT (arancel {{arancel}} %, IVA {{iva}} %)",
-      "usePreference": "Usar la preferencia {{medida}} ({{arancel}} %): exige prueba de origen"
+      "usePreference": "Usar la preferencia {{medida}} ({{arancel}} %): exige prueba de origen",
+      "tradeDefence": "Derechos adicionales al arancel general para este código y origen: {{medidas}}. No van incluidos en la comparación: revíselos antes de presentar.",
+      "dutyNotPublished": "La consulta de la AEAT no da el tipo de este código adicional: compruébalo en el TARIC antes de presentar.",
+      "dutyWithoutDocument": "sin documento: {{derecho}}",
+      "dutyWithDocument": "Con el documento {{documento}}: {{derecho}}",
+      "conditionalCodes": "códigos adicionales {{codigos}}: tipo según el documento que se presente",
+      "conditional": "tipo según el documento que se presente",
+      "metaExport": "Consulta del {{fecha}} · exportación · destino: {{destino}}",
+      "exportOnly": "Solo se enseñan las medidas que afectan a la exportación. Otras {{count}} se aplican a la importación.",
+      "noExportMeasures": "La AEAT no devuelve medidas de exportación para este código y destino.",
+      "noMeasures": "La AEAT no devuelve medidas para este código y país."
     },
     "thirdCountryDuty": "Arancel terceros países",
     "fullRoute": "Ver la ruta completa del código"
@@ -948,9 +1029,16 @@
     "confirmSendAeat": "¿Enviar declaración {{type}} a AEAT?",
     "sentToAeatMrn": "Enviado a AEAT - MRN: {{mrn}}",
     "errorSendAeat": "Error al enviar a AEAT",
-    "warningsLabel": "Advertencias:"
+    "warningsLabel": "Advertencias:",
+    "noExpeditionsMatch": "Ningún expediente de este tipo coincide con la búsqueda"
   },
   "calculator": {
+    "netWeight": "Peso neto (kg)",
+    "netWeightHelp": "Necesario si el derecho es por peso o hay precio de entrada",
+    "quantity": "Cantidad",
+    "quantityHelp": "Unidades o litros, si el derecho va por unidad",
+    "totalMinimum": "Total provisional",
+    "dutyPending": "Falta parte del derecho",
     "title": "Calculadora de Derechos",
     "subtitle": "Calcule aranceles, IVA y total a pagar por importaciones",
     "taricCode": "Código TARIC",
@@ -1449,6 +1537,10 @@
       "A00": "A00 · Derecho de aduana",
       "F00": "F00 · Tasa de la Unión (UHF)",
       "B00": "B00 · IVA"
+    },
+    "tariffNote": {
+      "notIncluded": "El IVA y el total no incluyen el arancel, que LUCI no ha podido calcular.",
+      "estimated": "Estimación con el derecho de terceros países del TARIC. La liquidación definitiva es la de la AEAT."
     }
   },
   "channels": {
@@ -1490,6 +1582,7 @@
     "viewAll": "Ver todos",
     "loadingError": "Error al cargar estado del canal",
     "levanteAuthorized": "Levante Autorizado",
+    "levanteNoDate": "En LUCI no consta la fecha del levante, así que no hay resumen que descargar. Comprueba el levante con el MRN en la Sede de la AEAT.",
     "levanteNumber": "Referencia interna LUCI",
     "levanteDate": "Fecha Levante",
     "downloadLevante": "Descargar Levante",
@@ -1550,6 +1643,12 @@
     "levanteDocWithdraw": "La mercancía puede retirarse del recinto aduanero"
   },
   "requirements": {
+    "receivedAt": "Fecha de recepción",
+    "deadlineHint": "La que indica la aduana en el requerimiento.",
+    "provisionalDeadline": "Plazo provisional puesto por LUCI: el de la aduana aún no consta. Escribe la fecha límite que indique el requerimiento.",
+    "errorDeadline": "No se pudo guardar la fecha límite",
+    "sedeGuide": "Para responder en la Sede de la AEAT, abre la consulta detallada de la declaración, adjunta los documentos con «Anexar documentación» y, al terminar, pulsa «Solicitar despacho» para que la aduana los reciba.",
+    "sedeLink": "Abrir Aduanas en la Sede",
     "title": "Requerimientos AEAT",
     "subtitle": "Gestión de requerimientos y controles",
     "totalLabel": "Total",
@@ -1585,6 +1684,7 @@
     "statusResolved": "Resuelto",
     "statusRejected": "Rechazado",
     "statusClosed": "Cerrado",
+    "statusAppealed": "Recurrido",
     "channel": "Canal",
     "channelYellow": "Amarillo",
     "channelOrange": "Naranja",
@@ -1609,6 +1709,14 @@
     "creating": "Creando..."
   },
   "guarantees": {
+    "authorizedLevel": "Nivel de garantía global autorizado",
+    "levelNone": "Sin reducción autorizada",
+    "levelOption": "Reducida al {{nivel}} %",
+    "levelWaiver": "Dispensa de garantía",
+    "dutyPart": "Aranceles",
+    "vatPart": "IVA",
+    "possibleLevel": "Con autorización: {{nombre}}",
+    "smartNoAmount": "No se ha podido calcular el importe: escribe los aranceles o el IVA.",
     "globalGuarantee": "Garantía Global (CGU)",
     "individual": "Individual",
     "deposit": "Depósito",
@@ -1682,7 +1790,8 @@
     "newTransit": "Nuevo Tránsito",
     "allTypes": "Todos los tipos",
     "allStatuses": "Todos los estados",
-    "noTransits": "No hay tránsitos registrados"
+    "noTransits": "No hay tránsitos registrados",
+    "placeOfLoading": "Lugar de carga (ciudad)"
   },
   "billing": {
     "title": "Facturación",
@@ -1828,7 +1937,14 @@
     "usersCount_one": "{{count}} usuario",
     "usersCount_other": "{{count}} usuarios",
     "usersCountUnavailable": "No se ha podido obtener el número de usuarios por rol.",
-    "usersCount": "{{count}} usuarios"
+    "usersCount": "{{count}} usuarios",
+    "prefsSave": "Guardar cambios",
+    "prefsSaved": "Cambios guardados",
+    "prefsSaveError": "No se han podido guardar los cambios",
+    "prefsNotAppliedYet": "Estas preferencias quedan guardadas, pero LUCI todavía no las aplica en las demás pantallas ni en los avisos.",
+    "securityNotApplied": "Estos ajustes de seguridad no están disponibles todavía: LUCI no los aplica y por eso no se pueden cambiar.",
+    "logoFormats": "PNG, JPG o WebP de hasta 300 KB",
+    "logoInvalid": "El logotipo ha de ser una imagen PNG, JPG o WebP de hasta 300 KB"
   },
   "portal": {
     "welcome": "Bienvenido,",
@@ -2087,7 +2203,9 @@
       "receiptReceived": "Justificante de pago recibido el {{fecha}}. Quedamos a la espera del levante."
     },
     "docPaymentReceipt031": "Justificante de pago (modelo 031)",
-    "docPlasticRecycledCertificate": "Certificado de plástico reciclado"
+    "docPlasticRecycledCertificate": "Certificado de plástico reciclado",
+    "fileTooLarge": "supera el máximo de 10 MB y no se ha subido",
+    "fileTypeNotAllowed": "formato no admitido, no se ha subido"
   },
   "landing": {
     "features": "Funciones",
@@ -2153,7 +2271,8 @@
     "planBusinessDesc": "Para operadores con volumen",
     "planEnterpriseDesc": "Para grandes operadores",
     "planCustom": "Personalizado",
-    "perMonth": "/ mes"
+    "perMonth": "/ mes",
+    "contactError": "No se ha podido enviar el mensaje. Lo que ha escrito sigue aquí: inténtelo de nuevo o escríbanos a luci@strixai.ai."
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -2404,9 +2523,19 @@
     "aeatUnavailable": "No se pudo consultar el Arancel Integrado de la AEAT: no se muestran tipos ni ahorro. Inténtelo más tarde.",
     "noAeatPreference": "La AEAT no recoge preferencia arancelaria para este código y este origen: se aplica el derecho de terceros países.",
     "ratesSource": "Tipos del Arancel Integrado de la AEAT para este código y este origen",
-    "noEur1": "No hace falta EUR.1: la prueba de origen la extiende el exportador (o, si el acuerdo lo admite, se basa en el conocimiento del importador)."
+    "noEur1": "No hace falta EUR.1: la prueba de origen la extiende el exportador (o, si el acuerdo lo admite, se basa en el conocimiento del importador).",
+    "exporterNotAccreditedTitle": "Preferencia no solicitable con este exportador",
+    "exporterNeedsRex": "El envío supera 6.000 EUR: el origen solo puede declararlo un exportador registrado (REX). Sin él se aplica el derecho general.",
+    "exporterNeedsAuthorized": "El envío supera 6.000 EUR: el origen solo puede declararlo un exportador autorizado. Sin él se aplica el derecho general.",
+    "exporterNumber": "Número del exportador en la declaración",
+    "exporterNumberUnchecked": "LUCI no comprueba su validez"
   },
   "excise": {
+    "platoDegrees": "Grado Plato",
+    "platoHelp": "Decide el epígrafe de la cerveza de más de 2,8 % vol. Si no lo escribes, se estima a partir del alcohol.",
+    "accrualDate": "Fecha del devengo",
+    "subjectHelp": "Sujeto a impuestos especiales: calcula la cuota. Algunos productos, como el vino, tributan a tipo cero.",
+    "minimumApplied": "se ha aplicado",
     "title": "Calculadora de Impuestos Especiales (SILICIE)",
     "subtitle": "Sistema de gestión de Impuestos Especiales para alcohol, tabaco, hidrocarburos y electricidad",
     "detectProduct": "1. Detectar Producto",
@@ -2454,6 +2583,8 @@
     "complete": "Completo (OEAC + OEAS)"
   },
   "regulations": {
+    "noResults": "No se encontraron resultados",
+    "eurlexUnavailable": "EUR-Lex no ha contestado a la búsqueda. Prueba con el número de la norma, por ejemplo 2024/1157, o busca en",
     "title": "Buscador de Normativa",
     "subtitle": "Busque en el CAU (EUR-Lex) y BOE. Seleccione una normativa para analizarla con LUCI.",
     "enterSearch": "Introduzca un término de búsqueda",
@@ -2509,7 +2640,8 @@
     "internalNotes": "Notas internas",
     "autoAlerts": "Alertas automáticas",
     "autoAlertsDesc": "Se configurarán alertas automáticas según el tipo de plazo seleccionado: 7 días, 3 días y 1 día antes del vencimiento.",
-    "createButton": "Crear Plazo"
+    "createButton": "Crear Plazo",
+    "searchPlaceholder": "Buscar por título o MRN"
   },
   "communications": {
     "title": "Comunicaciones con Inspectores",
@@ -2561,6 +2693,22 @@
     "nctsDesc": "Sistema informatizado para gestión de tránsitos comunitarios (T1, T2), tránsitos TIR y cuadernos ATA en la Unión Europea."
   },
   "specialRegimes": {
+    "totalWithVat": "Aranceles + IVA suspendidos",
+    "withoutVat": "(sin IVA)",
+    "pendingDuty": "Falta calcular el arancel de alguna mercancía",
+    "detail": {
+      "back": "Volver a Regímenes Especiales",
+      "loading": "Cargando…",
+      "loadError": "No se ha podido abrir el régimen.",
+      "status": "Estado",
+      "authorization": "Autorización",
+      "start": "Inicio",
+      "deadline": "Vencimiento",
+      "goods": "Mercancía",
+      "customsValue": "Valor en aduana",
+      "duty": "Aranceles",
+      "vat": "IVA"
+    },
     "title": "Regímenes Especiales",
     "subtitle": "Gestión de regímenes aduaneros especiales (CAU Art. 210-262)",
     "aiAssistant": "Asistente IA",
@@ -3687,17 +3835,18 @@
     "refresh": "Actualizar",
     "generateAutoPassword": "Generar contraseña automática",
     "password": "Contraseña",
-    "minChars": "Mínimo 6 caracteres",
+    "minChars": "Mínimo 10 caracteres, con letra y número",
     "newPasswordOptional": "Nueva Contraseña (opcional)",
     "leaveEmptyNoChange": "Dejar vacío para no cambiar",
     "createUser": "Crear Usuario",
-    "passwordMinError": "La contraseña debe tener al menos 6 caracteres",
+    "passwordMinError": "La contraseña debe tener al menos 10 caracteres, con letra y número",
     "tempPassword": "Contraseña Temporal",
     "tempPasswordGenerated": "Se ha generado una contraseña temporal para:",
     "passwordLabel": "Contraseña:",
     "passwordCopied": "Contraseña copiada",
     "tempPasswordImportant": "Comparte esta contraseña de forma segura con el usuario. Se recomienda que cambie su contraseña en el primer inicio de sesión.",
-    "understood": "Entendido"
+    "understood": "Entendido",
+    "aeatUnchecked": "Sin comprobar"
   },
   "ml": {
     "overview": "Vista General",
@@ -3780,7 +3929,8 @@
     "expedientesActivos": "Expedientes activos"
   },
   "inspections": {
-    "title": "Inspecciones"
+    "title": "Inspecciones",
+    "searchPlaceholder": "Buscar por número, MRN o recinto"
   },
   "workflows": {
     "title": "Flujos de Trabajo",
@@ -3791,6 +3941,7 @@
     "title": "Vista previa del H1",
     "hint": "Revisa cada dato antes de presentar la declaración. En ámbar, los que el H1 no lleva informados.",
     "missing": "Sin dato",
+    "documentWithoutNumber": "sin número",
     "representative": "Representante",
     "lrnOnSubmit": "Se asigna al presentar",
     "guaranteeNotDeclared": "No se declara",
@@ -3825,6 +3976,8 @@
     "goodsLocation": "Ubicación de las mercancías",
     "incoterm": "Incoterm",
     "invoiceTotal": "Importe total de factura",
+    "exchangeRateBce": "BCE del {{dia}}, rige en {{mes}}",
+    "exchangeRateMonth": "rige en {{mes}}",
     "exchangeRate": "Tipo de cambio",
     "freight": "Flete",
     "insurance": "Seguro",
@@ -3857,7 +4010,9 @@
     "modePost": "postal",
     "modeFixed": "instalación fija",
     "modeInlandWater": "navegación interior",
-    "modeOwn": "propulsión propia"
+    "modeOwn": "propulsión propia",
+    "provisional": "Vista previa provisional: faltan datos y no es lo que se presentaría a la AEAT.",
+    "notCalculated": "Sin calcular"
   },
   "groupage": {
     "title": "Carga marítima y declaración sumaria",
@@ -3887,7 +4042,8 @@
     "aeatDiffers": "No coincide con el expediente ({{packages}} bultos y {{weight}} kg). No impide generar ni presentar el H1: compruébalo y, si hace falta, corrige el expediente o la documentación.",
     "aeatBillOfLading": "Conocimiento: {{value}}",
     "aeatLocation": "Ubicación: {{value}}",
-    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede."
+    "verifyHelp": "Consulta la sumaria en la AEAT con el certificado de la empresa y rellena bultos, kilos, saldo y ubicación. No hace falta entrar en la Sede.",
+    "titleSummary": "Declaración sumaria de las mercancías"
   },
   "aeatSumariaLinks": {
     "title": "Consultar la sumaria tú mismo en la Sede de la AEAT",
@@ -3924,6 +4080,14 @@
     "applyError": "No se pudieron aplicar los datos",
     "locked": "La declaración ya está presentada: los datos no se pueden aplicar.",
     "field": {
+      "exporterNif": "NIF del exportador",
+      "exporterEori": "EORI del exportador",
+      "consigneeName": "Destinatario",
+      "consigneeAddress": "Dirección del destinatario",
+      "consigneeCity": "Ciudad del destinatario",
+      "consigneePostalCode": "Código postal del destinatario",
+      "consigneeCountry": "País de destino",
+      "seals": "Precintos",
       "taricCode": "Código TARIC",
       "originCountry": "País de origen",
       "packagesQuantity": "Bultos",
@@ -3959,6 +4123,7 @@
     "deleteError": "No se pudo eliminar el documento"
   },
   "draftDocs": {
+    "sealsHint": "Separados por comas. Con varios contenedores: MSCU1234565: P1, P2; TGHU8842217: P3",
     "title": "Empezar por la documentación",
     "intro": "Sube la factura, el packing list y el documento de transporte. LUCI los lee y rellena el alta; tú revisas antes de crear el expediente. Los documentos quedan adjuntos al expediente.",
     "selectFiles": "Seleccionar documentos",
@@ -3989,6 +4154,7 @@
       "clientAddress": "Dirección del cliente",
       "clientCity": "Ciudad del cliente",
       "clientPostalCode": "Código postal del cliente",
+      "clientCountry": "País del cliente",
       "clientPhone": "Teléfono del cliente",
       "clientEmail": "Correo del cliente",
       "counterpartName": "Exportador / destinatario",
@@ -4005,6 +4171,11 @@
     "summaryWarnings": "{{count}} aviso(s) en el paso 1."
   },
   "representation": {
+    "indirectHintExport": "Código 3: el representante actúa en nombre propio y por cuenta del exportador.",
+    "directHintExport": "Código 2: el representante actúa en nombre y por cuenta del exportador.",
+    "selfNoteExport": "Si el exportador es el titular del certificado digital con el que LUCI presenta (mismo NIF/EORI), LUCI declara autodespacho: no hay que elegirlo. Si el AES ya está generado, vuelve a generarlo para que recoja el cambio.",
+    "declarantNoteDirectExport": "El declarante es el exportador; la agencia lo representa y presenta con el certificado digital asociado en LUCI.",
+    "declarantNoteSelfExport": "El exportador declara por sí mismo con el certificado digital asociado en LUCI.",
     "title": "Declarante y representación",
     "intro": "Forma en la que la agencia presenta esta declaración (casilla 14 del DUA).",
     "type": "Forma de representación",

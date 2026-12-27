@@ -15,6 +15,7 @@ const {
   parsearDetalle,
   parsearImporte,
   listarAno,
+  elegirPeriodo,
   consultarContingente
 } = require('../../src/services/quotaOfficialClient');
 
@@ -134,6 +135,23 @@ describe('parsearDetalle', () => {
   });
 });
 
+describe('elegirPeriodo', () => {
+  const periodos = [
+    { startDate: '2026-01-01', endDate: '2026-06-30' },
+    { startDate: '2026-07-01', endDate: '2026-12-31' },
+    { startDate: '2027-01-01', endDate: '2027-06-30' }
+  ];
+
+  it.each([
+    ['2026-03-01', '2026-01-01'],
+    ['2026-12-26', '2026-07-01'],
+    ['2027-08-01', '2027-01-01'],
+    ['2025-12-01', '2027-01-01']
+  ])('a %s toca el periodo que empieza el %s', (hoy, inicio) => {
+    expect(elegirPeriodo(periodos, hoy).startDate).toBe(inicio);
+  });
+});
+
 describe('listarAno', () => {
   // Respuestas simuladas de `https.get` por URL: la paginacion se comprueba
   // contra los dos comportamientos reales de la fuente que rompian la tirada.
@@ -194,6 +212,12 @@ describe('listarAno', () => {
 
     expect(filas.map((f) => f.orderNumber).sort()).toEqual(['090001', '090002', '090003']);
     expect(pedidas.some((u) => /Offset=40/.test(u))).toBe(true);
+  });
+
+  it('corta con un error al llegar al límite de tiempo', async () => {
+    respuestas.set(0, pagina([fila('090001')]));
+    await expect(listarAno(2026, { cookie: 'JSESSIONID=abc', limiteEn: Date.now() - 1 })).rejects.toThrow(/plazo agotado/);
+    expect(pedidas).toHaveLength(0);
   });
 
   it('se queda con el periodo mas reciente de cada numero de orden', async () => {

@@ -173,6 +173,11 @@ const expeditionValidators = {
       .withMessage('NIF del cliente es obligatorio')
       .matches(/^[A-Z0-9]{8,9}[A-Z0-9]?$/)
       .withMessage('Formato de NIF invalido (debe ser 8-10 caracteres alfanumericos)'),
+    body('client.country')
+      .optional({ values: 'falsy' })
+      .trim()
+      .matches(/^[A-Za-z]{2}$/)
+      .withMessage('El país del cliente es un código de dos letras (p. ej. ES o CH)'),
     // Opcional de verdad: el agente no suele declararlo y el formulario lo envia vacio.
     body('client.email')
       .optional({ values: 'falsy' })
@@ -289,6 +294,16 @@ const classificationValidators = {
       .optional()
       .isObject()
       .withMessage('Informacion adicional debe ser un objeto'),
+    body('operationType')
+      .optional({ values: 'falsy' })
+      .isIn(['import', 'export'])
+      .withMessage('El sentido de la operacion debe ser import o export'),
+    body('destinationCountry')
+      .optional({ values: 'falsy' })
+      .trim()
+      .matches(/^[A-Za-z]{2}$/)
+      .withMessage('El pais de destino debe ser un codigo de 2 letras')
+      .toUpperCase(),
     handleValidationErrors
   ],
 
