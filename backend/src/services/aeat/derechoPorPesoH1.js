@@ -47,6 +47,11 @@ function conTipoGeneralDeLaAeat(good) {
   return /^103/.test(medidaArancel || '') && typeof dutyRate === 'number' && dutyRate === good.dutyRate;
 }
 
+const AVISO_DERECHO = 'arancel de la partida';
+
+/** Hay partidas cuyo derecho LUCI no liquida: ni el arancel ni el IVA que depende de el se pueden dar por buenos. */
+const hayDerechoSinLiquidar = (faltan) => faltan.some((aviso) => aviso.startsWith(AVISO_DERECHO));
+
 /** Añade a `faltan` la partida cuyo derecho general no es un porcentaje. Dice si la ha añadido. */
 function comprobarDerechoPorPeso(good, duties, { n, valorAduana, preferencia }, faltan) {
   if (!duties || conPreferencia(good, preferencia)) return false;
@@ -54,15 +59,15 @@ function comprobarDerechoPorPeso(good, duties, { n, valorAduana, preferencia }, 
   const porcentajes = porcentajesDeLasVariantes(duties);
   if (porcentajes) {
     if (conTipoGeneralDeLaAeat(good) && porcentajes.includes(good.dutyRate)) return false;
-    faltan.push(`arancel de la partida ${n}: el derecho de ${codigoDe(good)} depende del código adicional (${porcentajes.map(enPorcentaje).join(' o ')}); consulta el Arancel Integrado de la AEAT en la partida y aplica el que corresponda`);
+    faltan.push(`${AVISO_DERECHO} ${n}: el derecho de ${codigoDe(good)} depende del código adicional (${porcentajes.map(enPorcentaje).join(' o ')}); consulta el Arancel Integrado de la AEAT en la partida y aplica el que corresponda`);
     return true;
   }
   const { importe } = derechoDelCatalogo({
     taricCode: codigoDe(good), customsValue: valorAduana, netWeight: good.netWeight, grossWeight: good.grossWeight, quantity: good.quantity
   }, duties);
   const calculado = importe === null ? 'no se puede calcular con los datos de la partida' : `${enEuros(importe)} EUR`;
-  faltan.push(`arancel de la partida ${n}: el derecho de ${codigoDe(good)} no es un porcentaje (${textoDelDerecho(duties)}; ${calculado}) y LUCI aún no lo declara en el H1; aplica una preferencia con prueba de origen si la hay o presenta este H1 fuera de LUCI`);
+  faltan.push(`${AVISO_DERECHO} ${n}: el derecho de ${codigoDe(good)} no es un porcentaje (${textoDelDerecho(duties)}; ${calculado}) y LUCI aún no lo declara en el H1; aplica una preferencia con prueba de origen si la hay o presenta este H1 fuera de LUCI`);
   return true;
 }
 
-module.exports = { derechosNoPorcentuales, comprobarDerechoPorPeso };
+module.exports = { derechosNoPorcentuales, comprobarDerechoPorPeso, hayDerechoSinLiquidar };

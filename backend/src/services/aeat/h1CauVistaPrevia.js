@@ -10,6 +10,7 @@
 
 const { MEDIOS_DE_PAGO } = require('./h1CauCodigos');
 const { partes, ubicacionDe, provinciaDe, garantiaDeclarada } = require('./h1CauData');
+const { hayDerechoSinLiquidar } = require('./derechoPorPesoH1');
 const documentosDe = (partida, envio) => [
   ...(partida.documentosPrevios || []),
   ...(partida.documentosJustificativos || []),
@@ -168,7 +169,7 @@ function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant
   const personas = partes(expedition, declarante, []);
   const agencia = cabecera.declarant || {};
   const directa = Boolean(personas.representante);
-  const arancelPendiente = (expedition.goods || []).some((g) => typeof g.dutyRate !== 'number');
+  const arancelPendiente = (expedition.goods || []).some((g) => typeof g.dutyRate !== 'number') || hayDerechoSinLiquidar(faltan);
   return {
     ...h1Data,
     provisional: true,

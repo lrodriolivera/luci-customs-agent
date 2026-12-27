@@ -243,3 +243,23 @@ describe('vista previa provisional, con datos que faltan (H1-04, H1-10, H1-19)',
     expect(con.dutyTaxFee.totalDuty).toBe(3161.84);
   });
 });
+
+describe('vistaPreviaProvisional con un derecho que no es un porcentaje', () => {
+  const { comprobarDerechoPorPeso } = require('../../../src/services/aeat/derechoPorPesoH1');
+  const ACEITE = { taricCode: '1509200010', dutyRate: 0, vatRate: 21, netWeight: 8280 };
+  const tributos = { importDuty: { rate: 0, amount: 0 }, vat: { rate: 21, amount: 8097.6 }, totalDuty: 8097.6 };
+  const vistaCon = (faltan) => vistaPreviaProvisional({ dutyTaxFee: tributos }, {
+    expedition: { goods: [ACEITE], client: {}, declaration: {} }, declarante: { id: 'ESB22477020' }, faltan
+  }).dutyTaxFee;
+
+  it('no liquida un 0 % ni un IVA de menos aunque el expediente guarde un arancel 0', () => {
+    const faltan = [];
+    comprobarDerechoPorPeso(ACEITE, { thirdCountry: '124.500 EUR/100 kg' }, { n: 1, valorAduana: 38560 }, faltan);
+    expect(faltan).toHaveLength(1);
+    expect(vistaCon(faltan)).toMatchObject({ pendiente: true, importDuty: null, vat: null, totalDuty: null });
+  });
+
+  it('con otros datos pendientes, un 0 % elegido se sigue liquidando', () => {
+    expect(vistaCon(['incoterm'])).toEqual(tributos);
+  });
+});
