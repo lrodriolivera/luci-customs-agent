@@ -75,6 +75,16 @@ describe('AesDatosSalida', () => {
     }))
   })
 
+  test('avisa si un incoterm de destino lleva la ciudad del exportador (AES-14)', () => {
+    const con = (code, place) => ({ _id: 'exp1', declaration: { type: 'AES' }, client: { address: { city: 'Logroño' } }, incoterm: { code, place } })
+    const { rerender } = render(<AesDatosSalida expedition={con('DAP', 'LOGRONO')} onGuardado={vi.fn()} />)
+    expect(screen.getByRole('note')).toHaveTextContent(/DAP LOGRONO.*país de destino/)
+    rerender(<AesDatosSalida expedition={con('DAP', 'Alesund')} onGuardado={vi.fn()} />)
+    expect(screen.queryByRole('note')).toBeNull()
+    rerender(<AesDatosSalida expedition={con('EXW', 'Logroño')} onGuardado={vi.fn()} />)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
   test('muestra el error del backend', async () => {
     declarationsAPI.update.mockRejectedValue({ response: { data: { error: 'La aduana de salida es un código de 8 caracteres' } } })
     render(<AesDatosSalida expedition={expedicion} onGuardado={() => {}} />)
