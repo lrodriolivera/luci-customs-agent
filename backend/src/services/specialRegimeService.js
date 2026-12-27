@@ -156,8 +156,12 @@ const specialRegimeService = {
       throw new Error('Solo se pueden autorizar regimenes en borrador o pendientes');
     }
 
+    // Lo concede la aduana: LUCI no puede inventarlo (UAT 27/Dic/2026).
+    const number = String(authorizationData.number || '').trim();
+    if (!number) throw new Error('Falta el número de autorización que concede la aduana');
+
     regime.authorization = {
-      number: authorizationData.number || this.generateAuthNumber(regime.regimeCode),
+      number,
       date: new Date(),
       expiryDate: authorizationData.expiryDate,
       controlOffice: authorizationData.controlOffice,
@@ -175,15 +179,6 @@ const specialRegimeService = {
 
     await regime.save();
     return regime;
-  },
-
-  /**
-   * Generar numero de autorizacion
-   */
-  generateAuthNumber(regimeCode) {
-    const year = new Date().getFullYear();
-    const random = Math.floor(Math.random() * 100000).toString().padStart(5, '0');
-    return `ES${regimeCode}${year}${random}`;
   },
 
   /**

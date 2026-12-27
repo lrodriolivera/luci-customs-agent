@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { specialRegimesAPI, guaranteesAPI } from '../../services/api'
+import RegimeActionForm from './RegimeActionForm'
 import toast from 'react-hot-toast'
 import {
   PlusIcon,
@@ -103,6 +104,7 @@ export default function SpecialRegimeManager() {
   const [showYieldValidator, setShowYieldValidator] = useState(false)
   const [selectedRegimeForYield, setSelectedRegimeForYield] = useState(null)
   const [guarantees, setGuarantees] = useState([])
+  const [accionPendiente, setAccionPendiente] = useState(null)
 
   useEffect(() => {
     loadData()
@@ -141,9 +143,10 @@ export default function SpecialRegimeManager() {
     }
   }
 
-  const handleAuthorize = async (id) => {
+  const handleAuthorize = async (id, datos) => {
     try {
-      await specialRegimesAPI.authorize(id, {})
+      await specialRegimesAPI.authorize(id, datos)
+      setAccionPendiente(null)
       toast.success('Regimen autorizado')
       loadData()
     } catch (error) {
@@ -151,13 +154,17 @@ export default function SpecialRegimeManager() {
     }
   }
 
-  const handleActivate = async (id) => {
+  const handleActivate = async (id, { guaranteeId } = {}) => {
     try {
+      if (guaranteeId) await specialRegimesAPI.linkGuarantee(id, guaranteeId)
+      setAccionPendiente(null)
       await specialRegimesAPI.activate(id)
       toast.success('Regimen activado')
       loadData()
     } catch (error) {
       toast.error(error.response?.data?.error || 'Error al activar')
+      // La garantia pudo quedar vinculada: sin recargar se pediria otra vez.
+      if (guaranteeId) loadData()
     }
   }
 
@@ -457,7 +464,7 @@ export default function SpecialRegimeManager() {
                         <div className="flex items-center gap-2">
                           {regime.status === 'draft' && (
                             <button
-                              onClick={() => handleAuthorize(regime._id)}
+                              onClick={() => setAccionPendiente({ accion: 'autorizar', regime })}
                               className="text-xs text-blue-600 hover:text-blue-700"
                             >
                               Autorizar
@@ -465,7 +472,9 @@ export default function SpecialRegimeManager() {
                           )}
                           {regime.status === 'authorized' && (
                             <button
-                              onClick={() => handleActivate(regime._id)}
+                              onClick={() => (regime.totals?.totalGuaranteed > 0 && !regime.guarantee?.guaranteeId
+                                ? setAccionPendiente({ accion: 'activar', regime })
+                                : handleActivate(regime._id))}
                               className="text-xs text-green-600 hover:text-green-700"
                             >
                               Activar
@@ -534,6 +543,15 @@ export default function SpecialRegimeManager() {
           onCreate={handleCreateRegime}
           initialCode={initialCode}
           guarantees={guarantees}
+        />
+      )}
+
+      {accionPendiente && (
+        <RegimeActionForm
+          {...accionPendiente}
+          guarantees={guarantees}
+          onClose={() => setAccionPendiente(null)}
+          onConfirm={(datos) => (accionPendiente.accion === 'autorizar' ? handleAuthorize : handleActivate)(accionPendiente.regime._id, datos)}
         />
       )}
 

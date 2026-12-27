@@ -10,6 +10,7 @@ const logger = require('../config/logger');
 const exciseDutiesService = require('./exciseDutiesService');
 const quotaService = require('./quotaService');
 const preferencesService = require('./preferencesService');
+const { sinFitosanitario } = require('./paraduanero/reglasImportacion');
 const { evaluarRestricciones, sancionDePais } = require('./restriccionesOperacion');
 
 // Tratados de Libre Comercio y Preferencias - Ref: TARIC S.A.U. Oct 2023 + actualizaciones 2024-2026
@@ -593,7 +594,7 @@ class RulesEngine {
       }
 
       // Controles fitosanitarios (capitulos 06-14)
-      if (['06', '07', '08', '10', '12'].includes(chapter)) {
+      if (['06', '07', '08', '10', '12'].includes(chapter) && (operation.type === 'export' || !sinFitosanitario({ taricCode: good.taricCode, originCountry: good.originCountry || operation.originCountry }))) {
         controls.push({
           type: 'phytosanitary',
           authority: 'MAPA',

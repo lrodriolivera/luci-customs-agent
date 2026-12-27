@@ -152,6 +152,9 @@ describe('Special Regime Service', () => {
         holder: 'B12345678'
       };
 
+      // El numero lo concede la aduana: sin el no se autoriza ni se inventa.
+      await expect(specialRegimeService.authorize('regime123', { number: ' ' }, 'user123')).rejects.toThrow('Falta el número de autorización');
+
       const regime = await specialRegimeService.authorize('regime123', authData, 'user123');
 
       expect(mockRegime.status).toBe('authorized');
@@ -169,11 +172,11 @@ describe('Special Regime Service', () => {
       SpecialRegime.findById.mockResolvedValue(mockRegime);
 
       await expect(
-        specialRegimeService.authorize('regime123', {}, 'user123')
+        specialRegimeService.authorize('regime123', { number: 'ESIPO2026001' }, 'user123')
       ).rejects.toThrow('Solo se pueden autorizar regimenes en borrador o pendientes');
     });
 
-    test('should generate authorization number if not provided', async () => {
+    test('sin número de autorización falla y no se inventa uno', async () => {
       const mockRegime = {
         _id: 'regime123',
         regimeCode: '71',
@@ -185,10 +188,10 @@ describe('Special Regime Service', () => {
 
       SpecialRegime.findById.mockResolvedValue(mockRegime);
 
-      await specialRegimeService.authorize('regime123', {}, 'user123');
-
-      expect(mockRegime.authorization).toBeDefined();
-      expect(mockRegime.authorization.number).toMatch(/^ES71\d{9}$/);
+      await expect(specialRegimeService.authorize('regime123', {}, 'user123'))
+        .rejects.toThrow('Falta el número de autorización que concede la aduana');
+      expect(mockRegime.authorization).toBeNull();
+      expect(mockRegime.save).not.toHaveBeenCalled();
     });
   });
 

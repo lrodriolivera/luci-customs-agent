@@ -372,6 +372,17 @@ describe('checkExciseDuty', () => {
 });
 
 describe('determineParacustomsControls (ramas restantes)', () => {
+  // Reglamento de Ejecucion (UE) 2019/2072, anexo XI, parte C (tarjeta 44c9b5).
+  test.each([
+    ['piña de Costa Rica, exenta', '0804300090', 'CR', undefined, false],
+    ['patata de siembra, prohibida', '0701100000', 'EG', undefined, false],
+    ['naranja de Marruecos', '0805102200', 'MA', undefined, true],
+    ['piña en una exportación: manda el país de destino', '0804300090', 'ES', 'export', true]
+  ])('fitosanitario: %s', async (_caso, taricCode, originCountry, type, esperado) => {
+    const c = await rulesEngine.determineParacustomsControls({ type, goods: [{ taricCode, originCountry }] });
+    expect(c.some((x) => x.type === 'phytosanitary')).toBe(esperado);
+  });
+
   test('fruta fresca (cap. 08) exige control fitosanitario del MAPA', async () => {
     const c = await rulesEngine.determineParacustomsControls({ goods: [{ taricCode: '08051000' }] });
     const fito = c.find(x => x.type === 'phytosanitary');

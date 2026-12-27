@@ -74,7 +74,7 @@ async function crearGarantia(total = 100000, owner = OWNER) {
 // Crea un regimen en el estado deseado recorriendo las transiciones reales.
 async function regimenActivo(regimeCode = '51', { conGarantia = true } = {}) {
   const r = await specialRegimeService.create(datos(regimeCode), OWNER);
-  await specialRegimeService.authorize(r._id, { controlOffice: 'ES00' }, OWNER);
+  await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001', controlOffice: 'ES00' }, OWNER);
   if (conGarantia) {
     const g = await crearGarantia();
     await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
@@ -122,7 +122,7 @@ describe('duración y arancel sin calcular (HUMO-10)', () => {
   test('un código fuera del catálogo queda pendiente y no deja activar', async () => {
     const r = await specialRegimeService.create(datos('51', { goods: [good({ taricCode: '99999999' })] }), OWNER);
     expect(r.goods[0].suspendedDuties.pending).toBe(true);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     await expect(specialRegimeService.activate(r._id, OWNER)).rejects.toThrow(/falta el arancel/);
   });
 });
@@ -132,7 +132,7 @@ describe('duración y arancel sin calcular (HUMO-10)', () => {
 describe('authorize / activate', () => {
   test('activate exige garantia cuando totalGuaranteed > 0', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, { controlOffice: 'ES00' }, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001', controlOffice: 'ES00' }, OWNER);
     // Sin vincular garantia y con totalGuaranteed>0 -> error.
     await expect(specialRegimeService.activate(r._id, OWNER))
       .rejects.toThrow(/garantia/i);
@@ -153,7 +153,7 @@ describe('authorize / activate', () => {
 describe('linkGuarantee', () => {
   test('afecta el saldo de la garantia y registra el movimiento', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(100000);
 
     const { guarantee } = await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
@@ -165,7 +165,7 @@ describe('linkGuarantee', () => {
 
   test('saldo insuficiente lanza', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(10); // insuficiente
 
     await expect(specialRegimeService.linkGuarantee(r._id, g._id, OWNER))
@@ -174,7 +174,7 @@ describe('linkGuarantee', () => {
 
   test('garantia de otro owner: mismo error que si no existiera', async () => {
     const r = await specialRegimeService.create(datos('51'), OWNER);
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia(100000, new mongoose.Types.ObjectId()); // ajena
 
     await expect(specialRegimeService.linkGuarantee(r._id, g._id, OWNER))
@@ -249,7 +249,7 @@ describe('discharge', () => {
       datos('53', { subType: 'partial_relief', temporaryAdmission: { monthlyDutyPercent: 3 } }),
       OWNER
     );
-    await specialRegimeService.authorize(r._id, {}, OWNER);
+    await specialRegimeService.authorize(r._id, { number: 'ESIPO2026001' }, OWNER);
     const g = await crearGarantia();
     await specialRegimeService.linkGuarantee(r._id, g._id, OWNER);
     await specialRegimeService.activate(r._id, OWNER);

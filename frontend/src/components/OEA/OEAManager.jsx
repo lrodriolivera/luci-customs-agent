@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import OeaAuditorias from './OeaAuditorias'
 import { oeaAPI } from '../../services/api'
 import { useTranslation } from 'react-i18next'
 import {
@@ -11,7 +12,6 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   DocumentTextIcon,
-  CalendarDaysIcon,
   BuildingOfficeIcon,
   GlobeAltIcon,
   StarIcon,
@@ -794,14 +794,7 @@ export default function OEAManager() {
                               Iniciar Renovacion
                             </button>
                           )}
-                          <button className="btn-secondary text-sm flex items-center gap-1">
-                            <DocumentTextIcon className="w-4 h-4" />
-                            Ver Historial
-                          </button>
-                          <button className="btn-secondary text-sm flex items-center gap-1">
-                            <CalendarDaysIcon className="w-4 h-4" />
-                            Programar Auditoria
-                          </button>
+                          <OeaAuditorias oea={oea} onGuardado={fetchData} />
                         </div>
                       </div>
                     )}

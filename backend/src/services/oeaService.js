@@ -1147,6 +1147,7 @@ class OEAService {
     ]);
 
     return {
+      total: byStatus.reduce((suma, { count }) => suma + count, 0),
       totalActive,
       byType: byType.reduce((acc, curr) => {
         acc[curr._id] = curr.count;

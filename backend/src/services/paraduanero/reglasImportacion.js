@@ -64,6 +64,14 @@ const FRUTOS_DE_CASCARA = ['0801', '0802'];
 const HONGOS = ['070951', '070952', '070953', '070954', '070955', '070956', '070959'];
 const SEMILLAS_Y_MADERA = ['10', '12', '44'];
 
+/**
+ * ¿La entrada en la Union no lleva certificado fitosanitario? Por exenta (anexo
+ * XI, parte C, y Suiza), por no ser fresca, o por prohibida: la patata de
+ * siembra no se salva con el certificado.
+ */
+const sinFitosanitario = ({ taricCode, originCountry }) => originCountry === 'CH' ||
+  empiezaPor(taricCode, [...FRUTOS_EXENTOS, ...HONGOS, ...NO_FRESCOS, '070110']);
+
 function controlFitosanitario(good, consulta) {
   const codigo = good.taricCode;
   const base = { controlType: 'MAPA', subType: 'phytosanitary' };
@@ -168,4 +176,4 @@ function reglasImportacion(good, consulta) {
   ].filter(Boolean);
 }
 
-module.exports = { reglasImportacion, FRUTOS_EXENTOS };
+module.exports = { reglasImportacion, FRUTOS_EXENTOS, sinFitosanitario };

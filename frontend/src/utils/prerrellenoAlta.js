@@ -162,12 +162,16 @@ export function prerrellenarAlta(formData, extraccion, { tipoDocumento, fijados 
   const contraparte = esExportacion ? imp : exp
   const destinoContraparte = esExportacion ? next.consignee : next.exporter
 
+  const otraEmpresa = !vacio(formData.client.companyName) && !vacio(cliente.nombre) &&
+    !iguales(formData.client.companyName, cliente.nombre)
   proponer('clientName', next.client, 'companyName', cliente.nombre)
   proponer('clientAddress', next.client, 'address', cliente.direccion)
   proponer('clientCity', next.client, 'city', cliente.ciudad)
   proponer('clientPostalCode', next.client, 'postalCode', cliente.codigoPostal)
-  // El pais viene puesto por defecto (el de la aduana): manda el del documento.
-  proponer('clientCountry', next.client, 'country', cliente.pais, { porDefecto: formData.country || 'ES' })
+  // El pais viene puesto por defecto (el de la aduana): manda el del documento,
+  // salvo que hable de otra empresa: entonces solo se avisa (H1-19).
+  proponer('clientCountry', next.client, 'country', cliente.pais,
+    otraEmpresa ? {} : { porDefecto: formData.country || 'ES' })
   // El telefono se escribe distinto en cada documento: no se avisa si difiere.
   proponer('clientPhone', next.client, 'phone', cliente.telefono, { sinAviso: true })
   proponer('clientEmail', next.client, 'email', cliente.email, { sinAviso: true })

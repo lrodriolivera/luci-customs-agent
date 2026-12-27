@@ -78,6 +78,17 @@ describe('prerrellenarAlta', () => {
     expect(otro.avisos).toContainEqual({ campo: 'clientCountry', valor: 'ES', actual: 'CH' })
   })
 
+  test('si el documento habla de otra empresa, no le cambia el país a la que ya está puesta (H1-19)', () => {
+    const suizo = lectura({ importador: { nombre: 'Laiterie Exemple SA', pais: 'CH' } })
+    const base = formulario()
+    const conCliente = { ...base, client: { ...base.client, companyName: 'Comercial Sevilla SL' } }
+
+    const { formData, avisos } = prerrellenarAlta(conCliente, suizo, {})
+
+    expect(formData.client).toMatchObject({ companyName: 'Comercial Sevilla SL', country: 'ES' })
+    expect(avisos).toContainEqual({ campo: 'clientCountry', valor: 'CH', actual: 'ES' })
+  })
+
   describe('cantidad, telefono y correo (UAT 11/Nov/2026)', () => {
     const conPartida = (partida) => lectura({ partidas: [{ descripcion: 'Portatiles', ...partida }] })
 

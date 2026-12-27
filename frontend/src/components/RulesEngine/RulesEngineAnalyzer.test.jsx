@@ -374,11 +374,10 @@ describe('RulesEngineAnalyzer', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('CRIT-001')).toBeInTheDocument()
       expect(screen.getByText('Error crítico')).toBeInTheDocument()
     })
 
-    const alertContainer = screen.getByText('CRIT-001').parentElement.parentElement.parentElement
+    const alertContainer = screen.getByText('Error crítico').parentElement.parentElement
     expect(alertContainer.className).toContain('text-red-600')
     expect(alertContainer.className).toContain('bg-red-50')
   })
@@ -410,10 +409,10 @@ describe('RulesEngineAnalyzer', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('HIGH-001')).toBeInTheDocument()
+      expect(screen.getByText('Alerta alta')).toBeInTheDocument()
     })
 
-    const alertContainer = screen.getByText('HIGH-001').parentElement.parentElement.parentElement
+    const alertContainer = screen.getByText('Alerta alta').parentElement.parentElement
     expect(alertContainer.className).toContain('text-orange-600')
     expect(alertContainer.className).toContain('bg-orange-50')
   })
@@ -445,10 +444,10 @@ describe('RulesEngineAnalyzer', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('MED-001')).toBeInTheDocument()
+      expect(screen.getByText('Alerta media')).toBeInTheDocument()
     })
 
-    const alertContainer = screen.getByText('MED-001').parentElement.parentElement.parentElement
+    const alertContainer = screen.getByText('Alerta media').parentElement.parentElement
     expect(alertContainer.className).toContain('text-yellow-600')
     expect(alertContainer.className).toContain('bg-yellow-50')
   })
@@ -480,10 +479,10 @@ describe('RulesEngineAnalyzer', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('LOW-001')).toBeInTheDocument()
+      expect(screen.getByText('Alerta baja')).toBeInTheDocument()
     })
 
-    const alertContainer = screen.getByText('LOW-001').parentElement.parentElement.parentElement
+    const alertContainer = screen.getByText('Alerta baja').parentElement.parentElement
     expect(alertContainer.className).toContain('text-gray-600')
     expect(alertContainer.className).toContain('bg-gray-50')
   })
@@ -515,15 +514,13 @@ describe('RulesEngineAnalyzer', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('WARN-001')).toBeInTheDocument()
       expect(screen.getByText('Advertencia importante')).toBeInTheDocument()
     })
 
-    // El `code` es un identificador interno (NO_AGREEMENTS, SANCTIONS...), no texto
-    // de interfaz: se pintaba en negrita COMO TITULAR del aviso, con el mensaje
-    // legible debajo en letra normal. Visto en produccion el 10/Ago/2026.
+    // El `code` es un identificador interno en ingles (NO_AGREEMENTS, SANCTIONS...):
+    // la agente no tiene que verlo.
     expect(screen.getByText('Advertencia importante')).toHaveClass('font-medium')
-    expect(screen.getByText('WARN-001')).not.toHaveClass('font-medium')
+    expect(screen.queryByText('WARN-001')).not.toBeInTheDocument()
   })
 
   it('renderiza impuestos con tarifa', async () => {
