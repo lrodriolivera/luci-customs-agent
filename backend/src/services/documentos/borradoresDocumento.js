@@ -20,7 +20,8 @@ const MAX_BORRADORES_POR_ALTA = 10;
 const TIPOS_DETECTABLES = [
   'commercial_invoice', 'proforma_invoice', 'packing_list', 'bill_of_lading',
   'air_waybill', 'cmr', 'transit_document', 'certificate_origin',
-  'sanitary_certificate', 'phytosanitary_certificate', 'veterinary_certificate'
+  'sanitary_certificate', 'phytosanitary_certificate', 'veterinary_certificate',
+  'quality_certificate'
 ];
 
 const esId = (valor) => typeof valor === 'string' && mongoose.Types.ObjectId.isValid(valor);
