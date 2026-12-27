@@ -145,6 +145,13 @@ describe('<ExpeditionNew />', () => {
       expect(screen.getByText('expeditions.stepGoods')).toHaveClass('text-luci')
     })
 
+    test('avisa en el primer paso de que falta el NIF, sin impedir seguir (AES-10)', () => {
+      renderComponent()
+      fireEvent.click(screen.getByText('common.next'))
+      expect(toast.error).toHaveBeenCalledWith('expeditions.nifValidation')
+      expect(screen.getByText('expeditions.goods')).toBeInTheDocument()
+    })
+
     test('navega del step 2 al step 3', () => {
       renderComponent()
       // Ir al step 2

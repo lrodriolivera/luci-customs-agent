@@ -2,12 +2,12 @@
  * Normativa que el asistente respondia mal de memoria (UAT por IA, 26/Dic/2026):
  * reglamentos derogados, franquicias suprimidas o importes cambiados.
  *
- * Cada entrada se comprobo en su fuente oficial el 26/12/2026. No anadir nada
+ * Cada entrada se comprobo en su fuente el 26 o el 27/12/2026. No anadir nada
  * sin fuente: el asistente lo da por cierto frente a lo que recuerda.
  */
 const { ADICIONALES } = require('../../config/regimenesH1');
 
-const COMPROBADA_EL = '26/12/2026';
+const COMPROBADA_EL = '27/12/2026';
 
 const NORMATIVA_VIGENTE = Object.freeze([
   {
@@ -114,6 +114,26 @@ const NORMATIVA_VIGENTE = Object.freeze([
     tema: 'Certificados veterinarios de exportación',
     texto: 'Los de productos de origen animal los expiden los veterinarios oficiales de los Servicios de Inspección Veterinaria en Frontera, que dependen funcionalmente del Ministerio de Agricultura.',
     fuente: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2014-13621 (RD 993/2014, art. 6.1)'
+  },
+  {
+    tema: 'Acuerdo UE-Mercosur',
+    texto: 'El Acuerdo Interino de Comercio se aplica provisionalmente desde el 01/05/2026 con Argentina, Brasil, Paraguay y Uruguay. Prueba de origen: declaración de origen del exportador en la factura u otro documento comercial, válida 12 meses (arts. 3.16 a 3.18); no es un EUR.1. En la importación en la UE también vale, de forma transitoria, un certificado de origen (anexo 3-D). La preferencia depende del código: compruébala en el TARIC.',
+    fuente: 'http://data.europa.eu/eli/notice/2026/868/oj y http://data.europa.eu/eli/agree_internation/2026/184/oj'
+  },
+  {
+    tema: 'Documento sanitario común de entrada: DSCE-D y DSCE-PP',
+    texto: 'DSCE-D (CHED-D): piensos y alimentos de origen NO animal sujetos a controles oficiales reforzados. DSCE-PP: vegetales y productos vegetales sujetos a control fitosanitario. Una misma mercancía puede necesitar los dos. Las judías frescas de Kenia (0708 20) figuraban en el anexo I del Reglamento 2019/1793 por residuos de plaguicidas; la lista cambia: comprueba en el TARIC si el código y el origen piden el C678.',
+    fuente: 'http://data.europa.eu/eli/reg_impl/2019/1715/oj (art. 40) y http://data.europa.eu/eli/reg_impl/2019/1793/oj (anexo I)'
+  },
+  {
+    tema: 'Ácido sulfúrico (2807)',
+    texto: 'No figura en el Reglamento (UE) 649/2012 (PIC), consolidado a 01/10/2026: no lleva notificación de exportación PIC por esa norma. Sí es precursor de drogas de categoría 3 en el comercio con terceros países (Reglamento (CE) 111/2005) y precursor de explosivos restringido, con un límite del 15 % en peso para particulares (Reglamento (UE) 2019/1148).',
+    fuente: 'http://data.europa.eu/eli/reg/2012/649/2026-10-01, http://data.europa.eu/eli/reg/2005/111/oj (anexo) y http://data.europa.eu/eli/reg/2019/1148/oj (anexo I)'
+  },
+  {
+    tema: 'Baterías de ion litio sueltas (UN3480) por vía aérea',
+    texto: 'Las UN3480 (instrucción de embalaje 965) están prohibidas como carga en aviones de pasajeros, sea cual sea su tamaño, salvo aprobación especial de las autoridades (disposición A201): viajan en avión de carga, con la etiqueta «Cargo Aircraft Only» y un estado de carga máximo del 30 %. No confundir con las embaladas con un equipo o instaladas en él (UN3481).',
+    fuente: 'https://www.iata.org/contentassets/05e6d8742b0047259bf3a700bc9d42b9/lithium-battery-guidance-document.pdf (IATA, Battery Guidance Document 2026, basado en las Instrucciones Técnicas de la OACI 2025-2026)'
   }
 ]);
 

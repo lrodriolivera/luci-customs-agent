@@ -326,6 +326,15 @@ export default function ExpeditionNew() {
     toast.success(t('expeditions.codeApplied', { code: suggestion.code }))
   }
 
+  // El NIF es obligatorio para crear: se avisa ya en el paso 1, sin impedir seguir (AES-10).
+  const irAMercancia = () => {
+    const { nif } = formData.client
+    if (!nif.trim() || (!isNL && !/^[A-Z0-9]{8,10}$/.test(nif))) {
+      toast.error(isNL ? 'Falta el EORI del cliente' : t('expeditions.nifValidation'))
+    }
+    setStep(2)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -709,7 +718,7 @@ export default function ExpeditionNew() {
             <div className="flex justify-end pt-4">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                onClick={irAMercancia}
                 className="btn-primary"
               >
                 {t('common.next')}
