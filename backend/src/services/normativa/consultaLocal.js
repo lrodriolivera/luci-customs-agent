@@ -49,7 +49,10 @@ JSON: {"tipo":"normativa","articulos":["..."]}`, { maxTokens: 600 });
   const textos = articulos.map((a) => `### ${a.id} (${a.nombre})\n${a.texto.slice(0, MAX_ARTICULO)}`).join('\n\n');
   const respuesta = await preguntar(modelo, responder(IDIOMAS[idioma] || IDIOMAS.es), `${textos}\n\n${previo}PREGUNTA: ${pregunta}`, opciones);
   const citados = articulos.filter(({ id }) => new RegExp(`${id}(?!\\d)`).test(respuesta));
-  const normativa = citados.map((a) => `- [${a.id}](${a.enlace}): ${a.nombre}`).join('\n');
+  const normativa = [...new Set(citados.map((a) => a.norma))].map((norma) => {
+    const suyos = citados.filter((a) => a.norma === norma);
+    return `- ${norma}: [${suyos[0].nombre}](${suyos[0].enlace}), ${suyos.map((a) => a.id.slice(norma.length + 1)).join('; ')}`;
+  }).join('\n');
   return {
     message: `${AVISO}\n\n${respuesta}${normativa ? `\n\n**Normativa citada**\n${normativa}` : ''}`,
     sources: citados.map(({ id, titulo, nombre, enlace }) => ({ id, titulo, nombre, enlace }))

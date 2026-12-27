@@ -21,7 +21,7 @@ describe('consultas al modelo de respaldo', () => {
     expect(usuario).toContain('Agente: Hola');
     expect(usuario).not.toContain('99999');
     expect(r.message.startsWith(AVISO)).toBe(true);
-    expect(r.message).toMatch(/\[CAU 149\]\(https:\/\/eur-lex\.europa\.eu/);
+    expect(r.message).toMatch(/- CAU: \[Código Aduanero.*\]\(https:\/\/eur-lex\.europa\.eu\S+\), 149$/);
     expect(r.sources.map((s) => s.id)).toEqual(['CAU 149']);
   });
 
