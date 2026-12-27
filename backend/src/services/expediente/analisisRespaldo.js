@@ -12,6 +12,8 @@ const REGLAS = `Eres revisor de expedientes aduaneros en España. Respondes en e
 - No cites normas, articulos ni plazos.
 - En una exportacion no se piden datos de la aduana de entrada del pais de destino ni documentos de importacion.
 - Los documentos ya subidos no faltan. Los certificados que dependan del producto o del destino son recomendados, no obligatorios.
+- Un dato opcional sin rellenar no es un problema grave: como mucho, INFO.
+- La declaracion de exportacion o importacion la genera LUCI: no la pidas como documento.
 - Señala solo problemas reales, de mas a menos grave. Si no hay, deja las listas vacias.`;
 
 /** @returns {Promise<{ content: string, tokensUsed: number }>} con la forma de callClaude */

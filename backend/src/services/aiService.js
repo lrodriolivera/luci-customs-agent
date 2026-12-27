@@ -11,7 +11,7 @@ const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { sinSaltosHtml } = require('../utils/descripcionTaric');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
-const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
+const { fichaExpediente, importe, exportadorDe, nombreDocumento } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 const { bloqueCriteriosOficiales } = require('./clasificacion/criteriosOficiales');
 const { limpiarAvisos, limpiarRazonamiento } = require('./clasificacion/avisosClasificacion');
@@ -3900,8 +3900,8 @@ CLIENTE/OPERADOR:
 - EORI: ${expedition.client?.eori || 'No especificado'}
 
 EXPORTADOR/PROVEEDOR:
-- Empresa: ${expedition.exporter?.companyName || 'No especificado'}
-- País: ${expedition.exporter?.country || 'No especificado'}
+- Empresa: ${exportadorDe(expedition).companyName || 'No especificado'}
+- País: ${exportadorDe(expedition).country || 'No especificado'}
 
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
@@ -3914,7 +3914,7 @@ Item ${i + 1}:
 `).join('') || 'Sin mercancías registradas'}
 
 DOCUMENTOS ACTUALES EN CHECKLIST:
-${expedition.documentChecklist?.map(d => `- ${d.documentType}: ${d.required ? 'Requerido' : 'Opcional'} - ${d.received ? '✓ Recibido' : '✗ Pendiente'}`).join('\n') || 'Sin checklist'}
+${expedition.documentChecklist?.map(d => `- ${nombreDocumento(d.documentType)}: ${d.required ? 'Requerido' : 'Opcional'} - ${d.received ? '✓ Recibido' : '✗ Pendiente'}`).join('\n') || 'Sin checklist'}
 
 DOCUMENTOS YA SUBIDOS:
 ${expedition.documents?.map(d => `- ${d.type}: ${d.originalName} (${d.status})`).join('\n') || 'Sin documentos'}
@@ -4016,7 +4016,7 @@ EXPEDIENTE:
 
 OPERADORES:
 - Cliente: ${expedition.client?.companyName} (NIF: ${expedition.client?.nif}, EORI: ${expedition.client?.eori})
-- Exportador: ${expedition.exporter?.companyName || 'N/A'} (País: ${expedition.exporter?.country || 'N/A'})
+- Exportador: ${exportadorDe(expedition).companyName || 'N/A'} (País: ${exportadorDe(expedition).country || 'N/A'})
 - Representante: ${expedition.representative?.companyName || 'N/A'}
 
 MERCANCÍAS:
@@ -4320,9 +4320,9 @@ CLIENTE:
 - País: ${expedition.client?.address?.country || 'N/A'}
 
 EXPORTADOR:
-- Empresa: ${expedition.exporter?.companyName || 'N/A'}
-- País: ${expedition.exporter?.country || 'N/A'}
-- VAT: ${expedition.exporter?.vatNumber || 'N/A'}
+- Empresa: ${exportadorDe(expedition).companyName || 'N/A'}
+- País: ${exportadorDe(expedition).country || 'N/A'}
+- VAT: ${exportadorDe(expedition).vatNumber || 'N/A'}
 
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
