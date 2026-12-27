@@ -79,9 +79,10 @@ export default function IncidenciasTransito({ transit, onHecho }) {
       {abierto && (
         <form onSubmit={guardar} className="space-y-3 text-sm">
           <p role="note" className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
-            LUCI guarda la incidencia, pero no avisa a la aduana. El transportista debe presentar sin demora la mercancía,
-            el vehículo y el documento de acompañamiento en la aduana más próxima (art. 305 del Reglamento de Ejecución
-            (UE) 2015/2447, con las excepciones de su apartado 3).
+            LUCI guarda la incidencia, pero no avisa a la aduana.{' '}
+            {transit.transitType === 'TIR'
+              ? 'En un TIR sigue el procedimiento del Convenio TIR y anótala en el cuaderno.'
+              : 'El transportista debe presentar sin demora la mercancía y el MRN ante la aduana más próxima del país donde esté el vehículo. Algunos transbordos y cambios de tractora o de vagón están dispensados (art. 305 del Reglamento de Ejecución (UE) 2015/2447).'}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -92,7 +93,7 @@ export default function IncidenciasTransito({ transit, onHecho }) {
               </select>
             </div>
             <div>
-              <label htmlFor={id('occurredAt')}>Fecha y hora</label>
+              <label htmlFor={id('occurredAt')}>Fecha y hora (la de este ordenador)</label>
               <input id={id('occurredAt')} type="datetime-local" required value={datos.occurredAt} onChange={cambiar('occurredAt')} className={CLASE} />
             </div>
             <div>

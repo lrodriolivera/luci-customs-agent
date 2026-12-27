@@ -8,7 +8,7 @@ vi.mock('../../services/api', () => ({ transitAPI: { recordIncident: vi.fn() } }
 const rellenar = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Registrar incidencia' }))
   fireEvent.change(screen.getByLabelText('Tipo de incidencia'), { target: { value: 'seal_broken' } })
-  fireEvent.change(screen.getByLabelText('Fecha y hora'), { target: { value: '2026-12-20T10:30' } })
+  fireEvent.change(screen.getByLabelText(/^Fecha y hora/), { target: { value: '2026-12-20T10:30' } })
   fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Zaragoza, A-2' } })
   fireEvent.change(screen.getByLabelText('Qué ha pasado'), { target: { value: 'El precinto P1 aparece cortado' } })
   fireEvent.click(screen.getByRole('button', { name: 'Guardar incidencia' }))
@@ -49,5 +49,12 @@ describe('IncidenciasTransito (552389)', () => {
     expect(screen.getByText('Transbordo a otro medio de transporte')).toBeInTheDocument()
     expect(screen.getByText('Aduana avisada: FR003000')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  test('en un TIR no cita el artículo del tránsito de la Unión', () => {
+    render(<IncidenciasTransito transit={{ _id: 't', status: 'in_transit', transitType: 'TIR' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar incidencia' }))
+    expect(screen.getByRole('note')).toHaveTextContent('Convenio TIR')
+    expect(screen.getByRole('note')).not.toHaveTextContent('305')
   })
 })
