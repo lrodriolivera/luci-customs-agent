@@ -1376,7 +1376,7 @@ Responde en JSON con el formato especificado en el system prompt.`;
     try {
       const lectura = normalizarExtraccion(this._parseJsonRespuesta(result.content), { tipoDeclarado: document.type });
       if (result.lectorLocal) {
-        return { ...lectura, notas: [AVISO_LECTOR_LOCAL, ...lectura.notas], leido: true, modelo: labelFor(result.model) };
+        return { ...lectura, notas: [AVISO_LECTOR_LOCAL, ...lectura.notas], leido: true, lectorLocal: true, modelo: labelFor(result.model) };
       }
       return { ...lectura, leido: true, modelo: labelFor(result.model) };
     } catch (e) {

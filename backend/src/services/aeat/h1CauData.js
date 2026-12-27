@@ -102,9 +102,12 @@ function provinciaDe(direccion) {
 // Ceuta (51, 55) y Melilla (52, 56) no se admiten como destino si se despacha
 // en la Peninsula o Baleares (error 26501 de la AEAT).
 const CEUTA_Y_MELILLA = ['51', '52', '55', '56'];
+// «Algeciras - Despacho Ceuta»: sin comprobar ante la AEAT, no se bloquea.
+const ADUANA_ALGECIRAS_CEUTA = 'ES001132';
 const RECINTOS_CANARIAS = ['35', '38'];
 function comprobarProvinciaDestino(region, aduanaDespacho, faltan) {
   const recinto = String(aduanaDespacho || '').slice(4, 6);
+  if (aduanaDespacho === ADUANA_ALGECIRAS_CEUTA) return;
   if (!recinto || !CEUTA_Y_MELILLA.includes(region) || [...CEUTA_Y_MELILLA, ...RECINTOS_CANARIAS].includes(recinto)) return;
   faltan.push(`provincia de destino: la AEAT no admite Ceuta ni Melilla (${region}) si se despacha en ${aduanaDespacho}; `
     + 'indica la provincia a la que va la mercancía o despacha en la aduana de esa ciudad');

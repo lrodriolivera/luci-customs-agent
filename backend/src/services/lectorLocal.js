@@ -9,7 +9,7 @@
  * «15.000» unidades como 15 (muestra de 32 documentos del 27/12/2026).
  *
  * Se activa con LLM_LOCAL_URL (p. ej. http://host:8082). Sin ella, no existe.
- * El servidor es compartido: LUCI ocupa un solo hueco y pone un tope de tiempo.
+ * El servidor es compartido: LUCI ocupa como mucho dos de sus cuatro huecos.
  */
 const { execFile } = require('child_process');
 const fs = require('fs');
@@ -66,6 +66,8 @@ async function abrirPdf(bytes) {
   }
 }
 
+const ETIQUETA_DE_REFERENCIA = /(?:^|[^\p{L}])(?:ref(?:erencia|erence)?|art(?:[ií]culo|icle)?|n[oº°]|n[uú]m(?:ero)?|number|invoice|factura|c[oó]d(?:igo)?|code|sku|hs|taric|lot|lote)\s*[.:#º°]*\s*$/iu;
+
 /**
  * En un documento con decimales de coma («16.050,00»), quita el punto de los
  * miles: «6.000» pasa a «6000». El modelo lo leia a veces como 6 unidades.
@@ -75,7 +77,11 @@ function sinPuntosDeMiles(texto) {
   const decimalesDeComa = /(^|[^\d.,])\d{1,3}(\.\d{3})*,\d{2}(?!\d|[.,]\d)/m.test(texto);
   const decimalesDePunto = /\d,\d{3}(\.\d+)?(?![\d,])/.test(texto) || /(^|[^\d.,])\d+\.\d{2}(?!\d|[.,]\d)/m.test(texto);
   if (!decimalesDeComa || decimalesDePunto) return texto;
-  return texto.replace(/(^|[\s(:])(\d{1,3}(?:\.\d{3})+)(?=,\d|[\s);:]|$)/gm, (_t, antes, n) => antes + n.replace(/\./g, ''));
+  return texto.replace(/(^|[\s(:])([1-9]\d{0,2}(?:\.\d{3})+)(?=,\d|[\s);:]|$)/gm, (todo, antes, n, posicion) => (
+    // Una referencia («Art. 310.205», «Ref: 100.200.300») no es una cantidad.
+    ETIQUETA_DE_REFERENCIA.test(texto.slice(Math.max(0, posicion - 25), posicion + antes.length))
+      ? todo : antes + n.replace(/\./g, '')
+  ));
 }
 
 const imagen = (bytes, formato) => ({
@@ -132,11 +138,18 @@ async function enviar(lector, entrada) {
   };
 }
 
-// Una lectura a la vez: el servidor lo comparten otras aplicaciones.
-let cola = Promise.resolve();
-function leerConLocal(lector, entrada) {
-  const turno = cola.then(() => enviar(lector, entrada));
-  cola = turno.catch(() => {});
+// Dos lecturas a la vez y otras dos en espera. Mas alla se rechaza en el acto:
+// el navegador corta a los 120 s y la lectura llegaria cuando ya no hay nadie.
+const LECTURAS_A_LA_VEZ = 2;
+const MAX_PENDIENTES = 4;
+const colas = Array.from({ length: LECTURAS_A_LA_VEZ }, () => ({ ultima: Promise.resolve(), pendientes: 0 }));
+
+async function leerConLocal(lector, entrada) {
+  if (colas.reduce((n, c) => n + c.pendientes, 0) >= MAX_PENDIENTES) throw new Error('el lector local esta ocupado');
+  const cola = colas.reduce((a, b) => (b.pendientes < a.pendientes ? b : a));
+  cola.pendientes += 1;
+  const turno = cola.ultima.then(() => enviar(lector, entrada)).finally(() => { cola.pendientes -= 1; });
+  cola.ultima = turno.catch(() => {});
   return turno;
 }
 

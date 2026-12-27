@@ -8,7 +8,7 @@ import React from 'react'
  * @param {{ mensaje: string, errores?: { motivo?: string, codigo?: string, valor?: string, observaciones?: string }[], onCerrar: () => void }} props
  */
 export default function RechazoAeat({ mensaje, errores, onCerrar }) {
-  const lista = (Array.isArray(errores) ? errores : []).filter((e) => e?.observaciones)
+  const lista = (Array.isArray(errores) ? errores : []).filter((e) => e?.observaciones || e?.motivo || e?.codigo)
   if (!mensaje && lista.length === 0) return null
   return (
     <div role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900 break-words">

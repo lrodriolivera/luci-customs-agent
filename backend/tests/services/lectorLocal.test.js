@@ -45,6 +45,11 @@ describe('sinPuntosDeMiles', () => {
     ['Net 1.250 kg, total 16,050.00', 'Net 1.250 kg, total 16,050.00'],
     ['Net 1.250 kg, price 3.50, 10,00', 'Net 1.250 kg, price 3.50, 10,00'],
     ['Net 1.250 kg', 'Net 1.250 kg'],
+    // Decimales de tres cifras y referencias: no son miles.
+    ['Volume 0.125 m3 Total 10,00', 'Volume 0.125 m3 Total 10,00'],
+    ['Ref: 100.200.300 importe 10,00', 'Ref: 100.200.300 importe 10,00'],
+    ['Art. 310.205 Insulina 6.000 10,00', 'Art. 310.205 Insulina 6000 10,00'],
+    ['Invoice No: 2.026 total 1.250,00', 'Invoice No: 2.026 total 1250,00'],
     // Fechas y codigos con puntos.
     ['18.05.2026 HS 0306.17.92 total 10,00', '18.05.2026 HS 0306.17.92 total 10,00']
   ])('%s', (entra, sale) => { expect(sinPuntosDeMiles(entra)).toBe(sale); });
@@ -90,17 +95,22 @@ describe('leerConLocal', () => {
     await expect(leerConLocal(LECTOR, entrada({ document: { format: 'docx', source: { bytes: Buffer.from('x') } } }))).rejects.toThrow(/docx/);
   });
 
-  test('lee de uno en uno', async () => {
+  test('lee dos a la vez, deja dos en espera y rechaza el quinto', async () => {
     const img = { image: { format: 'png', source: { bytes: Buffer.from('x') } } };
-    let soltar;
-    global.fetch.mockImplementationOnce(() => new Promise((r) => { soltar = () => r(respuesta()); }));
-    const a = leerConLocal(LECTOR, entrada(img));
-    const b = leerConLocal(LECTOR, entrada(img));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-    soltar();
-    await Promise.all([a, b]);
+    const soltar = [];
+    global.fetch.mockImplementation(() => new Promise((r) => { soltar.push(() => r(respuesta())); }));
+    const espera = () => new Promise((r) => setTimeout(r, 20));
+    const cuatro = [1, 2, 3, 4].map(() => leerConLocal(LECTOR, entrada(img)));
+    await espera();
     expect(global.fetch).toHaveBeenCalledTimes(2);
+    await expect(leerConLocal(LECTOR, entrada(img))).rejects.toThrow(/ocupado/);
+    soltar.forEach((f) => f());
+    await espera();
+    expect(global.fetch).toHaveBeenCalledTimes(4);
+    soltar.forEach((f) => f());
+    await Promise.all(cuatro);
+    global.fetch.mockResolvedValue(respuesta());
+    await expect(leerConLocal(LECTOR, entrada(img))).resolves.toMatchObject({ lectorLocal: true });
   });
 });
 
@@ -119,7 +129,7 @@ describe('aiService con lector local', () => {
   test('si falla la IA principal, lee con el local y lo avisa en las notas', async () => {
     jest.spyOn(aiService, '_enviarConverse').mockRejectedValue(new Error('Error en servicio de IA'));
     const r = await aiService.extractDocumentData(documento());
-    expect(r).toMatchObject({ leido: true, modelo: 'qwen4-35b-a3b', factura: { numero: 'F-1' } });
+    expect(r).toMatchObject({ leido: true, modelo: 'qwen4-35b-a3b', lectorLocal: true, factura: { numero: 'F-1' } });
     expect(r.notas[0]).toMatch(/modelo de respaldo/);
     expect(r.notas).toContain('Total dudoso');
   });

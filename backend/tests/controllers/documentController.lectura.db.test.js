@@ -145,6 +145,19 @@ describe('extractDocument rellena los huecos del H1', () => {
     documents: [{ type, fileName: 'a.pdf', originalName: `${type}.pdf`, filePath: '/tmp/a.pdf', mimeType: 'application/pdf', uploadedBy: user._id }]
   });
 
+  test('lo leido con el modelo de respaldo no se aplica solo: queda todo como propuesta', async () => {
+    aiService.extractDocumentData.mockResolvedValue({ ...LECTURA_FACTURA(), lectorLocal: true });
+    const user = usuario();
+    const { exp, docId } = await expedienteConDocumento(user, conTipo(user, 'commercial_invoice'));
+    const res = crearRes();
+
+    await ctrl.extractDocument({ params: { expeditionId: exp._id, docId }, user }, res);
+
+    expect(res.body.data.autoApplied).toEqual([]);
+    expect(res.body.data.proposal.map(c => c.clave)).toContain('invoiceNumber');
+    expect((await Expedition.findById(exp._id)).invoiceNumber).toBeFalsy();
+  });
+
   test('la factura rellena el numero de factura y el CP, direccion y pais del exportador vacios, sin pisar lo escrito', async () => {
     aiService.extractDocumentData.mockResolvedValue(LECTURA_FACTURA());
     const user = usuario();
