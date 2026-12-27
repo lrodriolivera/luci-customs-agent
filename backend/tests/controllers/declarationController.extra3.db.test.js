@@ -22,8 +22,6 @@ const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 
 // Fronteras externas: se mockean porque no son responsabilidad del controller
 jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(),
-  generateAESDeclaration: jest.fn(),
   validateDeclarationBeforeSubmit: jest.fn(),
   detectDeclarationErrors: jest.fn(),
   suggestRegimeAndPreference: jest.fn(),
@@ -132,8 +130,6 @@ async function expedienteExportacion(user, extra = {}) {
 
 // resetMocks:true borra las implementaciones antes de cada test
 beforeEach(() => {
-  aiService.generateH1Declaration.mockResolvedValue({ declarationType: 'A', customsOffice: 'ES002801', warnings: [] });
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
   aiService.validateDeclarationBeforeSubmit.mockResolvedValue({ valid: true, errors: [] });
   aiService.detectDeclarationErrors.mockResolvedValue({ errors: [] });
   aiService.suggestRegimeAndPreference.mockResolvedValue({ regime: '40', preference: '100', confidence: 0.95 });
@@ -164,6 +160,15 @@ beforeEach(() => {
   // Reset multi-country factory mock
   CustomsServiceFactory.getServiceForTenant.mockReturnValue({
     submitDeclaration: jest.fn().mockResolvedValue({ success: true, mrn: 'MRN-NL-OK', channel: 'green', code: '00' })
+  });
+});
+
+describe('generateH1: aduana', () => {
+  test('al volver a generar conserva la que eligio la agente', async () => {
+    const user = usuario();
+    const exp = await expedienteImportacion(user, { declaration: { customsOffice: 'ES000811' } });
+    await ctrl.generateH1({ body: { expeditionId: exp._id }, user }, crearRes());
+    expect((await Expedition.findById(exp._id)).declaration.customsOffice).toBe('ES000811');
   });
 });
 

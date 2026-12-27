@@ -24,6 +24,7 @@ vi.mock('../../services/api', () => ({
   },
   declarationsAPI: {
     generateH1: vi.fn(),
+    aiValidate: vi.fn(() => Promise.reject(new Error("sin IA"))),
     generateAES: vi.fn(),
     exportXML: vi.fn(),
     submit: vi.fn(),

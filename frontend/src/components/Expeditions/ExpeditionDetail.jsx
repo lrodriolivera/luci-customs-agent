@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, documentsAPI, declarationsAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import RevisionIA from '../Declarations/RevisionIA'
 import { mensajeErrorGeneracion } from '../../utils/errorGeneracion'
 import {
   ArrowLeftIcon,
@@ -1363,6 +1364,10 @@ export default function ExpeditionDetail() {
                     </div>
                   </div>
                 </div>
+              )}
+
+              {h1Result?.declaration && (
+                <RevisionIA expeditionId={id} tipo="H1" version={h1Result.declaration.declarationDate} />
               )}
 
               {h1Result?.warnings && h1Result.warnings.length > 0 && (

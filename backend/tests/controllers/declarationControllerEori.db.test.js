@@ -1,20 +1,18 @@
 /**
  * declarationController + generadores REALES: el declarante sale del tenant del
  * expediente; sin EORI de declarante o de cliente la respuesta es 422 con un
- * mensaje que dice donde completarlo, y no se genera XML ni se gasta la IA.
+ * mensaje que dice donde completarlo, y no se genera XML.
  * BD en memoria efimera, NUNCA produccion.
  */
 const mongoose = require('mongoose');
 const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 
-jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(), generateAESDeclaration: jest.fn()
-}));
+// Sin ningun metodo: si generar llamara a la IA, estas pruebas fallarian.
+jest.mock('../../src/services/aiService', () => ({}));
 jest.mock('../../src/services/aeat/aeatSubmitService', () => ({}));
 jest.mock('../../src/services/channelService', () => ({}));
 
 const { Expedition, Tenant } = require('../../src/models');
-const aiService = require('../../src/services/aiService');
 const ctrl = require('../../src/controllers/declarationController');
 
 usarBaseDeDatosEnMemoria();
@@ -50,8 +48,6 @@ const crearTenant = (user, extra = {}) => Tenant.create({
 });
 
 beforeEach(() => {
-  aiService.generateH1Declaration.mockResolvedValue({ declarationType: 'A', customsOffice: 'ES002801', warnings: [] });
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
 });
 
 describe('generateH1: declarante', () => {
@@ -66,7 +62,6 @@ describe('generateH1: declarante', () => {
     expect(res.statusCode).toBe(422);
     expect(res.body.error).toBe('Falta el EORI del representante: configúralo en Ajustes > Aduanas');
     expect(res.body.quien).toBe('representante');
-    expect(aiService.generateH1Declaration).not.toHaveBeenCalled();
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.declaration?.xmlContent).toBeUndefined();
   });

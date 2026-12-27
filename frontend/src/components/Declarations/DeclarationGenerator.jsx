@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, declarationsAPI, knowledgeAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import RevisionIA from './RevisionIA'
 import { mensajeErrorGeneracion } from '../../utils/errorGeneracion'
 import {
   DocumentTextIcon,
@@ -466,6 +467,23 @@ export default function DeclarationGenerator() {
                 <CheckCircleIcon className="w-6 h-6 text-green-500" />
                 <h2 className="text-lg font-semibold">{t('declarations.generated')}</h2>
               </div>
+
+              {generatedDeclaration.data?.faltan?.length > 0 && (
+                <div className="mb-4 p-3 bg-yellow-50 rounded-lg text-sm text-yellow-800">
+                  <p className="font-medium mb-1">Datos que faltan para presentarla. Complétalos en el expediente:</p>
+                  <ul className="list-disc list-inside">
+                    {generatedDeclaration.data.faltan.map((dato) => <li key={dato}>{dato}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {selectedExpedition && generatedDeclaration.data?.declaration && (
+                <RevisionIA
+                  expeditionId={selectedExpedition._id}
+                  tipo={generatedDeclaration.data.declaration.type}
+                  version={generatedDeclaration.data.declaration.declarationDate}
+                />
+              )}
 
               {generatedDeclaration.warnings?.length > 0 && (
                 <div className="mb-4 p-3 bg-yellow-50 rounded-lg text-sm">

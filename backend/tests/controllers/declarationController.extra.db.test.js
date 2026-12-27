@@ -32,8 +32,6 @@ const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 // resetMocks:true borra las implementaciones de fabrica antes de cada test; los
 // mocks se declaran vacios y se les da implementacion en beforeEach.
 jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(),
-  generateAESDeclaration: jest.fn(),
   validateDeclarationBeforeSubmit: jest.fn(),
   detectDeclarationErrors: jest.fn(),
   suggestRegimeAndPreference: jest.fn(),
@@ -108,7 +106,6 @@ async function expedienteExportacion(user, extra = {}) {
 }
 
 beforeEach(() => {
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
   aesGenerator.generate.mockReturnValue({ lrn: 'LRN-AES-1', xml: '<AES>ok</AES>', data: { items: 1 } });
   h1Generator.generate.mockReturnValue({
     lrn: 'LRN-H1-1', xml: '<H1>ok</H1>',
@@ -143,6 +140,23 @@ describe('generateAES', () => {
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.status).toBe('declaration_draft');
     expect(guardado.declaration.lrn).toBe('LRN-AES-1');
+  });
+
+  // UAT 27/Dic/2026: la aduana la proponia la IA; ahora sale de la agente o de la ubicacion.
+  test.each([
+    ['la que eligio la agente', { customsOffice: 'ES000812', goodsLocation: '2801AAAAAC' }, 'ES000812'],
+    ['la del recinto de la ubicacion', { goodsLocation: '2801aaaaac' }, 'ES002801'],
+    ['ninguna, y la pide', {}, undefined]
+  ])('aduana de exportacion: %s', async (_caso, declaration, esperada) => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user, { declaration });
+    const res = crearRes();
+
+    await ctrl.generateAES({ body: { expeditionId: exp._id }, user }, res);
+
+    expect(res.statusCode).toBe(200);
+    expect((await Expedition.findById(exp._id)).declaration.customsOffice).toBe(esperada);
+    expect(res.body.data.faltan.some((f) => /aduana de exportación/.test(f))).toBe(!esperada);
   });
 
   test('rechaza el AES sobre una importacion', async () => {

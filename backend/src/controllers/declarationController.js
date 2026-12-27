@@ -190,6 +190,18 @@ function datosDeLaAgente(declaration) {
   return previa.cauEnvio && !previa.cauEnvio.respondido ? { ...elegidos, cauEnvio: previa.cauEnvio } : elegidos;
 }
 
+/**
+ * Aduana que eligio la agente o, si no, la del recinto donde esta la mercancia:
+ * los 4 primeros caracteres de la ubicacion son los 4 ultimos de la aduana.
+ * Undefined si no se conoce: no se deduce ni se rellena con una por defecto.
+ */
+function aduanaConocida(expedition) {
+  const { customsOffice, goodsLocation } = expedition.declaration || {};
+  if (customsOffice) return customsOffice;
+  const ubicacion = String(goodsLocation || expedition.transport?.summaryDeclaration?.aeat?.location || '').trim().toUpperCase();
+  return /^(ES00)?\d{4}[A-Z0-9]{6}$/.test(ubicacion) ? `ES00${ubicacion.slice(-10, -6)}` : undefined;
+}
+
 const NO_GENERAR_OTRA = 'no se puede generar otra. Para presentar una nueva, antes hay que anular la presentada.';
 const NO_MODIFICAR = 'sus datos ya no se pueden cambiar, porque dejarían de coincidir con lo que tiene la aduana. Para corregirla, antes hay que anularla.';
 
@@ -743,7 +755,7 @@ const generateH1 = async (req, res) => {
       });
     }
 
-    // Sin EORI de declarante o de cliente no se gasta la IA ni se genera XML (422).
+    // Sin EORI de declarante o de cliente no se genera XML (422).
     const tenant = await tenantDelExpediente(expedition);
     exigirIdentificacion(expedition, tenant);
 
@@ -754,12 +766,15 @@ const generateH1 = async (req, res) => {
     const previousRegime = (regime || '40') === (expedition.declaration?.regime || '40')
       ? expedition.declaration?.previousRegime : undefined;
 
-    // Generar H1 con IA
-    const h1Data = await aiService.generateH1Declaration(expedition, {
+    // Solo reglas fijas: la IA proponia la aduana y, si fallaba, no habia H1
+    // (27/Dic/2026). Su revision va aparte, en /ai/validate, y no cambia datos.
+    const h1Data = {
       regime: regime || '40',
+      previousRegime,
       additionalProcedure: additionalProcedure || '000',
-      preference: preference || '100'
-    });
+      preference: preference || '100',
+      customsOffice: aduanaConocida(expedition) || expedition.transport?.entryCustomsOffice
+    };
 
     // Un DUA con peso, importe o bultos a cero es una declaracion incorrecta
     // ante la AEAT, pero el XML sale sintacticamente valido: sin esta comproba-
@@ -780,13 +795,13 @@ const generateH1 = async (req, res) => {
       // lo genera el H1: se conserva (antes se perdia al generar, 17/Nov/2026).
       ...datosDeLaAgente(expedition.declaration),
       type: 'H1',
-      declarationType: h1Data.declarationType || 'A',
+      declarationType: 'A',
       lrn: h1Declaration.lrn,
       regime: regime || '40',
       previousRegime,
       additionalProcedure: additionalProcedure || '000',
       preference: preference || '100',
-      customsOffice: h1Data.customsOffice || expedition.transport?.entryCustomsOffice,
+      customsOffice: h1Data.customsOffice,
       declarationDate: new Date(),
       status: 'draft',
       xmlContent: h1Declaration.xml
@@ -812,7 +827,7 @@ const generateH1 = async (req, res) => {
       data: {
         declaration: expedition.declaration,
         h1Data: h1Declaration.data,
-        warnings: h1Data.warnings,
+        warnings: [],
         summary: h1Declaration.summary
       }
     });
@@ -856,18 +871,16 @@ const generateAES = async (req, res) => {
 
     if (responderSiYaPresentada(res, expedition)) return;
 
-    // Sin EORI de declarante o de cliente no se gasta la IA ni se genera XML (422).
+    // Sin EORI de declarante o de cliente no se genera XML (422).
     const tenant = await tenantDelExpediente(expedition);
     exigirIdentificacion(expedition, tenant);
 
-    // Generar AES con IA
-    const aesData = await aiService.generateAESDeclaration(expedition, {
-      exportType
-    });
-
-    // Generar estructura AES completa
-    const officeOfExit = expedition.declaration?.officeOfExit;
-    const aesDeclaration = aesGenerator.generate(expedition, officeOfExit ? { ...aesData, exitOffice: officeOfExit } : aesData, { tenant });
+    // Solo reglas fijas (ver generateH1). Si no se conoce la aduana de
+    // exportacion se deja vacia: la ficha la pide y no se puede presentar sin ella.
+    const customsOffice = aduanaConocida(expedition);
+    const aesDeclaration = aesGenerator.generate(expedition, {
+      exportType, customsOffice, exitOffice: expedition.declaration?.officeOfExit
+    }, { tenant });
 
     // Al regenerar se conserva lo que la agente completo en la ficha: aduanas,
     // ubicacion, transporte interior, ruta, transportista y expedidor.
@@ -876,10 +889,10 @@ const generateAES = async (req, res) => {
     expedition.declaration = {
       ...datosDeLaAgente(expedition.declaration),
       type: 'AES',
-      declarationType: aesData.declarationType || 'EX',
+      declarationType: 'EX',
       lrn: aesDeclaration.lrn,
       regime: exportType,
-      customsOffice: previa.customsOffice || aesData.customsOffice,
+      customsOffice,
       officeOfExit: previa.officeOfExit,
       goodsLocation: previa.goodsLocation,
       aes: previa.aes,
@@ -910,7 +923,7 @@ const generateAES = async (req, res) => {
       data: {
         declaration: expedition.declaration,
         aesData: aesDeclaration.data,
-        warnings: aesData.warnings,
+        warnings: [],
         faltan: vista.faltan
       }
     });

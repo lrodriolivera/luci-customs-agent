@@ -1358,88 +1358,6 @@ Responde en JSON con el formato especificado en el system prompt.`;
   }
 
   /**
-   * Generar declaracion H1
-   */
-  async generateH1Declaration(expedition, options) {
-    const prompt = `Genera los datos para una declaracion H1 con la siguiente informacion:
-
-EXPEDIENTE:
-- ID: ${expedition.expeditionId}
-- Cliente/Importador: ${expedition.client?.companyName} (NIF: ${expedition.client?.nif})
-- EORI: ${eoriDe(expedition.client) || 'no informado'}
-- Exportador: ${expedition.exporter?.companyName} (${expedition.exporter?.country})
-
-MERCANCIAS:
-${expedition.goods.map((g, i) => `
-Item ${i + 1}:
-- Descripcion: ${g.description}
-- TARIC: ${g.taricCode}
-- Origen: ${g.originCountry}
-- Valor: ${g.invoiceValue} EUR
-- Peso neto: ${g.netWeight} kg
-- Bultos: ${g.packages?.quantity} ${g.packages?.type}
-`).join('')}
-
-TRANSPORTE:
-- Modo: ${expedition.transportMode}
-- Documento: ${expedition.transport?.documentNumber}
-- Puerto entrada: ${expedition.transport?.arrivalPort || expedition.transport?.entryCustomsOffice}
-
-OPCIONES:
-- Regimen: ${options.regime}
-- Procedimiento adicional: ${options.additionalProcedure}
-- Preferencia: ${options.preference}
-
-INCOTERM: ${expedition.incoterm?.code} ${expedition.incoterm?.place}
-
-Responde en el formato JSON especificado.`;
-
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.h1Generation, prompt, { maxTokens: 8192 });
-
-    try {
-      return JSON.parse(result.content);
-    } catch (e) {
-      return {
-        declarationType: 'A',
-        customsOffice: 'ES002801',
-        warnings: ['Error parseando respuesta de IA'],
-        rawResponse: result.content
-      };
-    }
-  }
-
-  /**
-   * Generar declaracion AES
-   */
-  async generateAESDeclaration(expedition, options) {
-    // Similar a H1 pero para exportacion
-    const prompt = `Genera los datos para una declaracion AES (exportacion):
-
-EXPEDIENTE: ${expedition.expeditionId}
-EXPORTADOR: ${expedition.client?.companyName}
-DESTINATARIO: ${expedition.consignee?.companyName} (${expedition.consignee?.address?.country})
-
-MERCANCIAS:
-${expedition.goods.map((g, i) => `Item ${i + 1}: ${g.description} - TARIC: ${g.taricCode} - Valor: ${g.invoiceValue} EUR`).join('\n')}
-
-Tipo exportacion: ${options.exportType}
-
-Responde en formato JSON.`;
-
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.h1Generation, prompt);
-
-    try {
-      return JSON.parse(result.content);
-    } catch (e) {
-      return {
-        declarationType: 'EX',
-        customsOffice: 'ES002801',
-        warnings: ['Error parseando respuesta de IA']
-      };
-    }
-  }
-
-  /**
    * Analiza normativa aduanera (CAU, BOE)
    * @param {string} prompt - El prompt con la consulta de normativa
    * @param {Object} metadata - Información adicional (documentId, source, etc.)
@@ -3267,7 +3185,7 @@ Item ${i + 1}:
 - Descripción: ${g.description}
 - TARIC: ${g.taricCode || 'SIN CLASIFICAR'}
 - Origen: ${g.originCountry || 'N/A'}
-- Valor: ${g.invoiceValue || 0} EUR
+- Valor: ${g.invoiceValue || 0} ${g.currency || 'EUR'}
 - Peso neto: ${g.netWeight || 0} kg
 - Peso bruto: ${g.grossWeight || 0} kg
 - Bultos: ${g.packages?.quantity || 0} ${g.packages?.type || 'N/A'}
@@ -3280,7 +3198,7 @@ TRANSPORTE:
 
 INCOTERM: ${expedition.incoterm?.code || 'N/A'} ${expedition.incoterm?.place || ''}
 
-VALOR TOTAL: ${expedition.calculations?.invoiceTotal || expedition.goods?.reduce((s, g) => s + (g.invoiceValue || 0), 0)} EUR
+VALOR TOTAL: ${expedition.calculations?.invoiceTotal || expedition.goods?.reduce((s, g) => s + (g.invoiceValue || 0), 0)} ${expedition.goods?.[0]?.currency || 'EUR'}
 
 VERIFICA (según normativa CAU y sistema H1 AEAT):
 

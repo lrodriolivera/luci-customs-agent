@@ -32,6 +32,7 @@ vi.mock('../../services/api', () => ({
   classificationAPI: { aeatTariff: vi.fn() },
   declarationsAPI: {
     generateH1: vi.fn(),
+    aiValidate: vi.fn(() => Promise.reject(new Error("sin IA"))),
     exportXML: vi.fn(),
     submit: vi.fn(),
     update: vi.fn(),

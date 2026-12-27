@@ -25,7 +25,6 @@ const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 // y se les da implementacion en beforeEach porque jest.config tiene
 // resetMocks:true, que borra la implementacion de fabrica antes de cada test.
 jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(), generateAESDeclaration: jest.fn()
 }));
 jest.mock('../../src/services/forms/h1Generator', () => ({
   generate: jest.fn(),
@@ -87,8 +86,6 @@ async function expedienteImportacion(user, extra = {}) {
 
 // resetMocks:true borra las implementaciones antes de cada test; se restauran aqui.
 beforeEach(() => {
-  aiService.generateH1Declaration.mockResolvedValue({ declarationType: 'A', customsOffice: 'ES002801', warnings: [] });
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
   h1Generator.generate.mockReturnValue({ lrn: 'LRN-H1-1', xml: '<H1>ok</H1>', data: { items: 1 }, summary: { total: 1 } });
   h7Generator.generate.mockReturnValue({
     lrn: 'LRN-H7-1', xml: '<H7>ok</H7>', summary: {}, eligibility: { eligible: true },

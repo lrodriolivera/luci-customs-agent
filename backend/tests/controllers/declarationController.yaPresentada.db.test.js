@@ -10,8 +10,6 @@ const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
 // resetMocks:true borra las implementaciones de fabrica antes de cada test; los
 // mocks se declaran vacios y se les da implementacion en beforeEach.
 jest.mock('../../src/services/aiService', () => ({
-  generateH1Declaration: jest.fn(),
-  generateAESDeclaration: jest.fn(),
   validateDeclarationBeforeSubmit: jest.fn(),
   detectDeclarationErrors: jest.fn(),
   suggestRegimeAndPreference: jest.fn(),
@@ -86,7 +84,6 @@ async function expedienteExportacion(user, extra = {}) {
 }
 
 beforeEach(() => {
-  aiService.generateAESDeclaration.mockResolvedValue({ declarationType: 'EX', customsOffice: 'ES002801', warnings: [] });
   aesGenerator.generate.mockReturnValue({ lrn: 'LRN-AES-1', xml: '<AES>ok</AES>', data: { items: 1 } });
   h1Generator.generate.mockReturnValue({
     lrn: 'LRN-H1-1', xml: '<H1>ok</H1>',
