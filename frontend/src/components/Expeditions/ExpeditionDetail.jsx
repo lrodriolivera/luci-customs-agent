@@ -319,10 +319,6 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderInconsistencies = (data) => {
     if (!data) return null
-    // Un análisis que no terminó no es un expediente sin problemas.
-    if (data.analysisFailed) {
-      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
-    }
     return (
       <div className="space-y-4">
         {/* Summary */}
@@ -494,6 +490,11 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
           </button>
         </div>
       )
+    }
+
+    // Un análisis que no terminó no es un expediente sin problemas ni de riesgo bajo.
+    if (currentResult.analysisFailed) {
+      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
     }
 
     switch (activeTab) {

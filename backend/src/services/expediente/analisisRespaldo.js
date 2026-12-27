@@ -21,29 +21,79 @@ async function analizarConRespaldo(modelo, prompt) {
   return { content: await preguntar(modelo, REGLAS, prompt, OPCIONES), tokensUsed: 0 };
 }
 
-const lista = (valor) => (Array.isArray(valor) ? valor : []);
-const sinNorma = ({ regulation, ...documento }) => documento;
+const NIVELES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+const texto = (valor) => (['string', 'number'].includes(typeof valor) ? String(valor).trim() : '');
+
+/** Lista de objetos con el campo `clave` escrito. Lanza si la forma no es la pedida. */
+function elementos(valor, clave, normalizar) {
+  if (!Array.isArray(valor)) throw new Error(`el modelo de respaldo no devolvio la lista de ${clave}`);
+  return valor.map((bruto) => {
+    const elemento = normalizar(typeof bruto === 'string' ? { [clave]: bruto } : bruto || {});
+    if (!elemento[clave]) throw new Error(`el modelo de respaldo devolvio un elemento sin ${clave}`);
+    return elemento;
+  });
+}
+
+const documentos = (valor, subidos) => elementos(valor, 'name', (d) => ({
+  documentType: texto(d.documentType),
+  name: texto(d.name) || texto(d.documentType),
+  reason: texto(d.reason),
+  benefit: texto(d.benefit) || texto(d.reason),
+  priority: texto(d.priority)
+})).filter((d) => !subidos.has(d.documentType));
+
+const DEPURAR = {
+  suggestMissingDocuments: (r, expedition) => {
+    const subidos = new Set((expedition.documents || []).map((d) => d.type));
+    return {
+      missingRequired: documentos(r.missingRequired, subidos),
+      recommended: documentos(r.recommended || [], subidos)
+    };
+  },
+
+  analyzeExpeditionRisk: (r) => {
+    const overallRiskLevel = texto(r.overallRiskLevel).toUpperCase();
+    if (!NIVELES.includes(overallRiskLevel)) throw new Error('el modelo de respaldo no devolvio un nivel de riesgo valido');
+    const puntos = r.overallRiskScore;
+    return {
+      overallRiskLevel,
+      overallRiskScore: typeof puntos === 'number' && puntos >= 0 && puntos <= 100 ? puntos : null,
+      criticalIssues: elementos(r.criticalIssues || [], 'description', (p) => ({
+        type: texto(p.type),
+        description: texto(p.description),
+        recommendation: texto(p.recommendation),
+        priority: texto(p.priority).toUpperCase()
+      })),
+      recommendations: (Array.isArray(r.recommendations) ? r.recommendations : [])
+        .map((x) => texto(x) || texto(x?.recommendation) || texto(x?.description)).filter(Boolean)
+    };
+  },
+
+  detectInconsistencies: (r) => {
+    const inconsistencies = elementos(r.inconsistencies, 'description', (i) => ({
+      type: texto(i.type),
+      severity: texto(i.severity).toUpperCase(),
+      description: texto(i.description) || texto(i.message),
+      recommendation: texto(i.recommendation) || texto(i.suggestion)
+    }));
+    return {
+      inconsistencies,
+      hasInconsistencies: inconsistencies.length > 0,
+      totalIssues: inconsistencies.length,
+      criticalIssues: inconsistencies.filter((i) => i.severity === 'CRITICAL').length
+    };
+  }
+};
 
 /**
- * Quita del analisis lo que el modelo de respaldo no puede saber y lo que
- * contradice al expediente. No modifica el analisis recibido.
+ * Deja solo los campos conocidos y comprobados. Una respuesta con otra forma
+ * lanza: nunca puede acabar en pantalla como «sin problemas» o «riesgo bajo».
  */
-function depurarAnalisis(analisis, expedition) {
-  const { channelPrediction, estimatedProcessingTime, ...resto } = analisis;
-  const subidos = new Set(lista(expedition.documents).map((d) => d.type));
-  const pendientes = (documentos) => lista(documentos)
-    .filter((d) => d && typeof d === 'object' && !subidos.has(d.documentType)).map(sinNorma);
-  const incoherencias = lista(resto.inconsistencies).filter((i) => i && (i.description || i.message));
+function depurarAnalisis(metodo, analisis, expedition) {
+  if (!analisis || analisis.analysisFailed) throw new Error('el modelo de respaldo no devolvio un analisis legible');
   return {
-    ...resto,
-    ...(resto.missingRequired || resto.recommended
-      ? { missingRequired: pendientes(resto.missingRequired), recommended: pendientes(resto.recommended) } : {}),
-    ...(resto.inconsistencies ? {
-      inconsistencies: incoherencias,
-      hasInconsistencies: resto.analysisFailed ? null : incoherencias.length > 0,
-      totalIssues: resto.analysisFailed ? null : incoherencias.length,
-      criticalIssues: resto.analysisFailed ? null : incoherencias.filter((i) => i.severity === 'CRITICAL').length
-    } : {}),
+    ...DEPURAR[metodo](analisis, expedition),
+    summary: texto(analisis.summary),
     model: MODELO,
     respaldoLocal: true
   };

@@ -52,3 +52,19 @@ test('sin modelo de respaldo sigue dando el error', async () => {
   aiService.modeloRespaldo = null;
   await request(app).post(`/${id}/ai/detect-inconsistencies`).expect(500);
 });
+
+test('no pisa un analisis guardado mientras trabajaba el respaldo', async () => {
+  aiService.modeloRespaldo = { url: 'http://local', modelo: 'q' };
+  jest.spyOn(aiService, 'analizarExpedienteConRespaldo').mockImplementation(async () => {
+    await Expedition.updateOne({ _id: id }, { $set: { 'aiAnalysis.inconsistencies': { totalIssues: 3, analyzedAt: new Date(Date.now() + 1000) } } });
+    return { inconsistencies: [], totalIssues: 0, respaldoLocal: true };
+  });
+  const { body } = await request(app).post(`/${id}/ai/detect-inconsistencies`).expect(202);
+  let respuesta = { status: 202 };
+  for (let i = 0; i < 50 && respuesta.status === 202; i += 1) {
+    await new Promise((r) => { setTimeout(r, 20); });
+    respuesta = await request(app).get(`/${id}/ai/detect-inconsistencies/${body.data.trabajo}`);
+  }
+  expect(respuesta.status).toBe(200);
+  expect((await Expedition.findById(id).lean()).aiAnalysis.inconsistencies.totalIssues).toBe(3);
+});

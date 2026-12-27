@@ -836,7 +836,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
 
   /** Uno de los analisis del expediente con el modelo de respaldo. Tarda minutos: solo en segundo plano. */
   async analizarExpedienteConRespaldo(metodo, expedition) {
-    return depurarAnalisis(await this[metodo](expedition, { respaldo: true }), expedition);
+    return depurarAnalisis(metodo, await this[metodo](expedition, { respaldo: true }), expedition);
   }
 
   /** Preguntar al modelo de respaldo, con la normativa delante. Tarda minutos: solo en segundo plano. */

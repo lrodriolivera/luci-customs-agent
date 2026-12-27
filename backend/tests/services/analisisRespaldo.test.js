@@ -2,28 +2,47 @@
 const { depurarAnalisis } = require('../../src/services/expediente/analisisRespaldo');
 
 const expedition = { documents: [{ type: 'commercial_invoice' }] };
+const docs = (r) => depurarAnalisis('suggestMissingDocuments', r, expedition);
+const riesgo = (r) => depurarAnalisis('analyzeExpeditionRisk', r, expedition);
+const incoherencias = (r) => depurarAnalisis('detectInconsistencies', r, expedition);
 
 test('no reclama un documento ya subido ni enseña normas citadas de memoria', () => {
-  const r = depurarAnalisis({
-    missingRequired: [{ documentType: 'commercial_invoice', name: 'Factura' }, { documentType: 'cmr', name: 'CMR', regulation: 'Reglamento inventado' }],
+  const r = docs({
+    missingRequired: [{ documentType: 'commercial_invoice', name: 'Factura' }, { documentType: 'cmr', name: 'CMR', regulation: 'Reglamento inventado' }, 'Seguro'],
     recommended: null
-  }, expedition);
-  expect(r.missingRequired).toEqual([{ documentType: 'cmr', name: 'CMR' }]);
+  });
+  expect(r.missingRequired.map((d) => d.name)).toEqual(['CMR', 'Seguro']);
+  expect(JSON.stringify(r)).not.toContain('inventado');
   expect(r).toMatchObject({ recommended: [], respaldoLocal: true, model: 'Qwen 4 (respaldo)' });
 });
 
 test('los recuentos salen de la lista, no de lo que diga el modelo', () => {
-  const r = depurarAnalisis({
-    hasInconsistencies: false, totalIssues: 9, criticalIssues: 0,
-    inconsistencies: [{ severity: 'CRITICAL', description: 'El neto supera al bruto' }, { severity: 'LOW' }]
-  }, expedition);
-  expect(r).toMatchObject({ hasInconsistencies: true, totalIssues: 1, criticalIssues: 1 });
+  const r = incoherencias({
+    hasInconsistencies: false, totalIssues: 9,
+    inconsistencies: [{ severity: 'critical', description: 'El neto supera al bruto' }, { severity: 'LOW', message: 'Falta el pais' }]
+  });
+  expect(r).toMatchObject({ hasInconsistencies: true, totalIssues: 2, criticalIssues: 1 });
+  expect(incoherencias({ inconsistencies: [] }).hasInconsistencies).toBe(false);
 });
 
-test('un analisis que no termino sigue sin afirmar nada', () => {
-  expect(depurarAnalisis({ analysisFailed: true, inconsistencies: [] }, expedition).hasInconsistencies).toBeNull();
+test.each([
+  ['sin lista', () => incoherencias({})],
+  ['lista que no es lista', () => incoherencias({ inconsistencies: {} })],
+  ['elemento sin descripcion', () => incoherencias({ inconsistencies: [{ severity: 'HIGH', issue: 'neto > bruto' }] })],
+  ['elemento nulo', () => incoherencias({ inconsistencies: [null] })],
+  ['documentos sin lista', () => docs({ recommended: [] })],
+  ['riesgo sin nivel', () => riesgo({})],
+  ['nivel desconocido', () => riesgo({ overallRiskLevel: 'ALTO' })],
+  ['analisis fallido', () => incoherencias({ analysisFailed: true, inconsistencies: [] })]
+])('una respuesta con mala forma es un error, no un «sin problemas»: %s', (_caso, pedir) => {
+  expect(pedir).toThrow('modelo de respaldo');
 });
 
-test('no enseña una prediccion de canal', () => {
-  expect(depurarAnalisis({ overallRiskLevel: 'LOW', channelPrediction: { green: 90 } }, {})).not.toHaveProperty('channelPrediction');
+test('el riesgo sale sin prediccion de canal y con recomendaciones en texto', () => {
+  const r = riesgo({
+    overallRiskLevel: 'high', overallRiskScore: 400, channelPrediction: { green: 90 },
+    recommendations: ['Revisar', { description: 'Pedir CMR' }, { otra: 1 }]
+  });
+  expect(r).toMatchObject({ overallRiskLevel: 'HIGH', overallRiskScore: null, recommendations: ['Revisar', 'Pedir CMR'] });
+  expect(r).not.toHaveProperty('channelPrediction');
 });

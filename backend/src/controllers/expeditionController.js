@@ -825,12 +825,15 @@ const manejadorDeAnalisis = ({ metodo, campo, error: mensajeError }) => async (r
     } catch (error) {
       if (!aiService.modeloRespaldo) throw error;
       logger.warn(`${metodo}: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+      const pedidoEn = new Date();
       const trabajo = iniciarTrabajo(req.user._id, async () => {
         const respaldo = await aiService.analizarExpedienteConRespaldo(metodo, expedition);
         // Han pasado minutos: se guarda sobre el expediente de ahora.
         try {
           const actual = await Expedition.findById(expedition._id);
-          if (actual) await guardarAnalisis(actual, campo, respaldo);
+          // Si entretanto alguien ha guardado otro analisis, el suyo es mas reciente.
+          const previo = actual?.aiAnalysis?.[campo]?.analyzedAt;
+          if (actual && !(previo && new Date(previo) > pedidoEn)) await guardarAnalisis(actual, campo, respaldo);
         } catch (errorAlGuardar) {
           // La agente ha esperado minutos: el resultado se le entrega igual.
           logger.error(`${metodo}: analisis de respaldo sin guardar: ${errorAlGuardar.message}`);
