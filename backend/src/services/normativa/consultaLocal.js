@@ -4,6 +4,7 @@
  * temporal en vez de 90 dias), asi que solo contesta con los articulos delante
  * y citandolos. Tarda uno o dos minutos: va en segundo plano.
  */
+const { escapeRegex } = require('../../utils/escapeRegex');
 const { preguntar, preguntarJson } = require('../modeloLocal');
 const { articulo, indiceDeArticulos, buscarPorPalabras } = require('./articulos');
 
@@ -52,7 +53,7 @@ JSON: {"tipo":"normativa","articulos":["..."]}`, { maxTokens: 600 });
   const articulos = [...new Set([...elegidos, ...buscarPorPalabras(pregunta, MAX_POR_PALABRAS)])].map(articulo);
   const textos = articulos.map((a) => `### ${a.id} (${a.nombre})\n${a.texto.slice(0, MAX_ARTICULO)}`).join('\n\n');
   const respuesta = await preguntar(modelo, responder(IDIOMAS[idioma] || IDIOMAS.es), `${textos}\n\n${previo}PREGUNTA: ${pregunta}`, opciones);
-  const citados = articulos.filter(({ id }) => new RegExp(`${id}(?!\\d)`).test(respuesta));
+  const citados = articulos.filter(({ id }) => new RegExp(`${escapeRegex(id)}(?!\\d)`).test(respuesta));
   const normativa = [...new Set(citados.map((a) => a.norma))].map((norma) => {
     const suyos = citados.filter((a) => a.norma === norma);
     return `- ${norma}: [${suyos[0].nombre}](${suyos[0].enlace}), ${suyos.map((a) => a.id.slice(norma.length + 1)).join('; ')}`;

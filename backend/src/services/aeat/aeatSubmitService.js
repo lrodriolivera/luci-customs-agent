@@ -5,6 +5,7 @@
  */
 
 const logger = require('../../config/logger');
+const { escapeRegex } = require('../../utils/escapeRegex');
 const aeatRealService = require('./aeatRealService');
 const aeatTransport = require('./aeatTransport');
 const { buildH1ImportXML, expeditionToH1Data } = require('./h1XmlBuilder');
@@ -107,7 +108,7 @@ function _textoErroresAltaH7(errores) {
 
 /** Errores de AES uno a uno, con la forma que pinta la ficha (RechazoAeat). */
 function _erroresFuncionales(bloques) {
-  const leer = (bloque, etiqueta) => _decodificarEntidades((bloque.match(new RegExp(`<${etiqueta}>([^<]+)<`)) || [])[1] || '');
+  const leer = (bloque, etiqueta) => _decodificarEntidades((bloque.match(new RegExp(`<${escapeRegex(etiqueta)}>([^<]+)<`)) || [])[1] || '');
   return bloques.map((b) => ({
     codigo: leer(b, 'errorCode'),
     motivo: leer(b, 'errorReason') || leer(b, 'errorCode'),
