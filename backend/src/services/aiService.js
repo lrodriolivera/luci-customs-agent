@@ -306,6 +306,13 @@ FORMATO DE RESPUESTA (JSON):
 // Patrones de mensajes simples que pueden ir por la ruta rapida
 const SIMPLE_PATTERNS = /^(si|no|ok|vale|entendido|gracias|claro|perfecto|de acuerdo|bien|correcto|hecho|listo|yes|oui|sim|d'accord|va bene|certo)[\s!.?]*$/i;
 
+/**
+ * Pago diferido: la deuda ya ha nacido y solo caben el 100 % o el 30 % (art.
+ * 95.3 del CAU). La IA proponia ademas el 50 % y la dispensa (H1-31).
+ */
+const cabeEnDeudaNacida = (importe, deuda, regimen) => regimen !== 'duty_deferment' ||
+  [1, 0.3].some((nivel) => Math.abs(Number(importe) - deuda * nivel) <= 1);
+
 class AIService {
   constructor() {
     const accessKeyId = process.env.BEDROCK_ACCESS_KEY_ID;
@@ -826,7 +833,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       .replace(/\s+/g, ' ')
       .trim();
 
-    const datos = ['material', 'origin', 'use', 'composition']
+    const datos = ['material', 'origin', 'use', 'composition', 'quantity', 'netWeight']
       .map(campo => String(additionalInfo?.[campo] || '').toLowerCase().trim())
       .concat(operacion.operationType || '', operacion.destinationCountry || '');
 
@@ -844,7 +851,8 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
     // avisos de la IA (antes solo la lista de sugerencias).
     // v5: criterios oficiales, revision de la terminacion, avisos sin la lista
     // interna y sentido de la operacion.
-    return `taric_class_v5_${huella}`;
+    // v6: cantidad y peso neto.
+    return `taric_class_v6_${huella}`;
   }
 
   /**
@@ -1131,6 +1139,8 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
       if (additionalInfo.use) prompt += `\nUso: ${additionalInfo.use}`;
       if (additionalInfo.composition) prompt += `\nComposicion: ${additionalInfo.composition}`;
       if (additionalInfo.origin) prompt += `\nOrigen: ${additionalInfo.origin}`;
+      if (additionalInfo.quantity) prompt += `\nCantidad total: ${additionalInfo.quantity}`;
+      if (additionalInfo.netWeight) prompt += `\nPeso neto total: ${additionalInfo.netWeight}`;
     }
 
     if (exportacion) {
@@ -1947,7 +1957,7 @@ REGÍMENES Y SUS REQUISITOS:
 - Depósito aduanero: 100% de derechos
 - Importación temporal: 3% mensual (exención parcial) o 100% (total)
 - Perfeccionamiento activo: 100% (suspensión) o 0% (drawback)
-- Pago diferido: 100% mensual
+- Pago diferido (deuda ya nacida): 100% mensual, o 30% si es OEA de simplificaciones con autorización (art. 95.3 del CAU). Nunca 50% ni dispensa
 
 REDUCCIONES OEA:
 - OEAC/OEAF: 30% reducción
@@ -2415,8 +2425,10 @@ Para PERFECCIONAMIENTO ACTIVO:
 - Sistema suspensión: 100%
 - Sistema drawback: 0%
 
-Para PAGO DIFERIDO:
-- 100% de la deuda mensual
+Para PAGO DIFERIDO (deuda ya nacida):
+- 100% de la deuda mensual, o el 30% si es OEA de simplificaciones con autorización (art. 95.3 del CAU). El 50% y la dispensa no caben: no los propongas
+
+Escribe siempre los nombres en español («pago diferido», «OEA de simplificaciones»), nunca claves internas como duty_deferment o AEOC.
 
 Calcula considerando:
 1. Tipo exacto de arancel según TARIC
@@ -2504,7 +2516,9 @@ Responde en JSON:
             : []
         },
         specialConsiderations: (respuesta.specialConsiderations || []).map(c => ({ ...c, factor: c.consideration })),
-        alternatives: (respuesta.alternatives || []).map(a => ({ ...a, benefit: a.conditions })),
+        alternatives: (respuesta.alternatives || [])
+          .filter(a => cabeEnDeudaNacida(a.amount, calculo.totalPotentialDebt, operation.regime))
+          .map(a => ({ ...a, benefit: a.conditions })),
         model: labelFor(SONNET_MODEL),
         tokensUsed: result.tokensUsed,
         calculatedAt: new Date().toISOString()
@@ -6891,12 +6905,19 @@ Responde en JSON:
       //    queda presupuesto de tiempo antes del corte del proxy).
       let regulationValidation = null;
       let validationSkipped = false;
+      let validacionFallida = false;
       if (validateWithRegulations && consolidatedSuggestions.length > 0) {
         if (quedaPresupuesto()) {
-          regulationValidation = await this.crossValidateWithRegulations(
-            consolidatedSuggestions[0],
-            productData
-          );
+          try {
+            regulationValidation = await this.crossValidateWithRegulations(
+              consolidatedSuggestions[0],
+              productData
+            );
+          } catch (error) {
+            validationSkipped = true;
+            validacionFallida = true;
+            logger.error('fullTaricAnalysis: fallo la validacion normativa; se devuelven los codigos', error);
+          }
         } else {
           // Sin margen para otra llamada a Bedrock: devolvemos lo ya calculado.
           validationSkipped = true;
@@ -6936,7 +6957,7 @@ Responde en JSON:
           recommendedCode: consolidatedSuggestions[0]?.taricCode || null,
           confidence: finalScore.confidence,
           confidenceLevel: finalScore.confidence >= 85 ? 'HIGH' : finalScore.confidence >= 70 ? 'MEDIUM' : 'LOW',
-          readyToUse: !noDeclarable && finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
+          readyToUse: !noDeclarable && !validacionFallida && finalScore.confidence >= 75 && (!regulationValidation || regulationValidation.validationResult?.isValid),
           factors: finalScore.factors
         },
 

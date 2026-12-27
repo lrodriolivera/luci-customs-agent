@@ -272,7 +272,9 @@ export default function ExpeditionNew() {
         additionalInfo: {
           material: item.material || '',
           use: item.use || '',
-          origin: item.originCountry || ''
+          origin: item.originCountry || '',
+          quantity: item.quantity ? `${item.quantity} ${item.quantityUnit || ''}`.trim() : '',
+          netWeight: item.netWeight ? `${item.netWeight} kg` : ''
         },
         // Sin el sentido, la IA hablaba de Intrastat en una exportacion (AES-24).
         ...sentidoDeLaOperacion(formData),

@@ -102,6 +102,28 @@ describe('revision de la clasificacion', () => {
     expect(aiService.classifyProduct.mock.calls[0][0]).toMatchObject({ operationType: 'export', destinationCountry: 'MA' });
   });
 
+  it('si falla la validacion normativa conserva los codigos, sin darlos por listos', async () => {
+    jest.spyOn(aiService, 'classifyProduct').mockResolvedValue([{ code: '8544429090', confidence: 95 }]);
+    jest.spyOn(aiService, 'suggestBasedOnHistory').mockResolvedValue({ suggestions: [] });
+    jest.spyOn(aiService, 'crossValidateWithRegulations').mockRejectedValue(new Error('corte a los 60 s'));
+
+    const r = await aiService.fullTaricAnalysis({ description: 'Cable' });
+
+    expect(r.error).toBeUndefined();
+    expect(r.suggestions.map(s => s.taricCode)).toEqual(['8544429090']);
+    expect(r.validationSkipped).toBe(true);
+    expect(r.finalAssessment.readyToUse).toBe(false);
+  });
+
+  it('la cantidad y el peso neto llegan a la IA y separan la cache', async () => {
+    llamada.mockResolvedValue(respuesta({ suggestions: [{ code: '6201409090', confidence: 70 }] }));
+    await aiService.classifyProduct({ description: 'Anorak de hombre', additionalInfo: { quantity: '400 PCS', netWeight: '340 kg' } });
+    const prompt = llamada.mock.calls[llamada.mock.calls.length - 1][2];
+    expect(prompt).toContain('Cantidad total: 400 PCS');
+    expect(prompt).toContain('Peso neto total: 340 kg');
+    expect(aiService._classificationCacheKey('Anorak', { netWeight: '340 kg' })).not.toBe(aiService._classificationCacheKey('Anorak', { netWeight: '900 kg' }));
+  });
+
   it('las alternativas no llevan etiquetas <br>', async () => {
     const [s] = await aiService._verificarContraCatalogo([{ code: '8544429000' }]);
     expect(s.alternatives[0]).toMatchObject({ description: 'Cable de datos para pantallas', ruta: 'Capítulo > Cable de datos para pantallas' });

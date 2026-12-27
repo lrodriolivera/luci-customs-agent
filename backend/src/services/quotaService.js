@@ -13,8 +13,7 @@
  *   - El unico que existe, 090101, es "Productos de seda o de algodon tejidos en
  *     telares a mano" con saldo en EURO; aqui figuraba como "Platanos" con
  *     850.000.000 kg.
- *   - Habia contingentes atribuidos a EU-MERCOSUR, acuerdo que no esta en vigor,
- *     con saldos concretos.
+ *   - Habia contingentes atribuidos a EU-MERCOSUR con saldos inventados.
  *
  * La base real publica ~1.960 filas para 2026 (un contingente ocupa una fila por
  * periodo de validez). No era un problema de saldos desactualizados: el catalogo

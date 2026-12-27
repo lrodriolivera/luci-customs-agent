@@ -296,7 +296,7 @@ describe('<ExpeditionNew />', () => {
 
       await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalledWith({
         description: 'Pantalones de algodón para mujer',
-        additionalInfo: { material: '', use: '', origin: '' },
+        additionalInfo: expect.objectContaining({ material: '', use: '', origin: '' }),
         operationType: 'import',
         language: 'es'
       }))
@@ -877,7 +877,7 @@ describe('<ExpeditionNew />', () => {
 
       await waitFor(() => expect(classificationAPI.classify).toHaveBeenCalledWith({
         description: 'Herramienta de corte',
-        additionalInfo: { material: 'Acero', use: 'Cortar', origin: 'DE' },
+        additionalInfo: expect.objectContaining({ material: 'Acero', use: 'Cortar', origin: 'DE' }),
         operationType: 'import',
         language: 'es'
       }))

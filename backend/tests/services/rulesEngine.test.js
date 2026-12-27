@@ -796,3 +796,11 @@ describe('validateCompliance', () => {
     expect(conDocs.missing.filter(m => m.type === 'document')).toHaveLength(0);
   });
 });
+
+// DO L 2026/868 (aplicacion provisional) y DO L 2026/184, arts. 3.16 y 3.17.
+test('el acuerdo con Mercosur se aplica y pide declaracion de origen, no EUR.1', () => {
+  const { agreements } = rulesEngine.checkPreferences({ originCountry: 'BR' });
+  const mercosur = agreements.find((a) => a.name === 'EU-MERCOSUR');
+  expect(mercosur).toMatchObject({ proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen' });
+  expect(mercosur.note).toMatch(/provisionalmente desde el 1 de mayo de 2026/);
+});

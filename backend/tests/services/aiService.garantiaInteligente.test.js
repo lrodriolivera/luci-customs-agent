@@ -48,6 +48,19 @@ describe('calculateSmartGuaranteeAmount', () => {
     expect(r.alternatives[0]).toMatchObject({ scenario: 'Individual', benefit: 'Sin autorización' });
   });
 
+  // La deuda ya ha nacido: 100 % o 30 %, nunca 50 % ni dispensa (art. 95.3 del CAU, H1-31).
+  test('en pago diferido quita las alternativas que no caben', async () => {
+    llamada.mockResolvedValue({
+      content: JSON.stringify({
+        calculation: { totalPotentialDebt: 3100, finalAmount: 930 },
+        alternatives: [3100, 1550, 930, 0].map((amount) => ({ scenario: `${amount}`, amount }))
+      })
+    });
+    const importes = async (regime) => (await aiService.calculateSmartGuaranteeAmount({ ...operacion, regime })).alternatives.map((a) => a.amount);
+    expect(await importes('duty_deferment')).toEqual([3100, 930]);
+    expect(await importes('transit')).toEqual([3100, 1550, 930, 0]);
+  });
+
   test.each([['no es JSON'], ['{"calculation":{}}']])('no presenta una garantía de 0 EUR si la respuesta no vale: %s', async (content) => {
     llamada.mockResolvedValue({ content });
     const r = await aiService.calculateSmartGuaranteeAmount(operacion);

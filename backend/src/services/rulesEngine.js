@@ -62,8 +62,9 @@ const FTA_AGREEMENTS = {
   'EU-CentralAmerica': { countries: ['GT', 'HN', 'NI', 'SV', 'CR', 'PA'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   // San Marino
   'EU-SanMarino':     { countries: ['SM'], type: 'customs_union', proofImport: 'T2L', proofExport: 'T2L', origin_rules: 'customs_union' },
-  // MERCOSUR (pendiente ratificacion completa)
-  'EU-MERCOSUR':      { countries: ['AR', 'BR', 'UY', 'PY'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'regional', note: 'Pendiente ratificacion' },
+  // Acuerdo Interino de Comercio UE-Mercosur: aplicacion provisional desde el 1-5-2026
+  // (DO L 2026/868). Declaracion de origen, arts. 3.16 y 3.17 (DO L 2026/184), no EUR.1.
+  'EU-MERCOSUR':      { countries: ['AR', 'BR', 'UY', 'PY'], type: 'fta', proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen', origin_rules: 'product_specific', note: 'Se aplica provisionalmente desde el 1 de mayo de 2026. En la importación también vale, de forma transitoria, un certificado de origen (anexo 3-D)' },
 
   // === SPG (Sistema de Preferencias Generalizadas) ===
   'GSP': {

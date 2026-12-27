@@ -50,7 +50,7 @@ Tu unica tarea es TRANSCRIBIR los datos que figuran en el documento adjunto. Reg
 Responde UNICAMENTE con un JSON con esta forma exacta:
 {
   "legible": true,
-  "tipoDetectado": "commercial_invoice | proforma_invoice | packing_list | bill_of_lading | air_waybill | cmr | transit_document | certificate_origin | other",
+  "tipoDetectado": "commercial_invoice | proforma_invoice | packing_list | bill_of_lading | air_waybill | cmr | transit_document | certificate_origin | sanitary_certificate | phytosanitary_certificate | veterinary_certificate | other",
   "confianza": 0,
   "notas": [],
   "exportador": { "nombre": null, "identificacionFiscal": null, "direccion": null, "ciudad": null, "codigoPostal": null, "pais": null, "telefono": null, "email": null },
@@ -70,7 +70,8 @@ const construirPrompt = (document) =>
 
 const TIPOS_DOCUMENTO = [
   'commercial_invoice', 'proforma_invoice', 'packing_list', 'bill_of_lading',
-  'air_waybill', 'cmr', 'transit_document', 'certificate_origin', 'other'
+  'air_waybill', 'cmr', 'transit_document', 'certificate_origin',
+  'sanitary_certificate', 'phytosanitary_certificate', 'veterinary_certificate', 'other'
 ];
 // Tipos de bulto UN/ECE Rec. 21 que ofrece la aplicacion.
 const TIPOS_BULTO = ['CT', 'PX', 'BX', 'PK', 'BG', 'DR', 'CR', 'NE'];
