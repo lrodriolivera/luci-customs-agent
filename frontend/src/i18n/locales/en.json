@@ -448,6 +448,8 @@
     "noDocuments": "No documents uploaded",
     "clientCanUpload": "The client can upload them from the portal",
     "technicalSheetRecommended": "Recommended: upload the product’s technical data sheet. It is not mandatory, but customs often asks for it to check the classification.",
+    "analysisFallbackRunning": "The main AI is not responding. The backup model is running the analysis: it may take a few minutes. Do not close the page.",
+    "analysisByFallback": "Analysis by the backup model: the main AI is unavailable. Check it before using it.",
     "documentChecklist": "Document Checklist",
     "required": "Required",
     "loadingChecklist": "Loading checklist...",

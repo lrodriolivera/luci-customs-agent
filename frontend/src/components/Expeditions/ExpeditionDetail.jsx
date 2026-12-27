@@ -205,7 +205,9 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderRiskAnalysis = (data) => {
     if (!data) return null
-    const nivelRiesgo = String(data.overallRiskLevel || data.riskLevel || '').toLowerCase()
+    const nivel = String(data.overallRiskLevel || data.riskLevel || '').toLowerCase()
+    // CRITICAL no casaba con ninguna rama y se pintaba en verde como «Riesgo Bajo».
+    const nivelRiesgo = nivel === 'critical' ? 'high' : nivel
     return (
       <div className="space-y-4">
         {/* Overall Risk Level */}
@@ -563,7 +565,14 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
               <span className="ml-2 text-gray-500">{t('expeditions.analyzingWithAI')}</span>
             </div>
           ) : (
-            renderContent()
+            <>
+              {results[activeTab]?.respaldoLocal && (
+                <p role="note" className="mb-4 p-3 text-sm bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+                  {t('expeditions.analysisByFallback')}
+                </p>
+              )}
+              {renderContent()}
+            </>
           )}
         </div>
 

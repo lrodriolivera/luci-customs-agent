@@ -450,6 +450,8 @@
     "noDocuments": "No hay documentos subidos",
     "clientCanUpload": "El cliente puede subirlos desde el portal",
     "technicalSheetRecommended": "Recomendado: sube la ficha técnica del producto. No es obligatoria, pero la aduana suele pedirla para comprobar la clasificación.",
+    "analysisFallbackRunning": "La IA principal no responde. Analiza el modelo de respaldo: puede tardar unos minutos. No cierres la página.",
+    "analysisByFallback": "Análisis del modelo de respaldo: la IA principal no está disponible. Compruébalo antes de usarlo.",
     "documentChecklist": "Checklist de Documentos",
     "required": "Requerido",
     "loadingChecklist": "Cargando checklist...",

@@ -448,6 +448,8 @@
     "noDocuments": "Il n'y a pas de documents subidos",
     "clientCanUpload": "El cliente puede subirlos desde el portal",
     "technicalSheetRecommended": "Recommandé : ajoutez la fiche technique du produit. Elle n’est pas obligatoire, mais la douane la demande souvent pour vérifier le classement.",
+    "analysisFallbackRunning": "L’IA principale ne répond pas. Le modèle de secours effectue l’analyse : cela peut prendre quelques minutes. Ne fermez pas la page.",
+    "analysisByFallback": "Analyse du modèle de secours : l’IA principale est indisponible. Vérifiez-la avant de l’utiliser.",
     "documentChecklist": "Checklist de Documents",
     "required": "Requerido",
     "loadingChecklist": "Chargement checklist...",
