@@ -42,6 +42,10 @@ export default function AesResultadoSalida({ expedition }) {
   const s = decl.aesSalida || {}
   const r = resumen(decl, s)
   const avisos = decl.aesAvisos || []
+  // Salida indirecta: hasta el levante en la aduana de salida hay que comunicar allí la llegada.
+  const aduanaSalida = s.aduanaSalida || decl.officeOfExit
+  const terminada = s.final || s.salida?.confirmada || s.salida?.parada || decl.exitConfirmedAt || s.levanteSalida
+  const faltaLlegada = !terminada && aduanaSalida && decl.customsOffice && aduanaSalida !== decl.customsOffice
 
   return (
     <section aria-labelledby="aes-salida-titulo" className={`card border-2 ${r.estilo}`}>
@@ -54,6 +58,12 @@ export default function AesResultadoSalida({ expedition }) {
         <Dato etiqueta="Levante en la aduana de salida" valor={fecha(s.levanteSalida?.fecha)} />
         <Dato etiqueta="Motivo" valor={s.disconformidad?.motivo || s.invalidacion?.justificacion} />
       </dl>
+      {faltaLlegada && (
+        <p role="note" className="mt-3 text-sm text-amber-800">
+          Falta comunicar la llegada de la mercancía a la aduana de salida, {aduanaSalida} (mensaje CC507C).
+          LUCI no lo envía: lo hace quien presenta la mercancía allí.
+        </p>
+      )}
       {avisos.length > 0 && (
         <div className="mt-3">
           <p className="text-xs text-gray-500 mb-1">Avisos de la AEAT</p>
