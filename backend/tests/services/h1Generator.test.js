@@ -662,9 +662,9 @@ describe('buildGoodsItems / buildSupportingDocuments: campos por partida', () =>
     const docs = h1.buildSupportingDocuments(exp, exp.goods[0]);
     const tipos = docs.map(d => d.type);
     expect(tipos).toContain('N380'); // factura
-    expect(tipos).toContain('N864'); // eur1
+    expect(tipos).toContain('N954'); // eur1
     expect(tipos).toContain('C678'); // sanitario
-    expect(tipos).toContain('C635'); // fitosanitario
+    expect(tipos).toContain('N851'); // fitosanitario
     expect(tipos).toContain('N990'); // licencia
     // El eur1 con validUntil emite ValidUntilDate en el XML.
     expect(h1.generate(exp, {}).xml).toMatch(/<ValidUntilDate>2027-01-01<\/ValidUntilDate>/);
@@ -739,9 +739,9 @@ describe('tablas de consulta: caminos por defecto', () => {
 
   test.each([
     ['commercial_invoice', 'N380'], ['bill_of_lading', 'N705'], ['air_waybill', 'N740'],
-    ['cmr', 'N730'], ['cim', 'N720'], ['certificate_origin', 'N861'], ['eur1', 'N864'],
+    ['cmr', 'N730'], ['cim', 'N720'], ['certificate_origin', 'N861'], ['eur1', 'N954'],
     ['eur_med', 'N864'], ['atr', 'N018'], ['form_a', 'N865'], ['packing_list', 'N271'],
-    ['sanitary_certificate', 'C678'], ['phytosanitary_certificate', 'C635'],
+    ['sanitary_certificate', 'C678'], ['phytosanitary_certificate', 'N851'],
     ['veterinary_certificate', 'C640'], ['export_license', 'E012'],
     ['dangerous_goods', 'N703'], ['insurance_certificate', 'N714']
   ])('getDocumentTypeCode: %s -> %s (claves reales del anexo B)', (tipo, codigo) => {

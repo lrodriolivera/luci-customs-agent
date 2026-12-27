@@ -3205,7 +3205,7 @@ describe('h1Generator - Cobertura de Ramas', () => {
       const result = h1Generator.generate(expedition);
       const docs = result.data.goodsItems[0].supportingDocuments;
 
-      expect(docs.some(d => d.type === 'C635')).toBe(true);
+      expect(docs.some(d => d.type === 'N851')).toBe(true);
     });
 
     test('debe incluir licencia de importación cuando documents contiene import_license (líneas 724-731)', () => {
@@ -3683,8 +3683,8 @@ describe('h1Generator - Cobertura de Ramas', () => {
       expect(h1Generator.getDocumentTypeCode('certificate_origin')).toBe('N861');
     });
 
-    test('debe retornar N864 para eur1 (línea 1374)', () => {
-      expect(h1Generator.getDocumentTypeCode('eur1')).toBe('N864');
+    test('debe retornar N954 para eur1 (línea 1374)', () => {
+      expect(h1Generator.getDocumentTypeCode('eur1')).toBe('N954');
     });
 
     test('debe retornar N018 para atr (línea 1376)', () => {
@@ -3703,8 +3703,8 @@ describe('h1Generator - Cobertura de Ramas', () => {
       expect(h1Generator.getDocumentTypeCode('sanitary_certificate')).toBe('C678');
     });
 
-    test('debe retornar C635 para phytosanitary_certificate (línea 1380)', () => {
-      expect(h1Generator.getDocumentTypeCode('phytosanitary_certificate')).toBe('C635');
+    test('debe retornar N851 para phytosanitary_certificate (línea 1380)', () => {
+      expect(h1Generator.getDocumentTypeCode('phytosanitary_certificate')).toBe('N851');
     });
 
     test('debe retornar C640 para veterinary_certificate (línea 1381)', () => {

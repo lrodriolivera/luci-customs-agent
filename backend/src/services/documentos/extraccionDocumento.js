@@ -44,14 +44,14 @@ Tu unica tarea es TRANSCRIBIR los datos que figuran en el documento adjunto. Reg
 - En un CMR (convenio CMR): "numeroDocumento" es el numero del CMR; "exportador" es el remitente (casilla 1) e "importador" el destinatario (casilla 2); "puertoCarga" es el lugar de carga (casilla 4) y "puertoDescarga" el lugar de entrega (casilla 3); "medio" es la matricula de la tractora o camion (casilla del transportista, 16, o «Matricula»/«Kennzeichen»/«Registration»); "remolque" es la matricula del remolque o semirremolque si figura aparte; las partidas salen de las casillas 6 a 11 (marcas, bultos, embalaje, naturaleza, numero estadistico y peso bruto).
 - Un documento de acompañamiento de transito (DAT/TAD, T1, T2, NCTS) es "transit_document". En el: "transito.mrn" es el MRN del transito (18 caracteres); "transito.oficinaPartida" y "transito.oficinaDestino" son los codigos de las aduanas de partida y de destino (dos letras y seis caracteres, «ES004611»); "transito.garantia" es el numero de referencia de la garantia (GRN); "medio" es la identificacion del medio de transporte a la partida (matricula); "nacionalidadMedio" es SOLO la nacionalidad del medio de transporte ACTIVO en la frontera si figura (no la del medio a la partida); "numeroDocumento" es null. En cualquier otro documento "transito" va con todo a null.
 - "factura" es solo para facturas. Un documento de transporte (BL, AWB, CMR) o de transito (T1) no es una factura: no rellenes con el numero, la fecha ni el importe de "factura" (la fecha de emision del BL o del AWB no es la de una factura); la moneda y el incoterm que figuren si pueden ir.
-- "tipoDetectado" de un certificado: "certificate_origin" es SOLO el que acredita el origen de la mercancia (camara de comercio, declaracion de origen); que otro certificado mencione el pais de origen no lo convierte en eso. Fitosanitario: "phytosanitary_certificate"; veterinario o de sanidad animal: "veterinary_certificate"; sanitario de alimentos: "sanitary_certificate"; de calidad, de analisis o de buenas practicas (GLOBALG.A.P., GDP): "quality_certificate". Cualquier otro (captura, registro de temperatura, ficha de seguridad): "other".
+- "tipoDetectado" de un certificado: "certificate_origin" es SOLO el que acredita el origen de la mercancia (camara de comercio, declaracion de origen); que otro certificado mencione el pais de origen no lo convierte en eso. Las pruebas de origen preferencial tienen tipo propio: EUR.1 "eur1", EUR-MED "eur_med", A.TR "atr", modelo A (Form A) "form_a". Fitosanitario: "phytosanitary_certificate"; veterinario o de sanidad animal: "veterinary_certificate"; sanitario de alimentos: "sanitary_certificate"; de calidad, de analisis o de buenas practicas (GLOBALG.A.P., GDP): "quality_certificate". Cualquier otro (captura, registro de temperatura, ficha de seguridad): "other".
 - "telefono" y "email" de cada parte, tal como aparecen; si no figuran, null.
 - "notas": incidencias que el agente de aduanas deba conocer (dato dudoso, totales que no cuadran dentro del propio documento, paginas que faltan). Frases cortas. NO es una incidencia que falte un dato opcional: no anotes que el incoterm no lleva lugar, que no hay peso neto, peso o bultos por linea, ni que falta el telefono o el correo. Tampoco es una incidencia la forma normal de un documento: que un packing list totalice los bultos sin detallarlos uno a uno (una linea y un total de 12 bultos NO es una discrepancia), ni que una descripcion aparezca abreviada o cortada. Solo es incidencia de totales cuando dos cifras del propio documento se contradicen. Si no hay incidencias, [].
 
 Responde UNICAMENTE con un JSON con esta forma exacta:
 {
   "legible": true,
-  "tipoDetectado": "commercial_invoice | proforma_invoice | packing_list | bill_of_lading | air_waybill | cmr | transit_document | certificate_origin | sanitary_certificate | phytosanitary_certificate | veterinary_certificate | quality_certificate | other",
+  "tipoDetectado": "commercial_invoice | proforma_invoice | packing_list | bill_of_lading | air_waybill | cmr | transit_document | certificate_origin | eur1 | eur_med | atr | form_a | sanitary_certificate | phytosanitary_certificate | veterinary_certificate | quality_certificate | other",
   "confianza": 0,
   "notas": [],
   "exportador": { "nombre": null, "identificacionFiscal": null, "direccion": null, "ciudad": null, "codigoPostal": null, "pais": null, "telefono": null, "email": null },
@@ -72,7 +72,7 @@ const construirPrompt = (document) =>
 const TIPOS_DOCUMENTO = [
   'commercial_invoice', 'proforma_invoice', 'packing_list', 'bill_of_lading',
   'air_waybill', 'cmr', 'transit_document', 'certificate_origin',
-  'sanitary_certificate', 'phytosanitary_certificate', 'veterinary_certificate',
+  'eur1', 'eur_med', 'atr', 'form_a', 'sanitary_certificate', 'phytosanitary_certificate', 'veterinary_certificate',
   'quality_certificate', 'other'
 ];
 // Tipos de bulto UN/ECE Rec. 21 que ofrece la aplicacion.
