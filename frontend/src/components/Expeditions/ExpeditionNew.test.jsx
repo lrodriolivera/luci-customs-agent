@@ -285,6 +285,19 @@ describe('<ExpeditionNew />', () => {
       expect(classificationAPI.classify).not.toHaveBeenCalled()
     })
 
+    test('el modelo de respaldo propone, pero no rellena el código por su cuenta', async () => {
+      classificationAPI.classify.mockResolvedValue({
+        data: { success: true, data: { respaldoLocal: true, suggestions: [{ code: '6204621000', confidence: 95, verified: true }] } }
+      })
+      renderComponent()
+      fireEvent.click(screen.getByText('common.next'))
+      fireEvent.change(screen.getAllByPlaceholderText('expeditions.descriptionPlaceholder')[0], { target: { value: 'Pantalones de algodón para mujer' } })
+      fireEvent.click(screen.getAllByText('IA')[0].closest('button'))
+      await waitFor(() => expect(screen.getByText('expeditions.aiSuggestions')).toBeInTheDocument())
+      expect(screen.queryByDisplayValue('6204621000')).not.toBeInTheDocument()
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
     test('clasificación exitosa con sugerencias rellena el código TARIC', async () => {
       classificationAPI.classify.mockResolvedValue({
         data: {

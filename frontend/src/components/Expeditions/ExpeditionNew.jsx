@@ -301,6 +301,9 @@ export default function ExpeditionNew() {
         const hayCodigo = bestSuggestion?.code && bestSuggestion.code !== '0000000000'
         if (hayCodigo && bestSuggestion.verified === false) {
           toast(t('expeditions.couldNotDetermine'), { icon: '⚠️' })
+        } else if (hayCodigo && data.respaldoLocal) {
+          // El modelo de respaldo propone; nunca rellena el código por su cuenta.
+          toast(t('expeditions.fallbackChoose', { code: bestSuggestion.code, confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
         } else if (hayCodigo && confianza(bestSuggestion) < CONFIANZA_MINIMA_APLICAR) {
           toast(t('expeditions.lowConfidenceChoose', { confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
         } else if (hayCodigo) {

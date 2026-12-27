@@ -18,9 +18,59 @@ const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
+const { iniciarTrabajo, leerTrabajo } = require('../services/clasificacion/trabajosClasificacion');
+
+/** Guarda en el expediente las sugerencias de una partida, en lugar de las anteriores. */
+async function guardarSugerencias(expedition, itemIndex, suggestions) {
+  expedition.aiAnalysis = expedition.aiAnalysis || {};
+  expedition.aiAnalysis.classificationSuggestions = [
+    ...(expedition.aiAnalysis.classificationSuggestions || []).filter(s => s.itemIndex !== itemIndex),
+    ...suggestions.map(s => ({
+      itemIndex,
+      suggestedTaricCode: s.code,
+      confidence: s.confidence,
+      reasoning: s.reasoning
+    }))
+  ];
+  expedition.aiAnalysis.lastAnalysisAt = new Date();
+  await expedition.save();
+}
+
+/** Respuesta de la clasificacion: sugerencias con sus datos del TARIC y avisos de la IA. */
+async function datosDeClasificacion(clasificacion, query) {
+  const suggestions = Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions;
+  const enriquecidas = await Promise.all(
+    suggestions.map(async (suggestion) => {
+      const taricInfo = await TaricCode.findOne({ code: suggestion.code });
+      return {
+        ...suggestion,
+        taricInfo: taricInfo ? {
+          description: taricInfo.description,
+          duties: taricInfo.duties,
+          vat: taricInfo.vat,
+          supplementaryUnit: taricInfo.supplementaryUnit,
+          requiredDocuments: taricInfo.requiredDocuments,
+          measures: taricInfo.measures
+        } : null
+      };
+    })
+  );
+  return {
+    suggestions: enriquecidas,
+    // Avisos de la IA («son varias mercancias», datos que faltan): se perdian.
+    warnings: clasificacion.warnings || [],
+    additionalInfoNeeded: clasificacion.additionalInfoNeeded || [],
+    ...(clasificacion.respaldoLocal ? { respaldoLocal: true } : {}),
+    query
+  };
+}
+
 /**
  * Sugerir codigo TARIC basado en descripcion
  * POST /api/classification/suggest
+ *
+ * Si la IA principal falla y hay modelo de respaldo, responde 202 con un
+ * `trabajo` que se consulta en GET /api/classification/suggest/:trabajo.
  */
 const suggestTaricCode = async (req, res) => {
   try {
@@ -34,72 +84,36 @@ const suggestTaricCode = async (req, res) => {
       if (!ensureSameTenant(expeditionContext, req, res, { resource: 'Expediente' })) return;
     }
 
-    // Llamar al servicio de IA para clasificacion
-    const clasificacion = await aiService.classifyProduct({
-      description,
-      additionalInfo: additionalInfo || {},
-      expeditionContext,
-      operationType,
-      destinationCountry,
-      conAvisos: true
-    });
-    const suggestions = Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions;
+    const query = { description, additionalInfo };
+    const peticion = { description, additionalInfo: additionalInfo || {}, expeditionContext, operationType, destinationCountry };
+
+    let clasificacion;
+    try {
+      clasificacion = await aiService.classifyProduct({ ...peticion, conAvisos: true });
+    } catch (error) {
+      if (!aiService.clasificadorLocal) throw error;
+      logger.warn(`Clasificacion: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+      // El expediente ya se comprobo que es del tenant de quien lo pide.
+      const trabajo = iniciarTrabajo(req.user._id, async () => {
+        const respaldo = await aiService.clasificarConRespaldo(peticion);
+        const expedition = expeditionId && itemIndex !== undefined ? await Expedition.findById(expeditionId) : null;
+        if (expedition) await guardarSugerencias(expedition, itemIndex, respaldo.suggestions);
+        return datosDeClasificacion(respaldo, query);
+      });
+      if (!trabajo) {
+        return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
+      }
+      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
+    }
 
     // Si hay expediente e itemIndex, guardar sugerencias
     if (expeditionId && itemIndex !== undefined) {
       const expedition = await Expedition.findById(expeditionId);
       if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
-      if (expedition) {
-        expedition.aiAnalysis = expedition.aiAnalysis || {};
-        expedition.aiAnalysis.classificationSuggestions = expedition.aiAnalysis.classificationSuggestions || [];
-
-        // Remover sugerencias anteriores para este item
-        expedition.aiAnalysis.classificationSuggestions = expedition.aiAnalysis.classificationSuggestions
-          .filter(s => s.itemIndex !== itemIndex);
-
-        // Agregar nuevas sugerencias
-        suggestions.forEach(s => {
-          expedition.aiAnalysis.classificationSuggestions.push({
-            itemIndex,
-            suggestedTaricCode: s.code,
-            confidence: s.confidence,
-            reasoning: s.reasoning
-          });
-        });
-
-        expedition.aiAnalysis.lastAnalysisAt = new Date();
-        await expedition.save();
-      }
+      await guardarSugerencias(expedition, itemIndex, Array.isArray(clasificacion) ? clasificacion : clasificacion.suggestions);
     }
 
-    // Enriquecer sugerencias con datos de la BD TARIC
-    const enrichedSuggestions = await Promise.all(
-      suggestions.map(async (suggestion) => {
-        const taricInfo = await TaricCode.findOne({ code: suggestion.code });
-        return {
-          ...suggestion,
-          taricInfo: taricInfo ? {
-            description: taricInfo.description,
-            duties: taricInfo.duties,
-            vat: taricInfo.vat,
-            supplementaryUnit: taricInfo.supplementaryUnit,
-            requiredDocuments: taricInfo.requiredDocuments,
-            measures: taricInfo.measures
-          } : null
-        };
-      })
-    );
-
-    res.json({
-      success: true,
-      data: {
-        suggestions: enrichedSuggestions,
-        // Avisos de la IA («son varias mercancias», datos que faltan): se perdian.
-        warnings: clasificacion.warnings || [],
-        additionalInfoNeeded: clasificacion.additionalInfoNeeded || [],
-        query: { description, additionalInfo }
-      }
-    });
+    res.json({ success: true, data: await datosDeClasificacion(clasificacion, query) });
 
   } catch (error) {
     logger.error('Error sugiriendo codigo TARIC:', error);
@@ -108,6 +122,18 @@ const suggestTaricCode = async (req, res) => {
       error: 'Error al sugerir codigo TARIC'
     });
   }
+};
+
+/**
+ * Clasificacion de respaldo en segundo plano
+ * GET /api/classification/suggest/:trabajo
+ */
+const leerSugerenciaPendiente = (req, res) => {
+  const trabajo = leerTrabajo(req.params.trabajo, req.user._id);
+  if (!trabajo) return res.status(404).json({ success: false, error: 'Clasificación no encontrada o caducada: vuelve a pedirla' });
+  if (trabajo.estado === 'pendiente') return res.status(202).json({ success: true, data: { pendiente: true, trabajo: req.params.trabajo } });
+  if (trabajo.estado === 'error') return res.status(502).json({ success: false, error: 'El modelo de respaldo no pudo clasificar el producto' });
+  return res.json({ success: true, data: trabajo.datos });
 };
 
 /**
@@ -1545,6 +1571,7 @@ module.exports = {
   getOfficialControls,
   getAeatTariff,
   suggestTaricCode,
+  leerSugerenciaPendiente,
   getTaricInfo,
   searchTaric,
   validateClassification,

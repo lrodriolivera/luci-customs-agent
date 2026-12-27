@@ -39,6 +39,7 @@ const MAX_RUTA_CANDIDATO = 600;
 // dejo tres llamadas apuntando a un modelo inexistente.
 const { OPUS: OPUS_MODEL, SONNET: SONNET_MODEL, FAST: FAST_MODEL, labelFor } = require('../config/bedrockModels');
 const { crearLectorLocal, leerConLocal } = require('./lectorLocal');
+const { clasificarConModeloLocal } = require('./clasificacion/clasificadorLocal');
 const { crearClienteAnthropic, enviarConAnthropic, MIN_MAX_TOKENS } = require('./anthropicProvider');
 
 const AVISO_LECTOR_LOCAL = 'Leído con el modelo de respaldo: revisa cada dato con el documento delante.';
@@ -356,6 +357,8 @@ class AIService {
     // Ultimo respaldo, solo para leer documentos (services/lectorLocal.js).
     this.lectorLocal = crearLectorLocal();
     if (this.lectorLocal) logger.info(`IA: lector local de documentos de respaldo (${this.lectorLocal.modelo})`);
+    // El mismo modelo clasifica en segundo plano si Claude falla (clasificacion/clasificadorLocal.js).
+    this.clasificadorLocal = process.env.LLM_LOCAL_CLASIFICA === '1' ? this.lectorLocal : null;
 
     // Cache compartida (Redis en produccion, memoria como respaldo) para no
     // reclasificar el mismo articulo en cada expediente.
@@ -1129,6 +1132,14 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
   async classifyProduct({ conAvisos = false, ...peticion }) {
     const resultado = await this._clasificar(peticion);
     return conAvisos ? resultado : resultado.suggestions;
+  }
+
+  /**
+   * Clasificar con el modelo de respaldo. Tarda minutos: solo en segundo plano.
+   * No se guarda en la cache, para que Claude conteste en cuanto vuelva.
+   */
+  async clasificarConRespaldo({ description, additionalInfo }) {
+    return clasificarConModeloLocal(this.clasificadorLocal, { description, additionalInfo });
   }
 
   async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry }) {

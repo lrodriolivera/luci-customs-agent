@@ -1,4 +1,5 @@
 import axios from 'axios'
+import toast from 'react-hot-toast'
 import * as Sentry from '@sentry/react'
 import i18n from '../i18n/i18n'
 import * as cognitoService from './cognitoService'
@@ -17,6 +18,8 @@ const api = axios.create({
 const TIMEOUT_GENERAR = 180000
 const TIMEOUT_ANALISIS_IA = 180000
 const ESPERA_ANALISIS = { cada: 5000, intentos: 24 }
+// El modelo de respaldo tarda unos minutos por producto, y puede haber cola.
+const ESPERA_CLASIFICACION = { cada: 5000, intentos: 240 }
 
 const esCorteDeEspera = (error) =>
   error?.code === 'ECONNABORTED' || [504, 524].includes(error?.response?.status)
@@ -52,6 +55,28 @@ const lanzarAnalisisIA = async (id, ruta, campo) => {
     }
     throw error
   }
+}
+
+/**
+ * Clasifica un producto. Si la IA principal no responde, el servidor lo deja en
+ * segundo plano con el modelo de respaldo (202) y aqui se espera el resultado.
+ */
+const pedirClasificacion = async (data) => {
+  let respuesta = await api.post('/api/classification/suggest', data, { timeout: 90000 })
+  const { pendiente, trabajo } = respuesta?.data?.data || {}
+  if (!pendiente) return respuesta
+  toast(i18n.t('classification.fallbackRunning'), { icon: '⏳', duration: 12000 })
+  for (let i = 0; i < ESPERA_CLASIFICACION.intentos; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, ESPERA_CLASIFICACION.cada))
+    try {
+      respuesta = await api.get(`/api/classification/suggest/${seg(trabajo)}`)
+      if (!respuesta?.data?.data?.pendiente) return respuesta
+    } catch (error) {
+      // Un corte de red no pierde el trabajo; una respuesta de error, si.
+      if (error?.response) throw error
+    }
+  }
+  throw new Error('La clasificación de respaldo no ha terminado a tiempo')
 }
 
 // Request interceptor — Cognito token primero, legacy fallback
@@ -220,14 +245,14 @@ export const classificationAPI = {
   // La ruta real es /api/classification/suggest (POST). Apuntaba a /ai/classify,
   // que no existe en el backend y devolvia 405, dejando el boton "Clasificar" de
   // la pestaña Basico sin funcionar. El backend lee additionalInfo (camelCase).
-  classify: (data) => api.post('/api/classification/suggest', data, { timeout: 90000 }),
+  classify: (data) => pedirClasificacion(data),
   // Igual: /ai/validate-classification no existe (405). La ruta es
   // /api/classification/validate (POST) y lee el cuerpo, no query params.
   validate: (taricCode, description, origin) =>
     api.post('/api/classification/validate', { taricCode, description, origin }, { timeout: 90000 }),
   search: (query) => api.get('/api/classification/search', { params: { q: query } }),
   searchByChapter: (chapter) => api.get('/api/classification/search', { params: { chapter } }),
-  suggest: (data) => api.post('/api/classification/suggest', data, { timeout: 90000 }),
+  suggest: (data) => pedirClasificacion(data),
   getTaricInfo: (code) => api.get(`/api/classification/taric/${seg(code)}`),
   getChapters: () => api.get('/api/classification/chapters'),
   getTreeData: (parent) => api.get('/api/classification/tree', { params: parent ? { parent } : {} }),

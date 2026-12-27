@@ -68,7 +68,7 @@ beforeEach(() => {
   vi.doMock('@sentry/react', () => mockSentry)
 
   // Mock i18n
-  vi.doMock('../i18n/i18n', () => ({ default: { language: 'es' } }))
+  vi.doMock('../i18n/i18n', () => ({ default: { language: 'es', t: (clave) => clave } }))
 
   // Mock cognitoService
   vi.doMock('./cognitoService', () => mockCognitoService)
@@ -584,6 +584,33 @@ describe('api.js — classificationAPI', () => {
     await api.classificationAPI.classify(data)
 
     expect(mockApi.post).toHaveBeenCalledWith('/api/classification/suggest', data, { timeout: 90000 })
+  })
+
+  describe('modelo de respaldo en segundo plano', () => {
+    const pendiente = { status: 202, data: { success: true, data: { pendiente: true, trabajo: 't1' } } }
+    const hecho = { status: 200, data: { success: true, data: { suggestions: [{ code: '9202903000' }], respaldoLocal: true } } }
+    beforeEach(() => {
+      vi.useFakeTimers()
+      mockApi.post.mockResolvedValueOnce(pendiente)
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('espera el resultado, aunque la red falle un momento', async () => {
+      const api = await import('./api.js')
+      mockApi.get.mockResolvedValueOnce(pendiente).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce(hecho)
+      const espera = api.classificationAPI.classify({ description: 'Guitarra' })
+      await vi.advanceTimersByTimeAsync(15000)
+      expect(await espera).toBe(hecho)
+      expect(mockApi.get).toHaveBeenCalledWith('/api/classification/suggest/t1')
+    })
+
+    it('si el respaldo falla, deja de esperar', async () => {
+      const api = await import('./api.js')
+      mockApi.get.mockRejectedValueOnce(Object.assign(new Error('502'), { response: { status: 502 } }))
+      const espera = expect(api.classificationAPI.classify({ description: 'Guitarra' })).rejects.toThrow('502')
+      await vi.advanceTimersByTimeAsync(5000)
+      await espera
+    })
   })
 
   it('classificationAPI.validate llama a POST /api/classification/validate con el cuerpo', async () => {
