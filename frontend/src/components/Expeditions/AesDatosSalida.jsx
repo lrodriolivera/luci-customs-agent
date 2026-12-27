@@ -15,6 +15,7 @@ function formularioDe(expedition) {
   const t = expedition?.transport || {}
   const destino = expedition?.consignee?.address?.country
   return {
+    invoiceNumber: expedition?.invoiceNumber || '',
     customsOffice: decl.customsOffice || '',
     officeOfExit: decl.officeOfExit || '',
     goodsLocation: decl.goodsLocation || '',
@@ -87,6 +88,7 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
     setGuardando(true)
     try {
       await declarationsAPI.update(expedition._id, {
+        invoiceNumber: form.invoiceNumber.trim(),
         customsOffice: mayus(form.customsOffice),
         officeOfExit: mayus(form.officeOfExit),
         goodsLocation: mayus(form.goodsLocation),
@@ -111,6 +113,10 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
 
   return (
     <form onSubmit={guardar} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="md:col-span-2">
+        <Campo id="aes-factura" etiqueta="Número de la factura comercial" maxLength={70}
+          value={form.invoiceNumber} onChange={poner('invoiceNumber')} />
+      </div>
       <Campo id="aes-aduana-exportacion" etiqueta="Aduana de exportación" placeholder="ES002801"
         value={form.customsOffice} onChange={poner('customsOffice')} />
       <Campo id="aes-aduana-salida" etiqueta="Aduana de salida" placeholder="ES004601"

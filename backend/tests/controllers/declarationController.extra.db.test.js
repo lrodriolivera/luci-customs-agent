@@ -159,6 +159,22 @@ describe('generateAES', () => {
     expect(res.body.data.faltan.some((f) => /aduana de exportación/.test(f))).toBe(!esperada);
   });
 
+  test('guarda el numero de factura escrito a mano y rechaza uno demasiado largo', async () => {
+    const user = usuario();
+    const exp = await expedienteExportacion(user, { declaration: { type: 'AES' } });
+    const guardar = async (invoiceNumber) => {
+      const res = crearRes();
+      await ctrl.updateDeclaration({ params: { expeditionId: exp._id }, body: { invoiceNumber }, user }, res);
+      return res.statusCode;
+    };
+
+    expect(await guardar(' F-2026/7 ')).toBe(200);
+    expect(await guardar('X'.repeat(71))).toBe(400);
+    const guardado = await Expedition.findById(exp._id);
+    expect(guardado.invoiceNumber).toBe('F-2026/7');
+    expect(guardado.declaration.xmlContent).not.toMatch(/factura comercial/);
+  });
+
   test('rechaza el AES sobre una importacion', async () => {
     const user = usuario();
     const exp = await expedienteImportacion(user);

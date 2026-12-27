@@ -24,6 +24,15 @@ describe('AesDatosSalida', () => {
     expect(onGuardado).toHaveBeenCalled()
   })
 
+  // Sin la lectura con IA no habia donde escribir la factura y la AES no se podia presentar.
+  test('deja escribir a mano el número de la factura', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    render(<AesDatosSalida expedition={expedicion} onGuardado={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Número de la factura comercial'), { target: { value: ' F-2026/7 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].invoiceNumber).toBe('F-2026/7'))
+  })
+
   test('enseña y deja corregir los contenedores con sus precintos', async () => {
     declarationsAPI.update.mockResolvedValue({ data: { success: true } })
     const exp = { ...expedicion, transport: { containers: [{ number: 'MSCU1234565', sealNumber: 'ES001' }] } }

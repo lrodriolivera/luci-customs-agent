@@ -1017,11 +1017,14 @@ const updateDeclaration = async (req, res) => {
       'declarationType', 'officeOfExit', 'goodsLocation'
     ];
     const esAes = expedition.declaration.type === 'AES';
+    const facturaAes = esAes ? updates.invoiceNumber : undefined;
     const datosAes = esAes && updates.aes ? normalizarAes(updates.aes) : null;
     const contenedores = esAes && updates.containers !== undefined
       ? normalizarContenedores(updates.containers, expedition.transport?.containers || []) : null;
     const erroresFormato = [
-      ...erroresDeAduanaYUbicacion(updates), ...(datosAes?.errores || []), ...(contenedores?.errores || [])
+      ...erroresDeAduanaYUbicacion(updates), ...(datosAes?.errores || []), ...(contenedores?.errores || []),
+      ...(facturaAes !== undefined && (typeof facturaAes !== 'string' || facturaAes.trim().length > 70)
+        ? ['El número de la factura comercial admite hasta 70 caracteres'] : [])
     ];
     if (erroresFormato.length > 0) {
       return res.status(400).json({ success: false, error: erroresFormato.join('. ') });
@@ -1036,6 +1039,7 @@ const updateDeclaration = async (req, res) => {
       }
     });
 
+    if (facturaAes !== undefined) expedition.set('invoiceNumber', facturaAes.trim());
     if (datosAes) expedition.declaration.aes = datosAes.aes;
     if (contenedores) expedition.set('transport.containers', contenedores.containers);
 

@@ -868,7 +868,7 @@ describe('submitAES', () => {
       .catch((e) => e);
     expect(err.faltan).toEqual(expect.arrayContaining([
       'aduana de salida (expediente › declaración AES)',
-      'número de la factura comercial (expediente › número de factura)',
+      'número de la factura comercial (expediente › declaración AES)',
       'documento de transporte (tipo y número) (expediente › transporte)'
     ]));
     expect(err.message).toMatch(/^Faltan datos para presentar el AES: /);

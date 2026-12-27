@@ -507,11 +507,13 @@ export default function DeclarationGenerator() {
                 </div>
               )}
 
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <pre className="text-xs overflow-x-auto">
-                  {JSON.stringify(generatedDeclaration.declaration_data, null, 2)}
-                </pre>
-              </div>
+              {generatedDeclaration.declaration_data && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <pre className="text-xs overflow-x-auto">
+                    {JSON.stringify(generatedDeclaration.declaration_data, null, 2)}
+                  </pre>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -60,7 +60,7 @@ const DONDE = {
   transporte: 'expediente › transporte',
   contenedores: 'expediente › declaración AES, contenedores y precintos',
   incoterm: 'expediente › incoterm',
-  factura: 'expediente › número de factura',
+  factura: 'expediente › declaración AES',
   mercancias: 'expediente › mercancías',
   contacto: 'Ajustes › Empresa (persona de contacto)'
 };
