@@ -356,6 +356,8 @@ describe('submitDeclaration (path ES)', () => {
     expect(res.body.error).toMatch(/4404/);
     const guardado = await Expedition.findById(exp._id);
     expect(guardado.declaration.status).toBe('draft'); // sin cambios
+    // El motivo queda en el historial: en pantalla se pierde al recargar.
+    expect(guardado.timeline.find(e => e.action === 'declaration_rejected').description).toMatch(/H1 no admitida.*4404/);
   });
 
   test('un expediente de otro tenant da 404', async () => {
