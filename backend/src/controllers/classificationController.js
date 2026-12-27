@@ -18,7 +18,7 @@ const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
-const { iniciarTrabajo, leerTrabajo } = require('../services/clasificacion/trabajosClasificacion');
+const { iniciarTrabajo, responderTrabajo } = require('../services/trabajosRespaldo');
 
 /** Guarda en el expediente las sugerencias de una partida, en lugar de las anteriores. */
 async function guardarSugerencias(expedition, itemIndex, suggestions) {
@@ -91,7 +91,7 @@ const suggestTaricCode = async (req, res) => {
     try {
       clasificacion = await aiService.classifyProduct({ ...peticion, conAvisos: true });
     } catch (error) {
-      if (!aiService.clasificadorLocal) throw error;
+      if (!aiService.modeloRespaldo) throw error;
       logger.warn(`Clasificacion: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
       // El expediente ya se comprobo que es del tenant de quien lo pide.
       const trabajo = iniciarTrabajo(req.user._id, async () => {
@@ -128,13 +128,7 @@ const suggestTaricCode = async (req, res) => {
  * Clasificacion de respaldo en segundo plano
  * GET /api/classification/suggest/:trabajo
  */
-const leerSugerenciaPendiente = (req, res) => {
-  const trabajo = leerTrabajo(req.params.trabajo, req.user._id);
-  if (!trabajo) return res.status(404).json({ success: false, error: 'Clasificación no encontrada o caducada: vuelve a pedirla' });
-  if (trabajo.estado === 'pendiente') return res.status(202).json({ success: true, data: { pendiente: true, trabajo: req.params.trabajo } });
-  if (trabajo.estado === 'error') return res.status(502).json({ success: false, error: 'El modelo de respaldo no pudo clasificar el producto' });
-  return res.json({ success: true, data: trabajo.datos });
-};
+const leerSugerenciaPendiente = responderTrabajo('El modelo de respaldo no pudo clasificar el producto');
 
 /**
  * Obtener informacion de codigo TARIC

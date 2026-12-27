@@ -1113,6 +1113,7 @@
     "deliveryPoint": "Ponto de entrega"
   },
   "chat": {
+    "fallbackRunning": "A IA principal não responde. Está a responder o modelo de reserva: pode demorar alguns minutos.",
     "title": "Assistente LUCI",
     "subtitle": "Regulamentação aduaneira e utilização da LUCI",
     "poweredBy": "Powered by LUCI",

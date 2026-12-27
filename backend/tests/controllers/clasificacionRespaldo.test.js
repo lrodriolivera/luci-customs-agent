@@ -4,7 +4,7 @@ jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), 
 const aiService = require('../../src/services/aiService');
 const { TaricCode } = require('../../src/models');
 const { suggestTaricCode, leerSugerenciaPendiente } = require('../../src/controllers/classificationController');
-const { MAX_EN_COLA } = require('../../src/services/clasificacion/trabajosClasificacion');
+const { MAX_EN_COLA } = require('../../src/services/trabajosRespaldo');
 
 const respuesta = () => {
   const res = { statusCode: 200 };
@@ -26,11 +26,11 @@ const vaciarCola = () => new Promise((r) => { setTimeout(r, 20); });
 
 describe('clasificación de respaldo', () => {
   beforeEach(() => {
-    aiService.clasificadorLocal = { url: 'http://local', modelo: 'qwen' };
+    aiService.modeloRespaldo = { url: 'http://local', modelo: 'qwen' };
     jest.spyOn(aiService, 'classifyProduct').mockRejectedValue(new Error('sin saldo'));
     jest.spyOn(TaricCode, 'findOne').mockResolvedValue(null);
   });
-  afterEach(() => { aiService.clasificadorLocal = null; jest.restoreAllMocks(); });
+  afterEach(() => { aiService.modeloRespaldo = null; jest.restoreAllMocks(); });
 
   test('responde 202, y después entrega el resultado solo a quien lo pidió', async () => {
     let terminar;
@@ -64,7 +64,7 @@ describe('clasificación de respaldo', () => {
   });
 
   test('sin modelo de respaldo, el error de siempre', async () => {
-    aiService.clasificadorLocal = null;
+    aiService.modeloRespaldo = null;
     expect((await pedir()).statusCode).toBe(500);
   });
 });

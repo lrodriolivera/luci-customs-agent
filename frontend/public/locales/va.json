@@ -1113,6 +1113,7 @@
     "fillRequired": "Ompli tots els camps obligatoris"
   },
   "chat": {
+    "fallbackRunning": "La IA principal no respon. Contesta el model de reserva: pot tardar uns minuts.",
     "title": "Assistent LUCI",
     "subtitle": "Normativa duanera i ús de LUCI",
     "poweredBy": "Powered by LUCI",

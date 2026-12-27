@@ -1,7 +1,7 @@
 /** El historial del asistente llega al servicio y no se mezcla entre peticiones. */
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../src/middleware/auth', () => ({ auth: (req, res, next) => { req.user = { _id: 'u1' }; next(); } }));
-jest.mock('../../src/services/aiService', () => ({ askLuci: jest.fn() }));
+jest.mock('../../src/services/aiService', () => ({ askLuci: jest.fn(), askLuciConRespaldo: jest.fn() }));
 
 const express = require('express');
 const request = require('supertest');
@@ -23,5 +23,27 @@ describe('POST /api/chat/ask-luci', () => {
 
   test('rechaza una pregunta que no es texto', async () => {
     await request(app).post('/api/chat/ask-luci').send({ question: { a: 1 } }).expect(400);
+  });
+});
+
+describe('modelo de respaldo del asistente', () => {
+  const preguntar = () => request(app).post('/api/chat/ask-luci').send({ question: '¿Plazo del depósito temporal?' });
+  beforeEach(() => {
+    aiService.modeloRespaldo = { url: 'http://local', modelo: 'qwen' };
+    aiService.askLuci.mockReset().mockRejectedValue(new Error('sin saldo'));
+    aiService.askLuciConRespaldo.mockReset().mockResolvedValue({ message: '90 días (CAU 149)', sources: [{ id: 'CAU 149' }], model: 'Qwen 4 (respaldo)' });
+  });
+  afterEach(() => { delete aiService.modeloRespaldo; });
+
+  test('si Claude falla, responde 202 y luego entrega la respuesta', async () => {
+    const { body } = await preguntar().expect(202);
+    const r = await request(app).get(`/api/chat/ask-luci/${body.data.trabajo}`).expect(200);
+    expect(r.body.data).toMatchObject({ answer: '90 días (CAU 149)', model: 'Qwen 4 (respaldo)', sources: [{ id: 'CAU 149' }] });
+  });
+
+  test('sin respaldo, error; trabajo desconocido, 404', async () => {
+    await request(app).get('/api/chat/ask-luci/nada').expect(404);
+    delete aiService.modeloRespaldo;
+    await preguntar().expect(500);
   });
 });

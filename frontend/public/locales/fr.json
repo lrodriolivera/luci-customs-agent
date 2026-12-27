@@ -1113,6 +1113,7 @@
     "deliveryPoint": "Punto de entrega"
   },
   "chat": {
+    "fallbackRunning": "L'IA principale ne répond pas. Le modèle de secours répond : cela peut prendre quelques minutes.",
     "title": "Assistant LUCI",
     "subtitle": "Réglementation douanière et utilisation de LUCI",
     "poweredBy": "Powered by LUCI",

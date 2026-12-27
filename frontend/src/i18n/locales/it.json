@@ -1113,6 +1113,7 @@
     "deliveryPoint": "Punto de entrega"
   },
   "chat": {
+    "fallbackRunning": "L'IA principale non risponde. Risponde il modello di riserva: può richiedere alcuni minuti.",
     "title": "Assistente LUCI",
     "subtitle": "Normativa doganale e uso di LUCI",
     "poweredBy": "Powered by LUCI",

@@ -5,6 +5,7 @@ const { auth } = require('../middleware/auth');
 const aiService = require('../services/aiService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
+const { iniciarTrabajo, responderTrabajo } = require('../services/trabajosRespaldo');
 
 // Todas las rutas requieren autenticacion
 router.use(auth);
@@ -86,6 +87,9 @@ router.get('/:expeditionId', async (req, res) => {
 /**
  * Preguntar a LUCI (sin contexto de expediente)
  * POST /api/chat/ask-luci
+ *
+ * Si la IA principal falla y hay modelo de respaldo, responde 202 con un
+ * `trabajo` que se consulta en GET /api/chat/ask-luci/:trabajo.
  */
 router.post('/ask-luci', async (req, res) => {
   try {
@@ -99,7 +103,22 @@ router.post('/ask-luci', async (req, res) => {
     }
 
     const startTime = Date.now();
-    const response = await aiService.askLuci(question, language || 'es', Array.isArray(history) ? history : []);
+    const peticion = [question, language || 'es', Array.isArray(history) ? history : []];
+    let response;
+    try {
+      response = await aiService.askLuci(...peticion);
+    } catch (error) {
+      if (!aiService.modeloRespaldo) throw error;
+      logger.warn(`LUCI: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+      const trabajo = iniciarTrabajo(req.user._id, async () => {
+        const { message, sources, model } = await aiService.askLuciConRespaldo(...peticion);
+        return { question, answer: message, sources, model, processingTime: Date.now() - startTime };
+      });
+      if (!trabajo) {
+        return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
+      }
+      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
+    }
     const processingTime = Date.now() - startTime;
 
     res.json({
@@ -122,6 +141,12 @@ router.post('/ask-luci', async (req, res) => {
     });
   }
 });
+
+/**
+ * Respuesta del modelo de respaldo en segundo plano
+ * GET /api/chat/ask-luci/:trabajo
+ */
+router.get('/ask-luci/:trabajo', responderTrabajo('El modelo de respaldo no pudo responder'));
 
 /**
  * Enviar mensaje como agente

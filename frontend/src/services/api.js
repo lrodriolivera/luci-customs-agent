@@ -18,8 +18,8 @@ const api = axios.create({
 const TIMEOUT_GENERAR = 180000
 const TIMEOUT_ANALISIS_IA = 180000
 const ESPERA_ANALISIS = { cada: 5000, intentos: 24 }
-// El modelo de respaldo tarda unos minutos por producto, y puede haber cola.
-const ESPERA_CLASIFICACION = { cada: 5000, intentos: 240 }
+// El modelo de respaldo tarda unos minutos por peticion, y puede haber cola.
+const ESPERA_RESPALDO = { cada: 5000, intentos: 240 }
 
 const esCorteDeEspera = (error) =>
   error?.code === 'ECONNABORTED' || [504, 524].includes(error?.response?.status)
@@ -58,26 +58,28 @@ const lanzarAnalisisIA = async (id, ruta, campo) => {
 }
 
 /**
- * Clasifica un producto. Si la IA principal no responde, el servidor lo deja en
- * segundo plano con el modelo de respaldo (202) y aqui se espera el resultado.
+ * Pide algo a la IA. Si la principal no responde, el servidor lo deja en segundo
+ * plano con el modelo de respaldo (202) y aqui se espera el resultado.
  */
-const pedirClasificacion = async (data) => {
-  let respuesta = await api.post('/api/classification/suggest', data, { timeout: 90000 })
+const pedirConRespaldo = async (ruta, data, claveAviso) => {
+  let respuesta = await api.post(ruta, data, { timeout: 90000 })
   const { pendiente, trabajo } = respuesta?.data?.data || {}
   if (!pendiente) return respuesta
-  toast(i18n.t('classification.fallbackRunning'), { icon: '⏳', duration: 12000 })
-  for (let i = 0; i < ESPERA_CLASIFICACION.intentos; i += 1) {
-    await new Promise((resolve) => setTimeout(resolve, ESPERA_CLASIFICACION.cada))
+  toast(i18n.t(claveAviso), { icon: '⏳', duration: 12000 })
+  for (let i = 0; i < ESPERA_RESPALDO.intentos; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, ESPERA_RESPALDO.cada))
     try {
-      respuesta = await api.get(`/api/classification/suggest/${seg(trabajo)}`)
+      respuesta = await api.get(`${ruta}/${seg(trabajo)}`)
       if (!respuesta?.data?.data?.pendiente) return respuesta
     } catch (error) {
       // Un corte de red no pierde el trabajo; una respuesta de error, si.
       if (error?.response) throw error
     }
   }
-  throw new Error('La clasificación de respaldo no ha terminado a tiempo')
+  throw new Error('El modelo de respaldo no ha terminado a tiempo')
 }
+
+const pedirClasificacion = (data) => pedirConRespaldo('/api/classification/suggest', data, 'classification.fallbackRunning')
 
 // Request interceptor — Cognito token primero, legacy fallback
 api.interceptors.request.use(
@@ -485,11 +487,10 @@ export const portalAPI = {
 // Se aplana a data.message / data.model / data.confidence, que es lo que leen
 // ChatAssistant y FloatingAssistant.
 const askLuci = async (question, historial = []) => {
-  const response = await api.post(
+  const response = await pedirConRespaldo(
     '/api/chat/ask-luci',
     { question, language: i18n.language, ...(historial.length > 0 ? { history: historial } : {}) },
-    // Opus razona antes de responder: supera con facilidad los 30 s por defecto.
-    { timeout: 90000 }
+    'chat.fallbackRunning'
   )
   const payload = response?.data?.data || {}
   return {

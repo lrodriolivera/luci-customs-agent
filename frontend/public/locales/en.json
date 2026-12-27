@@ -1114,6 +1114,7 @@
     "deliveryPoint": "Delivery point"
   },
   "chat": {
+    "fallbackRunning": "The main AI is not responding. The backup model is answering: this can take a few minutes.",
     "title": "LUCI Assistant",
     "subtitle": "Customs regulations and how to use LUCI",
     "poweredBy": "Powered by LUCI",
