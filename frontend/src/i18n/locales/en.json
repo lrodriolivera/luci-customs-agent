@@ -447,6 +447,7 @@
     "pendingValidation": "Pending",
     "noDocuments": "No documents uploaded",
     "clientCanUpload": "The client can upload them from the portal",
+    "technicalSheetRecommended": "Recommended: upload the product’s technical data sheet. It is not mandatory, but customs often asks for it to check the classification.",
     "documentChecklist": "Document Checklist",
     "required": "Required",
     "loadingChecklist": "Loading checklist...",

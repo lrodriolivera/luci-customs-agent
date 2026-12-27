@@ -53,6 +53,7 @@ import { estadoDeclaracion, estadoExpediente } from '../../constants/estadosExpe
 import { infoCanal } from '../../utils/canalAeat'
 import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
+import FichaTecnicaRecomendada from './FichaTecnicaRecomendada'
 import DocumentReader from './DocumentReader'
 
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
@@ -1232,6 +1233,7 @@ export default function ExpeditionDetail() {
               </div>
             )}
 
+            <FichaTecnicaRecomendada expedition={expedition} />
             <DocumentUploader expeditionId={id} onUploaded={handleDocumentUploaded} />
           </div>
 

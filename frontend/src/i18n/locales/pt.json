@@ -447,6 +447,7 @@
     "pendingValidation": "Pendente",
     "noDocuments": "Nao existem documentos carregados",
     "clientCanUpload": "O cliente pode carrega-los a partir do portal",
+    "technicalSheetRecommended": "Recomendado: carregue a ficha técnica do produto. Não é obrigatória, mas a alfândega costuma pedi-la para verificar a classificação.",
     "documentChecklist": "Checklist de Documentos",
     "required": "Obrigatorio",
     "loadingChecklist": "A carregar checklist...",

@@ -447,6 +447,7 @@
     "pendingValidation": "In attesa",
     "noDocuments": "Non ci sono documenti subidos",
     "clientCanUpload": "El cliente puede subirlos desde el portal",
+    "technicalSheetRecommended": "Consigliato: carica la scheda tecnica del prodotto. Non è obbligatoria, ma la dogana la chiede spesso per verificare la classificazione.",
     "documentChecklist": "Checklist de Documenti",
     "required": "Requerido",
     "loadingChecklist": "Caricamento checklist...",
