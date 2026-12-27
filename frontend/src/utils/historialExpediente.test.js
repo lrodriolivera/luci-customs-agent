@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { textoEvento } from './historialExpediente'
+import { autorEvento, textoEvento } from './historialExpediente'
 import es from '../i18n/locales/es.json'
 
 // `t` con las traducciones reales en castellano.
@@ -36,5 +36,15 @@ describe('textoEvento', () => {
       expect(textoEvento({ action: accion }, t)).not.toMatch(/_/)
       expect(es.expeditions.timelineAction[accion]).toBeTruthy()
     }
+  })
+})
+
+describe('autorEvento', () => {
+  test('devuelve el nombre de la persona', () => {
+    expect(autorEvento({ performedBy: 'Ana Pérez' })).toBe('Ana Pérez')
+  })
+
+  test.each([undefined, '', 'user', 'system', 'api', '64b7f0c2a1d3e4f5a6b7c8d9'])('sin nombre real (%s) no enseña nada', (performedBy) => {
+    expect(autorEvento({ performedBy })).toBeNull()
   })
 })

@@ -22,6 +22,18 @@ const REGIMENES_IIEE = [
 // Alcohol y bebidas alcohólicas, tabaco e hidrocarburos.
 const CON_IIEE = /^(220[3-8]|240[23]|271[01])/
 
+// Incoterms cuyo lugar convenido está en el país de destino (como en aesData.js).
+const INCOTERM_EN_DESTINO = /^(CFR|CIF|CPT|CIP|DAP|DPU|DDP)$/
+const comparable = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+
+/** «DAP Logroño» en un envío a Noruega: el lugar es la ciudad del exportador, no la de destino. */
+function lugarEnOrigen(expedition) {
+  const { code, place } = expedition?.incoterm || {}
+  const ciudad = comparable(expedition?.client?.address?.city)
+  return INCOTERM_EN_DESTINO.test(String(code || '').toUpperCase()) && ciudad !== '' && comparable(place) === ciudad
+    ? `${String(code).toUpperCase()} ${place}` : null
+}
+
 const filaVacia = () => ({ number: '', sealNumber: '', goodsItems: '' })
 
 function formularioDe(expedition) {
@@ -100,6 +112,8 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
   const conIiee = (expedition?.goods || []).some((g) => CON_IIEE.test(String(g.taricCode || '').replace(/\D/g, '')))
   const pidePartidas = form.containers.length > 1 && (expedition?.goods?.length || 0) > 1
 
+  const entregaEnOrigen = lugarEnOrigen(expedition)
+
   const guardar = async (e) => {
     e.preventDefault()
     setGuardando(true)
@@ -131,6 +145,12 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
 
   return (
     <form onSubmit={guardar} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+      {entregaEnOrigen && (
+        <p role="note" className="md:col-span-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+          Revisa el lugar de entrega: «{entregaEnOrigen}» nombra la ciudad del exportador, y con ese incoterm el lugar
+          convenido tiene que estar en el país de destino.
+        </p>
+      )}
       <div className="md:col-span-2">
         <Campo id="aes-factura" etiqueta="Número de la factura comercial" maxLength={70}
           value={form.invoiceNumber} onChange={poner('invoiceNumber')} />
@@ -187,7 +207,7 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
           La declaración se presenta con datos de seguridad (Security = 2) y sirve también de declaración sumaria de salida.
         </p>
         <Campo id="aes-ruta" etiqueta="Países de la ruta" placeholder="ES, MA, US"
-          ayuda="En orden, con las escalas, desde España hasta el destino."
+          ayuda="En orden, desde España hasta el destino. LUCI no lee las escalas: si el documento de transporte indica una, añade su país."
           value={form.routingCountries} onChange={poner('routingCountries')} />
         <Campo id="aes-transportista" etiqueta="EORI del transportista" ayuda="Opcional. Distinto del declarante."
           value={form.carrierEori} onChange={poner('carrierEori')} />

@@ -1590,6 +1590,8 @@
     "levanteDate": "Release Date",
     "downloadLevante": "Download Release",
     "levanteCanWithdraw": "Goods may be collected from the customs enclosure",
+    "levanteCanExit": "Goods may leave for the customs office of exit",
+    "levanteSnapshot": "The summary does not include later changes: check the current status with the MRN on the AEAT website.",
     "levanteDownloaded": "Release document downloaded",
     "levanteDownloadError": "Error downloading release",
     "yellowWaiting": "Awaiting certificates to complete clearance.",

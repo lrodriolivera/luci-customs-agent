@@ -30,6 +30,27 @@ describe('<ChannelStatus />', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('El expediente no tiene levante autorizado'))
   })
 
+  test('el resumen de una exportación nombra al exportador, la moneda y avisa de que no recoge cambios (AES-18)', async () => {
+    let texto = ''
+    const Original = globalThis.Blob
+    globalThis.Blob = class extends Original { constructor(partes, o) { super(partes, o); texto = partes.join('') } }
+    window.URL.createObjectURL = vi.fn(() => 'blob:x')
+    window.URL.revokeObjectURL = vi.fn()
+    channelsAPI.getLevante.mockResolvedValue({ data: { data: {
+      operationType: 'export', mrn: 'M1', levanteNumber: 'L1', levanteDate: '2026-12-01', importer: { name: 'Exporta SL' },
+      goods: [{ item: 1, description: 'Grifos', value: 500, currency: 'USD' }]
+    } } })
+    abrir({ channel: 'green', operationType: 'export', levante: { authorized: true, date: '2026-12-01', number: 'L1' } })
+    expect(await screen.findByText('channels.levanteCanExit')).toBeInTheDocument()
+    expect(screen.getByText('channels.levanteSnapshot')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('channels.downloadLevante'))
+    await waitFor(() => expect(texto).toContain('EXPORTADOR:'))
+    globalThis.Blob = Original
+    expect(texto).not.toContain('IMPORTADOR')
+    expect(texto).toContain('500 USD')
+    expect(texto).toMatch(/No recoge cambios posteriores/)
+  })
+
   test('el estado de los requerimientos no sale en inglés', async () => {
     abrir({ channel: 'orange', requirements: [{ id: 'r1', number: 'REQ-1', status: 'in_progress' }] })
     expect(await screen.findByText('requirements.statusInProcess')).toBeInTheDocument()

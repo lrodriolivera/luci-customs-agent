@@ -854,8 +854,8 @@ class H1Generator {
     const phytoCert = expedition.documents?.find(d => d.type === 'phytosanitary_certificate');
     if (phytoCert) {
       docs.push({
-        type: 'C635',
-        reference: numeroEnCasilla44('C635'),
+        type: 'N851',
+        reference: numeroEnCasilla44('N851'),
         date: phytoCert.uploadedAt
       });
     }
@@ -1508,13 +1508,13 @@ class H1Generator {
       cmr: 'N730',
       cim: 'N720',
       certificate_origin: 'N861',
-      eur1: 'N864',
+      eur1: 'N954',
       eur_med: 'N864',
       atr: 'N018',
       form_a: 'N865',
       packing_list: 'N271',
       sanitary_certificate: 'C678',
-      phytosanitary_certificate: 'C635',
+      phytosanitary_certificate: 'N851',
       veterinary_certificate: 'C640',
       import_license: 'N990',
       export_license: 'E012',

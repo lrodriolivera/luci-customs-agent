@@ -1589,6 +1589,8 @@
     "levanteDate": "Data Svincolo",
     "downloadLevante": "Scarica Svincolo",
     "levanteCanWithdraw": "La merce puo essere ritirata dal recinto doganale",
+    "levanteCanExit": "La merce può partire verso l'ufficio doganale di uscita",
+    "levanteSnapshot": "Il riepilogo non include modifiche successive: verifica lo stato attuale con l'MRN sul sito dell'AEAT.",
     "levanteDownloaded": "Documento di svincolo scaricato",
     "levanteDownloadError": "Errore nello scaricamento del documento di svincolo",
     "yellowWaiting": "In attesa di certificati per completare lo sdoganamento.",

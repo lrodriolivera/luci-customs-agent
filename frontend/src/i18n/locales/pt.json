@@ -1589,6 +1589,8 @@
     "levanteDate": "Data de Autorizacao",
     "downloadLevante": "Descarregar Autorizacao",
     "levanteCanWithdraw": "A mercadoria pode ser levantada do recinto aduaneiro",
+    "levanteCanExit": "A mercadoria pode seguir para a estância aduaneira de saída",
+    "levanteSnapshot": "O resumo não inclui alterações posteriores: verifique o estado atual com o MRN no site da AEAT.",
     "levanteDownloaded": "Documento de autorizacao descarregado",
     "levanteDownloadError": "Erro ao descarregar autorizacao",
     "yellowWaiting": "A aguardar certificados para concluir o desalfandegamento.",

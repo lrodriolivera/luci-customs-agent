@@ -29,7 +29,7 @@ import ChannelStatus from '../Channels/ChannelStatus'
 import ParaduaneroManager from '../Paraduanero/ParaduaneroManager'
 import { hrefSeguro } from '../../utils/url'
 import { formatearImporte } from '../../utils/importe'
-import { textoEvento } from '../../utils/historialExpediente'
+import { autorEvento, textoEvento } from '../../utils/historialExpediente'
 import GoodsEditor from './GoodsEditor'
 import PartiesCard from './PartiesCard'
 import EnviarPago031 from './EnviarPago031'
@@ -1499,7 +1499,9 @@ export default function ExpeditionDetail() {
 
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
-                  <p className="font-medium">{t(infoCanal(expedition.declaration?.channel).estado)}</p>
+                  <p className="font-medium">{t(expedition.operationType === 'export' && expedition.declaration?.channel === 'green'
+                    ? 'channels.levanteCanExit'
+                    : infoCanal(expedition.declaration?.channel).estado)}</p>
                 </div>
 
                 {expedition.declaration?.aeatResponse?.liquidacion?.totalAPagar != null && (
@@ -1668,6 +1670,7 @@ export default function ExpeditionDetail() {
                     <p className="font-medium">{textoEvento(event, t)}</p>
                     <p className="text-gray-500 text-xs">
                       {new Date(event.timestamp).toLocaleString('es-ES')}
+                      {autorEvento(event) && ` · ${autorEvento(event)}`}
                     </p>
                   </div>
                 </div>

@@ -433,3 +433,18 @@ describe('extraccionDocumento', () => {
     });
   });
 });
+
+describe('tipo de los certificados (AES-22 a AES-35)', () => {
+  const { SYSTEM_PROMPT: guia, normalizarExtraccion: normalizar } = require('../../src/services/documentos/extraccionDocumento');
+
+  test.each(['eur1', 'eur_med', 'atr', 'form_a', 'phytosanitary_certificate', 'veterinary_certificate', 'sanitary_certificate', 'quality_certificate'])(
+    'admite %s y lo ofrece al lector', (tipo) => {
+      expect(normalizar({ legible: true, tipoDetectado: tipo }, 'other').tipoDetectado).toBe(tipo);
+      expect(guia).toContain(`"${tipo}"`);
+    }
+  );
+
+  test('avisa al lector de que el certificado de origen es solo el que acredita el origen', () => {
+    expect(guia).toMatch(/"certificate_origin" es SOLO/);
+  });
+});
