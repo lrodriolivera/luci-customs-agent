@@ -16,7 +16,7 @@ app.use('/api/transit', require('../../src/routes/transit'));
 
 const ESCRITURAS = [
   ['post', ''], ['put', '/1'], ['delete', '/1'],
-  ...['submit', 'present', 'amend', 'invalidate', 'release-departure', 'start', 'transit-office', 'arrival',
+  ...['submit', 'present', 'amend', 'invalidate', 'release-departure', 'start', 'transit-office', 'incidents', 'arrival',
     'control', 'release-goods', 'complete', 'enquiry', 'unloading', 'ai/apply-suggestion'].map((r) => ['post', `/1/${r}`])
 ];
 

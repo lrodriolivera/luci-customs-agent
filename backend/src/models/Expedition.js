@@ -138,6 +138,7 @@ const DocumentSchema = new mongoose.Schema({
       'export_license',
       'ce_certificate',
       'quality_certificate',
+      'technical_sheet',
       // Justificante de pago del modelo 031 (pago previo al levante).
       'customs_payment_receipt',
       'plastic_recycled_certificate',

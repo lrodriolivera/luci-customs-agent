@@ -86,6 +86,9 @@ router.post('/:id/start', puedeEscribir, transitController.startTransit);
 // Registrar paso por aduana de transito
 router.post('/:id/transit-office', puedeEscribir, transitController.recordTransitOfficePassage);
 
+// Registrar una incidencia del transporte (registro interno)
+router.post('/:id/incidents', puedeEscribir, transitController.recordIncident);
+
 // Notificar llegada a destino (IE160)
 router.post('/:id/arrival', puedeEscribir, transitController.notifyArrival);
 

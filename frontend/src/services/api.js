@@ -704,6 +704,7 @@ export const transitAPI = {
   releaseAtDeparture: (id) => api.post(`/api/transit/${seg(id)}/release-departure`),
   startTransit: (id) => api.post(`/api/transit/${seg(id)}/start`),
   recordTransitOffice: (id, data) => api.post(`/api/transit/${seg(id)}/transit-office`, data),
+  recordIncident: (id, data) => api.post(`/api/transit/${seg(id)}/incidents`, data),
   notifyArrival: (id, data) => api.post(`/api/transit/${seg(id)}/arrival`, data),
   notifyUnloading: (id, data) => api.post(`/api/transit/${seg(id)}/unloading`, data),
   // Mensajes del operador en la aduana de partida (NCTS6)

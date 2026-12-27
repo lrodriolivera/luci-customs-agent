@@ -3,6 +3,7 @@
  * Servicio para gestion de operaciones de transito T1/T2/TIR
  */
 
+const { ESTADOS_CON_INCIDENCIAS, construirIncidencia } = require('./transit/incidencias');
 const { Transit, Guarantee, Expedition } = require('../models');
 const User = require('../models/User');
 
@@ -1083,6 +1084,23 @@ const transitService = {
 
     await transit.save();
     return transit;
+  },
+
+  /**
+   * Registrar una incidencia del transporte. No se comunica a la aduana.
+   */
+  async recordIncident(id, data, user) {
+    const transit = await Transit.findOne({ _id: id, owner: user._id });
+    if (!transit) throw new Error('Transito no encontrado');
+    if (!ESTADOS_CON_INCIDENCIAS.includes(transit.status)) {
+      throw new Error('Solo se registran incidencias de un tránsito en curso');
+    }
+    // $push y no save(): dos registros a la vez no se pisan.
+    return Transit.findOneAndUpdate(
+      { _id: transit._id, owner: user._id },
+      { $push: { incidents: construirIncidencia(data, user) } },
+      { new: true }
+    );
   },
 
   /**

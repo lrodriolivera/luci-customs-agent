@@ -391,6 +391,20 @@ const transitSchema = new mongoose.Schema({
     reason: String
   }],
 
+  // Incidencias durante el transporte (registro interno; ver services/transit/incidencias.js)
+  incidents: [{
+    type: { type: String, required: true },
+    place: String,
+    description: String,
+    occurredAt: Date,
+    customsNotified: { type: Boolean, default: false },
+    customsOffice: String,
+    newSeals: String,
+    recordedAt: { type: Date, default: Date.now },
+    recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    recordedByName: String
+  }],
+
   // Expediente relacionado
   expeditionId: {
     type: mongoose.Schema.Types.ObjectId,
