@@ -9,7 +9,14 @@ const { TENANT_AGENTE, expedienteAes } = require('../../fixtures/aeat-aes/expedi
 usarBaseDeDatosEnMemoria();
 
 const medida109 = (ue) => ({ existe: true, medidas: [{ codigo: '109-SUPUN', descripcion: 'Unidad suplementaria', derecho: `U.Supl. - Nal.: XX / UE: ${ue}` }] });
-const conPartida = (cambios) => expedienteAes({ goods: [{ ...expedienteAes().goods[0], ...cambios }] });
+// El whisky lleva ademas impuestos especiales: se elige su regimen para mirar aqui solo las unidades.
+const conPartida = (cambios, regimenIiee = '121') => {
+  const base = expedienteAes();
+  return expedienteAes({
+    goods: [{ ...base.goods[0], ...cambios }],
+    declaration: { ...base.declaration, aes: { ...base.declaration?.aes, regimenIiee } }
+  });
+};
 const previa = (cambios) => vistaPreviaAes(conPartida(cambios), { tenant: TENANT_AGENTE });
 
 test('whisky sin escribirlas: las reclama con su unidad y no declara la cantidad', async () => {
@@ -20,6 +27,13 @@ test('whisky sin escribirlas: las reclama con su unidad y no declara la cantidad
   expect(xml).not.toContain('supplementaryUnits');
   // El país de la consulta es el de destino: con el origen la AEAT no tiene medidas de salida.
   expect(consultarArancelIntegrado).toHaveBeenCalledWith({ codigo: '2208303000', origen: exp.consignee.address.country });
+});
+
+test('whisky sin elegir qué ocurre con los impuestos especiales: también lo reclama', async () => {
+  consultarArancelIntegrado.mockResolvedValue(medida109('LPA'));
+  const exp = conPartida({ taricCode: '2208303000', supplementaryUnits: 1680 }, null);
+  const { faltan } = await vistaPreviaAes(exp, { tenant: TENANT_AGENTE });
+  expect(faltan).toEqual([expect.stringMatching(/impuestos especiales de la partida 1/)]);
 });
 
 test('cantidad 0 o unidades a 0: también las reclama', async () => {

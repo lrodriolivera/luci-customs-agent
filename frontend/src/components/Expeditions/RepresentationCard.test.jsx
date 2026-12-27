@@ -120,6 +120,9 @@ describe('RepresentationCard', () => {
     // Forma '1' (autodespacho): el importador firma con su propio certificado
     // de LUCI, no hay representante que lo haga por el.
     expect(screen.getByText('representation.declarantNoteSelf')).toBeInTheDocument()
+    // Sin desplegable: decía «Representación indirecta» y contradecía al H1.
+    expect(screen.getByText('representation.self')).toBeInTheDocument()
+    expect(screen.queryByLabelText('representation.type')).not.toBeInTheDocument()
   })
 
   test('si no se conoce la forma todavia, no muestra ninguna nota del declarante', async () => {

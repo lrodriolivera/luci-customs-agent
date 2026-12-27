@@ -353,6 +353,7 @@
     "taricSuggested": "Code TARIC suggere :",
     "confidence": "confiance",
     "couldNotDetermine": "Impossible de determiner le code automatiquement",
+    "fallbackChoose": "Le modèle de secours propose {{code}} (confiance {{confidence}} %). Vérifiez-le et appliquez vous-même le code.",
     "lowConfidenceChoose": "La proposition de l'IA est peu fiable ({{confidence}} %). Vérifiez les suggestions et appliquez vous-même le code.",
     "infoNeeded": "Données manquantes pour préciser le code :",
     "analysisTimeout": "L'analyse prend plus de temps que prévu. Rouvrez le dossier dans quelques minutes : si elle aboutit, elle sera enregistrée.",
@@ -896,6 +897,7 @@
     "ncDigits": "NC (8 dig.)",
     "taricDigits": "TARIC (10 dig.)",
     "enterDescription": "Introduzca una descripcion del producto",
+    "fallbackRunning": "L'IA principale ne répond pas. Le modèle de secours effectue le classement : cela peut prendre quelques minutes. Ne fermez pas la page.",
     "classifyError": "Erreur lors de clasificar producto",
     "fullAnalysisComplete": "Analyse completo finalizado",
     "fullAnalysisError": "Erreur lors de realizar analyse completo",
@@ -1111,6 +1113,7 @@
     "deliveryPoint": "Punto de entrega"
   },
   "chat": {
+    "fallbackRunning": "L'IA principale ne répond pas. Le modèle de secours répond : cela peut prendre quelques minutes.",
     "title": "Assistant LUCI",
     "subtitle": "Réglementation douanière et utilisation de LUCI",
     "poweredBy": "Powered by LUCI",
@@ -1520,7 +1523,7 @@
       "save": "Enregistrer les identifiants",
       "saved": "Identifiants enregistrés",
       "saveError": "Impossible d'enregistrer les identifiants",
-      "manifestHint": "Pour déposer le H7, l'AEAT exige pour chaque article les colonnes sku (C127) et ref_fabricante (C128) ; ean (C129) est facultatif.",
+      "manifestHint": "Pour déposer le H7, l'AEAT exige pour chaque article les colonnes sku (C127) et ref_fabricante (C128) ; ean (C129) est facultatif. Remplissez aussi sender_city, la ville de l'expéditeur : sans elle, l'AEAT rejette le H7. Si le destinataire n'a pas de NIF, remplissez recipient_email ou recipient_phone.",
       "taricCode": "Code NC/TARIC"
     },
     "ioss": {
@@ -4171,6 +4174,8 @@
     "declarant": "Déclarant",
     "declarantNoteIndirect": "L'agence dépose la déclaration en tant que déclarant, avec le certificat numérique associé dans LUCI.",
     "declarantNoteDirect": "Le déclarant est l'importateur ; l'agence le représente et dépose la déclaration avec le certificat numérique associé dans LUCI.",
+    "self": "Dédouanement propre (code 1) : l'importateur déclare pour lui-même, sans représentant.",
+    "selfExport": "Dédouanement propre (code 1) : l'exportateur déclare pour lui-même, sans représentant.",
     "declarantNoteSelf": "L'importateur déclare lui-même avec le certificat numérique associé dans LUCI.",
     "representative": "Représentant",
     "declarantUnknown": "Pas encore déterminé",

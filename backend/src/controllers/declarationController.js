@@ -1118,6 +1118,26 @@ async function diferenciasConArancelAeat(expedition) {
   return porPartida.flat();
 }
 
+/**
+ * Deja en el historial el motivo por el que la declaracion no se admitio: en
+ * pantalla se pierde al recargar. Si no se puede guardar, el envio responde igual.
+ */
+const anotarRechazo = async (expedition, resultado, user) => {
+  try {
+    const evento = {
+      action: 'declaration_rejected',
+      description: `${expedition.declaration.type} no admitida por la aduana: ${resultado.error || 'sin motivo en la respuesta'}`.slice(0, 1000),
+      userId: user?._id,
+      performedBy: user?.name || 'Sistema',
+      timestamp: new Date(),
+      metadata: { code: resultado.code, errores: resultado.errores }
+    };
+    await Expedition.updateOne({ _id: expedition._id }, { $push: { timeline: evento } });
+  } catch (error) {
+    logger.error(`No se pudo anotar el rechazo de ${expedition.expeditionId}: ${error.message}`);
+  }
+};
+
 const submitDeclaration = async (req, res) => {
   try {
     const { expeditionId } = req.params;
@@ -1240,6 +1260,8 @@ const submitDeclaration = async (req, res) => {
           }).catch(e => logger.warn('Email rechazo no enviado:', e.message));
         }
       } catch (e) { /* silent */ }
+
+      await anotarRechazo(expedition, aeatResult, req.user);
 
       return res.status(400).json({
         success: false,

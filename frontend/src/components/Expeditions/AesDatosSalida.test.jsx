@@ -33,6 +33,19 @@ describe('AesDatosSalida', () => {
     await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].invoiceNumber).toBe('F-2026/7'))
   })
 
+  test('con alcohol pide el régimen de impuestos especiales y lo guarda', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    render(<AesDatosSalida expedition={{ ...expedicion, goods: [{ taricCode: '2208303000' }] }} onGuardado={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Impuestos especiales (régimen adicional)'), { target: { value: '125' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].aes.regimenIiee).toBe('125'))
+  })
+
+  test('sin productos con impuestos especiales no enseña ese campo', () => {
+    render(<AesDatosSalida expedition={{ ...expedicion, goods: [{ taricCode: '6109100010' }] }} onGuardado={vi.fn()} />)
+    expect(screen.queryByLabelText('Impuestos especiales (régimen adicional)')).toBeNull()
+  })
+
   test('enseña y deja corregir los contenedores con sus precintos', async () => {
     declarationsAPI.update.mockResolvedValue({ data: { success: true } })
     const exp = { ...expedicion, transport: { containers: [{ number: 'MSCU1234565', sealNumber: 'ES001' }] } }

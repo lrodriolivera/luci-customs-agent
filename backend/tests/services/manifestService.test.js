@@ -163,6 +163,23 @@ describe('classifyWithAI', () => {
     expect(r[0].reason).toMatch(/Error en clasificacion/i);
   });
 
+  test('sin IA conserva el código del manifiesto (8 o 10 cifras) y no inventa otro', async () => {
+    fakeCallClaude.mockRejectedValue(new Error('sin saldo'));
+    const r = await manifestService.classifyWithAI([
+      { description: 'Libro', value: '45', hsCode: '4901 99 00' },
+      { description: 'Camiseta', value: '45', hsCode: '6109100010' },
+      { description: 'Taza', value: '45', hsCode: '691110' },
+      { description: 'Mapa', value: '45' }
+    ]);
+    expect(r.map((x) => x.hsCode)).toEqual(['49019900', '6109100010', '', '']);
+  });
+
+  test('sin IA, un envío de más de 150 euros va a H1 por su valor, no por el fallo de la IA', async () => {
+    fakeCallClaude.mockRejectedValue(new Error('sin saldo'));
+    const [r] = await manifestService.classifyWithAI([{ description: 'Libro', value: '160', hsCode: '49019900' }]);
+    expect(r).toMatchObject({ eligible_h7: false, reason: 'Valor supera 150 EUR, requiere H1' });
+  });
+
   test('trocea en lotes: 2 lotes de batchSize=1 = 2 llamadas', async () => {
     fakeCallClaude.mockImplementation(async () => ({ content: iaOk([{ line: 1, hsCode: '610910', eligible_h7: true }]) }));
     const rows = [{ description: 'A', value: '10' }, { description: 'B', value: '20' }];
@@ -183,8 +200,8 @@ describe('classifyWithAI', () => {
 });
 
 // Columnas obligatorias que antes se rellenaban con valores inventados.
-const COLS = ',sender,sender_country,address,city,cp,weight';
-const RESTO = ',Shop Ltd,CN,Calle 1,Madrid,28001,0.3';
+const COLS = ',nif,sender,sender_country,sender_city,address,city,cp,weight';
+const RESTO = ',12345678Z,Shop Ltd,CN,Shenzhen,Calle 1,Madrid,28001,0.3';
 
 describe('processManifest', () => {
   test('sin remitente, direccion ni peso no inventa valores: los pide', async () => {
@@ -193,9 +210,28 @@ describe('processManifest', () => {
     expect(r.summary.h7Ready).toBe(0);
     expect(r.errors[0].errors).toEqual([
       'Falta nombre del remitente', 'Falta el país del remitente (código de dos letras)',
-      'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
-      'Falta el código postal del destinatario', 'Falta el peso'
+      'Falta la ciudad del remitente (columna sender_city)', 'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
+      'Falta el código postal del destinatario',
+      'Falta el NIF del destinatario o, si no lo tiene, su correo o teléfono (columnas recipient_email, recipient_phone)', 'Falta el peso'
     ]);
+  });
+
+  test('lleva al H7 la ciudad, la dirección y el código postal del remitente', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const r = await manifestService.processManifest(buf(`tracking,description,value,recipient${COLS},direccion_remitente,cp_remitente\nAA1,Camiseta,50,Ana${RESTO},Nanshan 5,518000`));
+    expect(r.h7Declarations[0].sender).toEqual({
+      name: 'Shop Ltd', address: { country: 'CN', city: 'Shenzhen', street: 'Nanshan 5', postalCode: '518000' }
+    });
+  });
+
+  test('sin NIF vale el correo o el teléfono del destinatario, y los lleva al H7', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const cabecera = `tracking,description,value,recipient${COLS.replace(',nif', '')}`;
+    const fila = `AA1,Camiseta,50,Ana${RESTO.replace(',12345678Z', '')}`;
+    const sin = await manifestService.processManifest(buf(`${cabecera}\n${fila}`));
+    expect(sin.errors[0].errors[0]).toMatch(/correo o teléfono/);
+    const con = await manifestService.processManifest(buf(`${cabecera},recipient_email,telefono\n${fila},ana@example.com,600000000`));
+    expect(con.h7Declarations[0].recipient).toMatchObject({ taxId: '', email: 'ana@example.com', phone: '600000000' });
   });
 
   test('recoge el numero de factura y el documento previo', async () => {

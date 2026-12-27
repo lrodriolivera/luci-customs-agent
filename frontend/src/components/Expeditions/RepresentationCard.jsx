@@ -70,13 +70,19 @@ export default function RepresentationCard({ expedition, onSaved }) {
         setForma(null)
       })
     return () => { vivo = false }
-  }, [expedition._id, expedition.representative?.representationType])
+  }, [expedition._id, expedition.representative?.representationType,
+    // Cambiar la parte puede convertir la declaración en autodespacho (o al revés).
+    expedition.importer?.eori, expedition.importer?.nif, expedition.exporter?.eori, expedition.exporter?.nif])
 
   // En exportacion la parte es el exportador y la declaracion es el AES.
   const sufijo = expedition.operationType === 'export' ? 'Export' : ''
   const notaBase = NOTA_DECLARANTE_POR_FORMA[forma] || null
   // La nota de la forma indirecta solo habla de la agencia: vale para las dos.
   const notaDeclaranteKey = notaBase && String(forma) !== '3' ? `${notaBase}${sufijo}` : notaBase
+
+  // En el autodespacho no hay representante que elegir: el desplegable decía
+  // «Representación indirecta» y contradecía a la declaración (tarjeta H1-01).
+  const esAutodespacho = String(forma) === '1'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -98,25 +104,31 @@ export default function RepresentationCard({ expedition, onSaved }) {
     <div className="card">
       <h2 className="text-lg font-semibold mb-1">{t('representation.title')}</h2>
       <p className="text-sm text-gray-600 mb-4">{t('representation.intro')}</p>
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
-        <div className="flex-1 min-w-[16rem]">
-          <label className="label" htmlFor="representation-type">{t('representation.type')}</label>
-          <select
-            id="representation-type"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="input"
-          >
-            {REPRESENTATION_TYPES.map((option) => (
-              <option key={option} value={option}>{t(`representation.${option}`)}</option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" disabled={isSaving || type === saved} className="btn-primary">
-          {isSaving ? t('common.saving') : t('common.save')}
-        </button>
-      </form>
-      <p className="mt-2 text-sm text-gray-700">{t(`representation.${type}Hint${sufijo}`)}</p>
+      {esAutodespacho
+        ? <p className="text-sm font-medium text-gray-900">{t(`representation.self${sufijo}`)}</p>
+        : (
+          <>
+            <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[16rem]">
+                <label className="label" htmlFor="representation-type">{t('representation.type')}</label>
+                <select
+                  id="representation-type"
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  className="input"
+                >
+                  {REPRESENTATION_TYPES.map((option) => (
+                    <option key={option} value={option}>{t(`representation.${option}`)}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" disabled={isSaving || type === saved} className="btn-primary">
+                {isSaving ? t('common.saving') : t('common.save')}
+              </button>
+            </form>
+            <p className="mt-2 text-sm text-gray-700">{t(`representation.${type}Hint${sufijo}`)}</p>
+          </>
+        )}
 
       <div className="mt-4 rounded border border-gray-200 bg-gray-50 p-3">
         <p className="text-xs font-semibold uppercase text-gray-600">{t('representation.declarant')}</p>

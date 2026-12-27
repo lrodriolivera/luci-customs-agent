@@ -116,6 +116,29 @@ function validarPartidasH7ParaAeat(items, codigoAdicional) {
   return items.flatMap((item, i) => _erroresDePartida(item, i, conIdentificadores));
 }
 
+/**
+ * Datos de las partes sin los que la AEAT rechaza el H7: la ciudad del
+ * remitente (error 1456) y, si el destinatario no tiene NIF, su correo o
+ * telefono (error 1072).
+ * @param {object} h7 declaración H7
+ * @returns {Array<{field:string, code:string, message:string}>}
+ */
+function validarPartesH7ParaAeat(h7) {
+  const destinatario = h7?.recipient || {};
+  return [
+    !_texto(h7?.sender?.address?.city) && {
+      field: 'sender.address.city',
+      code: 'H7_FALTA_CIUDAD_REMITENTE',
+      message: 'Falta la ciudad del remitente: vuelve a importar el envío con la columna sender_city rellena.'
+    },
+    !_texto(destinatario.taxId) && !_texto(destinatario.email) && !_texto(destinatario.phone) && {
+      field: 'recipient.email',
+      code: 'H7_FALTA_CONTACTO_DESTINATARIO',
+      message: 'El destinatario no tiene NIF, y entonces la AEAT exige su correo o teléfono: vuelve a importar el envío con la columna recipient_email o recipient_phone rellena.'
+    }
+  ].filter(Boolean);
+}
+
 module.exports = {
   CODIGOS_CON_IDENTIFICADORES,
   Y081_REF_NUM,
@@ -123,5 +146,6 @@ module.exports = {
   normalizarGtin,
   codigoAdicionalH7,
   exigeIdentificadoresDeProducto,
-  validarPartidasH7ParaAeat
+  validarPartidasH7ParaAeat,
+  validarPartesH7ParaAeat
 };

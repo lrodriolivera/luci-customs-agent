@@ -510,7 +510,8 @@ const extractDocument = async (req, res) => {
     // Los huecos de «Datos del H1» (factura, CP y direccion del exportador,
     // tipo de carga, contenedores) se rellenan solos con lo leido; lo que la
     // agente ya escribio no se toca y el resto queda como propuesta.
-    const puedeRellenar = leido && datos.legible !== false && !ESTADOS_SIN_CAMBIOS.includes(expedition.status);
+    // Lo del modelo de respaldo no se aplica solo: todo queda como propuesta.
+    const puedeRellenar = leido && !datos.lectorLocal && datos.legible !== false && !ESTADOS_SIN_CAMBIOS.includes(expedition.status);
     const rellenados = puedeRellenar ? rellenarHuecosH1(expedition, datos, document.type) : [];
     if (rellenados.length > 0) {
       expedition.timeline.push({

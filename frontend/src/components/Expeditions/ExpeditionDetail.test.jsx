@@ -411,6 +411,36 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('AEAT error'))
   })
 
+  test('rechazo de la AEAT: el motivo se queda en pantalla hasta cerrarlo', async () => {
+    expeditionsAPI.get.mockResolvedValue({
+      data: { data: { ...mockExpedition, declaration: { type: 'H1', lrn: 'L1', status: 'draft', xmlContent: '<H1/>' } } }
+    })
+    declarationsAPI.submit.mockRejectedValue({ response: { status: 400, data: {
+      error: '50915 Es obligatorio declarar un identificador del importador',
+      aeatResponse: { success: false, errores: [{ codigo: '14', motivo: '50915', valor: 'ESB17987652', observaciones: 'Es obligatorio declarar un identificador del importador' }] }
+    } } })
+    renderExpeditionDetail()
+    fireEvent.click(await screen.findByText('expeditions.submitToAeat'))
+    const aviso = (await screen.findByText(/no ha admitido la declaración/)).closest('[role="alert"]')
+    expect(aviso).toHaveTextContent('La AEAT no ha admitido la declaración')
+    expect(aviso).toHaveTextContent('Error 50915.')
+    expect(aviso).toHaveTextContent('Dato enviado: ESB17987652')
+    fireEvent.click(within(aviso).getByText('Cerrar'))
+    expect(screen.queryByText(/no ha admitido la declaración/)).not.toBeInTheDocument()
+  })
+
+  test('respuesta de la AEAT sin lista de errores: enseña el mensaje sin decir que la rechazó', async () => {
+    expeditionsAPI.get.mockResolvedValue({
+      data: { data: { ...mockExpedition, declaration: { type: 'H1', lrn: 'L1', status: 'draft', xmlContent: '<H1/>' } } }
+    })
+    declarationsAPI.submit.mockRejectedValue({ response: { status: 502, data: { error: 'La AEAT respondió sin MRN', aeatResponse: { code: 'x' } } } })
+    renderExpeditionDetail()
+    fireEvent.click(await screen.findByText('expeditions.submitToAeat'))
+    const aviso = (await screen.findByText(/no consta como presentada/)).closest('[role="alert"]')
+    expect(aviso).toHaveTextContent('no consta como presentada')
+    expect(aviso).toHaveTextContent('La AEAT respondió sin MRN')
+  })
+
   test('422 con datos que faltan: lista lo que falta y dónde, sin toast genérico', async () => {
     expeditionsAPI.get.mockResolvedValue({
       data: { data: { ...mockExpedition, operationType: 'export', declaration: { type: 'AES', lrn: 'L1', status: 'draft', xmlContent: '<AES/>', customsOffice: 'ES002801' } } }

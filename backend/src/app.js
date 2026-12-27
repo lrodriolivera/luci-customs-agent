@@ -158,7 +158,18 @@ const limiter = rateLimit({
   skip: (req) => req.path === '/api/health' ||
     /^\/api\/auth\/(login|register|forgot-password)$/.test(req.path)
 });
-app.use('/api/', limiter);
+// La espera del modelo de respaldo pregunta cada pocos segundos durante minutos:
+// con el limite general, tres esperas a la vez bloqueaban la aplicacion.
+const CONSULTA_RESPALDO = /^\/api\/(?:classification\/suggest|chat\/ask-luci)\/[\da-f-]{36}$/;
+const esConsultaRespaldo = (req) => req.method === 'GET' && CONSULTA_RESPALDO.test(req.baseUrl + req.path);
+app.use('/api/', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3000,
+  store: makeRateLimitStore('rl:respaldo:'),
+  message: { success: false, error: 'Demasiadas solicitudes, por favor intente mas tarde' },
+  skip: (req) => !esConsultaRespaldo(req)
+}));
+app.use('/api/', (req, res, next) => (esConsultaRespaldo(req) ? next() : limiter(req, res, next)));
 
 // Strict rate limiting for auth endpoints (brute force protection).
 // /admin/invite NO esta aqui: tiene su propio limitador por usuario en

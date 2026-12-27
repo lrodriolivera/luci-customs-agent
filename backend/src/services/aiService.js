@@ -38,7 +38,12 @@ const MAX_RUTA_CANDIDATO = 600;
 // verdad: cuando estaban repartidos por el codigo, una migracion de modelo
 // dejo tres llamadas apuntando a un modelo inexistente.
 const { OPUS: OPUS_MODEL, SONNET: SONNET_MODEL, FAST: FAST_MODEL, labelFor } = require('../config/bedrockModels');
+const { crearLectorLocal, leerConLocal } = require('./lectorLocal');
+const { clasificarConModeloLocal } = require('./clasificacion/clasificadorLocal');
+const { consultarModeloLocal } = require('./normativa/consultaLocal');
 const { crearClienteAnthropic, enviarConAnthropic, MIN_MAX_TOKENS } = require('./anthropicProvider');
+
+const AVISO_LECTOR_LOCAL = 'Leído con el modelo de respaldo: revisa cada dato con el documento delante.';
 
 /**
  * Limite de respuesta, con el mismo minimo en Bedrock que en la API de Anthropic:
@@ -350,6 +355,12 @@ class AIService {
     this.anthropic = crearClienteAnthropic();
     if (this.anthropic) logger.info('IA: API de Anthropic como proveedor principal; Bedrock de respaldo');
 
+    // Ultimo respaldo, solo para leer documentos (services/lectorLocal.js).
+    this.lectorLocal = crearLectorLocal();
+    if (this.lectorLocal) logger.info(`IA: lector local de documentos de respaldo (${this.lectorLocal.modelo})`);
+    // El mismo modelo clasifica y responde consultas en segundo plano si Claude falla.
+    this.modeloRespaldo = process.env.LLM_LOCAL_RESPALDO === '1' ? this.lectorLocal : null;
+
     // Cache compartida (Redis en produccion, memoria como respaldo) para no
     // reclasificar el mismo articulo en cada expediente.
     this.classificationCache = getCache();
@@ -616,7 +627,8 @@ class AIService {
    * archivo real en vez de que se le pida "simular" un resultado plausible.
    */
   async callClaudeWithDocument(model, systemPrompt, userMessage, contentBlock, options = {}) {
-    if (!this.client && !this.anthropic) {
+    const lectorLocal = options.permitirLectorLocal ? this.lectorLocal : null;
+    if (!this.client && !this.anthropic && !lectorLocal) {
       return this.mockResponse(userMessage);
     }
 
@@ -632,7 +644,14 @@ class AIService {
       }
     });
 
-    return this._enviarConverse(command, model);
+    if (!lectorLocal) return this._enviarConverse(command, model);
+    try {
+      if (!this.client && !this.anthropic) throw new Error('sin proveedor de IA configurado');
+      return await this._enviarConverse(command, model);
+    } catch (error) {
+      logger.warn(`IA: ${error.message}; el documento se lee con el lector local`);
+      return leerConLocal(lectorLocal, command.input);
+    }
   }
 
   /**
@@ -812,6 +831,14 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       confidence: selectedModel === FAST_MODEL ? 70 : 80,
       sources: []
     };
+  }
+
+  /** Preguntar al modelo de respaldo, con la normativa delante. Tarda minutos: solo en segundo plano. */
+  async askLuciConRespaldo(question, language = 'es', historial = []) {
+    const respuesta = await consultarModeloLocal(this.modeloRespaldo, {
+      pregunta: question, idioma: language, historial, guiaDeUso: SYSTEM_PROMPTS.asistenteAgente(language)
+    });
+    return { ...respuesta, model: 'Qwen 4 (respaldo)' };
   }
 
   /**
@@ -1116,6 +1143,14 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
     return conAvisos ? resultado : resultado.suggestions;
   }
 
+  /**
+   * Clasificar con el modelo de respaldo. Tarda minutos: solo en segundo plano.
+   * No se guarda en la cache, para que Claude conteste en cuanto vuelva.
+   */
+  async clasificarConRespaldo({ description, additionalInfo }) {
+    return clasificarConModeloLocal(this.modeloRespaldo, { description, additionalInfo });
+  }
+
   async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry }) {
     const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
@@ -1349,7 +1384,7 @@ Responde en JSON con el formato especificado en el system prompt.`;
     let result;
     try {
       result = await this.callClaudeWithDocument(
-        FAST_MODEL, SYSTEM_PROMPT, construirPrompt(document), contentBlock, { maxTokens: 8192 }
+        FAST_MODEL, SYSTEM_PROMPT, construirPrompt(document), contentBlock, { maxTokens: 8192, permitirLectorLocal: true }
       );
     } catch (err) {
       // Un fallo del servicio de IA no es un error de la aplicacion: el
@@ -1360,6 +1395,9 @@ Responde en JSON con el formato especificado en el system prompt.`;
 
     try {
       const lectura = normalizarExtraccion(this._parseJsonRespuesta(result.content), { tipoDeclarado: document.type });
+      if (result.lectorLocal) {
+        return { ...lectura, notas: [AVISO_LECTOR_LOCAL, ...lectura.notas], leido: true, lectorLocal: true, modelo: labelFor(result.model) };
+      }
       return { ...lectura, leido: true, modelo: labelFor(result.model) };
     } catch (e) {
       logger.warn(`extractDocumentData: respuesta no interpretable (${e.message})`);

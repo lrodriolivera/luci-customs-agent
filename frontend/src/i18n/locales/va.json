@@ -353,6 +353,7 @@
     "taricSuggested": "Codi TARIC suggerit:",
     "confidence": "confianca",
     "couldNotDetermine": "No s'ha pogut determinar el codi automaticament",
+    "fallbackChoose": "El model de reserva proposa {{code}} (confiança {{confidence}} %). Revisa'l i aplica tu el codi.",
     "lowConfidenceChoose": "La proposta de la IA té poca confiança ({{confidence}} %). Revisa els suggeriments i aplica tu el codi.",
     "infoNeeded": "Dades que falten per a afinar el codi:",
     "analysisTimeout": "L'anàlisi tarda més del previst. Torna a obrir l'expedient en uns minuts: si acaba, quedarà guardada.",
@@ -896,6 +897,7 @@
     "ncDigits": "NC (8 dig.)",
     "taricDigits": "TARIC (10 dig.)",
     "enterDescription": "Introduisca una descripcio del producte",
+    "fallbackRunning": "La IA principal no respon. Classifica el model de reserva: pot tardar uns minuts. No tanques la pàgina.",
     "classifyError": "Error en classificar producte",
     "fullAnalysisComplete": "Analisi complet finalitzat",
     "fullAnalysisError": "Error en realitzar analisi complet",
@@ -1111,6 +1113,7 @@
     "fillRequired": "Ompli tots els camps obligatoris"
   },
   "chat": {
+    "fallbackRunning": "La IA principal no respon. Contesta el model de reserva: pot tardar uns minuts.",
     "title": "Assistent LUCI",
     "subtitle": "Normativa duanera i ús de LUCI",
     "poweredBy": "Powered by LUCI",
@@ -1520,7 +1523,7 @@
       "save": "Guarda els identificadors",
       "saved": "Identificadors guardats",
       "saveError": "No s'han pogut guardar els identificadors",
-      "manifestHint": "Per a presentar l'H7, l'AEAT exigix per article les columnes sku (C127) i ref_fabricante (C128); ean (C129) és opcional.",
+      "manifestHint": "Per a presentar l'H7, l'AEAT exigix per article les columnes sku (C127) i ref_fabricante (C128); ean (C129) és opcional. Ompli també sender_city, la ciutat del remitent: sense ella l'AEAT rebutja l'H7. Si el destinatari no té NIF, ompli recipient_email o recipient_phone.",
       "taricCode": "Codi NC/TARIC"
     },
     "ioss": {
@@ -4171,6 +4174,8 @@
     "declarant": "Declarant",
     "declarantNoteIndirect": "L'agència presenta com a declarant, amb el certificat digital associat a LUCI.",
     "declarantNoteDirect": "El declarant és l'importador; l'agència el representa i presenta amb el certificat digital associat a LUCI.",
+    "self": "Autodespatx (codi 1): l'importador declara per si mateix, sense representant.",
+    "selfExport": "Autodespatx (codi 1): l'exportador declara per si mateix, sense representant.",
     "declarantNoteSelf": "L'importador declara per si mateix amb el certificat digital associat a LUCI.",
     "representative": "Representant",
     "declarantUnknown": "Encara per determinar",

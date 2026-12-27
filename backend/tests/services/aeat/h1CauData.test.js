@@ -681,3 +681,25 @@ describe('H1 CAU: unidades suplementarias que exige el código (error 50928)', (
   });
 });
 
+describe('H1 CAU: destino Ceuta o Melilla (error 26501 de la AEAT, 27/12/2026)', () => {
+  const deCeuta = (declaracion = {}, ubicacion = '2801AAAAAA') => {
+    const base = expediente();
+    return expediente({
+      client: { ...base.client, address: { street: 'Calle Real, 45', city: 'Ceuta', postalCode: '51001', country: 'ES' } },
+      declaration: { ...base.declaration, ...declaracion },
+      transport: { ...base.transport, summaryDeclaration: { ...base.transport.summaryDeclaration, aeat: { ...base.transport.summaryDeclaration.aeat, location: ubicacion } } }
+    });
+  };
+
+  test('importador de Ceuta despachando en Madrid: lo avisa antes de enviar', () => {
+    expect(() => datos(deCeuta())).toThrow(/no admite Ceuta ni Melilla \(51\) si se despacha en ES002801/);
+  });
+
+  test('con otra provincia de destino indicada por la agente, sale', () => {
+    expect(datos(deCeuta({ regionOfDestination: '28' })).envio.destino).toEqual({ pais: 'ES', region: '28' });
+  });
+
+  test('despachando en la aduana de Ceuta no se bloquea', () => {
+    expect(datos(deCeuta({}, '5511AAAAAA')).envio.destino.region).toBe('51');
+  });
+});

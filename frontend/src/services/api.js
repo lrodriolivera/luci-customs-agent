@@ -1,4 +1,5 @@
 import axios from 'axios'
+import toast from 'react-hot-toast'
 import * as Sentry from '@sentry/react'
 import i18n from '../i18n/i18n'
 import * as cognitoService from './cognitoService'
@@ -17,6 +18,10 @@ const api = axios.create({
 const TIMEOUT_GENERAR = 180000
 const TIMEOUT_ANALISIS_IA = 180000
 const ESPERA_ANALISIS = { cada: 5000, intentos: 24 }
+// El modelo de respaldo tarda unos minutos por peticion, y puede haber cola.
+const ESPERA_RESPALDO = { cada: 10000, intentos: 120 }
+// Cortes pasajeros del proxy o del limite de peticiones: el trabajo sigue vivo.
+const CORTE_PASAJERO = [429, 503, 504, 524]
 
 const esCorteDeEspera = (error) =>
   error?.code === 'ECONNABORTED' || [504, 524].includes(error?.response?.status)
@@ -53,6 +58,30 @@ const lanzarAnalisisIA = async (id, ruta, campo) => {
     throw error
   }
 }
+
+/**
+ * Pide algo a la IA. Si la principal no responde, el servidor lo deja en segundo
+ * plano con el modelo de respaldo (202) y aqui se espera el resultado.
+ */
+const pedirConRespaldo = async (ruta, data, claveAviso) => {
+  let respuesta = await api.post(ruta, data, { timeout: 90000 })
+  const { pendiente, trabajo } = respuesta?.data?.data || {}
+  if (!pendiente) return respuesta
+  toast(i18n.t(claveAviso), { icon: '⏳', duration: 12000 })
+  for (let i = 0; i < ESPERA_RESPALDO.intentos; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, ESPERA_RESPALDO.cada))
+    try {
+      respuesta = await api.get(`${ruta}/${seg(trabajo)}`)
+      if (!respuesta?.data?.data?.pendiente) return respuesta
+    } catch (error) {
+      // Un corte no pierde el trabajo; que el servidor diga que ha fallado, si.
+      if (error?.response && !CORTE_PASAJERO.includes(error.response.status)) throw error
+    }
+  }
+  throw new Error('El modelo de respaldo no ha terminado a tiempo')
+}
+
+const pedirClasificacion = (data) => pedirConRespaldo('/api/classification/suggest', data, 'classification.fallbackRunning')
 
 // Request interceptor — Cognito token primero, legacy fallback
 api.interceptors.request.use(
@@ -220,14 +249,14 @@ export const classificationAPI = {
   // La ruta real es /api/classification/suggest (POST). Apuntaba a /ai/classify,
   // que no existe en el backend y devolvia 405, dejando el boton "Clasificar" de
   // la pestaña Basico sin funcionar. El backend lee additionalInfo (camelCase).
-  classify: (data) => api.post('/api/classification/suggest', data, { timeout: 90000 }),
+  classify: (data) => pedirClasificacion(data),
   // Igual: /ai/validate-classification no existe (405). La ruta es
   // /api/classification/validate (POST) y lee el cuerpo, no query params.
   validate: (taricCode, description, origin) =>
     api.post('/api/classification/validate', { taricCode, description, origin }, { timeout: 90000 }),
   search: (query) => api.get('/api/classification/search', { params: { q: query } }),
   searchByChapter: (chapter) => api.get('/api/classification/search', { params: { chapter } }),
-  suggest: (data) => api.post('/api/classification/suggest', data, { timeout: 90000 }),
+  suggest: (data) => pedirClasificacion(data),
   getTaricInfo: (code) => api.get(`/api/classification/taric/${seg(code)}`),
   getChapters: () => api.get('/api/classification/chapters'),
   getTreeData: (parent) => api.get('/api/classification/tree', { params: parent ? { parent } : {} }),
@@ -460,11 +489,10 @@ export const portalAPI = {
 // Se aplana a data.message / data.model / data.confidence, que es lo que leen
 // ChatAssistant y FloatingAssistant.
 const askLuci = async (question, historial = []) => {
-  const response = await api.post(
+  const response = await pedirConRespaldo(
     '/api/chat/ask-luci',
     { question, language: i18n.language, ...(historial.length > 0 ? { history: historial } : {}) },
-    // Opus razona antes de responder: supera con facilidad los 30 s por defecto.
-    { timeout: 90000 }
+    'chat.fallbackRunning'
   )
   const payload = response?.data?.data || {}
   return {

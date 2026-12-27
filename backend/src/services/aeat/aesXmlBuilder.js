@@ -117,7 +117,11 @@ ${sangria}</ent:ContactPerson>` : '');
           <ent:statisticalValue>${Number(g.statisticalValue || g.value || 0).toFixed(2)}</ent:statisticalValue>
           <ent:Procedure>
             <ent:requestedProcedure>10</ent:requestedProcedure>
-            <ent:previousProcedure>00</ent:previousProcedure>
+            <ent:previousProcedure>00</ent:previousProcedure>${g.regimenAdicional ? xml`
+            <ent:AdditionalProcedure>
+              <ent:sequenceNumber>1</ent:sequenceNumber>
+              <ent:additionalProcedure>${g.regimenAdicional}</ent:additionalProcedure>
+            </ent:AdditionalProcedure>` : ''}
           </ent:Procedure>${(g.countryOfOrigin || (countryOfExport === 'ES' && g.regionOfDispatch)) ? xml`
           <ent:Origin>${g.countryOfOrigin ? xml`
             <ent:countryOfOrigin>${g.countryOfOrigin}</ent:countryOfOrigin>` : ''}${countryOfExport === 'ES' && g.regionOfDispatch ? xml`

@@ -353,6 +353,7 @@
     "taricSuggested": "Codice TARIC suggerito:",
     "confidence": "affidabilita",
     "couldNotDetermine": "Impossibile determinare il codice automaticamente",
+    "fallbackChoose": "Il modello di riserva propone {{code}} (affidabilità {{confidence}}%). Controllalo e applica tu il codice.",
     "lowConfidenceChoose": "La proposta dell'IA ha un'affidabilità bassa ({{confidence}}%). Controlla i suggerimenti e applica tu il codice.",
     "infoNeeded": "Dati mancanti per precisare il codice:",
     "analysisTimeout": "L'analisi richiede più tempo del previsto. Riapri la pratica tra qualche minuto: se termina, sarà salvata.",
@@ -896,6 +897,7 @@
     "ncDigits": "NC (8 dig.)",
     "taricDigits": "TARIC (10 dig.)",
     "enterDescription": "Introduzca una descripcion del producto",
+    "fallbackRunning": "L'IA principale non risponde. Classifica il modello di riserva: può richiedere alcuni minuti. Non chiudere la pagina.",
     "classifyError": "Errore durante clasificar producto",
     "fullAnalysisComplete": "Analisi completo finalizado",
     "fullAnalysisError": "Errore durante realizar analisi completo",
@@ -1111,6 +1113,7 @@
     "deliveryPoint": "Punto de entrega"
   },
   "chat": {
+    "fallbackRunning": "L'IA principale non risponde. Risponde il modello di riserva: può richiedere alcuni minuti.",
     "title": "Assistente LUCI",
     "subtitle": "Normativa doganale e uso di LUCI",
     "poweredBy": "Powered by LUCI",
@@ -1520,7 +1523,7 @@
       "save": "Salva identificativi",
       "saved": "Identificativi salvati",
       "saveError": "Impossibile salvare gli identificativi",
-      "manifestHint": "Per presentare l'H7, l'AEAT richiede per ogni articolo le colonne sku (C127) e ref_fabricante (C128); ean (C129) è facoltativo.",
+      "manifestHint": "Per presentare l'H7, l'AEAT richiede per ogni articolo le colonne sku (C127) e ref_fabricante (C128); ean (C129) è facoltativo. Compila anche sender_city, la città del mittente: senza di essa l'AEAT respinge l'H7. Se il destinatario non ha NIF, compila recipient_email o recipient_phone.",
       "taricCode": "Codice NC/TARIC"
     },
     "ioss": {
@@ -4171,6 +4174,8 @@
     "declarant": "Dichiarante",
     "declarantNoteIndirect": "L'agenzia presenta come dichiarante, con il certificato digitale associato in LUCI.",
     "declarantNoteDirect": "Il dichiarante è l'importatore; l'agenzia lo rappresenta e presenta con il certificato digitale associato in LUCI.",
+    "self": "Sdoganamento in proprio (codice 1): l'importatore dichiara per sé, senza rappresentante.",
+    "selfExport": "Sdoganamento in proprio (codice 1): l'esportatore dichiara per sé, senza rappresentante.",
     "declarantNoteSelf": "L'importatore dichiara da solo con il certificato digitale associato in LUCI.",
     "representative": "Rappresentante",
     "declarantUnknown": "Non ancora determinato",

@@ -50,7 +50,7 @@ function datosH7DelManifiesto(decl, user) {
     documentoPrevio: previo ? { tipo: 'N337', referencia: previo } : undefined,
     garantiaGRN: decl.garantiaGRN || '',
     sender: { name: decl.sender?.name, address: { ...decl.sender?.address } },
-    recipient: { name: decl.recipient?.name, taxId: decl.recipient?.taxId || '', address: { ...decl.recipient?.address } },
+    recipient: { name: decl.recipient?.name, taxId: decl.recipient?.taxId || '', email: decl.recipient?.email || undefined, phone: decl.recipient?.phone || undefined, address: { ...decl.recipient?.address } },
     items,
     totals: {
       shippingCost: decl.totals?.shippingCost || 0,
@@ -160,9 +160,9 @@ router.post('/create-h7-batch', async (req, res) => {
 // GET /api/manifest/template - Download CSV template
 router.get('/template', (req, res) => {
   // sku (C127) y ref_fabricante (C128) son obligatorios para presentar el H7; ean (C129) es opcional.
-  const template = 'tracking,sender_name,sender_country,recipient_name,recipient_id,recipient_address,recipient_city,recipient_postal,description,quantity,value,weight,sku,ref_fabricante,ean,factura,documento_previo\n';
-  const example = 'AWB-001,Shenzhen Electronics Ltd,CN,Juan Garcia,12345678A,Calle Mayor 10,Madrid,28001,Funda movil silicona,2,15.99,0.3,SZ-CASE-001,FM-SIL-22,6901234567892,INV-1001,\n';
-  const example2 = 'AWB-002,Tokyo Fashion Co,JP,Maria Lopez,87654321B,Av Diagonal 100,Barcelona,08001,Camiseta algodon estampada,1,29.99,0.2,TF-TEE-778,TK-2026-T1,,INV-2002,\n';
+  const template = 'tracking,sender_name,sender_country,sender_city,recipient_name,recipient_id,recipient_address,recipient_city,recipient_postal,recipient_email,recipient_phone,description,quantity,value,weight,sku,ref_fabricante,ean,factura,documento_previo\n';
+  const example = 'AWB-001,Shenzhen Electronics Ltd,CN,Shenzhen,Juan Garcia,12345678A,Calle Mayor 10,Madrid,28001,,,Funda movil silicona,2,15.99,0.3,SZ-CASE-001,FM-SIL-22,6901234567892,INV-1001,\n';
+  const example2 = 'AWB-002,Tokyo Fashion Co,JP,Tokyo,Maria Lopez,,Av Diagonal 100,Barcelona,08001,maria@example.com,,Camiseta algodon estampada,1,29.99,0.2,TF-TEE-778,TK-2026-T1,,INV-2002,\n';
 
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', 'attachment; filename="plantilla_manifiesto_h7.csv"');

@@ -5,6 +5,7 @@
  */
 
 const logger = require('../../config/logger');
+const { escapeRegex } = require('../../utils/escapeRegex');
 const aeatRealService = require('./aeatRealService');
 const aeatTransport = require('./aeatTransport');
 const { buildH1ImportXML, expeditionToH1Data } = require('./h1XmlBuilder');
@@ -103,6 +104,17 @@ function _textoErroresAltaH7(errores) {
     const cabeza = e.code ? `${e.code}: ${e.message}` : e.message;
     return e.field ? `${cabeza} (${e.field})` : cabeza;
   }).join(' | ') || null;
+}
+
+/** Errores de AES uno a uno, con la forma que pinta la ficha (RechazoAeat). */
+function _erroresFuncionales(bloques) {
+  const leer = (bloque, etiqueta) => _decodificarEntidades((bloque.match(new RegExp(`<${escapeRegex(etiqueta)}>([^<]+)<`)) || [])[1] || '');
+  return bloques.map((b) => ({
+    codigo: leer(b, 'errorCode'),
+    motivo: leer(b, 'errorReason') || leer(b, 'errorCode'),
+    observaciones: [leer(b, 'errorPointer'), leer(b, 'errorDescription')].filter(Boolean).join(': '),
+    valor: leer(b, 'originalAttributeValue') || undefined
+  }));
 }
 
 // Helper: parsear respuesta SOAP de la AEAT
@@ -235,10 +247,13 @@ function _parseAEATResponse(responseData) {
   // CC304A no trae ninguno—, dejando la declaracion sin marcar como rectificada
   // mientras AEAT ya habia registrado el cambio. El rechazo es el CC305A, que si
   // trae sus FUNERRER1 con las reglas incumplidas.
-  const isSuccess = code === '0' || code === '1' || code === '2' || code === '0000'
+  // Un RE515C con tipoRespuesta EF (error funcional) o EX (XML) es un RECHAZO: el
+  // tipo de mensaje es el mismo que el de la admision, asi que manda tipoRespuesta.
+  const rechazoExpreso = tipoResp === 'EF' || tipoResp === 'EX';
+  const isSuccess = !rechazoExpreso && (code === '0' || code === '1' || code === '2' || code === '0000'
     || msgType === 'CC328A' || msgType === 'CC304A' || msgType === 'CC528C'
     || msgType === 'CC028C' || msgType === 'RE515C'
-    || tipoResp === 'OK';
+    || tipoResp === 'OK');
 
   return {
     success: isSuccess,
@@ -248,6 +263,7 @@ function _parseAEATResponse(responseData) {
     channel: channelMap[circuito] || channelMap[circuito?.toLowerCase()] || channelMap[circuitoAES] || null,
     estado: estado || estadoAES || null,
     error: isSuccess ? null : (error || xmlError || ensError || funcError || xmlFormatError || fault || null),
+    ...(rechazoExpreso ? { errores: _erroresFuncionales(funcBlocks) } : {}),
     rawResponse: body
   };
 }

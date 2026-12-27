@@ -10,6 +10,7 @@ const {
   codigoAdicionalH7,
   exigeIdentificadoresDeProducto,
   validarPartidasH7ParaAeat,
+  validarPartesH7ParaAeat,
   Y081_REF_NUM
 } = require('../../../src/services/aeat/h7Identificadores');
 
@@ -61,6 +62,22 @@ describe('exigeIdentificadoresDeProducto', () => {
   });
   test('C08 (entre particulares) no los exige', () => {
     expect(exigeIdentificadoresDeProducto('C08')).toBe(false);
+  });
+});
+
+describe('validarPartesH7ParaAeat', () => {
+  const sender = { address: { country: 'CN', city: 'Shenzhen' } };
+  const codigos = (h7) => validarPartesH7ParaAeat(h7).map((e) => e.code);
+
+  test('exige la ciudad del remitente (error 1456)', () => {
+    expect(codigos({ sender: { address: { country: 'CN', city: ' ' } }, recipient: { taxId: '12345678Z' } })).toEqual(['H7_FALTA_CIUDAD_REMITENTE']);
+  });
+
+  test('sin NIF del destinatario exige su correo o su teléfono (error 1072)', () => {
+    expect(codigos({ sender, recipient: { taxId: '' } })).toEqual(['H7_FALTA_CONTACTO_DESTINATARIO']);
+    expect(codigos({ sender, recipient: { email: 'a@example.com' } })).toEqual([]);
+    expect(codigos({ sender, recipient: { phone: '600000000' } })).toEqual([]);
+    expect(codigos({ sender, recipient: { taxId: '12345678Z' } })).toEqual([]);
   });
 });
 

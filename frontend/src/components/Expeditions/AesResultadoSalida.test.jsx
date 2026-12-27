@@ -37,6 +37,20 @@ describe('AesResultadoSalida', () => {
     expect(bloque).toHaveTextContent('ES002801')
   })
 
+  test('salida por otra aduana: recuerda comunicar la llegada hasta que haya levante allí', () => {
+    const indirecta = { customsOffice: 'ES002801', officeOfExit: 'ES000801' }
+    const { unmount } = render(<AesResultadoSalida expedition={conDeclaracion(indirecta)} />)
+    expect(screen.getByRole('note')).toHaveTextContent('Falta comunicar la llegada de la mercancía a la aduana de salida, ES000801')
+    unmount()
+    render(<AesResultadoSalida expedition={conDeclaracion({ ...indirecta, aesSalida: { estado: 'PS', levanteSalida: { fecha: '2026-11-16' } } })} />)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  test('salida directa: sin recordatorio de llegada', () => {
+    render(<AesResultadoSalida expedition={conDeclaracion({ customsOffice: 'ES002801' })} />)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
   test('levante en salida recibido: estado intermedio', () => {
     render(<AesResultadoSalida expedition={conDeclaracion({
       aesSalida: { estado: 'PS', estadoTexto: 'Con levante en la aduana de salida, pendiente de salida', levanteSalida: { fecha: '2026-11-16', csv: 'DBGZ6TBAS32GJ76E' } }

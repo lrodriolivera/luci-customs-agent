@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { expeditionsAPI, classificationAPI } from '../../services/api'
@@ -102,6 +102,12 @@ export default function ExpeditionNew() {
   const [step, setStep] = useState(1)
   const [classifyingIndex, setClassifyingIndex] = useState(null)
   const [classificationResults, setClassificationResults] = useState({})
+  // El modelo de respaldo tarda minutos: si la agente ya salio, no se avisa en otra pantalla.
+  const enPantalla = useRef(true)
+  useEffect(() => {
+    enPantalla.current = true
+    return () => { enPantalla.current = false }
+  }, [])
 
   // Los accesos del panel de Aduanas NL abren el alta con ?country=NL.
   const [searchParams] = useSearchParams()
@@ -234,10 +240,10 @@ export default function ExpeditionNew() {
     if (formData.goods.length > 1) {
       const newGoods = formData.goods.filter((_, i) => i !== index)
       setFormData({ ...formData, goods: newGoods })
-      // Clean up classification results for removed item
-      const newResults = { ...classificationResults }
-      delete newResults[index]
-      setClassificationResults(newResults)
+      // Los resultados van por posicion: al quitar una partida, los siguientes suben un puesto.
+      setClassificationResults((prev) => Object.fromEntries(Object.entries(prev)
+        .filter(([i]) => Number(i) !== index)
+        .map(([i, resultado]) => [Number(i) > index ? Number(i) - 1 : Number(i), resultado])))
     }
   }
 
@@ -281,16 +287,14 @@ export default function ExpeditionNew() {
         language: 'es'
       })
 
+      if (!enPantalla.current) return
       // El backend responde { success, data: { suggestions } }. Se leia
       // response.data.suggestions, que no existe: cualquier clasificacion
       // acababa en "no se encontraron sugerencias" (UAT 10/Nov/2026).
       const data = response.data?.data || response.data || {}
       if (data.suggestions && data.suggestions.length > 0) {
         // Store all suggestions
-        setClassificationResults({
-          ...classificationResults,
-          [index]: data
-        })
+        setClassificationResults((prev) => ({ ...prev, [index]: data }))
 
         // Se rellena sola la propuesta de mas confianza, y solo si existe en
         // el catalogo (UAT 16/Nov/2026: la IA propuso 6302219000) y es
@@ -301,6 +305,9 @@ export default function ExpeditionNew() {
         const hayCodigo = bestSuggestion?.code && bestSuggestion.code !== '0000000000'
         if (hayCodigo && bestSuggestion.verified === false) {
           toast(t('expeditions.couldNotDetermine'), { icon: '⚠️' })
+        } else if (hayCodigo && data.respaldoLocal) {
+          // El modelo de respaldo propone; nunca rellena el código por su cuenta.
+          toast(t('expeditions.fallbackChoose', { code: bestSuggestion.code, confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
         } else if (hayCodigo && confianza(bestSuggestion) < CONFIANZA_MINIMA_APLICAR) {
           toast(t('expeditions.lowConfidenceChoose', { confidence: confianza(bestSuggestion) }), { icon: '⚠️' })
         } else if (hayCodigo) {
@@ -314,6 +321,7 @@ export default function ExpeditionNew() {
       }
     } catch (error) {
       console.error('Classification error:', error)
+      if (!enPantalla.current) return
       toast.error(t('expeditions.classificationError'))
     } finally {
       setClassifyingIndex(null)
@@ -750,7 +758,9 @@ export default function ExpeditionNew() {
                     <button
                       type="button"
                       onClick={() => removeGoodsItem(index)}
-                      className="text-red-500 hover:text-red-700"
+                      // Mientras la IA clasifica, la propuesta espera en su posicion.
+                      disabled={classifyingIndex !== null}
+                      className="text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <TrashIcon className="w-5 h-5" />
                     </button>
@@ -766,6 +776,7 @@ export default function ExpeditionNew() {
                       className="input"
                       rows={2}
                       placeholder={t('expeditions.descriptionPlaceholder')}
+                      readOnly={classifyingIndex === index}
                       required
                     />
                   </div>
@@ -806,7 +817,7 @@ export default function ExpeditionNew() {
                       <button
                         type="button"
                         onClick={() => handleClassifyWithAI(index)}
-                        disabled={classifyingIndex === index}
+                        disabled={classifyingIndex !== null}
                         className="btn-primary flex items-center gap-1 whitespace-nowrap"
                         title={t('expeditions.classifyWithAI')}
                       >

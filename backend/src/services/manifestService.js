@@ -7,6 +7,30 @@ const { normalizarGtin } = require('./aeat/h7Identificadores');
 const { FAST } = require('../config/bedrockModels');
 const logger = require('../config/logger');
 
+const VALOR_MAXIMO_H7 = 150;
+
+/**
+ * Codigo que trae el manifiesto, si sirve para el H7 (NC de 8 cifras o TARIC de
+ * 10). Se usa cuando la IA no da ninguno: antes se perdia y la partida quedaba
+ * en «000000», que la AEAT no admite.
+ */
+const codigoDelManifiesto = (fila) => {
+  const codigo = String(fila.hsCode || '').replace(/[\s.]/g, '');
+  return /^(\d{8}|\d{10})$/.test(codigo) ? codigo : '';
+};
+
+/** Fila que la IA no ha podido clasificar. */
+const sinClasificar = (fila, line, motivo) => {
+  const valor = parseFloat(fila.value);
+  return {
+    line,
+    hsCode: codigoDelManifiesto(fila),
+    description_normalized: fila.description,
+    eligible_h7: valor <= VALOR_MAXIMO_H7,
+    reason: valor > VALOR_MAXIMO_H7 ? 'Valor supera 150 EUR, requiere H1' : motivo
+  };
+};
+
 class ManifestService {
   constructor() {
     this.aiService = null; // Lazy load
@@ -101,6 +125,13 @@ class ManifestService {
       'origin_country': 'senderCountry', 'from_country': 'senderCountry',
       'pais_procedencia': 'senderCountry', 'procedencia': 'senderCountry',
 
+      'sender_city': 'senderCity', 'ciudad_remitente': 'senderCity', 'shipper_city': 'senderCity',
+      'ciudad_exportador': 'senderCity', 'ciudad_origen': 'senderCity', 'origin_city': 'senderCity',
+      'sender_address': 'senderAddress', 'direccion_remitente': 'senderAddress',
+      'shipper_address': 'senderAddress', 'sender_street': 'senderAddress',
+      'sender_postal': 'senderPostal', 'cp_remitente': 'senderPostal',
+      'sender_postal_code': 'senderPostal', 'shipper_postal': 'senderPostal',
+
       // Recipient / Destinatario
       'recipient': 'recipientName', 'destinatario': 'recipientName',
       'recipient_name': 'recipientName', 'nombre_destinatario': 'recipientName',
@@ -113,6 +144,12 @@ class ManifestService {
       'cif': 'recipientId', 'documento': 'recipientId', 'id_fiscal': 'recipientId',
       'nif_nie': 'recipientId', 'nif_cif': 'recipientId', 'vat': 'recipientId',
       'vat_number': 'recipientId', 'nif_importador': 'recipientId',
+      'recipient_email': 'recipientEmail', 'email_destinatario': 'recipientEmail',
+      'correo_destinatario': 'recipientEmail', 'email': 'recipientEmail', 'correo': 'recipientEmail',
+      'consignee_email': 'recipientEmail',
+      'recipient_phone': 'recipientPhone', 'telefono_destinatario': 'recipientPhone',
+      'telefono': 'recipientPhone', 'phone': 'recipientPhone', 'movil': 'recipientPhone',
+      'consignee_phone': 'recipientPhone',
       'direccion': 'recipientAddress', 'address': 'recipientAddress',
       'recipient_address': 'recipientAddress', 'domicilio': 'recipientAddress',
       'calle': 'recipientAddress', 'street': 'recipientAddress',
@@ -300,27 +337,11 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
           results.push(...classifications);
         } else {
           // Fallback: mark as unclassified
-          batch.forEach((r, idx) => {
-            results.push({
-              line: i + idx + 1,
-              hsCode: '',
-              description_normalized: r.description,
-              eligible_h7: parseFloat(r.value) <= 150,
-              reason: 'Clasificacion IA no disponible'
-            });
-          });
+          results.push(...batch.map((r, idx) => sinClasificar(r, i + idx + 1, 'Clasificacion IA no disponible')));
         }
       } catch (error) {
         logger.error(`AI classification error batch ${i}: ${error.message}`);
-        batch.forEach((r, idx) => {
-          results.push({
-            line: i + idx + 1,
-            hsCode: '',
-            description_normalized: r.description,
-            eligible_h7: parseFloat(r.value) <= 150,
-            reason: 'Error en clasificacion IA'
-          });
-        });
+        results.push(...batch.map((r, idx) => sinClasificar(r, i + idx + 1, 'Error en clasificacion IA')));
       }
     }
 
@@ -386,9 +407,15 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
       // rellenaban con «REMITENTE DESCONOCIDO», China, 0,5 kg o el CP 00000.
       if (!row.senderName) rowErrors.push('Falta nombre del remitente');
       if (!/^[A-Z]{2}$/i.test(row.senderCountry || '')) rowErrors.push('Falta el país del remitente (código de dos letras)');
+      // Sin ella la AEAT rechaza el H7 (error 1456, Address.city).
+      if (!(row.senderCity || '').trim()) rowErrors.push('Falta la ciudad del remitente (columna sender_city)');
       if (!row.recipientAddress) rowErrors.push('Falta la dirección del destinatario');
       if (!row.recipientCity) rowErrors.push('Falta la ciudad del destinatario');
       if (!row.recipientPostal) rowErrors.push('Falta el código postal del destinatario');
+      // Sin NIF, la AEAT exige un contacto del destinatario (error 1072).
+      if (!(row.recipientId || row.recipientEmail || row.recipientPhone || '').trim()) {
+        rowErrors.push('Falta el NIF del destinatario o, si no lo tiene, su correo o teléfono (columnas recipient_email, recipient_phone)');
+      }
       const peso = parseFloat(row.weight || row.netWeight);
       if (!(peso > 0)) rowErrors.push('Falta el peso');
 
@@ -407,11 +434,18 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         documentoPrevioRef: row.previousDocument || '',
         sender: {
           name: row.senderName,
-          address: { country: row.senderCountry.toUpperCase() }
+          address: {
+            country: row.senderCountry.toUpperCase(),
+            city: row.senderCity.trim(),
+            street: (row.senderAddress || '').trim() || undefined,
+            postalCode: (row.senderPostal || '').trim() || undefined
+          }
         },
         recipient: {
           name: row.recipientName,
           taxId: row.recipientId || '',
+          email: (row.recipientEmail || '').trim() || undefined,
+          phone: (row.recipientPhone || '').trim() || undefined,
           address: {
             street: row.recipientAddress,
             city: row.recipientCity,
@@ -422,7 +456,7 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         items: [{
           description: classification.description_normalized || row.description,
           // Hasta 10 cifras (TARIC); antes se recortaba a 6 y el H7 nunca llegaba a las 8 de la NC.
-          taricCode: (String(classification.hsCode || '').replace(/\D/g, '') || '000000').substring(0, 10),
+          taricCode: (String(classification.hsCode || '').replace(/\D/g, '') || codigoDelManifiesto(row) || '000000').substring(0, 10),
           commercialId: (row.commercialId || '').trim() || undefined,
           manufacturerRef: (row.manufacturerRef || '').trim() || undefined,
           gtin: normalizarGtin(row.gtin),

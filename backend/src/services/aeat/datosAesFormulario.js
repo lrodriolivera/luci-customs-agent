@@ -4,6 +4,8 @@
  * transportista y del expedidor. Valida el formato; lo que falta lo dice
  * `aesData` al presentar.
  */
+const { CODIGOS_IIEE_AES } = require('../../config/impuestosEspecialesAes');
+
 const MODOS = new Set(['1', '2', '3', '4', '5', '7', '8', '9']); // CSRDA018
 // ES_ctypes_v514.xsd de la AEAT (CC515C): TransportEquipment maxOccurs="9999".
 const MAX_CONTENEDORES = 9999;
@@ -20,9 +22,11 @@ function normalizarAes(entrada = {}) {
     inlandVehicleNationality: limpio(entrada.inlandVehicleNationality),
     routingCountries: lista(entrada.routingCountries),
     carrierEori: limpio(entrada.carrierEori).replace(/[\s.-]/g, ''),
-    consignorEori: limpio(entrada.consignorEori).replace(/[\s.-]/g, '')
+    consignorEori: limpio(entrada.consignorEori).replace(/[\s.-]/g, ''),
+    regimenIiee: limpio(entrada.regimenIiee)
   };
   if (aes.inlandTransportMode && !MODOS.has(aes.inlandTransportMode)) errores.push('El modo de transporte interior no es válido');
+  if (aes.regimenIiee && !CODIGOS_IIEE_AES.includes(aes.regimenIiee)) errores.push(`El régimen adicional de impuestos especiales debe ser uno de estos: ${CODIGOS_IIEE_AES.join(', ')}`);
   if (aes.inlandVehicleId.length > 35) errores.push('La identificación del medio de transporte interior admite 35 caracteres');
   if (aes.inlandVehicleNationality && !/^[A-Z]{2}$/.test(aes.inlandVehicleNationality)) errores.push('La nacionalidad del medio interior es un código de país de dos letras (p. ej. ES)');
   if (aes.routingCountries.some((p) => !/^[A-Z]{2}$/.test(p)) || aes.routingCountries.length > 99) errores.push('Los países de la ruta son códigos de dos letras separados por comas (p. ej. ES, MA, US)');

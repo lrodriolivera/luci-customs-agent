@@ -61,6 +61,7 @@ router.get('/taric/:code', optionalAuth, classificationValidators.getByCode, cla
  */
 // Rutas que requieren autenticacion
 router.post('/suggest', auth, classificationValidators.suggest, classificationController.suggestTaricCode);
+router.get('/suggest/:trabajo', auth, classificationController.leerSugerenciaPendiente);
 router.post('/validate', auth, classificationController.validateClassification);
 router.post('/apply', auth, classificationController.applyClassification);
 
