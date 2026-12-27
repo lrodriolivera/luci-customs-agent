@@ -419,6 +419,8 @@ const ExpeditionSchema = new mongoose.Schema({
     eori: String,
     // El EORI no lo escribio nadie: LUCI lo formo con «ES» y el NIF.
     eoriDeducido: Boolean,
+    // Persona fisica que importa para si: el H1 lo declara con I1033 = S.
+    esParticular: Boolean,
     address: AddressSchema,
     contact: ContactSchema,
     isRecurrent: { type: Boolean, default: false }

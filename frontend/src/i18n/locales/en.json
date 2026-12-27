@@ -705,6 +705,7 @@
       "postalCode": "Postcode",
       "country": "Country (2 letters)",
       "email": "Email",
+      "individual": "The importer is a private individual",
       "eoriAuto": "Leave empty for ES + tax ID",
       "required": "The importer needs a company name and tax ID.",
       "countryInvalid": "The exporter's country is a two-letter code (e.g. CN).",

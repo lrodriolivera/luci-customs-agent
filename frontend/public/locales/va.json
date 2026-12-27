@@ -705,6 +705,7 @@
       "postalCode": "Codi postal",
       "country": "País (2 lletres)",
       "email": "Correu electrònic",
+      "individual": "L'importador és un particular",
       "eoriAuto": "Si el deixes buit, ES + NIF",
       "required": "L'importador necessita raó social i NIF.",
       "countryInvalid": "El país de l'exportador és un codi de dues lletres (p. ex. CN).",

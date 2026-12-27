@@ -18,6 +18,7 @@ function formularioDe(expedition) {
     country: vacio(c.address?.country || 'ES'),
     contactName: vacio(c.contact?.name),
     contactEmail: vacio(c.contact?.email),
+    esParticular: Boolean(c.esParticular),
     exporterName: vacio(e.companyName),
     exporterAddress: vacio(e.address),
     exporterCity: vacio(e.city),
@@ -102,7 +103,8 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
         nif: form.nif.trim().toUpperCase(),
         eori: form.eori.trim().toUpperCase(),
         address: { ...(c.address || {}), street: form.street.trim(), city: form.city.trim(), postalCode: form.postalCode.trim(), country: (form.country.trim() || 'ES').toUpperCase() },
-        contact: { ...(c.contact || {}), name: form.contactName.trim(), email: form.contactEmail.trim() }
+        contact: { ...(c.contact || {}), name: form.contactName.trim(), email: form.contactEmail.trim() },
+        ...(esImportacion ? { esParticular: form.esParticular } : {})
       },
       exporter: {
         ...e,
@@ -144,7 +146,7 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
             <h3 className="text-sm font-semibold text-gray-700 mb-2">{esImportacion ? t('expeditions.importer') : t('expeditions.exporter')}</h3>
             <div className="grid grid-cols-2 gap-4">
               <Dato etiqueta={t('expeditions.companyName')} valor={c.companyName} />
-              <Dato etiqueta={t('expeditions.nifCif')} valor={c.nif} />
+              <Dato etiqueta={t('expeditions.nifCif')} valor={c.nif} nota={esImportacion && c.esParticular && t('expeditions.parties.individual')} />
               <Dato etiqueta={t('expeditions.eori')} valor={c.eori || eoriDeducido(c)} nota={eoriEsDeducido(c) && t('expeditions.eoriDeduced')} />
               <Dato etiqueta={t('expeditions.parties.address')} valor={[c.address?.street, c.address?.postalCode, c.address?.city, c.address?.country].filter(Boolean).join(', ')} />
               <div>
@@ -188,6 +190,12 @@ export default function PartiesCard({ expedition, onSave, isSaving = false }) {
             <Campo id="parte-pais" etiqueta={t('expeditions.parties.country')} valor={form.country} onChange={cambiar('country')} maxLength={2} />
             <Campo id="parte-contacto" etiqueta={t('expeditions.contact')} valor={form.contactName} onChange={cambiar('contactName')} maxLength={100} />
             <Campo id="parte-email" etiqueta={t('expeditions.parties.email')} valor={form.contactEmail} onChange={cambiar('contactEmail')} type="email" maxLength={200} />
+            {esImportacion && (
+              <label className="flex items-center gap-2 text-sm sm:col-span-2" htmlFor="parte-particular">
+                <input id="parte-particular" type="checkbox" checked={form.esParticular} onChange={(ev) => setForm((f) => ({ ...f, esParticular: ev.target.checked }))} />
+                {t('expeditions.parties.individual')}
+              </label>
+            )}
           </fieldset>
           {esImportacion && (
             <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3">

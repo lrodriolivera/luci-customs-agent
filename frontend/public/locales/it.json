@@ -705,6 +705,7 @@
       "postalCode": "CAP",
       "country": "Paese (2 lettere)",
       "email": "Email",
+      "individual": "L'importatore è un privato",
       "eoriAuto": "Se vuoto, ES + codice fiscale",
       "required": "L'importatore deve avere ragione sociale e codice fiscale.",
       "countryInvalid": "Il paese dell'esportatore è un codice di due lettere (es. CN).",

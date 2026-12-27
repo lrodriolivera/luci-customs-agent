@@ -73,6 +73,20 @@ describe('H1 CAU: quién declara según la representación', () => {
   });
 });
 
+describe('H1 CAU: importador particular (H1-26)', () => {
+  const particular = () => datos(expediente({ client: { ...expediente().client, esParticular: true } }));
+
+  test('lo declara con I1033 = S en el envío, y a una empresa no', () => {
+    expect(buildH1CauXML(particular()).replace(/\s+/g, '').replace(/<(\/?)\w+:/g, '<$1'))
+      .toContain('<AdditionalInformation><sequenceNumber>1</sequenceNumber><code>I1033</code><text>S</text></AdditionalInformation>');
+    expect(buildH1CauXML(datos())).not.toContain('I1033');
+  });
+
+  siHayXmllint('el mensaje cumple el XSD oficial', () => {
+    expect(validar(particular())).toBeNull();
+  });
+});
+
 describe('H1 CAU: autorización de despacho', () => {
   test('por defecto, autorización global registrada en la AEAT: no se declara documento (UAT 16/Nov/2026)', () => {
     expect(datos().envio.documentosJustificativos).toEqual([]);

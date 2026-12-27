@@ -705,6 +705,7 @@
       "postalCode": "Código postal",
       "country": "País (2 letras)",
       "email": "Correo electrónico",
+      "individual": "El importador es un particular",
       "eoriAuto": "Si lo dejas vacío, ES + NIF",
       "required": "El importador necesita razón social y NIF.",
       "countryInvalid": "El país del exportador es un código de dos letras (p. ej. CN).",

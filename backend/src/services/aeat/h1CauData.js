@@ -455,6 +455,8 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
         // 1017: «Codigo de divisa sin tipo de cambio de referencia en el BCE y cambio aplicado».
         ...(tipoCambio.sinTipoBce ? [{ tipo: DOCUMENTO_DIVISA_SIN_BCE, referencia: `${tipoCambio.divisa} ${tipoCambio.tipo}` }] : [])
       ],
+      // I1033 = S: importador particular (AEAT, Informacion complementaria H1 v3.26, separata 5).
+      informacionAdicional: expedition.client?.esParticular ? [{ codigo: 'I1033', texto: 'S' }] : [],
       expedicion: expedicionDe(expedition, numeros, faltan),
       partidas: goods.map((g, i) => partidaDe(expedition, g, i, contexto, faltan))
     }

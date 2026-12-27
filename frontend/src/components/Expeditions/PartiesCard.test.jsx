@@ -54,6 +54,18 @@ describe('PartiesCard', () => {
     expect(onSave.mock.calls[0][0].client.address).toMatchObject({ city: 'Valencia', country: 'CH' })
   })
 
+  test('se puede indicar que el importador es un particular (H1-26)', async () => {
+    const onSave = vi.fn().mockResolvedValue()
+    render(<PartiesCard expedition={EXP} onSave={onSave} />)
+    fireEvent.click(screen.getByRole('button', { name: 'common.edit' }))
+    const casilla = screen.getByLabelText('expeditions.parties.individual')
+    expect(casilla).not.toBeChecked()
+    fireEvent.click(casilla)
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(onSave.mock.calls[0][0].client.esParticular).toBe(true)
+  })
+
   test('exportación: muestra y deja cambiar el destinatario y el país de destino', async () => {
     const onSave = vi.fn().mockResolvedValue()
     const exp = { ...EXP, operationType: 'export', consignee: { companyName: 'US Corp', address: { street: '1 Main St', city: 'New York', country: 'US' } } }
