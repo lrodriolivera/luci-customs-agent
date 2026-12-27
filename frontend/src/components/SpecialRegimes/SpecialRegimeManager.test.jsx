@@ -132,7 +132,7 @@ describe('SpecialRegimeManager', () => {
       data: { data: defaultExpiring }
     })
     guaranteesAPI.list.mockResolvedValue({
-      data: { data: { guarantees: [{ _id: 'gar-1', grn: '26ES001', availableAmount: 9000 }, { _id: 'gar-2', grn: '26ES002', availableAmount: 10 }] } }
+      data: { success: true, data: [{ _id: 'gar-1', grn: '26ES001', availableAmount: 9000 }, { _id: 'gar-2', grn: '26ES002', availableAmount: 10 }] }
     })
   })
 
@@ -158,7 +158,7 @@ describe('SpecialRegimeManager', () => {
     expect(specialRegimesAPI.getStats).toHaveBeenCalledWith({ regimeCode: '', status: '' })
     expect(specialRegimesAPI.list).toHaveBeenCalledWith({ regimeCode: '', status: '' })
     expect(specialRegimesAPI.getExpiring).toHaveBeenCalledWith(30)
-    expect(guaranteesAPI.list).toHaveBeenCalledWith({ status: 'active' })
+    expect(guaranteesAPI.list).toHaveBeenCalledWith({ status: 'active', limit: 100 })
   })
 
   it('displays stats cards for all 5 regime types', async () => {

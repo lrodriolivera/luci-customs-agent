@@ -117,13 +117,13 @@ export default function SpecialRegimeManager() {
         specialRegimesAPI.getStats(filters),
         specialRegimesAPI.list(filters),
         specialRegimesAPI.getExpiring(30),
-        guaranteesAPI.list({ status: 'active' })
+        guaranteesAPI.list({ status: 'active', limit: 100 })
       ])
 
       setStats(statsRes.data?.data || statsRes.data)
       setRegimes(regimesRes.data?.data?.regimes || [])
       setExpiring(expiringRes.data?.data || [])
-      setGuarantees(guaranteesRes.data?.data?.guarantees || [])
+      setGuarantees(guaranteesRes.data?.data || [])
     } catch (error) {
       console.error('Error loading special regimes:', error)
       toast.error('Error al cargar regimenes especiales')
