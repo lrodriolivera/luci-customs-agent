@@ -27,6 +27,14 @@ const regimenComoTexto = (item) => {
   return `${base} · adicional ${textoAdicional}`
 }
 
+/** «1.0968 · BCE del 18/11/2026, rige en 12/2026»: la agente ve de cuándo es el tipo. */
+const cambioConFecha = (tipo, periodo, t) => {
+  if (isEmpty(tipo) || !periodo?.month) return tipo
+  const mes = periodo.month.split('-').reverse().join('/')
+  const dia = String(periodo.publishedOn || '').slice(0, 10).split('-').reverse().join('/')
+  return `${tipo} · ${dia ? t('h1Preview.exchangeRateBce', { dia, mes }) : t('h1Preview.exchangeRateMonth', { mes })}`
+}
+
 const formatMass = (value) => (isEmpty(value) ? value : `${Number(value).toLocaleString('es-ES')} kg`)
 
 /** Un dato del H1. Si falta, se marca: es justo lo que el agente busca al revisar. */
@@ -161,7 +169,7 @@ export default function H1Preview({ h1Data }) {
               {field('goodsLocation', joinParts(shipment.goodsLocation?.typeOfLocation, shipment.goodsLocation?.qualifierOfIdentification, shipment.placeOfUnloading?.location))}
               {field('incoterm', joinParts(shipment.deliveryTerms?.code, shipment.deliveryTerms?.location, shipment.deliveryTerms?.country))}
               {field('invoiceTotal', formatearImporte(shipment.totalInvoicedAmount, currency))}
-              {field('exchangeRate', shipment.exchangeRate)}
+              {field('exchangeRate', cambioConFecha(shipment.exchangeRate, shipment.exchangeRatePeriod, t))}
               {field('freight', formatearImporte(shipment.transportCharges?.freightAmount, shipment.transportCharges?.freightCurrency || currency))}
               {field('insurance', formatearImporte(shipment.insuranceCharges?.insuranceAmount, shipment.insuranceCharges?.insuranceCurrency || currency))}
             </dl>

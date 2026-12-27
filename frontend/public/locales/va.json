@@ -3960,6 +3960,8 @@
     "goodsLocation": "Ubicació de les mercaderies",
     "incoterm": "Incoterm",
     "invoiceTotal": "Import total de factura",
+    "exchangeRateBce": "BCE del {{dia}}, vigent el {{mes}}",
+    "exchangeRateMonth": "vigent el {{mes}}",
     "exchangeRate": "Tipus de canvi",
     "freight": "Noli",
     "insurance": "Assegurança",

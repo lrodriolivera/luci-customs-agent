@@ -128,6 +128,10 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
     },
     goodsShipment: {
       ...shipment,
+      // Mes en que rige el tipo oficial y dia del BCE del que sale (H1-29).
+      exchangeRatePeriod: shipment.exchangeRate && datos.tipoCambio?.mes
+        ? { month: datos.tipoCambio.mes, publishedOn: datos.tipoCambio.fechaPublicacion || null }
+        : null,
       // Region de destino: el codigo de provincia que se declara.
       regionOfDestination: envio.destino?.region || shipment.regionOfDestination,
       goodsLocation: ubicacion

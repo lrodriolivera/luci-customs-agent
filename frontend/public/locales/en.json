@@ -3976,6 +3976,8 @@
     "goodsLocation": "Location of goods",
     "incoterm": "Incoterm",
     "invoiceTotal": "Total invoiced amount",
+    "exchangeRateBce": "ECB of {{dia}}, applies in {{mes}}",
+    "exchangeRateMonth": "applies in {{mes}}",
     "exchangeRate": "Exchange rate",
     "freight": "Freight",
     "insurance": "Insurance",

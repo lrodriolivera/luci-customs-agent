@@ -3976,6 +3976,8 @@
     "goodsLocation": "Ubicación de las mercancías",
     "incoterm": "Incoterm",
     "invoiceTotal": "Importe total de factura",
+    "exchangeRateBce": "BCE del {{dia}}, rige en {{mes}}",
+    "exchangeRateMonth": "rige en {{mes}}",
     "exchangeRate": "Tipo de cambio",
     "freight": "Flete",
     "insurance": "Seguro",

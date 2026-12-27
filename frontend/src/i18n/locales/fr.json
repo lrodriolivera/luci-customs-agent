@@ -3960,6 +3960,8 @@
     "goodsLocation": "Localisation des marchandises",
     "incoterm": "Incoterm",
     "invoiceTotal": "Montant total facturé",
+    "exchangeRateBce": "BCE du {{dia}}, applicable en {{mes}}",
+    "exchangeRateMonth": "applicable en {{mes}}",
     "exchangeRate": "Taux de change",
     "freight": "Fret",
     "insurance": "Assurance",

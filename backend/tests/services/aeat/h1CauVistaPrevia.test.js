@@ -103,6 +103,20 @@ describe('vista previa del H1 por el servicio CAU', () => {
   });
 });
 
+describe('vista previa: de cuándo es el tipo de cambio (H1-29)', () => {
+  const conCambio = { ...VISTA, goodsShipment: { ...VISTA.goodsShipment, exchangeRate: 1.0968 } };
+
+  test('lleva el mes en que rige y el día del BCE', () => {
+    const cau = { ...CAU, tipoCambio: { divisa: 'USD', tipo: 1.0968, mes: '2026-12', fechaPublicacion: '2026-11-18' } };
+    expect(aplicarCauAVistaPrevia(conCambio, cau).goodsShipment.exchangeRatePeriod).toEqual({ month: '2026-12', publishedOn: '2026-11-18' });
+  });
+
+  test('con un cambio que no es del BCE no inventa fecha', () => {
+    const cau = { ...CAU, tipoCambio: { divisa: 'MAD', tipo: 10.8, sinTipoBce: true } };
+    expect(aplicarCauAVistaPrevia(conCambio, cau).goodsShipment.exchangeRatePeriod).toBeNull();
+  });
+});
+
 describe('vista previa con una divisa que el BCE no cotiza', () => {
   const enDirhams = {
     ...VISTA,

@@ -241,4 +241,10 @@ describe('H1Preview', () => {
     expect(screen.getByRole('status')).toHaveTextContent('tipo de arancel de la partida 1')
     expect(screen.getAllByText('h1Preview.notCalculated')).toHaveLength(3)
   })
+
+  test('el tipo de cambio dice de qué fecha es (H1-29)', () => {
+    const conFecha = { ...h1Data, goodsShipment: { ...h1Data.goodsShipment, exchangeRatePeriod: { month: '2026-12', publishedOn: '2026-11-18' } } }
+    render(<H1Preview h1Data={conFecha} />)
+    expect(screen.getByText('1.08 · h1Preview.exchangeRateBce:{"dia":"18/11/2026","mes":"12/2026"}')).toBeInTheDocument()
+  })
 })
