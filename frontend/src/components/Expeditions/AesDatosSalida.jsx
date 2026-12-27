@@ -7,6 +7,21 @@ const MODOS_INTERIOR = [
   ['3', '3 · Carretera'], ['2', '2 · Ferrocarril'], ['1', '1 · Marítimo'], ['4', '4 · Aéreo'], ['5', '5 · Correo']
 ]
 
+// Régimen adicional de los impuestos especiales (casilla 37.2, BOE-A-2014-7683 y
+// nota de la AEAT de 13/06/2024). Mismos códigos que config/impuestosEspecialesAes.js.
+const REGIMENES_IIEE = [
+  ['121', 'Se pide la devolución del impuesto; la aduana de salida está en territorio español'],
+  ['127', 'Se pide la devolución del impuesto; la aduana de salida está fuera del territorio español'],
+  ['122', 'Sale de régimen suspensivo; la aduana de exportación es también la de salida'],
+  ['123', 'Sale de régimen suspensivo; aduana de salida española distinta de la de exportación'],
+  ['126', 'Sale de régimen suspensivo; aduana de salida en otro país de la UE'],
+  ['125', 'Impuesto ya devengado a tipo cero, o no se pide la devolución'],
+  ['124', 'Península o Baleares a Canarias; se pide la devolución de la diferencia de tipos'],
+  ['128', 'Entre Canarias y Península o Baleares, con documento administrativo electrónico']
+]
+// Alcohol y bebidas alcohólicas, tabaco e hidrocarburos.
+const CON_IIEE = /^(220[3-8]|240[23]|271[01])/
+
 const filaVacia = () => ({ number: '', sealNumber: '', goodsItems: '' })
 
 function formularioDe(expedition) {
@@ -25,6 +40,7 @@ function formularioDe(expedition) {
     routingCountries: (aes.routingCountries?.length ? aes.routingCountries : ['ES', destino].filter(Boolean)).join(', '),
     carrierEori: aes.carrierEori || '',
     consignorEori: aes.consignorEori || '',
+    regimenIiee: aes.regimenIiee || '',
     containers: (t.containers || []).map((c) => ({
       number: c.number || '', sealNumber: c.sealNumber || '', goodsItems: (c.goodsItems || []).join(', ')
     }))
@@ -81,6 +97,7 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
   const poner = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }))
   const mayus = (v) => v.trim().toUpperCase()
   const indirecta = mayus(form.officeOfExit) !== '' && mayus(form.officeOfExit) !== mayus(form.customsOffice)
+  const conIiee = (expedition?.goods || []).some((g) => CON_IIEE.test(String(g.taricCode || '').replace(/\D/g, '')))
   const pidePartidas = form.containers.length > 1 && (expedition?.goods?.length || 0) > 1
 
   const guardar = async (e) => {
@@ -98,7 +115,8 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
           inlandVehicleNationality: indirecta ? mayus(form.inlandVehicleNationality) : '',
           routingCountries: mayus(form.routingCountries),
           carrierEori: mayus(form.carrierEori),
-          consignorEori: mayus(form.consignorEori)
+          consignorEori: mayus(form.consignorEori),
+          regimenIiee: conIiee ? form.regimenIiee : ''
         },
         containers: form.containers.filter((c) => c.number.trim() || c.sealNumber.trim())
       })
@@ -147,6 +165,17 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
             (mensaje CC507C), que decide su propio circuito. LUCI no envía esa comunicación: la hace quien presenta la mercancía allí.
           </p>
         </fieldset>
+      )}
+
+      {conIiee && (
+        <div className="md:col-span-2">
+          <label className="label" htmlFor="aes-iiee">Impuestos especiales (régimen adicional)</label>
+          <select id="aes-iiee" className="input" value={form.regimenIiee} onChange={poner('regimenIiee')}>
+            <option value="">Elige qué ocurre con el impuesto</option>
+            {REGIMENES_IIEE.map(([codigo, texto]) => <option key={codigo} value={codigo}>{codigo} · {texto}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mt-1">La AEAT lo exige para alcohol, bebidas alcohólicas y tabaco. LUCI no lo elige: depende de si el impuesto ya se pagó.</p>
+        </div>
       )}
 
       <Contenedores filas={form.containers} pidePartidas={pidePartidas}

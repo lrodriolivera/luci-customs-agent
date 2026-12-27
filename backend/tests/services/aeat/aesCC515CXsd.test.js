@@ -50,6 +50,13 @@ const autodespacho = () => expedienteAes({ client: { ...expedienteAes().client, 
   test('exportador cliente con representación indirecta', () => {
     expect(validar(cuerpo(expedienteAes({ representative: { representationType: 'indirect' } })))).toBe('');
   });
+  test('whisky con el régimen adicional de impuestos especiales', () => {
+    const base = expedienteAes();
+    const goods = [{ ...base.goods[0], taricCode: '2208303000', supplementaryUnits: 1680 }];
+    const xml = cuerpo(expedienteAes({ goods, declaration: { ...base.declaration, aes: { regimenIiee: '125' } } }));
+    expect(xml).toMatch(/<ent:AdditionalProcedure>\s*<ent:sequenceNumber>1<\/ent:sequenceNumber>\s*<ent:additionalProcedure>125</);
+    expect(validar(xml)).toBe('');
+  });
   test('salida indirecta y destinatario sin código postal, en producción', () => {
     const declaration = { ...expedienteAes().declaration, officeOfExit: 'ES004601', goodsLocation: '2801AAAAAC' };
     const consignee = { companyName: 'HK Ltd', address: { street: '1 Queen Rd', city: 'Hong Kong', country: 'HK' } };

@@ -33,6 +33,7 @@ const {
 const { separarDocumentosC44 } = require('./documentosC44');
 const { unidadesDeLaPartida, codigoAes } = require('./unidadesSuplementariasH1');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
+const { exigeRegimenIiee, admiteRegimenIiee } = require('../../config/impuestosEspecialesAes');
 
 // Ubicacion «verde» de la AEAT de preproducción para Madrid (aduana ES002801).
 const UBICACION_PRE = '2801AAAAAC';
@@ -318,6 +319,8 @@ function partidaDe(expedition, g, i, contexto, faltan) {
   // descriptionOfGoods an..512: no se recorta en silencio lo que se declara.
   if ((texto(g.description) || '').length > 512) faltan.push(falta(`descripción de 512 caracteres como máximo (tiene ${texto(g.description).length})`, donde));
   if (taric.length < 8) faltan.push(falta('código TARIC (al menos 8 cifras)', donde));
+  const regimenIiee = texto(expedition.declaration?.aes?.regimenIiee);
+  if (exigeRegimenIiee(taric) && !regimenIiee) faltan.push(falta(`impuestos especiales de la partida ${n}: elige qué ocurre con el impuesto al exportar`, DONDE.declaracion));
   const bruto = numero(g.grossWeight);
   const neto = numero(g.netWeight);
   if (!(bruto > 0)) faltan.push(falta('peso bruto', donde));
@@ -340,6 +343,7 @@ function partidaDe(expedition, g, i, contexto, faltan) {
   return {
     description: texto(g.description),
     taricCode: taric,
+    regimenAdicional: admiteRegimenIiee(taric) ? regimenIiee : null,
     grossWeight: bruto || 0,
     netWeight: neto || 0,
     value: valor || 0,
