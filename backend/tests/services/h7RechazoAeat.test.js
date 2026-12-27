@@ -50,6 +50,7 @@ function declaracion(overrides = {}) {
     status: 'draft',
     totals: { customsValue: 50 },
     vatPrepaid: false,
+    sender: { name: 'Vendedor', address: { country: 'CN', city: 'Shenzhen' } },
     duties: { totalDue: 10 },
     items: [{ description: 'Libro', taricCode: '4901990000', commercialId: 'SKU-1', manufacturerRef: 'REF-1' }],
     validateH7Eligibility: jest.fn().mockReturnValue({ eligible: true }),

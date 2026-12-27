@@ -116,6 +116,20 @@ function validarPartidasH7ParaAeat(items, codigoAdicional) {
   return items.flatMap((item, i) => _erroresDePartida(item, i, conIdentificadores));
 }
 
+/**
+ * La AEAT rechaza el H7 si el remitente va sin ciudad (error 1456, Address.city).
+ * @param {object} h7 declaración H7
+ * @returns {Array<{field:string, code:string, message:string}>}
+ */
+function validarRemitenteH7ParaAeat(h7) {
+  if (_texto(h7?.sender?.address?.city)) return [];
+  return [{
+    field: 'sender.address.city',
+    code: 'H7_FALTA_CIUDAD_REMITENTE',
+    message: 'Falta la ciudad del remitente: vuelve a importar el envío con la columna sender_city rellena.'
+  }];
+}
+
 module.exports = {
   CODIGOS_CON_IDENTIFICADORES,
   Y081_REF_NUM,
@@ -123,5 +137,6 @@ module.exports = {
   normalizarGtin,
   codigoAdicionalH7,
   exigeIdentificadoresDeProducto,
-  validarPartidasH7ParaAeat
+  validarPartidasH7ParaAeat,
+  validarRemitenteH7ParaAeat
 };

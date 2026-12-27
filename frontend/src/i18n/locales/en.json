@@ -1521,7 +1521,7 @@
       "save": "Save identifiers",
       "saved": "Identifiers saved",
       "saveError": "The identifiers could not be saved",
-      "manifestHint": "To lodge the H7, AEAT requires the sku (C127) and ref_fabricante (C128) columns for each item; ean (C129) is optional.",
+      "manifestHint": "To lodge the H7, AEAT requires the sku (C127) and ref_fabricante (C128) columns for each item; ean (C129) is optional. Also fill in sender_city, the sender's city: without it AEAT rejects the H7.",
       "taricCode": "CN/TARIC code"
     },
     "ioss": {

@@ -497,6 +497,7 @@ describe('H7 Service', () => {
 
     test('should submit valid H7 declaration', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         reference: 'H7-2024-001',
         status: 'draft',
@@ -522,6 +523,7 @@ describe('H7 Service', () => {
 
     test('should auto-release low-value shipments', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft',
         totals: { customsValue: 15 }, // Below 22 EUR
         vatPrepaid: false,
@@ -542,6 +544,7 @@ describe('H7 Service', () => {
 
     test('should auto-release IOSS prepaid shipments', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft',
         totals: { customsValue: 100 },
         vatPrepaid: true, // VAT already paid via IOSS
@@ -570,6 +573,7 @@ describe('H7 Service', () => {
         }
       });
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft', totals: { customsValue: 14 }, vatPrepaid: false,
         duties: { totalDue: 6.57, handlingFee: 0.5 },
         items: [{ description: 'Libro', taricCode: '4901990000', commercialId: 'SKU-1', manufacturerRef: 'REF-1' }],
@@ -591,6 +595,7 @@ describe('H7 Service', () => {
 
     test('sin liquidacion en la respuesta conserva el calculo de LUCI', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft', totals: { customsValue: 14 }, vatPrepaid: false, duties: { totalDue: 6.57 },
         items: [{ description: 'Libro', taricCode: '4901990000', commercialId: 'SKU-1', manufacturerRef: 'REF-1' }],
         validateH7Eligibility: jest.fn().mockReturnValue({ eligible: true }),
@@ -604,6 +609,7 @@ describe('H7 Service', () => {
 
     test('no envia a la AEAT si una partida no cumple sus reglas y dice cual y que falta', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft',
         totals: { customsValue: 20 },
         vatPrepaid: false,
@@ -631,6 +637,7 @@ describe('H7 Service', () => {
 
     test('should not submit already submitted declaration', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'submitted'
       };
 
@@ -1083,6 +1090,7 @@ TRACK002,30`;
 
     test('should enforce ownership check - reject declaration from different user', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         createdBy: 'user-A',
         status: 'draft'
@@ -1097,6 +1105,7 @@ TRACK002,30`;
 
     test('should allow access when user matches createdBy', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         reference: 'H7-2024-001',
         createdBy: 'user-A',
@@ -1119,6 +1128,7 @@ TRACK002,30`;
 
     test('should allow access when no userId provided (jobs)', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         reference: 'H7-2024-001',
         createdBy: 'user-A',
@@ -1141,6 +1151,7 @@ TRACK002,30`;
 
     test('should allow access when declaration has no createdBy (legacy)', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         reference: 'H7-2024-001',
         // createdBy undefined (legacy document)
@@ -1225,6 +1236,7 @@ TRACK002,30`;
       };
 
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         calculateDuties: jest.fn(),
         validateH7Eligibility: jest.fn().mockReturnValue({
           eligible: false,
@@ -1244,6 +1256,7 @@ TRACK002,30`;
 
     test('submitToAEAT - should return errors when validation fails', async () => {
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         status: 'draft',
         validateH7Eligibility: jest.fn().mockReturnValue({
@@ -1278,6 +1291,7 @@ TRACK002,30`;
       process.env.AEAT_ENVIRONMENT = 'test'; // PRE mode
 
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-123',
         reference: 'H7-2024-001',
         status: 'draft',
@@ -1319,6 +1333,7 @@ TRACK002,30`;
       process.env.AEAT_ENVIRONMENT = 'test';
 
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         reference: 'H7-2024-002',
         status: 'draft',
         totals: { customsValue: 50 },
@@ -1358,6 +1373,7 @@ TRACK002,30`;
       process.env.AEAT_ENVIRONMENT = 'test';
 
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         status: 'draft',
         items: [{ description: 'Libro', taricCode: '4901990000', commercialId: 'SKU-1', manufacturerRef: 'REF-1' }],
         validateH7Eligibility: jest.fn().mockReturnValue({ eligible: true }),
@@ -1444,6 +1460,7 @@ TRACK002,30`;
       CustomsServiceFactory.getServiceForTenant.mockReturnValue(mockCustomsService);
 
       const mockDeclaration = {
+        sender: { address: { country: 'CN', city: 'Shenzhen' } },
         _id: 'h7-nl-001',
         reference: 'H7-NL-2024-001',
         tenantId: 'tenant-NL',

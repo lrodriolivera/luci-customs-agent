@@ -55,7 +55,7 @@ async function crearH7({ user, status = 'draft', extra = {} } = {}) {
     operationType: 'B2C',
     trackingNumber: `TRK-${u._id.toString().slice(-6)}-${contadorH7}`,
     carrier: { code: 'UPS', name: 'UPS' },
-    sender: { name: 'Vendedor SL', address: { country: 'CN' } },
+    sender: { name: 'Vendedor SL', address: { country: 'CN', city: 'Shenzhen' } },
     recipient: {
       name: 'Juan Perez',
       taxId: '12345678Z',
@@ -398,7 +398,7 @@ describe('create', () => {
         operationType: 'B2C',
         trackingNumber: 'TRK-CREATE-1',
         carrier: { code: 'UPS', name: 'UPS' },
-        sender: { name: 'Vendedor SL', address: { country: 'CN' } },
+        sender: { name: 'Vendedor SL', address: { country: 'CN', city: 'Shenzhen' } },
         recipient: {
           name: 'Ana', taxId: '11111111H',
           address: { street: 'Calle 2', city: 'Madrid', postalCode: '28002', country: 'ES' }

@@ -10,6 +10,7 @@ const {
   codigoAdicionalH7,
   exigeIdentificadoresDeProducto,
   validarPartidasH7ParaAeat,
+  validarRemitenteH7ParaAeat,
   Y081_REF_NUM
 } = require('../../../src/services/aeat/h7Identificadores');
 
@@ -61,6 +62,14 @@ describe('exigeIdentificadoresDeProducto', () => {
   });
   test('C08 (entre particulares) no los exige', () => {
     expect(exigeIdentificadoresDeProducto('C08')).toBe(false);
+  });
+});
+
+describe('validarRemitenteH7ParaAeat', () => {
+  test('exige la ciudad del remitente', () => {
+    expect(validarRemitenteH7ParaAeat({ sender: { address: { country: 'CN', city: ' ' } } })[0])
+      .toMatchObject({ field: 'sender.address.city', code: 'H7_FALTA_CIUDAD_REMITENTE' });
+    expect(validarRemitenteH7ParaAeat({ sender: { address: { city: 'Shenzhen' } } })).toEqual([]);
   });
 });
 

@@ -1520,7 +1520,7 @@
       "save": "Desa els identificadors",
       "saved": "Identificadors desats",
       "saveError": "No s'han pogut desar els identificadors",
-      "manifestHint": "Per presentar l'H7, l'AEAT exigeix per article les columnes sku (C127) i ref_fabricante (C128); ean (C129) és opcional.",
+      "manifestHint": "Per presentar l'H7, l'AEAT exigeix per article les columnes sku (C127) i ref_fabricante (C128); ean (C129) és opcional. Emplena també sender_city, la ciutat del remitent: sense ella l'AEAT rebutja l'H7.",
       "taricCode": "Codi NC/TARIC"
     },
     "ioss": {

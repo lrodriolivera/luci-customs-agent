@@ -125,6 +125,13 @@ class ManifestService {
       'origin_country': 'senderCountry', 'from_country': 'senderCountry',
       'pais_procedencia': 'senderCountry', 'procedencia': 'senderCountry',
 
+      'sender_city': 'senderCity', 'ciudad_remitente': 'senderCity', 'shipper_city': 'senderCity',
+      'ciudad_exportador': 'senderCity', 'ciudad_origen': 'senderCity', 'origin_city': 'senderCity',
+      'sender_address': 'senderAddress', 'direccion_remitente': 'senderAddress',
+      'shipper_address': 'senderAddress', 'sender_street': 'senderAddress',
+      'sender_postal': 'senderPostal', 'cp_remitente': 'senderPostal',
+      'sender_postal_code': 'senderPostal', 'shipper_postal': 'senderPostal',
+
       // Recipient / Destinatario
       'recipient': 'recipientName', 'destinatario': 'recipientName',
       'recipient_name': 'recipientName', 'nombre_destinatario': 'recipientName',
@@ -394,6 +401,8 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
       // rellenaban con «REMITENTE DESCONOCIDO», China, 0,5 kg o el CP 00000.
       if (!row.senderName) rowErrors.push('Falta nombre del remitente');
       if (!/^[A-Z]{2}$/i.test(row.senderCountry || '')) rowErrors.push('Falta el país del remitente (código de dos letras)');
+      // Sin ella la AEAT rechaza el H7 (error 1456, Address.city).
+      if (!(row.senderCity || '').trim()) rowErrors.push('Falta la ciudad del remitente (columna sender_city)');
       if (!row.recipientAddress) rowErrors.push('Falta la dirección del destinatario');
       if (!row.recipientCity) rowErrors.push('Falta la ciudad del destinatario');
       if (!row.recipientPostal) rowErrors.push('Falta el código postal del destinatario');
@@ -415,7 +424,12 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         documentoPrevioRef: row.previousDocument || '',
         sender: {
           name: row.senderName,
-          address: { country: row.senderCountry.toUpperCase() }
+          address: {
+            country: row.senderCountry.toUpperCase(),
+            city: row.senderCity.trim(),
+            street: (row.senderAddress || '').trim() || undefined,
+            postalCode: (row.senderPostal || '').trim() || undefined
+          }
         },
         recipient: {
           name: row.recipientName,

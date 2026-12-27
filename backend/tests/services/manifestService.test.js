@@ -200,8 +200,8 @@ describe('classifyWithAI', () => {
 });
 
 // Columnas obligatorias que antes se rellenaban con valores inventados.
-const COLS = ',sender,sender_country,address,city,cp,weight';
-const RESTO = ',Shop Ltd,CN,Calle 1,Madrid,28001,0.3';
+const COLS = ',sender,sender_country,sender_city,address,city,cp,weight';
+const RESTO = ',Shop Ltd,CN,Shenzhen,Calle 1,Madrid,28001,0.3';
 
 describe('processManifest', () => {
   test('sin remitente, direccion ni peso no inventa valores: los pide', async () => {
@@ -210,9 +210,17 @@ describe('processManifest', () => {
     expect(r.summary.h7Ready).toBe(0);
     expect(r.errors[0].errors).toEqual([
       'Falta nombre del remitente', 'Falta el país del remitente (código de dos letras)',
-      'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
+      'Falta la ciudad del remitente (columna sender_city)', 'Falta la dirección del destinatario', 'Falta la ciudad del destinatario',
       'Falta el código postal del destinatario', 'Falta el peso'
     ]);
+  });
+
+  test('lleva al H7 la ciudad, la dirección y el código postal del remitente', async () => {
+    fakeCallClaude.mockResolvedValue({ content: iaOk([{ line: 1, hsCode: '61091000', eligible_h7: true }]) });
+    const r = await manifestService.processManifest(buf(`tracking,description,value,recipient${COLS},direccion_remitente,cp_remitente\nAA1,Camiseta,50,Ana${RESTO},Nanshan 5,518000`));
+    expect(r.h7Declarations[0].sender).toEqual({
+      name: 'Shop Ltd', address: { country: 'CN', city: 'Shenzhen', street: 'Nanshan 5', postalCode: '518000' }
+    });
   });
 
   test('recoge el numero de factura y el documento previo', async () => {

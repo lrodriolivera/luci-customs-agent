@@ -1520,7 +1520,7 @@
       "save": "Guardar identificadores",
       "saved": "Identificadores guardados",
       "saveError": "Não foi possível guardar os identificadores",
-      "manifestHint": "Para apresentar o H7, a AEAT exige por artigo as colunas sku (C127) e ref_fabricante (C128); ean (C129) é opcional.",
+      "manifestHint": "Para apresentar o H7, a AEAT exige por artigo as colunas sku (C127) e ref_fabricante (C128); ean (C129) é opcional. Preencha também sender_city, a cidade do remetente: sem ela a AEAT rejeita o H7.",
       "taricCode": "Código NC/TARIC"
     },
     "ioss": {
