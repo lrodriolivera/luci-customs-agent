@@ -96,4 +96,20 @@ describe('nomenclatura', () => {
     expect(listaDePartidas(catalogo).split('\n')).toHaveLength(2);
     expect(textosLegales(catalogo, ['9202', '9207']).length).toBeLessThanOrEqual(130000);
   });
+
+  describe('notas explicativas de la nomenclatura combinada', () => {
+    const naranja = (code, texto) => ({ code, legalDescription: `FRUTAS > Agrios (cítricos) frescos o secos > Naranjas dulces, frescas > ${texto}`, description: { es: texto } });
+
+    test('entrega las de los códigos vigentes de la partida en estudio', () => {
+      const textos = textosLegales(construirCatalogo([naranja('0805102490', 'Naranjas blancas'), naranja('0805102890', 'Las demás')]), ['0805']);
+      expect(textos).toMatch(/0805 10 24: Naranjas blancas[^]*«Valencia late»/);
+      expect(textos).toContain('0805 10 22 a 0805 10 28: Naranjas dulces, frescas');
+      expect(textos).not.toContain('Clementinas');
+      expect(textos.indexOf('NOTAS EXPLICATIVAS')).toBeGreaterThan(textos.indexOf('PARTIDA 0805'));
+    });
+
+    test('no entrega ninguna si la partida no las tiene', () => {
+      expect(textosLegales(construirCatalogo([{ code: '9999000000', legalDescription: 'X > Y', description: { es: 'Y' } }]), ['9999'])).not.toContain('NOTAS EXPLICATIVAS');
+    });
+  });
 });
