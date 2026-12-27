@@ -1499,7 +1499,9 @@ export default function ExpeditionDetail() {
 
                 <div>
                   <p className="text-gray-500">{t('common.status')}</p>
-                  <p className="font-medium">{t(infoCanal(expedition.declaration?.channel).estado)}</p>
+                  <p className="font-medium">{t(expedition.operationType === 'export' && expedition.declaration?.channel === 'green'
+                    ? 'channels.levanteCanExit'
+                    : infoCanal(expedition.declaration?.channel).estado)}</p>
                 </div>
 
                 {expedition.declaration?.aeatResponse?.liquidacion?.totalAPagar != null && (

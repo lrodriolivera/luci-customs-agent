@@ -1589,6 +1589,8 @@
     "levanteDate": "Date Levante",
     "downloadLevante": "Descargar Levante",
     "levanteCanWithdraw": "La mercancia puede retirarse del recinto aduanero",
+    "levanteCanExit": "La marchandise peut partir vers le bureau de douane de sortie",
+    "levanteSnapshot": "Le résumé n'inclut pas les modifications ultérieures : vérifiez l'état actuel avec le MRN sur le site de l'AEAT.",
     "levanteDownloaded": "Documento de levante descargado",
     "levanteDownloadError": "Erreur lors de descargar levante",
     "yellowWaiting": "Esperando certificats para completar el despacho.",

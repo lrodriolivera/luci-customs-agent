@@ -281,7 +281,7 @@ describe('getLevante', () => {
       channel: 'green', mrn: '25ES00281234567890',
       levanteDate: new Date(), levanteNumber: 'LEV-XYZ', customsOffice: 'ES002801'
     }, {
-      goods: [{ itemNumber: 1, description: 'Zapatos', quantity: 10, invoiceValue: 500, taricCode: '6403990000' }]
+      goods: [{ itemNumber: 1, description: 'Zapatos', quantity: 10, invoiceValue: 500, currency: 'USD', taricCode: '6403990000' }]
     });
     const req = mockReq({ user: adminA, params: { expeditionId: exp._id.toString() } });
     const res = mockRes();
@@ -291,7 +291,8 @@ describe('getLevante', () => {
     expect(res.body.data.levanteNumber).toBe('LEV-XYZ');
     expect(res.body.data.importer.nif).toBe('B12345678');
     expect(res.body.data.goods).toHaveLength(1);
-    expect(res.body.data.goods[0].description).toBe('Zapatos');
+    expect(res.body.data.goods[0]).toMatchObject({ description: 'Zapatos', value: 500, currency: 'USD' });
+    expect(res.body.data.operationType).toBe(exp.operationType);
     // Es un resumen interno de LUCI, no un documento de la AEAT.
     expect(res.body.data.interno).toBe(true);
     expect(res.body.data.aviso).toMatch(/no es un documento de la AEAT/i);

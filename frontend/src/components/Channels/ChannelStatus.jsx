@@ -127,23 +127,25 @@ MRN: ${data.mrn}
 CSV AEAT: ${data.csvAeat || 'no disponible'}
 Expediente: ${data.expeditionId}
 
-IMPORTADOR:
-- Razon Social: ${data.importer?.name || 'N/A'}
+${data.operationType === 'export' ? 'EXPORTADOR' : 'IMPORTADOR'}:
+- Razón social: ${data.importer?.name || 'N/A'}
 - NIF: ${data.importer?.nif || 'N/A'}
 - EORI: ${data.importer?.eori || 'N/A'}
 
 Aduana: ${data.customsOffice}
 
-MERCANCIAS:
+MERCANCÍAS:
 ${data.goods?.map(g =>
   `  ${g.item}. ${g.description}
      TARIC: ${g.taricCode} | Origen: ${g.origin}
      Bultos: ${g.packages || '-'} | Peso: ${g.grossWeight || '-'} kg
-     Valor: ${g.value || '-'} EUR`
-).join('\n\n') || 'Sin mercancias'}
+     Valor: ${g.value ? `${g.value} ${g.currency || 'EUR'}` : '-'}`
+).join('\n\n') || 'Sin mercancías'}
 
 ========================================
 Resumen generado por LUCI a partir de la respuesta de la AEAT.
+No recoge cambios posteriores (rectificación o invalidación):
+comprueba el estado actual con el MRN en la Sede de la AEAT.
 ========================================
       `.trim()
 
@@ -237,8 +239,9 @@ Resumen generado por LUCI a partir de la respuesta de la AEAT.
               </button>
 
               <p className="text-xs text-green-600 text-center mt-2">
-                {t('channels.levanteCanWithdraw')}
+                {t(status.operationType === 'export' ? 'channels.levanteCanExit' : 'channels.levanteCanWithdraw')}
               </p>
+              <p className="text-xs text-gray-600 text-center">{t('channels.levanteSnapshot')}</p>
             </>
           ) : (
             <p className="text-sm text-amber-800">{t('channels.levanteNoDate')}</p>

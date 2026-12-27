@@ -1589,6 +1589,8 @@
     "levanteDate": "Data Aixecament",
     "downloadLevante": "Descarregar Aixecament",
     "levanteCanWithdraw": "La mercaderia es pot retirar del recinte duaner",
+    "levanteCanExit": "La mercaderia pot sortir cap a la duana de sortida",
+    "levanteSnapshot": "El resum no recull canvis posteriors: comprova l'estat actual amb el MRN a la Seu de l'AEAT.",
     "levanteDownloaded": "Document d'aixecament descarregat",
     "levanteDownloadError": "Error en descarregar aixecament",
     "yellowWaiting": "Esperant certificats per completar el despatx.",

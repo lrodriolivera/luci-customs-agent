@@ -42,6 +42,7 @@ const getChannelStatus = async (req, res) => {
       channelDescription: channelConfig?.description,
       channelAssignedAt: expedition.declaration.channelAssignedAt,
       expeditionStatus: expedition.status,
+      operationType: expedition.operationType,
       levante: {
         authorized: expedition.declaration.channel === 'green',
         date: expedition.declaration.levanteDate,
@@ -306,6 +307,8 @@ const getLevante = async (req, res) => {
       mrn: expedition.declaration.mrn,
       expeditionId: expedition.expeditionId,
       channel: expedition.declaration.channel,
+      operationType: expedition.operationType,
+      // El cliente: importador en una importacion, exportador en una exportacion.
       importer: {
         name: expedition.client?.companyName,
         nif: expedition.client?.nif,
@@ -319,7 +322,8 @@ const getLevante = async (req, res) => {
         origin: g.originCountry,
         packages: g.packages?.quantity,
         grossWeight: g.grossWeight,
-        value: g.invoiceValue
+        value: g.invoiceValue,
+        currency: g.currency || 'EUR'
       })),
       totals: expedition.goodsSummary
     };
