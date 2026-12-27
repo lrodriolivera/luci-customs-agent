@@ -90,7 +90,7 @@ const mockExpedition = {
   transport: { documentNumber: 'BL123456', carrier: 'Maersk' },
   timeline: [
     { action: 'expedition_created', timestamp: '2026-08-01T10:00:00Z' },
-    { action: 'document_uploaded', timestamp: '2026-08-02T12:00:00Z' }
+    { action: 'document_uploaded', timestamp: '2026-08-02T12:00:00Z', performedBy: 'Ana Pérez' }
   ]
 }
 
@@ -173,6 +173,8 @@ describe('<ExpeditionDetail />', () => {
     await waitFor(() => expect(screen.getByText('expeditions.timelineAction.expedition_created')).toBeInTheDocument())
     expect(screen.getByText('expeditions.timelineAction.document_uploaded')).toBeInTheDocument()
     expect(screen.queryByText('document_uploaded')).not.toBeInTheDocument()
+    // Quién lo hizo (AES-06).
+    expect(screen.getByText(/· Ana Pérez/)).toBeInTheDocument()
   })
 
   test('maneja error al cargar expedición', async () => {

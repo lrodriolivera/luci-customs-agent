@@ -21,3 +21,18 @@ export function textoEvento(evento, t) {
   const frase = accion.replace(/_/g, ' ')
   return frase.charAt(0).toUpperCase() + frase.slice(1)
 }
+
+// Marcas internas que no dicen quién lo hizo.
+const AUTORES_INTERNOS = new Set(['user', 'system', 'api'])
+const ID_MONGO = /^[0-9a-f]{24}$/i
+
+/**
+ * Nombre de quien hizo el evento, o null si solo consta una marca interna.
+ *
+ * @param {{ performedBy?: string }} evento
+ * @returns {string | null}
+ */
+export function autorEvento(evento) {
+  const autor = String(evento?.performedBy || '').trim()
+  return !autor || AUTORES_INTERNOS.has(autor) || ID_MONGO.test(autor) ? null : autor
+}
