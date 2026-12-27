@@ -99,6 +99,17 @@ function provinciaDe(direccion) {
   return /^\d{5}$/.test(cp) && (direccion?.country || 'ES') === 'ES' ? cp.slice(0, 2) : null;
 }
 
+// Ceuta (51, 55) y Melilla (52, 56) no se admiten como destino si se despacha
+// en la Peninsula o Baleares (error 26501 de la AEAT).
+const CEUTA_Y_MELILLA = ['51', '52', '55', '56'];
+const RECINTOS_CANARIAS = ['35', '38'];
+function comprobarProvinciaDestino(region, aduanaDespacho, faltan) {
+  const recinto = String(aduanaDespacho || '').slice(4, 6);
+  if (!recinto || !CEUTA_Y_MELILLA.includes(region) || [...CEUTA_Y_MELILLA, ...RECINTOS_CANARIAS].includes(recinto)) return;
+  faltan.push(`provincia de destino: la AEAT no admite Ceuta ni Melilla (${region}) si se despacha en ${aduanaDespacho}; `
+    + 'indica la provincia a la que va la mercancía o despacha en la aduana de esa ciudad');
+}
+
 function contactoDe(contacto, faltan, quien) {
   const c = { nombre: texto(contacto?.name), telefono: texto(contacto?.phone), email: texto(contacto?.email) };
   if (!c.nombre) faltan.push(`nombre de la persona de contacto ${quien}`);
@@ -415,6 +426,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   // La provincia de destino puede no ser la del importador (o no tener este una en España).
   const region = texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
   if (!region) faltan.push('provincia de destino (código postal del importador)');
+  comprobarProvinciaDestino(region, aduanaDespacho, faltan);
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');
 
