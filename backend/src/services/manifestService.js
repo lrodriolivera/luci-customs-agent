@@ -7,6 +7,30 @@ const { normalizarGtin } = require('./aeat/h7Identificadores');
 const { FAST } = require('../config/bedrockModels');
 const logger = require('../config/logger');
 
+const VALOR_MAXIMO_H7 = 150;
+
+/**
+ * Codigo que trae el manifiesto, si sirve para el H7 (NC de 8 cifras o TARIC de
+ * 10). Se usa cuando la IA no da ninguno: antes se perdia y la partida quedaba
+ * en «000000», que la AEAT no admite.
+ */
+const codigoDelManifiesto = (fila) => {
+  const codigo = String(fila.hsCode || '').replace(/[\s.]/g, '');
+  return /^(\d{8}|\d{10})$/.test(codigo) ? codigo : '';
+};
+
+/** Fila que la IA no ha podido clasificar. */
+const sinClasificar = (fila, line, motivo) => {
+  const valor = parseFloat(fila.value);
+  return {
+    line,
+    hsCode: codigoDelManifiesto(fila),
+    description_normalized: fila.description,
+    eligible_h7: valor <= VALOR_MAXIMO_H7,
+    reason: valor > VALOR_MAXIMO_H7 ? 'Valor supera 150 EUR, requiere H1' : motivo
+  };
+};
+
 class ManifestService {
   constructor() {
     this.aiService = null; // Lazy load
@@ -300,27 +324,11 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
           results.push(...classifications);
         } else {
           // Fallback: mark as unclassified
-          batch.forEach((r, idx) => {
-            results.push({
-              line: i + idx + 1,
-              hsCode: '',
-              description_normalized: r.description,
-              eligible_h7: parseFloat(r.value) <= 150,
-              reason: 'Clasificacion IA no disponible'
-            });
-          });
+          results.push(...batch.map((r, idx) => sinClasificar(r, i + idx + 1, 'Clasificacion IA no disponible')));
         }
       } catch (error) {
         logger.error(`AI classification error batch ${i}: ${error.message}`);
-        batch.forEach((r, idx) => {
-          results.push({
-            line: i + idx + 1,
-            hsCode: '',
-            description_normalized: r.description,
-            eligible_h7: parseFloat(r.value) <= 150,
-            reason: 'Error en clasificacion IA'
-          });
-        });
+        results.push(...batch.map((r, idx) => sinClasificar(r, i + idx + 1, 'Error en clasificacion IA')));
       }
     }
 
@@ -422,7 +430,7 @@ Si valor>150EUR: eligible_h7=false, reason="Valor supera 150 EUR". Si restringid
         items: [{
           description: classification.description_normalized || row.description,
           // Hasta 10 cifras (TARIC); antes se recortaba a 6 y el H7 nunca llegaba a las 8 de la NC.
-          taricCode: (String(classification.hsCode || '').replace(/\D/g, '') || '000000').substring(0, 10),
+          taricCode: (String(classification.hsCode || '').replace(/\D/g, '') || codigoDelManifiesto(row) || '000000').substring(0, 10),
           commercialId: (row.commercialId || '').trim() || undefined,
           manufacturerRef: (row.manufacturerRef || '').trim() || undefined,
           gtin: normalizarGtin(row.gtin),

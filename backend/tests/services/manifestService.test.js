@@ -163,6 +163,23 @@ describe('classifyWithAI', () => {
     expect(r[0].reason).toMatch(/Error en clasificacion/i);
   });
 
+  test('sin IA conserva el código del manifiesto (8 o 10 cifras) y no inventa otro', async () => {
+    fakeCallClaude.mockRejectedValue(new Error('sin saldo'));
+    const r = await manifestService.classifyWithAI([
+      { description: 'Libro', value: '45', hsCode: '4901 99 00' },
+      { description: 'Camiseta', value: '45', hsCode: '6109100010' },
+      { description: 'Taza', value: '45', hsCode: '691110' },
+      { description: 'Mapa', value: '45' }
+    ]);
+    expect(r.map((x) => x.hsCode)).toEqual(['49019900', '6109100010', '', '']);
+  });
+
+  test('sin IA, un envío de más de 150 euros va a H1 por su valor, no por el fallo de la IA', async () => {
+    fakeCallClaude.mockRejectedValue(new Error('sin saldo'));
+    const [r] = await manifestService.classifyWithAI([{ description: 'Libro', value: '160', hsCode: '49019900' }]);
+    expect(r).toMatchObject({ eligible_h7: false, reason: 'Valor supera 150 EUR, requiere H1' });
+  });
+
   test('trocea en lotes: 2 lotes de batchSize=1 = 2 llamadas', async () => {
     fakeCallClaude.mockImplementation(async () => ({ content: iaOk([{ line: 1, hsCode: '610910', eligible_h7: true }]) }));
     const rows = [{ description: 'A', value: '10' }, { description: 'B', value: '20' }];
