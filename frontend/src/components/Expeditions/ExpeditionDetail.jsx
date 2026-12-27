@@ -53,6 +53,7 @@ import { estadoDeclaracion, estadoExpediente } from '../../constants/estadosExpe
 import { infoCanal } from '../../utils/canalAeat'
 import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../utils/inconsistencias'
 import DocumentUploader from './DocumentUploader'
+import FichaTecnicaRecomendada from './FichaTecnicaRecomendada'
 import DocumentReader from './DocumentReader'
 
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
@@ -204,7 +205,9 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderRiskAnalysis = (data) => {
     if (!data) return null
-    const nivelRiesgo = String(data.overallRiskLevel || data.riskLevel || '').toLowerCase()
+    const nivel = String(data.overallRiskLevel || data.riskLevel || '').toLowerCase()
+    // CRITICAL no casaba con ninguna rama y se pintaba en verde como «Riesgo Bajo».
+    const nivelRiesgo = nivel === 'critical' ? 'high' : nivel
     return (
       <div className="space-y-4">
         {/* Overall Risk Level */}
@@ -316,10 +319,6 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
 
   const renderInconsistencies = (data) => {
     if (!data) return null
-    // Un análisis que no terminó no es un expediente sin problemas.
-    if (data.analysisFailed) {
-      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
-    }
     return (
       <div className="space-y-4">
         {/* Summary */}
@@ -493,6 +492,11 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
       )
     }
 
+    // Un análisis que no terminó no es un expediente sin problemas ni de riesgo bajo.
+    if (currentResult.analysisFailed) {
+      return <p role="alert" className="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800">{t('expeditions.analysisIncomplete')}</p>
+    }
+
     switch (activeTab) {
       case 'documents':
         return renderDocumentSuggestions(currentResult)
@@ -562,7 +566,14 @@ function ExpeditionAIPanel({ expedition, onClose, onRefresh }) {
               <span className="ml-2 text-gray-500">{t('expeditions.analyzingWithAI')}</span>
             </div>
           ) : (
-            renderContent()
+            <>
+              {results[activeTab]?.respaldoLocal && (
+                <p role="note" className="mb-4 p-3 text-sm bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+                  {t('expeditions.analysisByFallback')}
+                </p>
+              )}
+              {renderContent()}
+            </>
           )}
         </div>
 
@@ -1232,6 +1243,7 @@ export default function ExpeditionDetail() {
               </div>
             )}
 
+            <FichaTecnicaRecomendada expedition={expedition} />
             <DocumentUploader expeditionId={id} onUploaded={handleDocumentUploaded} />
           </div>
 

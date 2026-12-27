@@ -139,6 +139,14 @@ const DOCUMENT_DEFINITIONS = {
     conditions: 'Segun requisitos del cliente'
   },
 
+  // No la exige una norma general: la pide la aduana en la practica (ce18d3).
+  technical_sheet: {
+    name: 'Ficha técnica',
+    description: 'Características, composición y uso del producto',
+    requiredFor: [],
+    conditions: 'Recomendada: la aduana suele pedirla para comprobar la clasificación'
+  },
+
   // Pago de los tributos
   customs_payment_receipt: {
     name: 'Justificante de pago (modelo 031)',
@@ -200,11 +208,11 @@ const PRODUCT_CATEGORIES = {
   },
   chemicals: {
     pattern: /quimic|chemical|toxic|peligros|dangerous/i,
-    requiredDocs: ['import_license']
+    requiredDocs: ['import_license', 'technical_sheet']
   },
   electronics: {
     pattern: /electron|electric|ordenador|computer|telefono|phone|maquina|machine/i,
-    requiredDocs: ['ce_certificate']
+    requiredDocs: ['ce_certificate', 'technical_sheet']
   }
 };
 
@@ -253,7 +261,8 @@ function getChecklist(operationType, transportMode, goods = []) {
   }
 
   // 3. Documentos condicionales segun producto
-  const goodsDescriptions = goods.map(g => g.description || '').join(' ');
+  // Sin tildes: los patrones no las llevan y «cable eléctrico» no casaba.
+  const goodsDescriptions = goods.map(g => g.description || '').join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   Object.entries(PRODUCT_CATEGORIES).forEach(([category, config]) => {
     if (config.pattern.test(goodsDescriptions)) {

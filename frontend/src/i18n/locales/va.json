@@ -447,6 +447,9 @@
     "pendingValidation": "Pendent",
     "noDocuments": "No hi ha documents pujats",
     "clientCanUpload": "El client pot pujar-los des del portal",
+    "technicalSheetRecommended": "Recomanat: puja la fitxa tècnica del producte. No és obligatòria, però la duana la sol demanar per a comprovar la classificació.",
+    "analysisFallbackRunning": "La IA principal no respon. Analitza el model de reserva: pot tardar uns minuts. No tanques la pàgina.",
+    "analysisByFallback": "Anàlisi del model de reserva: la IA principal no està disponible. Comprova-la abans d’utilitzar-la.",
     "documentChecklist": "Checklist de Documents",
     "required": "Requerit",
     "loadingChecklist": "Carregant checklist...",
@@ -589,6 +592,7 @@
       "export_license": "Llicència d'exportació",
       "ce_certificate": "Certificat CE",
       "quality_certificate": "Certificat de qualitat",
+      "technical_sheet": "Fitxa tècnica",
       "customs_payment_receipt": "Justificant de pagament (model 031)",
       "other": "Altre",
       "plastic_recycled_certificate": "Certificat de plàstic reciclat"

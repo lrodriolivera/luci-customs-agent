@@ -417,6 +417,21 @@ const transitController = {
     }
   },
 
+  /**
+   * POST /api/transit/:id/incidents
+   * Registrar una incidencia del transporte (registro interno)
+   */
+  async recordIncident(req, res) {
+    try {
+      const transit = await transitService.recordIncident(req.params.id, req.body, req.user);
+      res.status(201).json({ success: true, data: transit, message: 'Incidencia registrada' });
+    } catch (error) {
+      console.error('Error recording transit incident:', error.message);
+      const status = error.message === 'Transito no encontrado' ? 404 : 400;
+      res.status(status).json({ success: false, error: error.message });
+    }
+  },
+
   // ===========================================
   // AI ENDPOINTS - LUCI Integration
   // ===========================================

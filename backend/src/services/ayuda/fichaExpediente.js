@@ -5,6 +5,7 @@
  * desconocido al importador (que es el propio cliente) e inventaban el pais de
  * destino a partir del puerto del incoterm (UAT por IA, 26/Dic/2026).
  */
+const { DOCUMENT_DEFINITIONS } = require('../../utils/documentChecklists');
 const SIN_DATOS = 'Sin datos';
 const MAX_LECTURA = 3000;
 
@@ -70,4 +71,19 @@ CRITERIO:
 `;
 }
 
-module.exports = { fichaExpediente, importe };
+/**
+ * En una exportacion el exportador es el cliente y el campo propio suele ir
+ * vacio: mandarlo como «N/A» hacia que el modelo lo denunciara como un error grave.
+ */
+function exportadorDe({ operationType, exporter, client }) {
+  if (exporter?.companyName || operationType !== 'export' || !client?.companyName) return exporter || {};
+  return { companyName: `${client.companyName} (es el cliente)`, country: client.address?.country, vatNumber: client.nif };
+}
+
+/** «dispatch_authorization» a secas se tomaba por la declaracion de exportacion. */
+function nombreDocumento(tipo) {
+  const definicion = DOCUMENT_DEFINITIONS[tipo];
+  return definicion ? `${tipo} (${definicion.name}: ${definicion.description})` : tipo;
+}
+
+module.exports = { fichaExpediente, importe, exportadorDe, nombreDocumento };

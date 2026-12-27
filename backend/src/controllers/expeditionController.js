@@ -2,6 +2,7 @@ const { Expedition, ChatMessage } = require('../models');
 const logger = require('../config/logger');
 const documentChecklists = require('../utils/documentChecklists');
 const emailService = require('../services/emailService');
+const { iniciarTrabajo, responderTrabajo } = require('../services/trabajosRespaldo');
 const aiService = require('../services/aiService');
 const { ensureSameTenant } = require('../utils/tenantGuard');
 const { eoriDe } = require('../services/forms/identificadorAduanero');
@@ -789,89 +790,86 @@ function calculateDocumentCompletion(checklist) {
 // AI ENDPOINTS
 // ===========================================
 
-/**
- * Sugerir documentos faltantes con IA
- * POST /api/expeditions/:id/ai/suggest-documents
- */
-const aiSuggestDocuments = async (req, res) => {
-  try {
-    const expedition = await Expedition.findById(req.params.id);
+const banderasDeRiesgo = (problemas) => problemas.map((p) => ({
+  type: p.type,
+  severity: ['IMMEDIATE', 'HIGH'].includes(p.priority) ? 'high' : 'medium',
+  description: p.description
+}));
 
-    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
-
-    logger.info(`AI: Analizando documentos faltantes para ${expedition.expeditionId}`);
-
-    const analysis = await aiService.suggestMissingDocuments(expedition);
-
-    // Guardar análisis en el expediente
-    if (!expedition.aiAnalysis) expedition.aiAnalysis = {};
-    expedition.aiAnalysis.documentSuggestions = {
-      ...analysis,
-      analyzedAt: new Date()
-    };
-    expedition.aiAnalysis.lastAnalysisAt = new Date();
-    await expedition.save();
-
-    res.json({
-      success: true,
-      data: analysis
-    });
-
-  } catch (error) {
-    logger.error('Error en AI suggest documents:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Error al analizar documentos'
-    });
+/** Guarda un analisis de IA en el expediente, en su campo de `aiAnalysis`. */
+async function guardarAnalisis(expedition, campo, analysis) {
+  const ahora = new Date();
+  if (!expedition.aiAnalysis) expedition.aiAnalysis = {};
+  expedition.aiAnalysis[campo] = { ...analysis, analyzedAt: ahora };
+  if (campo === 'riskAnalysis' && analysis.criticalIssues?.length > 0) {
+    expedition.aiAnalysis.riskFlags = banderasDeRiesgo(analysis.criticalIssues);
   }
-};
+  expedition.aiAnalysis.lastAnalysisAt = ahora;
+  await expedition.save();
+}
 
 /**
- * Análisis de riesgo del expediente con IA
- * POST /api/expeditions/:id/ai/analyze-risk
+ * Manejador de un analisis de IA del expediente. Si la IA principal falla y hay
+ * modelo de respaldo, responde 202 con un `trabajo` que se consulta en
+ * GET /api/expeditions/:id/ai/<ruta>/:trabajo.
  */
-const aiAnalyzeRisk = async (req, res) => {
+const manejadorDeAnalisis = ({ metodo, campo, error: mensajeError }) => async (req, res) => {
   try {
     const expedition = await Expedition.findById(req.params.id);
-
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
 
-    logger.info(`AI: Analizando riesgo para ${expedition.expeditionId}`);
-
-    const analysis = await aiService.analyzeExpeditionRisk(expedition);
-
-    // Guardar análisis en el expediente
-    if (!expedition.aiAnalysis) expedition.aiAnalysis = {};
-    expedition.aiAnalysis.riskAnalysis = {
-      ...analysis,
-      analyzedAt: new Date()
-    };
-
-    // Actualizar riskFlags si existen
-    if (analysis.criticalIssues && analysis.criticalIssues.length > 0) {
-      expedition.aiAnalysis.riskFlags = analysis.criticalIssues.map(issue => ({
-        type: issue.type,
-        severity: issue.priority === 'IMMEDIATE' ? 'high' : issue.priority === 'HIGH' ? 'high' : 'medium',
-        description: issue.description
-      }));
+    logger.info(`AI: ${metodo} para ${expedition.expeditionId}`);
+    let analysis;
+    try {
+      analysis = await aiService[metodo](expedition);
+    } catch (error) {
+      if (!aiService.modeloRespaldo) throw error;
+      logger.warn(`${metodo}: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+      const pedidoEn = new Date();
+      const trabajo = iniciarTrabajo(req.user._id, async () => {
+        const respaldo = await aiService.analizarExpedienteConRespaldo(metodo, expedition);
+        // Han pasado minutos: se guarda sobre el expediente de ahora.
+        try {
+          const actual = await Expedition.findById(expedition._id);
+          // Si entretanto alguien ha guardado otro analisis, el suyo es mas reciente.
+          const previo = actual?.aiAnalysis?.[campo]?.analyzedAt;
+          if (actual && !(previo && new Date(previo) > pedidoEn)) await guardarAnalisis(actual, campo, respaldo);
+        } catch (errorAlGuardar) {
+          // La agente ha esperado minutos: el resultado se le entrega igual.
+          logger.error(`${metodo}: analisis de respaldo sin guardar: ${errorAlGuardar.message}`);
+        }
+        return respaldo;
+      });
+      if (!trabajo) {
+        return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
+      }
+      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
     }
-
-    expedition.aiAnalysis.lastAnalysisAt = new Date();
-    await expedition.save();
-
-    res.json({
-      success: true,
-      data: analysis
-    });
-
+    await guardarAnalisis(expedition, campo, analysis);
+    res.json({ success: true, data: analysis });
   } catch (error) {
-    logger.error('Error en AI analyze risk:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Error al analizar riesgo'
-    });
+    logger.error(`Error en ${metodo}:`, error);
+    res.status(500).json({ success: false, error: mensajeError });
   }
 };
+
+/** POST /api/expeditions/:id/ai/suggest-documents */
+const aiSuggestDocuments = manejadorDeAnalisis({
+  metodo: 'suggestMissingDocuments', campo: 'documentSuggestions', error: 'Error al analizar documentos'
+});
+
+/** POST /api/expeditions/:id/ai/analyze-risk */
+const aiAnalyzeRisk = manejadorDeAnalisis({
+  metodo: 'analyzeExpeditionRisk', campo: 'riskAnalysis', error: 'Error al analizar riesgo'
+});
+
+/** POST /api/expeditions/:id/ai/detect-inconsistencies */
+const aiDetectInconsistencies = manejadorDeAnalisis({
+  metodo: 'detectInconsistencies', campo: 'inconsistencies', error: 'Error al detectar inconsistencias'
+});
+
+/** GET /api/expeditions/:id/ai/<ruta>/:trabajo */
+const leerAnalisisPendiente = responderTrabajo('El modelo de respaldo no pudo terminar el análisis');
 
 /**
  * Sugerir clasificación TARIC con IA
@@ -925,44 +923,6 @@ const aiSuggestTaric = async (req, res) => {
 };
 
 /**
- * Detectar inconsistencias con IA
- * POST /api/expeditions/:id/ai/detect-inconsistencies
- */
-const aiDetectInconsistencies = async (req, res) => {
-  try {
-    const expedition = await Expedition.findById(req.params.id);
-
-    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
-
-    logger.info(`AI: Detectando inconsistencias para ${expedition.expeditionId}`);
-
-    const analysis = await aiService.detectInconsistencies(expedition);
-
-    // Guardar análisis en el expediente
-    if (!expedition.aiAnalysis) expedition.aiAnalysis = {};
-    expedition.aiAnalysis.inconsistencies = {
-      ...analysis,
-      analyzedAt: new Date()
-    };
-    expedition.aiAnalysis.lastAnalysisAt = new Date();
-
-    await expedition.save();
-
-    res.json({
-      success: true,
-      data: analysis
-    });
-
-  } catch (error) {
-    logger.error('Error en AI detect inconsistencies:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Error al detectar inconsistencias'
-    });
-  }
-};
-
-/**
  * Análisis completo del expediente con IA
  * POST /api/expeditions/:id/ai/full-analysis
  */
@@ -975,6 +935,13 @@ const aiFullAnalysis = async (req, res) => {
     logger.info(`AI: Análisis completo para ${expedition.expeditionId}`);
 
     const analysis = await aiService.fullExpeditionAnalysis(expedition);
+    // Un analisis fallido se pintaba como un expediente con 0/100 puntos.
+    if (analysis?.error) {
+      return res.status(503).json({
+        success: false,
+        error: 'El análisis completo necesita la IA principal, que ahora no responde. Usa las otras pestañas, que tienen respaldo.'
+      });
+    }
 
     // Calcular next steps basado en el análisis
     const nextSteps = [];
@@ -1364,6 +1331,7 @@ module.exports = {
   aiAnalyzeRisk,
   aiSuggestTaric,
   aiDetectInconsistencies,
+  leerAnalisisPendiente,
   aiFullAnalysis,
   getAiAnalysis,
   applyTaricSuggestion

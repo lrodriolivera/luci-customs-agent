@@ -85,6 +85,9 @@ router.post('/:id/ai/detect-inconsistencies', expeditionValidators.getById, expe
 router.post('/:id/ai/full-analysis', expeditionValidators.getById, expeditionController.aiFullAnalysis);
 
 // Obtener último análisis IA
+// Analisis que hace el modelo de respaldo en segundo plano
+router.get('/:id/ai/:analisis(suggest-documents|analyze-risk|detect-inconsistencies)/:trabajo', expeditionValidators.getById, expeditionController.leerAnalisisPendiente);
+
 router.get('/:id/ai/analysis', expeditionValidators.getById, expeditionController.getAiAnalysis);
 
 // Aplicar sugerencia de clasificación TARIC a un item

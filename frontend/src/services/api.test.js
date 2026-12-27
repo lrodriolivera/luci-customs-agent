@@ -605,6 +605,16 @@ describe('api.js — classificationAPI', () => {
       expect(mockApi.get).toHaveBeenCalledWith('/api/classification/suggest/t1')
     })
 
+    it('los análisis del expediente también esperan al respaldo', async () => {
+      const api = await import('./api.js')
+      const analisis = { status: 200, data: { success: true, data: { inconsistencies: [], respaldoLocal: true } } }
+      mockApi.get.mockImplementation(async (ruta) => (ruta.endsWith('/t1') ? analisis : { data: { data: {} } }))
+      const espera = api.expeditionsAPI.aiDetectInconsistencies('e1')
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(await espera).toBe(analisis)
+      expect(mockApi.get).toHaveBeenCalledWith('/api/expeditions/e1/ai/detect-inconsistencies/t1')
+    })
+
     it('si el respaldo falla, deja de esperar', async () => {
       const api = await import('./api.js')
       mockApi.get.mockRejectedValueOnce(Object.assign(new Error('502'), { response: { status: 502 } }))

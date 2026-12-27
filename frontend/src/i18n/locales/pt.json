@@ -447,6 +447,9 @@
     "pendingValidation": "Pendente",
     "noDocuments": "Nao existem documentos carregados",
     "clientCanUpload": "O cliente pode carrega-los a partir do portal",
+    "technicalSheetRecommended": "Recomendado: carregue a ficha técnica do produto. Não é obrigatória, mas a alfândega costuma pedi-la para verificar a classificação.",
+    "analysisFallbackRunning": "A IA principal não responde. O modelo de reserva está a analisar: pode demorar alguns minutos. Não feche a página.",
+    "analysisByFallback": "Análise do modelo de reserva: a IA principal não está disponível. Verifique-a antes de a usar.",
     "documentChecklist": "Checklist de Documentos",
     "required": "Obrigatorio",
     "loadingChecklist": "A carregar checklist...",
@@ -589,6 +592,7 @@
       "export_license": "Licença de exportação",
       "ce_certificate": "Certificado CE",
       "quality_certificate": "Certificado de qualidade",
+      "technical_sheet": "Ficha técnica",
       "customs_payment_receipt": "Comprovativo de pagamento (modelo 031)",
       "other": "Outro",
       "plastic_recycled_certificate": "Certificado de plástico reciclado"

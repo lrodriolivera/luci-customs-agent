@@ -11,7 +11,7 @@ const { getCache } = require('./cacheService');
 const { escapeRegex } = require('../utils/escapeRegex');
 const { sinSaltosHtml } = require('../utils/descripcionTaric');
 const { GUIA_LUCI } = require('./ayuda/guiaLuci');
-const { fichaExpediente, importe } = require('./ayuda/fichaExpediente');
+const { fichaExpediente, importe, exportadorDe, nombreDocumento } = require('./ayuda/fichaExpediente');
 const { bloqueNormativaVigente } = require('./ayuda/normativaVigente');
 const { bloqueCriteriosOficiales } = require('./clasificacion/criteriosOficiales');
 const { limpiarAvisos, limpiarRazonamiento } = require('./clasificacion/avisosClasificacion');
@@ -41,6 +41,7 @@ const { OPUS: OPUS_MODEL, SONNET: SONNET_MODEL, FAST: FAST_MODEL, labelFor } = r
 const { crearLectorLocal, leerConLocal } = require('./lectorLocal');
 const { clasificarConModeloLocal } = require('./clasificacion/clasificadorLocal');
 const { consultarModeloLocal } = require('./normativa/consultaLocal');
+const { analizarConRespaldo, depurarAnalisis } = require('./expediente/analisisRespaldo');
 const { crearClienteAnthropic, enviarConAnthropic, MIN_MAX_TOKENS } = require('./anthropicProvider');
 
 const AVISO_LECTOR_LOCAL = 'Leído con el modelo de respaldo: revisa cada dato con el documento delante.';
@@ -831,6 +832,11 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       confidence: selectedModel === FAST_MODEL ? 70 : 80,
       sources: []
     };
+  }
+
+  /** Uno de los analisis del expediente con el modelo de respaldo. Tarda minutos: solo en segundo plano. */
+  async analizarExpedienteConRespaldo(metodo, expedition) {
+    return depurarAnalisis(metodo, await this[metodo](expedition, { respaldo: true }), expedition);
   }
 
   /** Preguntar al modelo de respaldo, con la normativa delante. Tarda minutos: solo en segundo plano. */
@@ -3879,7 +3885,7 @@ Responde en JSON:
   /**
    * Sugerir documentos faltantes basado en el análisis del expediente
    */
-  async suggestMissingDocuments(expedition) {
+  async suggestMissingDocuments(expedition, { respaldo = false } = {}) {
     const prompt = `Analiza este expediente aduanero y sugiere documentos faltantes o adicionales necesarios.
 
 EXPEDIENTE:
@@ -3894,8 +3900,8 @@ CLIENTE/OPERADOR:
 - EORI: ${expedition.client?.eori || 'No especificado'}
 
 EXPORTADOR/PROVEEDOR:
-- Empresa: ${expedition.exporter?.companyName || 'No especificado'}
-- País: ${expedition.exporter?.country || 'No especificado'}
+- Empresa: ${exportadorDe(expedition).companyName || 'No especificado'}
+- País: ${exportadorDe(expedition).country || 'No especificado'}
 
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
@@ -3908,7 +3914,7 @@ Item ${i + 1}:
 `).join('') || 'Sin mercancías registradas'}
 
 DOCUMENTOS ACTUALES EN CHECKLIST:
-${expedition.documentChecklist?.map(d => `- ${d.documentType}: ${d.required ? 'Requerido' : 'Opcional'} - ${d.received ? '✓ Recibido' : '✗ Pendiente'}`).join('\n') || 'Sin checklist'}
+${expedition.documentChecklist?.map(d => `- ${nombreDocumento(d.documentType)}: ${d.required ? 'Requerido' : 'Opcional'} - ${d.received ? '✓ Recibido' : '✗ Pendiente'}`).join('\n') || 'Sin checklist'}
 
 DOCUMENTOS YA SUBIDOS:
 ${expedition.documents?.map(d => `- ${d.type}: ${d.originalName} (${d.status})`).join('\n') || 'Sin documentos'}
@@ -3966,7 +3972,7 @@ Responde en JSON:
   "summary": "Resumen ejecutivo del estado documental"
 }`;
 
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt);
+    const result = await (respaldo ? analizarConRespaldo(this.modeloRespaldo, prompt) : this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.documentValidation, prompt));
 
     try {
       // _parseJsonRespuesta rescata las respuestas truncadas (sin valla de
@@ -3998,7 +4004,7 @@ Responde en JSON:
   /**
    * Análisis de riesgo del expediente
    */
-  async analyzeExpeditionRisk(expedition) {
+  async analyzeExpeditionRisk(expedition, { respaldo = false } = {}) {
     const prompt = `Realiza un análisis de riesgo completo para este expediente aduanero.
 
 EXPEDIENTE:
@@ -4010,7 +4016,7 @@ EXPEDIENTE:
 
 OPERADORES:
 - Cliente: ${expedition.client?.companyName} (NIF: ${expedition.client?.nif}, EORI: ${expedition.client?.eori})
-- Exportador: ${expedition.exporter?.companyName || 'N/A'} (País: ${expedition.exporter?.country || 'N/A'})
+- Exportador: ${exportadorDe(expedition).companyName || 'N/A'} (País: ${exportadorDe(expedition).country || 'N/A'})
 - Representante: ${expedition.representative?.companyName || 'N/A'}
 
 MERCANCÍAS:
@@ -4117,7 +4123,7 @@ Responde en JSON:
   "summary": "Resumen ejecutivo del análisis de riesgo"
 }`;
 
-    const result = await this.callClaude(SONNET_MODEL, SYSTEM_PROMPTS.chatAgent('es'), prompt, { maxTokens: 4096, timeout: 90000 });
+    const result = await (respaldo ? analizarConRespaldo(this.modeloRespaldo, prompt) : this.callClaude(SONNET_MODEL, SYSTEM_PROMPTS.chatAgent('es'), prompt, { maxTokens: 4096, timeout: 90000 }));
 
     try {
       // _parseJsonRespuesta rescata las respuestas truncadas que el regex
@@ -4298,7 +4304,7 @@ Responde en JSON:
   /**
    * Detectar inconsistencias en los datos del expediente
    */
-  async detectInconsistencies(expedition) {
+  async detectInconsistencies(expedition, { respaldo = false } = {}) {
     const prompt = `Analiza este expediente aduanero y detecta cualquier inconsistencia o error en los datos.
 
 DATOS DEL EXPEDIENTE:
@@ -4314,9 +4320,9 @@ CLIENTE:
 - País: ${expedition.client?.address?.country || 'N/A'}
 
 EXPORTADOR:
-- Empresa: ${expedition.exporter?.companyName || 'N/A'}
-- País: ${expedition.exporter?.country || 'N/A'}
-- VAT: ${expedition.exporter?.vatNumber || 'N/A'}
+- Empresa: ${exportadorDe(expedition).companyName || 'N/A'}
+- País: ${exportadorDe(expedition).country || 'N/A'}
+- VAT: ${exportadorDe(expedition).vatNumber || 'N/A'}
 
 MERCANCÍAS:
 ${expedition.goods?.map((g, i) => `
@@ -4401,7 +4407,7 @@ Responde en JSON:
   "summary": "Resumen del análisis de consistencia"
 }`;
 
-    const result = await this.callClaude(FAST_MODEL, SYSTEM_PROMPTS.documentValidation, prompt, { maxTokens: 4096 });
+    const result = await (respaldo ? analizarConRespaldo(this.modeloRespaldo, prompt) : this.callClaude(FAST_MODEL, SYSTEM_PROMPTS.documentValidation, prompt, { maxTokens: 4096 }));
 
     try {
       return {

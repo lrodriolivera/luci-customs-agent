@@ -38,13 +38,15 @@ const analisisGuardado = async (id, campo) => {
  * nuevo; el anterior nunca se presenta como el resultado de esta peticion.
  */
 const lanzarAnalisisIA = async (id, ruta, campo) => {
+  const url = `/api/expeditions/${seg(id)}/ai/${seg(ruta)}`
   // Sin saber cual era el anterior no se puede distinguir el nuevo.
   const previo = analisisGuardado(id, campo).then(
     (a) => ({ conocido: true, fecha: a?.analyzedAt }),
     () => ({ conocido: false })
   )
   try {
-    return await api.post(`/api/expeditions/${seg(id)}/ai/${seg(ruta)}`, {}, { timeout: TIMEOUT_ANALISIS_IA })
+    const respuesta = await api.post(url, {}, { timeout: TIMEOUT_ANALISIS_IA })
+    return await esperarRespaldo(respuesta, url, 'expeditions.analysisFallbackRunning')
   } catch (error) {
     const anterior = await previo
     if (!esCorteDeEspera(error) || !anterior.conocido) throw error
@@ -60,19 +62,18 @@ const lanzarAnalisisIA = async (id, ruta, campo) => {
 }
 
 /**
- * Pide algo a la IA. Si la principal no responde, el servidor lo deja en segundo
- * plano con el modelo de respaldo (202) y aqui se espera el resultado.
+ * Si la IA principal no responde, el servidor deja la peticion en segundo plano
+ * con el modelo de respaldo (202) y aqui se espera el resultado.
  */
-const pedirConRespaldo = async (ruta, data, claveAviso) => {
-  let respuesta = await api.post(ruta, data, { timeout: 90000 })
+const esperarRespaldo = async (respuesta, ruta, claveAviso) => {
   const { pendiente, trabajo } = respuesta?.data?.data || {}
   if (!pendiente) return respuesta
   toast(i18n.t(claveAviso), { icon: '⏳', duration: 12000 })
   for (let i = 0; i < ESPERA_RESPALDO.intentos; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, ESPERA_RESPALDO.cada))
     try {
-      respuesta = await api.get(`${ruta}/${seg(trabajo)}`)
-      if (!respuesta?.data?.data?.pendiente) return respuesta
+      const actual = await api.get(`${ruta}/${seg(trabajo)}`)
+      if (!actual?.data?.data?.pendiente) return actual
     } catch (error) {
       // Un corte no pierde el trabajo; que el servidor diga que ha fallado, si.
       if (error?.response && !CORTE_PASAJERO.includes(error.response.status)) throw error
@@ -80,6 +81,9 @@ const pedirConRespaldo = async (ruta, data, claveAviso) => {
   }
   throw new Error('El modelo de respaldo no ha terminado a tiempo')
 }
+
+const pedirConRespaldo = async (ruta, data, claveAviso) =>
+  esperarRespaldo(await api.post(ruta, data, { timeout: 90000 }), ruta, claveAviso)
 
 const pedirClasificacion = (data) => pedirConRespaldo('/api/classification/suggest', data, 'classification.fallbackRunning')
 
@@ -704,6 +708,7 @@ export const transitAPI = {
   releaseAtDeparture: (id) => api.post(`/api/transit/${seg(id)}/release-departure`),
   startTransit: (id) => api.post(`/api/transit/${seg(id)}/start`),
   recordTransitOffice: (id, data) => api.post(`/api/transit/${seg(id)}/transit-office`, data),
+  recordIncident: (id, data) => api.post(`/api/transit/${seg(id)}/incidents`, data),
   notifyArrival: (id, data) => api.post(`/api/transit/${seg(id)}/arrival`, data),
   notifyUnloading: (id, data) => api.post(`/api/transit/${seg(id)}/unloading`, data),
   // Mensajes del operador en la aduana de partida (NCTS6)

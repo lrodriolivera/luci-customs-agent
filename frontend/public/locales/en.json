@@ -447,6 +447,9 @@
     "pendingValidation": "Pending",
     "noDocuments": "No documents uploaded",
     "clientCanUpload": "The client can upload them from the portal",
+    "technicalSheetRecommended": "Recommended: upload the product’s technical data sheet. It is not mandatory, but customs often asks for it to check the classification.",
+    "analysisFallbackRunning": "The main AI is not responding. The backup model is running the analysis: it may take a few minutes. Do not close the page.",
+    "analysisByFallback": "Analysis by the backup model: the main AI is unavailable. Check it before using it.",
     "documentChecklist": "Document Checklist",
     "required": "Required",
     "loadingChecklist": "Loading checklist...",
@@ -589,6 +592,7 @@
       "export_license": "Export licence",
       "ce_certificate": "CE certificate",
       "quality_certificate": "Quality certificate",
+      "technical_sheet": "Technical data sheet",
       "customs_payment_receipt": "Proof of payment (form 031)",
       "other": "Other",
       "plastic_recycled_certificate": "Recycled plastic certificate"

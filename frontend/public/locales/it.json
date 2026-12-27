@@ -447,6 +447,9 @@
     "pendingValidation": "In attesa",
     "noDocuments": "Non ci sono documenti subidos",
     "clientCanUpload": "El cliente puede subirlos desde el portal",
+    "technicalSheetRecommended": "Consigliato: carica la scheda tecnica del prodotto. Non è obbligatoria, ma la dogana la chiede spesso per verificare la classificazione.",
+    "analysisFallbackRunning": "L’IA principale non risponde. L’analisi è affidata al modello di riserva: può richiedere alcuni minuti. Non chiudere la pagina.",
+    "analysisByFallback": "Analisi del modello di riserva: l’IA principale non è disponibile. Verificala prima di usarla.",
     "documentChecklist": "Checklist de Documenti",
     "required": "Requerido",
     "loadingChecklist": "Caricamento checklist...",
@@ -589,6 +592,7 @@
       "export_license": "Licenza di esportazione",
       "ce_certificate": "Certificato CE",
       "quality_certificate": "Certificato di qualità",
+      "technical_sheet": "Scheda tecnica",
       "customs_payment_receipt": "Ricevuta di pagamento (modello 031)",
       "other": "Altro",
       "plastic_recycled_certificate": "Certificato di plastica riciclata"

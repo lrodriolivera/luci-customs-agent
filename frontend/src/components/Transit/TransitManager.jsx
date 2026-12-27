@@ -45,6 +45,7 @@ import { accionesNctsOperador, FormularioNctsOperador } from './TransitOperadorN
 import { formularioVacio, partidaVacia, transitoAFormulario, formularioATransito } from './transitFormulario'
 import TransitBultos from './TransitBultos'
 import RevisionTransito from './RevisionTransito'
+import IncidenciasTransito from './IncidenciasTransito'
 
 const TRANSIT_TYPES = {
   T1: { label: 'T1 - No Union', color: 'blue', description: 'Mercancias no comunitarias' },
@@ -1276,6 +1277,8 @@ export default function TransitManager() {
                           </div>
 
                           <RevisionTransito revision={transit.revision} />
+
+                          <IncidenciasTransito transit={transit} onHecho={loadData} />
 
                           {/* Por que faltan "Notificar Llegada"/"Notificar Descarga":
                               el transito no termina en Espana y esos avisos se
