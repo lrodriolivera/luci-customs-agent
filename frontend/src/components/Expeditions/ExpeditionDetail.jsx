@@ -44,6 +44,7 @@ import RepresentationCard from './RepresentationCard'
 import H1DataCard from './H1DataCard'
 import ModoPresentacionH1 from './ModoPresentacionH1'
 import FaltanParaPresentar from './FaltanParaPresentar'
+import RechazoAeat from './RechazoAeat'
 import AnuladaPorLaAduana from './AnuladaPorLaAduana'
 import { yaPresentada } from '../../utils/declaracionPresentada'
 import AesDatosSalida from './AesDatosSalida'
@@ -602,6 +603,7 @@ export default function ExpeditionDetail() {
   const [modoPresentacion, setModoPresentacion] = useState('')
   // Datos que faltan para presentar (422 con `faltan`): se listan en vez de un toast largo.
   const [faltanPresentar, setFaltanPresentar] = useState(null)
+  const [rechazoAeat, setRechazoAeat] = useState(null)
   const [portalLink, setPortalLink] = useState(null)
   const [showPortalModal, setShowPortalModal] = useState(false)
   const [showAIPanel, setShowAIPanel] = useState(false)
@@ -886,6 +888,7 @@ export default function ExpeditionDetail() {
     setSubmittingToAEAT(true)
     setAeatResult(null)
     setFaltanPresentar(null)
+    setRechazoAeat(null)
     try {
       const modo = expedition.declaration?.type === 'AES' ? '' : modoPresentacion
       const response = opciones.confirmarDiferenciasAeat
@@ -937,6 +940,7 @@ export default function ExpeditionDetail() {
         return
       }
       console.error('AEAT submission error:', error)
+      if (datos?.aeatResponse) setRechazoAeat({ mensaje: datos.error, errores: datos.aeatResponse.errores })
       toast.error(datos?.error || t('expeditions.aeatSubmitError'))
     } finally {
       setSubmittingToAEAT(false)
@@ -1454,6 +1458,9 @@ export default function ExpeditionDetail() {
                   </p>
                   {faltanPresentar && (
                     <FaltanParaPresentar tipo={faltanPresentar.tipo} faltan={faltanPresentar.faltan} onCerrar={() => setFaltanPresentar(null)} />
+                  )}
+                  {rechazoAeat && (
+                    <RechazoAeat mensaje={rechazoAeat.mensaje} errores={rechazoAeat.errores} onCerrar={() => setRechazoAeat(null)} />
                   )}
                 </div>
               )}
