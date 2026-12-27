@@ -597,9 +597,10 @@ describe('api.js — classificationAPI', () => {
 
     it('espera el resultado, aunque la red falle un momento', async () => {
       const api = await import('./api.js')
-      mockApi.get.mockResolvedValueOnce(pendiente).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce(hecho)
+      mockApi.get.mockResolvedValueOnce(pendiente).mockRejectedValueOnce(new Error('Network Error'))
+        .mockRejectedValueOnce(Object.assign(new Error('429'), { response: { status: 429 } })).mockResolvedValueOnce(hecho)
       const espera = api.classificationAPI.classify({ description: 'Guitarra' })
-      await vi.advanceTimersByTimeAsync(15000)
+      await vi.advanceTimersByTimeAsync(40000)
       expect(await espera).toBe(hecho)
       expect(mockApi.get).toHaveBeenCalledWith('/api/classification/suggest/t1')
     })
@@ -608,7 +609,7 @@ describe('api.js — classificationAPI', () => {
       const api = await import('./api.js')
       mockApi.get.mockRejectedValueOnce(Object.assign(new Error('502'), { response: { status: 502 } }))
       const espera = expect(api.classificationAPI.classify({ description: 'Guitarra' })).rejects.toThrow('502')
-      await vi.advanceTimersByTimeAsync(5000)
+      await vi.advanceTimersByTimeAsync(10000)
       await espera
     })
   })

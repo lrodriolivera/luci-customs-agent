@@ -19,7 +19,9 @@ const TIMEOUT_GENERAR = 180000
 const TIMEOUT_ANALISIS_IA = 180000
 const ESPERA_ANALISIS = { cada: 5000, intentos: 24 }
 // El modelo de respaldo tarda unos minutos por peticion, y puede haber cola.
-const ESPERA_RESPALDO = { cada: 5000, intentos: 240 }
+const ESPERA_RESPALDO = { cada: 10000, intentos: 120 }
+// Cortes pasajeros del proxy o del limite de peticiones: el trabajo sigue vivo.
+const CORTE_PASAJERO = [429, 503, 504, 524]
 
 const esCorteDeEspera = (error) =>
   error?.code === 'ECONNABORTED' || [504, 524].includes(error?.response?.status)
@@ -72,8 +74,8 @@ const pedirConRespaldo = async (ruta, data, claveAviso) => {
       respuesta = await api.get(`${ruta}/${seg(trabajo)}`)
       if (!respuesta?.data?.data?.pendiente) return respuesta
     } catch (error) {
-      // Un corte de red no pierde el trabajo; una respuesta de error, si.
-      if (error?.response) throw error
+      // Un corte no pierde el trabajo; que el servidor diga que ha fallado, si.
+      if (error?.response && !CORTE_PASAJERO.includes(error.response.status)) throw error
     }
   }
   throw new Error('El modelo de respaldo no ha terminado a tiempo')

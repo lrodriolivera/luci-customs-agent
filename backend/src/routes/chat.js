@@ -5,7 +5,7 @@ const { auth } = require('../middleware/auth');
 const aiService = require('../services/aiService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
-const { iniciarTrabajo, responderTrabajo } = require('../services/trabajosRespaldo');
+const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
 
 // Todas las rutas requieren autenticacion
 router.use(auth);
@@ -106,7 +106,8 @@ router.post('/ask-luci', async (req, res) => {
     const peticion = [question, language || 'es', Array.isArray(history) ? history : []];
     let response;
     try {
-      response = await aiService.askLuci(...peticion);
+      const principal = aiService.askLuci(...peticion);
+      response = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
     } catch (error) {
       if (!aiService.modeloRespaldo) throw error;
       logger.warn(`LUCI: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);

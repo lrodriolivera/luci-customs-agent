@@ -13,7 +13,7 @@ describe('consultas al modelo de respaldo', () => {
   test('da los artículos elegidos, sin los inventados, y enlaza los citados', async () => {
     preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['CAU 149 · Plazo', 'CAU 99999'] });
     preguntar.mockResolvedValue('90 días (CAU 149).');
-    const r = await consultarModeloLocal(MODELO, { pregunta: '¿Cuánto dura el depósito temporal?', historial: [{ role: 'user', content: 'Hola' }], guiaDeUso: 'GUIA' });
+    const r = await consultarModeloLocal(MODELO, { pregunta: '¿Cuánto dura el depósito temporal?', historial: [null, { role: 'user', content: 'Hola' }], guiaDeUso: 'GUIA' });
     const [, sistema, usuario] = preguntar.mock.calls[0];
     expect(sistema).toContain('SOLO con los articulos facilitados');
     expect(usuario).toContain('### CAU 149 (Código Aduanero');

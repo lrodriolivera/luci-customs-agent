@@ -18,7 +18,7 @@ const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
-const { iniciarTrabajo, responderTrabajo } = require('../services/trabajosRespaldo');
+const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
 
 /** Guarda en el expediente las sugerencias de una partida, en lugar de las anteriores. */
 async function guardarSugerencias(expedition, itemIndex, suggestions) {
@@ -34,6 +34,18 @@ async function guardarSugerencias(expedition, itemIndex, suggestions) {
   ];
   expedition.aiAnalysis.lastAnalysisAt = new Date();
   await expedition.save();
+}
+
+/** Guarda minutos despues: solo si la partida sigue siendo la misma. Si no se puede, la agente recibe igual la propuesta. */
+async function guardarRespaldo(anterior, itemIndex, suggestions) {
+  try {
+    const expedition = await Expedition.findById(anterior._id);
+    const descripcion = expedition?.goods?.[itemIndex]?.description;
+    if (!descripcion || descripcion !== anterior.goods?.[itemIndex]?.description) return;
+    await guardarSugerencias(expedition, itemIndex, suggestions);
+  } catch (error) {
+    logger.error(`Clasificacion de respaldo sin guardar en el expediente ${anterior._id}: ${error.message}`);
+  }
 }
 
 /** Respuesta de la clasificacion: sugerencias con sus datos del TARIC y avisos de la IA. */
@@ -89,15 +101,15 @@ const suggestTaricCode = async (req, res) => {
 
     let clasificacion;
     try {
-      clasificacion = await aiService.classifyProduct({ ...peticion, conAvisos: true });
+      const principal = aiService.classifyProduct({ ...peticion, conAvisos: true });
+      clasificacion = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
     } catch (error) {
       if (!aiService.modeloRespaldo) throw error;
       logger.warn(`Clasificacion: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
       // El expediente ya se comprobo que es del tenant de quien lo pide.
       const trabajo = iniciarTrabajo(req.user._id, async () => {
         const respaldo = await aiService.clasificarConRespaldo(peticion);
-        const expedition = expeditionId && itemIndex !== undefined ? await Expedition.findById(expeditionId) : null;
-        if (expedition) await guardarSugerencias(expedition, itemIndex, respaldo.suggestions);
+        if (expeditionId && itemIndex !== undefined) await guardarRespaldo(expeditionContext, itemIndex, respaldo.suggestions);
         return datosDeClasificacion(respaldo, query);
       });
       if (!trabajo) {

@@ -298,6 +298,25 @@ describe('<ExpeditionNew />', () => {
       expect(toast.success).not.toHaveBeenCalled()
     })
 
+    test('mientras clasifica no se puede borrar una partida, y al borrarla después la propuesta sigue a la suya', async () => {
+      let terminar
+      classificationAPI.classify.mockReturnValue(new Promise((r) => { terminar = r }))
+      renderComponent()
+      fireEvent.click(screen.getByText('common.next'))
+      fireEvent.click(screen.getByText('expeditions.addItem'))
+      const descripciones = () => screen.getAllByPlaceholderText('expeditions.descriptionPlaceholder')
+      fireEvent.change(descripciones()[1], { target: { value: 'Pantalones de algodón para mujer' } })
+      fireEvent.click(screen.getAllByText('IA')[1].closest('button'))
+      const papeleras = () => [...document.querySelectorAll('button.text-red-500')]
+      await waitFor(() => expect(papeleras()[0]).toBeDisabled())
+      terminar({ data: { data: { respaldoLocal: true, suggestions: [{ code: '6204621000', confidence: 95 }] } } })
+      await waitFor(() => expect(papeleras()[0]).toBeEnabled())
+      fireEvent.click(papeleras()[0])
+      expect(descripciones()).toHaveLength(1)
+      expect(descripciones()[0]).toHaveValue('Pantalones de algodón para mujer')
+      expect(screen.getByText('expeditions.aiSuggestions')).toBeInTheDocument()
+    })
+
     test('clasificación exitosa con sugerencias rellena el código TARIC', async () => {
       classificationAPI.classify.mockResolvedValue({
         data: {

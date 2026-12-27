@@ -2,9 +2,9 @@
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 const aiService = require('../../src/services/aiService');
-const { TaricCode } = require('../../src/models');
+const { TaricCode, Expedition } = require('../../src/models');
 const { suggestTaricCode, leerSugerenciaPendiente } = require('../../src/controllers/classificationController');
-const { MAX_EN_COLA } = require('../../src/services/trabajosRespaldo');
+const { MAX_POR_USUARIO, conPlazo } = require('../../src/services/trabajosRespaldo');
 
 const respuesta = () => {
   const res = { statusCode: 200 };
@@ -53,14 +53,34 @@ describe('clasificación de respaldo', () => {
     expect(leer(b.cuerpo.data.trabajo).statusCode).toBe(200);
   });
 
-  test('con la cola llena responde 503', async () => {
+  test('una persona no puede ocupar toda la cola', async () => {
     const pendientes = [];
     jest.spyOn(aiService, 'clasificarConRespaldo').mockImplementation(() => new Promise((r) => { pendientes.push(r); }));
-    for (let i = 0; i < MAX_EN_COLA; i += 1) expect((await pedir()).statusCode).toBe(202);
+    for (let i = 0; i < MAX_POR_USUARIO; i += 1) expect((await pedir()).statusCode).toBe(202);
     expect((await pedir()).statusCode).toBe(503);
+    expect((await pedir('otro')).statusCode).toBe(202);
     aiService.clasificarConRespaldo.mockResolvedValue({ suggestions: [] });
     pendientes[0]({ suggestions: [] });
     await vaciarCola();
+  });
+
+  test('no guarda la propuesta si la partida ha cambiado mientras tanto, pero la entrega', async () => {
+    const empresa = 'b'.repeat(24);
+    const antes = { _id: 'e1', tenantId: empresa, goods: [{ description: 'Guitarra de madera' }] };
+    const despues = { ...antes, goods: [{ description: 'Otra cosa' }], save: jest.fn() };
+    jest.spyOn(Expedition, 'findById').mockReturnValueOnce({ lean: () => Promise.resolve(antes) }).mockResolvedValue(despues);
+    jest.spyOn(aiService, 'clasificarConRespaldo').mockResolvedValue({ suggestions: [{ code: '9202903000' }] });
+    const res = respuesta();
+    await suggestTaricCode({ body: { description: 'Guitarra de madera', expeditionId: 'e1', itemIndex: 0 }, user: { _id: 'u9', tenantId: empresa } }, res);
+    expect(res.statusCode).toBe(202);
+    await vaciarCola();
+    expect(leer(res.cuerpo.data.trabajo, 'u9').cuerpo.data.suggestions[0].code).toBe('9202903000');
+    expect(despues.save).not.toHaveBeenCalled();
+  });
+
+  test('si la IA principal se cuelga, se rinde antes que la pantalla', async () => {
+    await expect(conPlazo(new Promise(() => {}), 10)).rejects.toThrow('sin respuesta');
+    await expect(conPlazo(Promise.resolve('ok'), 10)).resolves.toBe('ok');
   });
 
   test('sin modelo de respaldo, el error de siempre', async () => {

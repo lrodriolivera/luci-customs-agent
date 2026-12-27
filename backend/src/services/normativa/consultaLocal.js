@@ -11,6 +11,7 @@ const MAX_ELEGIDOS = 7;
 const MAX_POR_PALABRAS = 5;
 const MAX_ARTICULO = 9000;
 const MAX_TURNO = 1500;
+const MAX_PREGUNTA = 6000;
 const MAX_TURNOS = 4;
 const TOKENS_RAZONAMIENTO = 1500;
 const MAX_TOKENS = 5000;
@@ -23,16 +24,19 @@ const responder = (idioma) => `Eres asesor aduanero en España. Respondes en ${i
 
 Codigos de regimen que no estan en los articulos: 10 exportacion definitiva; 21 exportacion temporal para perfeccionamiento pasivo; 31 reexportacion; 40 despacho a libre practica y a consumo; 42 despacho a libre practica y a consumo con entrega exenta de IVA en otro Estado miembro (articulo 143, apartado 1, letra d), de la Directiva del IVA); 44 destino final; 51 perfeccionamiento activo; 53 importacion temporal; 61 reimportacion; 71 deposito aduanero.`;
 
-const conversacion = (historial) => historial.slice(-MAX_TURNOS)
-  .map((t) => `${t.role === 'assistant' ? 'LUCI' : 'Agente'}: ${String(t.content || '').slice(0, MAX_TURNO)}`).join('\n');
+const turnosValidos = (historial) => historial
+  .filter((t) => ['user', 'assistant'].includes(t?.role) && typeof t.content === 'string' && t.content.trim()).slice(-MAX_TURNOS);
+const conversacion = (turnos) => turnos.map((t) => `${t.role === 'assistant' ? 'LUCI' : 'Agente'}: ${t.content.slice(0, MAX_TURNO)}`).join('\n');
 
 /**
  * @param {{ url: string, modelo: string }} modelo
  * @param {{ pregunta: string, idioma?: string, historial?: object[], guiaDeUso: string }} peticion - `guiaDeUso`: instrucciones del asistente, para preguntas sobre la aplicacion
  * @returns {Promise<{ message: string, sources: object[] }>}
  */
-async function consultarModeloLocal(modelo, { pregunta, idioma = 'es', historial = [], guiaDeUso }) {
-  const previo = historial.length > 0 ? `CONVERSACION ANTERIOR:\n${conversacion(historial)}\n\n` : '';
+async function consultarModeloLocal(modelo, { pregunta: preguntaCompleta, idioma = 'es', historial = [], guiaDeUso }) {
+  const pregunta = preguntaCompleta.slice(0, MAX_PREGUNTA);
+  const turnos = turnosValidos(historial);
+  const previo = turnos.length > 0 ? `CONVERSACION ANTERIOR:\n${conversacion(turnos)}\n\n` : '';
   const eleccion = await preguntarJson(modelo, ELEGIR + indiceDeArticulos(), `${previo}PREGUNTA: ${pregunta}
 
 Si pregunta como se usa la aplicacion LUCI (pantallas, botones, funciones), el tipo es "uso" y no des articulos. Si es de aduanas, el tipo es "normativa": da entre 3 y ${MAX_ELEGIDOS} entradas del indice que hay que leer, de la mas a la menos util, copiando su referencia exacta (por ejemplo «CAU 149»).
