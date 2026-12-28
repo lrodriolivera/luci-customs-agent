@@ -19,7 +19,7 @@ const MAX_TOKENS = 8000;
 const MAX_TOKENS_PROPUESTA = 1500;
 const MAX_PARTIDAS = 7;
 const MAX_DESCRIPCION = 2500;
-// Medido con 62 productos: con 80 o mas acerto 16 de 16; por debajo, 26 de 46.
+// Medido dos veces con 64 productos (28/12/2026): con 80 o mas acerto 31 de 31; por debajo, 52 de 97.
 const CONFIANZA_FIABLE = 80;
 
 async function proponerPartidas(modelo, catalogo, producto) {
