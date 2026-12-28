@@ -66,9 +66,13 @@ async function conPlazo(promesa, ms = PLAZO_PRINCIPAL_MS) {
   }
 }
 
-/** Manejador GET de un trabajo: 202 mientras trabaja, y despues el resultado o el error. */
-const responderTrabajo = (mensajeError) => (req, res) => {
-  const trabajo = leerTrabajo(req.params.trabajo, req.user._id);
+/**
+ * Manejador GET de un trabajo: 202 mientras trabaja, y despues el resultado o el error.
+ * @param {string} mensajeError
+ * @param {(req: object) => string} [propietarioDe] - por defecto, el usuario de la sesion
+ */
+const responderTrabajo = (mensajeError, propietarioDe = (req) => req.user._id) => (req, res) => {
+  const trabajo = leerTrabajo(req.params.trabajo, propietarioDe(req));
   if (!trabajo) return res.status(404).json({ success: false, error: 'Petición no encontrada o caducada: vuelve a hacerla' });
   if (trabajo.estado === 'pendiente') return res.status(202).json({ success: true, data: { pendiente: true, trabajo: req.params.trabajo } });
   if (trabajo.estado === 'error') return res.status(502).json({ success: false, error: mensajeError });

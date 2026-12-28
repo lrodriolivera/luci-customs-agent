@@ -52,6 +52,22 @@ describe('clasificador local', () => {
     expect(r.warnings.join(' ')).not.toContain('insuficiente');
   });
 
+  test('un artículo con dos funciones y ninguna principal va a la última partida (RGI 3 c)', async () => {
+    const funciones = [{ funcion: 'guitarra', partida: '9202' }, { funcion: 'sintetizador', partida: '9207' }];
+    responder(flujo({ funciones, principal: null }), flujo({ partidas: ['9202'] }), flujo({ code: '9207901000', confidence: 85 }));
+    const r = await clasificarConModeloLocal(MODELO, { description: 'Guitarra de doble función: se convierte en sintetizador' });
+    expect(enviado(2).messages[1].content).toMatch(/la ultima por numeracion, la 9207[\s\S]*partida/);
+    expect(enviado(2).messages[1].content).toContain('[9207901000] Guitarras');
+    expect(r.suggestions[0].code).toBe('9207901000');
+
+    responder(flujo({ funciones, principal: '9202' }), flujo({ partidas: ['9202'] }), flujo({ code: '9202903000', confidence: 85 }));
+    await clasificarConModeloLocal(MODELO, { description: 'Guitarra 2 en 1' });
+    expect(enviado(2).messages[1].content).not.toContain('ultima por numeracion');
+
+    responder({ ok: false, status: 500 }, flujo({ partidas: ['9202'] }), flujo({ code: '9202903000', confidence: 85 }));
+    expect((await clasificarConModeloLocal(MODELO, { description: 'Guitarra 2 en 1' })).suggestions[0].code).toBe('9202903000');
+  });
+
   test('una prenda sin sexo indicado no se queda en las de hombre: se devuelve con la nota 9 (H1-42)', async () => {
     const prenda = (code, texto) => ({ code, legalDescription: `PRENDAS > Prendas de vestir > ${texto}`, description: { es: 'Anoraks' } });
     const hojas = [...HOJAS, prenda('6210200010', 'Las demás prendas de los tipos citados en la partida 6201'), prenda('6210300010', 'Las demás prendas de los tipos citados en la partida 6202')];

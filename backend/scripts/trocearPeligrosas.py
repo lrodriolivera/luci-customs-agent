@@ -6,14 +6,18 @@ Lee el texto de dos PDF del BOE (una línea «=====Pn=====» por página):
 El Código IMDG está reservado a fines no comerciales: aquí solo hay un resumen
 propio con el enlace, no su texto.
 
-Uso: python3 -I trocearPeligrosas.py CARPETA ../src/data/normativa/articulos.json
+Los cambios del ADR 2027 salen de las enmiendas oficiales de la CEPE (documentos
+ECE/TRANS/WP.15/274, Add.1 y Corr.1), traducidas por LUCI: el BOE aún no ha
+publicado la edición consolidada. Con «solo-2027» solo se añaden esos cambios.
+
+Uso: python3 -I trocearPeligrosas.py CARPETA ../src/data/normativa/articulos.json [solo-2027]
 """
 import json
 import re
 import sys
 from pathlib import Path
 
-ADR_NOMBRE = 'ADR 2025, transporte de mercancías peligrosas por carretera (en 2027 rige el ADR 2027, con transición hasta el 30/6/2027)'
+ADR_NOMBRE = 'ADR 2025 con los cambios del ADR 2027, transporte de mercancías peligrosas por carretera'
 OACI_NOMBRE = 'Instrucciones Técnicas de la OACI 2025-2026, transporte de mercancías peligrosas por vía aérea (en 2027 rige la edición 2027-2028)'
 IMDG_NOMBRE = 'Código IMDG, Enmienda 42-24, mercancías peligrosas por vía marítima (resumen de LUCI, no texto oficial)'
 ADR_ENLACE = 'https://www.boe.es/buscar/doc.php?id=BOE-A-2025-77'
@@ -139,16 +143,100 @@ def tabla_a(lineas: list[str]) -> list[dict[str, str]]:
     } for onu, textos in fichas.items()]
 
 
-def main(carpeta: Path, destino: Path) -> None:
-    adr, aereo = leer(carpeta / 'adr.txt'), leer(carpeta / 'aereo.txt')
-    normas = {
-        **json.loads(destino.read_text('utf-8')),
-        'ADR': {'nombre': ADR_NOMBRE, 'enlace': ADR_ENLACE, 'articulos': [apartado(adr, r, *x) for r, x in ADR_APARTADOS.items()] + tabla_a(adr)},
-        'OACI': {'nombre': OACI_NOMBRE, 'enlace': OACI_ENLACE, 'articulos': [apartado(aereo, r, *x) for r, x in OACI_APARTADOS.items()]},
-        'IMDG': {'nombre': IMDG_NOMBRE, 'enlace': IMDG_ENLACE, 'articulos': IMDG_RESUMEN},
-    }
-    destino.write_text(json.dumps(normas, ensure_ascii=False, indent=0), 'utf-8')
+TITULO_2027 = 'CAMBIO DEL ADR 2027 (en vigor el 1/1/2027; hasta el 30/6/2027 se puede seguir transportando con el ADR 2025, apartado 1.6.1.1; traducción de LUCI):'
+ADR_2027_ENLACE = 'https://docs.un.org/es/ECE/TRANS/WP.15/274'
+CAMBIOS_APARTADOS: dict[str, str] = {
+    '5.3.2': """- 5.3.2.1.4: los paneles naranja con números van también en los dos costados de las unidades de transporte con baterías instaladas (ONU 3536, 3563 y 3564), salvo lo previsto en 1.1.3.6.
+- 5.3.2.1.6: si la unidad de transporte lleva mercancías de un solo número ONU, con un solo número de peligro, y ninguna mercancía no peligrosa, no hacen falta los paneles de los costados (5.3.2.1.2, 5.3.2.1.4 y 5.3.2.1.5) siempre que los de delante y detrás lleven el número de peligro y el número ONU.""",
+    '5.4.1.1.1': """- Las letras c) y d) solo cambian para materias radiactivas con peligro secundario (disposición especial 172). El orden y los datos de la mención no cambian.
+- 5.4.1.1.3.2 (residuos): en cisternas se puede estimar la cantidad si un dispositivo o procedimiento asegura el grado de llenado. No se puede estimar para la exención 1.1.3.6 ni para las materias de la clase 4.3.""",
+    '5.4.3': """- 5.4.3.4: hay un modelo nuevo de instrucciones escritas. Cambia la descripción de los peligros («puede provocar incendio», «puede provocar explosión» en vez de «riesgo de») y la primera instrucción: en vez de «desconectar el interruptor general», accionar el dispositivo que corta la corriente de los sistemas eléctricos.
+- 1.6.1.58: las instrucciones escritas del modelo anterior se pueden seguir usando hasta el 31/12/2027.""",
+    '8.1.2': """- 8.1.2.2, letra a): el certificado de aprobación de un remolque no tiene que ir en la cabina si se guarda accesible, en un lugar seguro del remolque y protegido de la intemperie.""",
+    '8.2.1': """- 8.2.2.4.3: la formación inicial se puede dar presencial, a distancia en directo o combinada; los ejercicios prácticos individuales, solo presenciales.
+- 8.2.2.5.4: el reciclaje admite además formación en línea, pero la parte teórica no puede ser toda en línea.""",
+}
+CAMBIOS_ONU: dict[str, str] = {
+    '1040': 'código de clasificación 2TFC y etiquetas 2.3+2.1+8: la mención pasa a «2.3 (2.1, 8)».',
+    '1041': 'código de clasificación 2FC y etiquetas 2.1+8: la mención pasa a «2.1 (8)»; número de peligro del panel naranja: 238.',
+    '1727': 'código de clasificación CT2 y etiquetas 8+6.1: la mención pasa a «8 (6.1)»; número de peligro del panel naranja: 86.',
+    '2020': 'la designación pasa a «CLOROFENOLES TÓXICOS SÓLIDOS, N.E.P.» y hay que añadir el nombre técnico entre paréntesis (274).',
+    '2021': 'la designación pasa a «CLOROFENOLES TÓXICOS LÍQUIDOS, N.E.P.» y hay que añadir el nombre técnico entre paréntesis (274).',
+    '2359': 'número de peligro del panel naranja: 368.',
+    '2372': 'código de clasificación FTC y etiquetas 3+6.1+8: la mención pasa a «3 (6.1, 8)»; número de peligro del panel naranja: 368.',
+    '2857': 'la designación admite también «MÁQUINAS DE CALEFACCIÓN».',
+    '3358': 'la designación admite también «MÁQUINAS DE CALEFACCIÓN».',
+    '2862': 'esta entrada (grupo III) queda para el pentóxido de vanadio no fundido con menos del 10 % de partículas respirables. Con el 10 % o más hay una entrada nueva: 6.1, grupo de embalaje II, (D/E), cantidad limitada 500 g, número de peligro 60.',
+    '2348': 'entrada nueva para los acrilatos de butilo estabilizados en grupo de embalaje II: clase 3, cantidad limitada 1 L, (D/E), número de peligro 339.',
+    '2941': 'se suprime el número ONU 2941 (fluoranilinas). No se puede usar con el ADR 2027.',
+    '2956': 'ya no se admite en cantidades limitadas (antes, 5 kg).',
+    '3300': 'código de clasificación 2TFC y etiquetas 2.3+2.1+8: la mención pasa a «2.3 (2.1, 8)».',
+    '3536': 'solo vale para baterías de ion litio («BATERÍAS DE ION LITIO INSTALADAS EN LA UNIDAD DE TRANSPORTE»); número de peligro del panel naranja: 90. Las de metal litio pasan a ONU 3563 y las de ion sodio son ONU 3564.',
+}
+NUEVOS_2027: dict[str, str] = {
+    '3561': '«UN 3561, CLOROFENOLES CORROSIVOS TÓXICOS SÓLIDOS, N.E.P. (nombre técnico), 8 (6.1), II, (E)». Código de clasificación CT2; cantidad limitada 1 kg; categoría de transporte 2; número de peligro 86.',
+    '3562': '«UN 3562, CLOROFENOLES CORROSIVOS SÓLIDOS, N.E.P., 8, II, (E)». Código de clasificación C4; cantidad limitada 1 kg; categoría de transporte 2; número de peligro 80.',
+    '3563': '«UN 3563, BATERÍAS DE METAL LITIO INSTALADAS EN LA UNIDAD DE TRANSPORTE, 9, (E)». Código de clasificación M4; sin cantidad limitada; categoría de transporte 2; número de peligro 90. Antes iban como ONU 3536.',
+    '3564': '«UN 3564, BATERÍAS DE ION SODIO INSTALADAS EN LA UNIDAD DE TRANSPORTE, 9, (E)». Código de clasificación M4; sin cantidad limitada; categoría de transporte 2; número de peligro 90.',
+}
+RESUMEN_2027 = {
+    'articulo': '2027, cambios',
+    'enlace': ADR_2027_ENLACE,
+    'texto': """ADR 2027: entrada en vigor, periodo transitorio y principales cambios
+Resumen de LUCI de las enmiendas oficiales de la CEPE (ECE/TRANS/WP.15/274, Add.1 y Corr.1). A 28/12/2026 el BOE no ha publicado la edición 2027.
+- Entra en vigor el 1/1/2027. Hasta el 30/6/2027 se puede seguir transportando con las reglas del ADR 2025 (1.6.1.1). Desde el 1/7/2027 solo vale el ADR 2027.
+- Instrucciones escritas (5.4.3): modelo nuevo; el anterior vale hasta el 31/12/2027 (1.6.1.58).
+- Números ONU nuevos: 3561 y 3562 (clorofenoles corrosivos sólidos), 3563 (baterías de metal litio instaladas en la unidad de transporte) y 3564 (baterías de ion sodio instaladas en la unidad de transporte). Se suprime el 2941.
+- Cambian de peligro: 1040, 1041, 1727, 2359, 2372 y 3300. Cambia la designación de 2020, 2021, 2857, 3358, 2862 y 3536.
+- Baterías híbridas con celdas de ion litio y de ion sodio: se asignan a ONU 3480, 3481 o 3536 (disposición especial 410).
+- Paneles naranja (5.3.2.1.6), certificado del remolque (8.1.2.2) y formación a distancia de conductores (8.2.2): ver esos apartados.""",
+}
+OACI_2026 = [{
+    'articulo': 'adenda 1 de 2026',
+    'enlace': 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-9940',
+    'texto': """Baterías de litio, baterías portátiles y aparatos electrónicos que llevan los pasajeros y la tripulación: Adenda 1 (2026)
+Nota de LUCI. La Adenda 1 de la edición 2025-2026 se aplica desde el 27/3/2026 (BOE del 7/5/2026). Cambia lo que pueden llevar pasajeros y tripulación, no las normas de la carga. Las reglas concretas están en el anexo del BOE enlazado.""",
+}, {
+    'articulo': 'edición 2027-2028',
+    'enlace': 'https://www.icao.int/dangerous-goods/Technical-Instructions',
+    'texto': """Instrucciones Técnicas de la OACI, edición 2027-2028: qué se sabe
+Nota de LUCI. Se aplican desde el 1/1/2027. A 28/12/2026 el BOE no ha publicado esta edición y LUCI no tiene su texto final: hay que comprobar cada envío aéreo de 2027 con la edición vigente o con la compañía aérea.
+El grupo de expertos de la OACI (DGP/30) recomendó, entre otros cambios (recomendaciones, no texto final):
+- Baterías de ion litio sueltas (ONU 3480): siguen prohibidas en aviones de pasajeros y con carga máxima del 30 % en los de carga.
+- Baterías instaladas en la unidad de transporte (ONU 3536, 3563 y 3564): prohibidas en aviones de pasajeros y de carga.""",
+}]
+
+
+def con_cambios_2027(datos: dict) -> dict:
+    """Pone cada cambio al lado del texto que cambia; se puede repetir sin duplicarlo."""
+    def cambiado(a: dict) -> dict:
+        cambio = CAMBIOS_APARTADOS.get(a['articulo']) or CAMBIOS_ONU.get(a.get('porNumero', ''))
+        base = a['texto'].split(f'\n{TITULO_2027}')[0]
+        return {**a, 'texto': f'{base}\n{TITULO_2027}\n{cambio}' if cambio else base}
+    propios = {RESUMEN_2027['articulo'], *(f'ONU {n}' for n in NUEVOS_2027), *(a['articulo'] for a in OACI_2026)}
+    adr = [cambiado(a) for a in datos['ADR']['articulos'] if a['articulo'] not in propios]
+    sin_ficha = set(CAMBIOS_ONU) - {a.get('porNumero') for a in adr}
+    print('Cambios de 2027 sin ficha donde ponerlos:', sorted(sin_ficha))
+    nuevas = [{'articulo': f'ONU {n}', 'enlace': ADR_2027_ENLACE, 'porNumero': n,
+               'texto': f'Ficha de UN {n} por carretera: número nuevo del ADR 2027, desde el 1/1/2027 (traducción de LUCI)\nMención en la carta de porte (5.4.1.1.1): {t}'}
+              for n, t in NUEVOS_2027.items()]
+    aereo = [a for a in datos['OACI']['articulos'] if a['articulo'] not in propios]
+    return {**datos, 'ADR': {**datos['ADR'], 'nombre': ADR_NOMBRE, 'articulos': [RESUMEN_2027, *adr, *nuevas]},
+            'OACI': {**datos['OACI'], 'nombre': OACI_NOMBRE, 'articulos': aereo + OACI_2026}}
+
+
+def main(carpeta: Path, destino: Path, solo_2027: bool) -> None:
+    datos = json.loads(destino.read_text('utf-8'))
+    if not solo_2027:
+        adr, aereo = leer(carpeta / 'adr.txt'), leer(carpeta / 'aereo.txt')
+        datos = {
+            **datos,
+            'ADR': {'nombre': ADR_NOMBRE, 'enlace': ADR_ENLACE, 'articulos': [apartado(adr, r, *x) for r, x in ADR_APARTADOS.items()] + tabla_a(adr)},
+            'OACI': {'nombre': OACI_NOMBRE, 'enlace': OACI_ENLACE, 'articulos': [apartado(aereo, r, *x) for r, x in OACI_APARTADOS.items()]},
+            'IMDG': {'nombre': IMDG_NOMBRE, 'enlace': IMDG_ENLACE, 'articulos': IMDG_RESUMEN},
+        }
+    destino.write_text(json.dumps(con_cambios_2027(datos), ensure_ascii=False, indent=0), 'utf-8')
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]), 'solo-2027' in sys.argv[3:])

@@ -21,9 +21,34 @@ NORMAS: dict[str, tuple[str, str]] = {
     'OCM': ('Reglamento (UE) 1308/2013 de la organización común de mercados agrícolas (precio de entrada)', '02013R1308-20260818'),
     'FH': ('Reglamento Delegado (UE) 2017/891 de frutas y hortalizas (comprobación del precio de entrada)', '02017R0891-20260709'),
     'PREC': ('Reglamento (CE) 111/2005 de comercio de precursores de drogas con terceros países', '02005R0111-20260918'),
+    'ADT': ('Reglamento Delegado (UE) 2016/341, normas transitorias del CAU (declaración de valor DV1)', '02016R0341-20210315'),
+    'CBAM': ('Reglamento (UE) 2023/956, mecanismo de ajuste en frontera por carbono (CBAM)', '02023R0956-20251020'),
+    'EUDR': ('Reglamento (UE) 2023/1115, productos asociados a la deforestación (EUDR)', '02023R1115-20260918'),
+    'DUAL': ('Reglamento (UE) 2021/821, exportación de productos de doble uso', '02021R0821-20260921'),
+    'GASF': ('Reglamento (UE) 2024/573, gases fluorados de efecto invernadero', '02024R0573-20240220'),
+    'OZONO': ('Reglamento (UE) 2024/590, sustancias que agotan la capa de ozono', '32024R0590'),
+    'CULT': ('Reglamento (UE) 2019/880, importación de bienes culturales', '32019R0880'),
+    'CULTE': ('Reglamento de Ejecución (UE) 2021/1079, licencias y declaraciones de bienes culturales', '32021R1079'),
+    'CITES': ('Reglamento (CE) 338/97, comercio de fauna y flora silvestres (CITES)', '01997R0338-20260629'),
+    'CITESE': ('Reglamento (CE) 865/2006, permisos y certificados CITES', '02006R0865-20250218'),
+    'ECOM': ('Reglamento (UE) 2026/382, derecho de aduana de 3 euros en los envíos de hasta 150 euros', '02026R0382-20260218'),
+    'SPG': ('Reglamento (UE) 2026/1395, Sistema de Preferencias Generalizadas (SPG) desde 2027', '32026R1395'),
+    'RGSP': ('Reglamento (UE) 2023/988, seguridad general de los productos', '02023R0988-20260529'),
+    'RESID': ('Reglamento (UE) 2024/1157, traslados de residuos', '02024R1157-20260730'),
+    'INDNR': ('Reglamento (CE) 1005/2008, pesca ilegal: certificado de captura', '02008R1005-20260110'),
+    'MARCAS': ('Reglamento (UE) 608/2013, vigilancia aduanera de la propiedad intelectual', '32013R0608'),
+    'VMERC': ('Reglamento (UE) 2019/1020, vigilancia del mercado y conformidad (marcado CE)', '02019R1020-20260812'),
+    'EFECT': ('Reglamento (UE) 2018/1672, control del dinero efectivo que entra o sale de la Unión', '32018R1672'),
+    'RUSIA': ('Reglamento (UE) 833/2014, medidas restrictivas contra Rusia', '02014R0833-20261127'),
+    'ECO': ('Reglamento (UE) 2018/848, producción ecológica', '02018R0848-20250325'),
+    'EXPLO': ('Reglamento (UE) 2019/1148, precursores de explosivos', '02019R1148-20190711'),
 }
-# De estas normas solo interesan a una agencia los artículos del precio de entrada.
-SOLO: dict[str, set[str]] = {'OCM': {'181'}, 'FH': {'75'}}
+# De estas normas solo interesan a una agencia algunos artículos.
+SOLO: dict[str, set[str]] = {
+    'OCM': {'181'}, 'FH': {'75'}, 'ADT': {'6'},
+    'ECO': {'2', '30', '33', '34', '35', '45', '46', '47', '48', '57'},
+    'VMERC': {'1', '2', '3', '4', '5', '25', '26', '27', '28'},
+}
 ARTICULO = re.compile(r'^Artículo (\d+(?: (?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies))?)$', re.I)
 CORTE = re.compile(r'^(TÍTULO [IVXL]+.*|CAPÍTULO [\dIVXL]+.*|SECCIÓN \d+.*|Sección \d+.*|Subsección \d+.*|Hecho en .*)$')
 ANEXO = re.compile(r'^ANEXO ?([IVXL]*)$')
@@ -31,6 +56,7 @@ MARCAS = re.compile(r'[▼►]\S*|◄|\(\s*\)')
 PUNTO = re.compile(r'^(\d+\)|[a-z]\)) \| ')
 DE_PLANTACION = re.compile(r'^(Semillas|Bulbos|Vegetales (anuales|herbáceos|para plantación))|L\.,? para plantación$')
 MINIMO_ARTICULO = 40
+MAX_ARTICULO = 30000
 CAS = re.compile(r'^\d{2,7}-\d{2}-\d')
 FRUTAS_Y_HORTALIZAS: dict[str, str] = {
     '0701': 'patatas (Solanum tuberosum)',
@@ -189,6 +215,19 @@ def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, st
     return []
 
 
+def en_partes(articulo: dict[str, str]) -> list[dict[str, str]]:
+    """Un artículo enorme (listas de sanciones) no dejaría sitio a los demás en la consulta."""
+    if len(articulo['texto']) <= MAX_ARTICULO:
+        return [articulo]
+    partes = ['']
+    for linea in articulo['texto'].split('\n'):
+        if len(partes[-1]) + len(linea) > MAX_ARTICULO:
+            partes.append('')
+        partes[-1] += f'{linea}\n'
+    titulo = ' '.join(articulo['texto'].split('\n')[:2])[:100]
+    return [{'articulo': f"{articulo['articulo']}, parte {i + 1}", 'texto': parte if i == 0 else f'{titulo} (continuación)\n{parte}'} for i, parte in enumerate(partes)]
+
+
 def main() -> None:
     carpeta, salida = Path(sys.argv[1]), Path(sys.argv[2])
     datos = json.loads(salida.read_text(encoding='utf-8'))
@@ -199,6 +238,8 @@ def main() -> None:
             continue
         articulos, anexos = separa(lineas_de(ruta))
         articulos = [a for a in articulos if norma not in SOLO or a['articulo'] in SOLO[norma]]
+        if norma == 'RUSIA':
+            articulos = [parte for a in articulos for parte in en_partes(a)]
         extra = anexos_utiles(norma, anexos)
         datos[norma] = {'nombre': nombre, 'celex': celex, 'articulos': articulos + extra}
         largo = max(len(a['texto']) for a in articulos + extra)
