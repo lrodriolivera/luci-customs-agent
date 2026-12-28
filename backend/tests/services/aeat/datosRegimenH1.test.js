@@ -14,6 +14,7 @@ describe('datos del régimen recibidos de la pantalla', () => {
     [{ ivaRepresentanteFiscal: 'FR12345678901' }, /representante fiscal/],
     [{ ivaCliente: 'ESB12345674' }, /otro Estado miembro/],
     [{ paisDestino: 'CN' }, /otro Estado miembro/],
+    [{ regionDestino: 'PARIS' }, /región de destino/],
     ['texto', /no son válidos/], [null, /no son válidos/], [[], /no son válidos/]
   ])('rechaza %j', (datos, texto) => {
     const { errores, cambios } = datosRegimenRecibidos(datos);
@@ -33,6 +34,6 @@ describe('datos del régimen recibidos de la pantalla', () => {
   });
 
   test('para el formulario, todos los campos', () => {
-    expect(datosRegimenDe({})).toEqual({ ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '' });
+    expect(datosRegimenDe({})).toEqual({ ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '', regionDestino: '' });
   });
 });

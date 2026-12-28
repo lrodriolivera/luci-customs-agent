@@ -23,6 +23,10 @@ const LECTORES = {
   paisDestino: (v) => {
     const pais = String(v || '').trim().toUpperCase();
     return pais && !ESTADOS_DE_DESTINO.includes(pais) ? { error: 'El país de destino es otro Estado miembro de la Unión Europea' } : { valor: pais };
+  },
+  regionDestino: (v) => {
+    const region = String(v || '').trim().toUpperCase();
+    return region && !/^[A-Z0-9]{1,3}$/.test(region) ? { error: 'La región de destino no es de la lista oficial' } : { valor: region };
   }
 };
 const CAMPOS = Object.keys(LECTORES);

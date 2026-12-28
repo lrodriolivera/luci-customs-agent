@@ -83,8 +83,8 @@ describe('requisitos del H1', () => {
         vatAdditions: [], conceptosBaseIva: expect.objectContaining({ THC: expect.any(String), T3: expect.any(String) }),
         invoiceCurrency: 'EUR', invoiceCurrencyWithoutBce: false, appliedExchangeRate: null,
         procedure: '4000', additionalProcedure: '',
-        datosRegimen: { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '' },
-        clientesIva: expect.any(Object), partidas: expect.any(Array), estadosDeDestino: expect.arrayContaining(['FR', 'GR', 'PT']),
+        datosRegimen: { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '', regionDestino: '' },
+        clientesIva: expect.any(Object), partidas: expect.any(Array), estadosDeDestino: expect.arrayContaining(['FR', 'GR', 'PT']), regionesDeDestino: expect.objectContaining({ FR: expect.objectContaining({ 75: 'Paris' }) }),
         transportDocumentNumber: '', transportDocumentType: '', transportDocumentTypeProposed: null,
         transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
       },

@@ -245,7 +245,8 @@ const DeclarationSchema = new mongoose.Schema({
     ivaImportador: String,
     ivaRepresentanteFiscal: String,
     ivaCliente: String,
-    paisDestino: String
+    paisDestino: String,
+    regionDestino: String
   },
   declarationDate: Date,
   acceptanceDate: Date,

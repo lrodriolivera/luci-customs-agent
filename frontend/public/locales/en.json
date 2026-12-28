@@ -786,7 +786,9 @@
       "choose": "Choose the country",
       "perItem": "Different customers per item",
       "perItemHelp": "Enter the VAT number only for items going to another customer.",
-      "item": "Item {{numero}}: {{descripcion}}"
+      "item": "Item {{numero}}: {{descripcion}}",
+      "regionDestino": "Region of destination",
+      "chooseRegion": "Choose the region"
     },
     "h1Guarantee": "Guarantee declared: {{grn}}",
     "quota": {

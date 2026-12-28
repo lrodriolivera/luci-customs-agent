@@ -212,6 +212,7 @@ function buildH1CauXML(d) {
       ]),
       ...lista('Authorisation', d.autorizaciones, (a) => [el('type', a.tipo), el('referenceNumber', a.referencia), el('holderOfTheAuthorisation', a.titular)]),
       grupo('CustomsOfficeOfPresentation', [el('referenceNumber', d.aduanaPresentacion)]),
+      grupo('SupervisingCustomsOffice', [el('referenceNumber', d.aduanaSupervision)]),
       operador('Importer', d.importador),
       grupo('Declarant', [el('identificationNumber', d.declarante?.id), contacto(d.declarante?.contacto)]),
       d.representante ? grupo('Representative', [

@@ -786,7 +786,9 @@
       "choose": "Escolha o país",
       "perItem": "Clientes diferentes por adição",
       "perItemHelp": "Escreva o IVA apenas nas adições que vão para outro cliente.",
-      "item": "Adição {{numero}}: {{descripcion}}"
+      "item": "Adição {{numero}}: {{descripcion}}",
+      "regionDestino": "Região de destino",
+      "chooseRegion": "Escolha a região"
     },
     "h1Guarantee": "Garantia declarada: {{grn}}",
     "quota": {

@@ -786,7 +786,9 @@
       "choose": "Scegli il Paese",
       "perItem": "Clienti diversi per articolo",
       "perItemHelp": "Scrivi la partita IVA solo negli articoli destinati a un altro cliente.",
-      "item": "Articolo {{numero}}: {{descripcion}}"
+      "item": "Articolo {{numero}}: {{descripcion}}",
+      "regionDestino": "Regione di destinazione",
+      "chooseRegion": "Scegli la regione"
     },
     "h1Guarantee": "Garanzia dichiarata: {{grn}}",
     "quota": {

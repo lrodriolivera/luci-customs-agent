@@ -716,7 +716,7 @@ describe('H1 CAU: regímenes 42 y 63 (entrega exenta a otro Estado miembro)', ()
   const con42 = (datosRegimen = {}, cambios = {}, regime = '42') => {
     const base = expediente();
     return expediente({
-      declaration: { ...base.declaration, regime, datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR 12 345678901', paisDestino: 'FR', ...datosRegimen } },
+      declaration: { ...base.declaration, regime, datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR 12 345678901', paisDestino: 'FR', regionDestino: '75', ...datosRegimen } },
       ...cambios
     });
   };
@@ -724,7 +724,7 @@ describe('H1 CAU: regímenes 42 y 63 (entrega exenta a otro Estado miembro)', ()
 
   test('FR1 en el envío, FR2 en la partida, destino sin provincia y sin IVA', () => {
     const { envio } = datos(con42());
-    expect(envio.destino).toEqual({ pais: 'FR', region: null });
+    expect(envio.destino).toEqual({ pais: 'FR', region: '75' });
     expect(envio.referenciasFiscales).toEqual([{ rol: 'FR1', iva: 'ESB12345674' }]);
     expect(envio.partidas[0].referenciasFiscales).toEqual([{ rol: 'FR2', iva: 'FR12345678901' }]);
     expect(envio.partidas[0].tributos.map((t) => t.tipo)).toEqual(['A00']);
@@ -747,7 +747,10 @@ describe('H1 CAU: regímenes 42 y 63 (entrega exenta a otro Estado miembro)', ()
     [{ ivaImportador: 'FR12345678901' }, /prefijo ES/],
     [{ ivaCliente: '' }, /FR2.*partida 1/],
     [{ ivaCliente: 'ESB12345674' }, /no es de otro Estado miembro/],
-    [{ paisDestino: 'ES' }, /otro Estado miembro/]
+    [{ paisDestino: 'ES' }, /otro Estado miembro/],
+    // PRE, 28/12/2026: error 50585 con Francia sin región.
+    [{ regionDestino: '' }, /región de destino en FR/],
+    [{ paisDestino: 'DE', regionDestino: '75' }, /región de destino en DE/]
   ])('avisa con %j', (cambio, texto) => {
     expect(faltanDe(con42(cambio))).toEqual([expect.stringMatching(texto)]);
   });

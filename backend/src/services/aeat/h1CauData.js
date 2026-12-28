@@ -455,11 +455,11 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   comprobarLoQueLuciNoDeclara(expedition, faltan);
   comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
   // La provincia de destino puede no ser la del importador (o no tener este una en España).
-  // En un 42 o 63 la mercancia va a otro Estado miembro: no hay provincia de destino.
+  // En un 42 o 63 la mercancia va a otro Estado miembro: la region es la de ese pais.
   const entregaExenta = entregaExentaDe(decl, faltan);
-  const region = entregaExenta ? null : texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
+  const region = entregaExenta ? entregaExenta.region : texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
   if (!region && !entregaExenta) faltan.push('provincia de destino (código postal del importador)');
-  comprobarProvinciaDestino(region, aduanaDespacho, faltan);
+  if (!entregaExenta) comprobarProvinciaDestino(region, aduanaDespacho, faltan);
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');
 

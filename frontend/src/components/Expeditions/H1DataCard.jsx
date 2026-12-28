@@ -221,7 +221,8 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
     }
   }
 
-  const sinCambios = estado && !ajustesCambiados && !gastosIvaCambiados && CAMPOS.every((campo) => comoTexto(form[campo]) === comoTexto(estado.datos[campo]))
+  const regimenCambiado = Boolean(estado) && ['datosRegimen', 'clientesIva'].some((g) => Object.keys(soloCambios(form[g], estado.datos[g])).length > 0)
+  const sinCambios = estado && !ajustesCambiados && !gastosIvaCambiados && !regimenCambiado && CAMPOS.every((campo) => comoTexto(form[campo]) === comoTexto(estado.datos[campo]))
   hayCambiosSinGuardar.current = Boolean(estado) && !sinCambios
   const ajustes = form.otherAdjustments || []
   const cambiarAjuste = (i, campo) => (e) => setForm((previo) => ({
@@ -309,7 +310,7 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
         )}
         {conEntregaExenta(form.procedure) && (
           <EntregaExentaCampos
-            datos={form.datosRegimen} clientes={form.clientesIva} partidas={estado?.datos?.partidas} estados={estado?.datos?.estadosDeDestino}
+            datos={form.datosRegimen} clientes={form.clientesIva} partidas={estado?.datos?.partidas} estados={estado?.datos?.estadosDeDestino} regiones={estado?.datos?.regionesDeDestino}
             onDato={cambiarEn('datosRegimen')} onCliente={cambiarEn('clientesIva')}
           />
         )}

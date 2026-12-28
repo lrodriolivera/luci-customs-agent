@@ -18,10 +18,11 @@ function nombreDePais(codigo, idioma) {
  * puede ser distinto en cada partida.
  *
  * @param {{ datos: object, clientes: object, partidas: Array<{ id: string, numero: number, descripcion: string }>,
- *   estados: string[], onDato: (campo: string, valor: string) => void, onCliente: (id: string, valor: string) => void }} props
+ *   estados: string[], regiones: Object<string, Object<string, string>>, onDato: (campo: string, valor: string) => void, onCliente: (id: string, valor: string) => void }} props
  */
-export default function EntregaExentaCampos({ datos = {}, clientes = {}, partidas = [], estados = [], onDato, onCliente }) {
+export default function EntregaExentaCampos({ datos = {}, clientes = {}, partidas = [], estados = [], regiones = {}, onDato, onCliente }) {
   const { t, i18n } = useTranslation()
+  const regionesDelPais = regiones[datos.paisDestino]
   const iva = (campo, ejemplo) => (
     <div>
       <label className="label" htmlFor={`h1-${campo}`}>{t(`expeditions.exemptSupply.${campo}`)}</label>
@@ -39,11 +40,20 @@ export default function EntregaExentaCampos({ datos = {}, clientes = {}, partida
       {iva('ivaRepresentanteFiscal', 'ESB12345674')}
       <div>
         <label className="label" htmlFor="h1-paisDestino">{t('expeditions.exemptSupply.paisDestino')}</label>
-        <select id="h1-paisDestino" className="input" value={datos.paisDestino || ''} onChange={(e) => onDato('paisDestino', e.target.value)}>
+        <select id="h1-paisDestino" className="input" value={datos.paisDestino || ''} onChange={(e) => { onDato('paisDestino', e.target.value); onDato('regionDestino', '') }}>
           <option value="">{t('expeditions.exemptSupply.choose')}</option>
           {estados.map((codigo) => <option key={codigo} value={codigo}>{`${codigo} – ${nombreDePais(codigo, i18n?.language)}`}</option>)}
         </select>
       </div>
+      {regionesDelPais && (
+        <div>
+          <label className="label" htmlFor="h1-regionDestino">{t('expeditions.exemptSupply.regionDestino')}</label>
+          <select id="h1-regionDestino" className="input" value={datos.regionDestino || ''} onChange={(e) => onDato('regionDestino', e.target.value)}>
+            <option value="">{t('expeditions.exemptSupply.chooseRegion')}</option>
+            {Object.entries(regionesDelPais).sort((a, b) => a[1].localeCompare(b[1])).map(([codigo, nombre]) => <option key={codigo} value={codigo}>{`${codigo} – ${nombre}`}</option>)}
+          </select>
+        </div>
+      )}
       {iva('ivaCliente', 'FR12345678901')}
       {partidas.length > 1 && (
         <details className="sm:col-span-2">

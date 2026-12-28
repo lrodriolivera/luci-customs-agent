@@ -8,6 +8,9 @@
  *  - FR2 (cliente en el otro Estado miembro), en cada partida.
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
+// Region de destino: solo se exige en los paises de la tabla CSRDC142 (PRE, 28/12/2026:
+// Francia sin region, error 50585; con ella, MRN 26ES002801I01CYRR3; Italia sin region, 26ES002801I01D0GR3).
+const { paises: REGIONES_DE_DESTINO } = require('../../data/aeat/regionesUE.json');
 
 const REGIMENES = new Set(['42', '63']);
 
@@ -35,7 +38,7 @@ const conEntregaExenta = (declaration) => REGIMENES.has(regimenDelExpediente(dec
  * Referencias fiscales y destino de un 42 o 63; null con otro regimen.
  * Lo que falte o no cuadre se anota en `faltan`.
  *
- * @returns {{ paisDestino: string|null, cabecera: object[], cliente: string }|null}
+ * @returns {{ paisDestino: string|null, region: string|null, cabecera: object[], cliente: string }|null}
  */
 function entregaExentaDe(declaration, faltan) {
   if (!conEntregaExenta(declaration)) return null;
@@ -52,8 +55,12 @@ function entregaExentaDe(declaration, faltan) {
     if (iva && !FORMATOS.ES.test(iva)) faltan.push(`número de IVA ${quien} español, con el prefijo ES: ${iva} no lo es`);
   }
   if (!ESTADOS_DE_DESTINO.includes(paisDestino)) faltan.push(`país de destino en otro Estado miembro: con el régimen ${solicitado} la mercancía no se queda en España`);
+  const regiones = REGIONES_DE_DESTINO[paisDestino];
+  const region = String(datos.regionDestino || '').trim().toUpperCase();
+  if (regiones && !Object.hasOwn(regiones, region)) faltan.push(`región de destino en ${paisDestino}: la AEAT la exige para ese país`);
   return {
     paisDestino: paisDestino || null,
+    region: regiones && region ? region : null,
     cabecera: [importador && { rol: 'FR1', iva: importador }, !importador && representante && { rol: 'FR3', iva: representante }].filter(Boolean),
     cliente
   };
@@ -68,4 +75,4 @@ function clienteDeLaPartida(entrega, good, n, faltan) {
   return iva ? [{ rol: 'FR2', iva }] : [];
 }
 
-module.exports = { entregaExentaDe, clienteDeLaPartida, conEntregaExenta, limpiarIva, esIvaValido, esIvaDeOtroEstado, ESTADOS_DE_DESTINO };
+module.exports = { entregaExentaDe, clienteDeLaPartida, conEntregaExenta, limpiarIva, esIvaValido, esIvaDeOtroEstado, ESTADOS_DE_DESTINO, REGIONES_DE_DESTINO };

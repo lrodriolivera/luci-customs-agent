@@ -55,10 +55,10 @@ describe('<H1DataCard />', () => {
   })
 
   test('régimen 42: pide los números de IVA y el país, y guarda solo lo cambiado', async () => {
-    const vacio = { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '' }
+    const vacio = { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '', regionDestino: '' }
     getH1Requirements.mockResolvedValue(respuesta({ datos: {
       invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '',
-      datosRegimen: vacio, clientesIva: { a: '', b: '' }, estadosDeDestino: ['FR', 'PT'],
+      datosRegimen: vacio, clientesIva: { a: '', b: '' }, estadosDeDestino: ['FR', 'IT'], regionesDeDestino: { FR: { 75: 'Paris', 13: 'Bouches-du-Rhône' } },
       partidas: [{ id: 'a', numero: 1, descripcion: 'Sábanas' }, { id: 'b', numero: 2, descripcion: 'Toallas' }]
     } }))
     updateH1Data.mockResolvedValue({})
@@ -70,13 +70,18 @@ describe('<H1DataCard />', () => {
     const escribir = (id, value) => fireEvent.change(container.querySelector(id), { target: { value } })
     escribir('#h1-ivaImportador', 'ESB12345674')
     escribir('#h1-ivaCliente', 'FR12345678901')
+    // Solo pide la región en los países de la lista oficial.
+    escribir('#h1-paisDestino', 'IT')
+    expect(container.querySelector('#h1-regionDestino')).toBeNull()
     escribir('#h1-paisDestino', 'FR')
+    escribir('#h1-regionDestino', '75')
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
     escribir('#h1-iva-b', 'PT123456789')
     fireEvent.submit(container.querySelector('form'))
 
     await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', {
       procedure: '4200',
-      datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR12345678901', paisDestino: 'FR' },
+      datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR12345678901', paisDestino: 'FR', regionDestino: '75' },
       clientesIva: { b: 'PT123456789' }
     }))
   })

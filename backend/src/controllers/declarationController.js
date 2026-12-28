@@ -11,7 +11,7 @@ const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentaci
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
 const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos } = require('../services/aeat/datosRegimenH1');
-const { ESTADOS_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
+const { ESTADOS_DE_DESTINO, REGIONES_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
 const { avisoAduanaDistinta, avisoUbicacionDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
@@ -276,7 +276,8 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     datosRegimen: datosRegimenDe(expedition.declaration),
     clientesIva: Object.fromEntries((expedition.goods || []).map((g) => [String(g._id), g.ivaCliente || ''])),
     partidas: (expedition.goods || []).map((g, i) => ({ id: String(g._id), numero: g.itemNumber || i + 1, descripcion: g.descriptionEs || g.description || '' })),
-    estadosDeDestino: ESTADOS_DE_DESTINO
+    estadosDeDestino: ESTADOS_DE_DESTINO,
+    regionesDeDestino: REGIONES_DE_DESTINO
   };
 };
 

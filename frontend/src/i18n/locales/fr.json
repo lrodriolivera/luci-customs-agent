@@ -786,7 +786,9 @@
       "choose": "Choisissez le pays",
       "perItem": "Clients différents par article",
       "perItemHelp": "Indiquez la TVA uniquement pour les articles destinés à un autre client.",
-      "item": "Article {{numero}} : {{descripcion}}"
+      "item": "Article {{numero}} : {{descripcion}}",
+      "regionDestino": "Région de destination",
+      "chooseRegion": "Choisissez la région"
     },
     "h1Guarantee": "Garantie déclarée : {{grn}}",
     "quota": {

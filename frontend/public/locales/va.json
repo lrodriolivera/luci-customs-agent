@@ -786,7 +786,9 @@
       "choose": "Tria el país",
       "perItem": "Clients diferents per partida",
       "perItemHelp": "Escriu l'IVA només en les partides que van a un altre client.",
-      "item": "Partida {{numero}}: {{descripcion}}"
+      "item": "Partida {{numero}}: {{descripcion}}",
+      "regionDestino": "Regió de destinació",
+      "chooseRegion": "Tria la regió"
     },
     "h1Guarantee": "Garantia que es declara: {{grn}}",
     "quota": {
