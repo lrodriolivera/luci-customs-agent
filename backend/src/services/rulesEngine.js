@@ -17,6 +17,7 @@ const quotaService = require('./quotaService');
 const preferencesService = require('./preferencesService');
 const { sinFitosanitario } = require('./paraduanero/reglasImportacion');
 const { evaluarRestricciones, sancionDePais } = require('./restriccionesOperacion');
+const { paisesDelGrupoSpg } = require('./taric/gruposSpg');
 
 // Tratados de Libre Comercio y Preferencias - Ref: TARIC S.A.U. Oct 2023 + actualizaciones 2024-2026
 // Fuente: Sede AEAT, EUR-Lex, BOE
@@ -73,19 +74,15 @@ const FTA_AGREEMENTS = {
 
   // === SPG (Sistema de Preferencias Generalizadas) ===
   'GSP': {
-    countries: ['IN', 'PK', 'BD', 'LK', 'PH', 'ID', 'TH', 'KH', 'LA', 'MM', 'NP',
-      'BO', 'CO', 'EC', 'PE', 'VE', 'EG', 'MA', 'TN', 'DZ', 'NG', 'GH', 'KE', 'TZ', 'UG',
-      'CN', 'UZ', 'KG', 'TJ', 'NG', 'SN', 'BJ', 'TG', 'NE', 'BF', 'ML', 'GN', 'SL',
-      'LR', 'CI', 'ET', 'DJ', 'ER', 'SO', 'MG', 'MU', 'SC', 'MV', 'PG', 'FJ'],
+    get countries() { return paisesDelGrupoSpg('2020'); },
     type: 'gsp',
     proofImport: 'REX',
     proofExport: 'REX',
     origin_rules: 'simple',
-    note: 'Form A o REX (exportador registrado)'
+    note: 'Comunicación sobre el origen de un exportador registrado (REX); el Form A ya no se acepta'
   },
   'GSP_PLUS': {
-    countries: ['PK', 'LK', 'PH', 'KH', 'LA', 'MN', 'UZ', 'KG', 'TJ',
-      'BO', 'EC', 'PE', 'PY', 'GT', 'HN', 'NI', 'SV', 'CV', 'AM', 'GE'],
+    get countries() { return paisesDelGrupoSpg('2027'); },
     type: 'gsp_plus',
     proofImport: 'REX',
     proofExport: 'REX',
@@ -93,10 +90,7 @@ const FTA_AGREEMENTS = {
     note: 'Preferencia adicional por compromisos DDHH/laborales/medioambientales'
   },
   'EBA': {
-    countries: ['BD', 'KH', 'LA', 'MM', 'NP', 'AF', 'YE', 'SD', 'ET', 'UG', 'TZ',
-      'RW', 'BI', 'MZ', 'MW', 'ZM', 'ML', 'NE', 'BF', 'TD', 'CF', 'CD', 'SS', 'SO',
-      'ER', 'DJ', 'GM', 'GW', 'SL', 'LR', 'TG', 'BJ', 'SN', 'MR', 'HT', 'TL', 'KI',
-      'TV', 'SB', 'VU', 'WS', 'LS', 'SZ'],
+    get countries() { return paisesDelGrupoSpg('2005'); },
     type: 'eba',
     proofImport: 'REX',
     proofExport: 'REX',

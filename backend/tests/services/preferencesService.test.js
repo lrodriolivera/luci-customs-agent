@@ -810,7 +810,7 @@ describe('Preferences Service', () => {
       for (const fuera of ['TH', 'MA', 'TN', 'EG', 'GH']) {
         expect(spg).not.toContain(fuera);
       }
-      expect(spg).toEqual(expect.arrayContaining(['IN', 'ID', 'NG', 'KE', 'TJ']));
+      expect(spg).toEqual(expect.arrayContaining(['IN', 'NG', 'TJ', 'VU']));
     });
 
     test('Corea: declaracion de origen del exportador (autorizado si pasa de 6.000 EUR), sin EUR.1', () => {
