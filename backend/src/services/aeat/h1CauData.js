@@ -18,6 +18,7 @@ const { CODIGO_AJUSTE } = require('../forms/gastosHastaLaFrontera');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
 const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
@@ -323,6 +324,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   comprobarDestinoFinal(expedition.declaration, good, n, faltan);
   const descripcion = texto(good.descriptionEs) || texto(good.description);
   comprobarDescripcion(descripcion, n, faltan);
+  comprobarDeforestacion(expedition, good, indice, contexto.deforestacion, contexto.fecha, faltan);
   const documentosC44 = separarDocumentosC44(good.documentosC44);
   // Con su propia factura en la casilla 44, la partida no lleva la del expediente.
   const conFacturaPropia = documentosC44.justificativos.some((d) => d.tipo === 'N380');
@@ -398,7 +400,7 @@ function garantiaDeclarada(expedition, tenant) {
  * @returns {object} datos para `buildH1CauXML`
  * @throws {ErrorValidacion} 422 con `faltan`: lo que hay que completar
  */
-function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {} } = {}) {
+function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {}, deforestacion = [] } = {}) {
   // Predeclaracion (tipo D): la activa la aduana cuando la sumaria este activa, o el operador con CC432A.
   if (predeclaracion && !MODOS_ACTIVACION.includes(predeclaracion)) {
     throw new ErrorValidacion(`El modo de activación de la predeclaración debe ser ${MODOS_ACTIVACION.join(' u ')}`, { code: 'MODO_ACTIVACION_NO_VALIDO' });
@@ -442,7 +444,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, fecha };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',

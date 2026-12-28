@@ -776,7 +776,17 @@
       "CMR": "Lettera di vettura stradale (CMR)",
       "CIM": "Lettera di vettura ferroviaria (CIM)"
     },
-    "h1Guarantee": "Garanzia dichiarata: {{grn}}"
+    "h1Guarantee": "Garanzia dichiarata: {{grn}}",
+    "deforestation": {
+      "title": "Certificato di deforestazione (EUDR)",
+      "required": "La dogana non accetta la dichiarazione di questo articolo senza un certificato del Regolamento (UE) 2023/1115. Scegli la situazione della merce.",
+      "upcoming": "Dal {{fecha}} la dogana non accetterà questo articolo senza un certificato del Regolamento (UE) 2023/1115. Puoi già sceglierlo. Se è una dichiarazione anticipata e la merce arriva a partire da quella data, aggiungilo prima di presentarla.",
+      "done": "L’articolo ha il suo certificato di deforestazione nella casella 44.",
+      "choose": "Situazione della merce",
+      "addAnother": "Aggiungi un altro certificato (per esempio, un’altra dichiarazione di dovuta diligenza)",
+      "placeholder": "Scegli un’opzione…",
+      "add": "Aggiungi {{tipo}} all’articolo"
+    }
   },
   "classification": {
     "title": "Classificazione TARIC",
@@ -4196,6 +4206,8 @@
     "saveError": "Impossibile salvare la forma di rappresentanza"
   },
   "taricControls": {
-    "dualUseSource": "Intestazioni dell'allegato I, versione consolidata in spagnolo:"
+    "dualUseSource": "Intestazioni dell'allegato I, versione consolidata in spagnolo:",
+    "upcoming": "Misure già pubblicate che si applicheranno più avanti:",
+    "upcomingFrom": "Dal {{fecha}}:"
   }
 }

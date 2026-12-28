@@ -31,6 +31,7 @@ const {
   ErrorValidacion, eoriDe, exigirEori, declarantePara, representanteDelTenant, formaRepresentacionDe
 } = require('../forms/identificadorAduanero');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
 const { unidadesDeLaPartida, codigoAes } = require('./unidadesSuplementariasH1');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { exigeRegimenIiee, admiteRegimenIiee } = require('../../config/impuestosEspecialesAes');
@@ -370,6 +371,7 @@ function partidaDe(expedition, g, i, contexto, faltan) {
   const sinUnidades = [];
   const unidades = unidadesDeLaPartida(g, contexto.unidadesExigidas[codigoAes(g)], n, sinUnidades);
   sinUnidades.forEach((dato) => faltan.push(`${dato}: ${donde}`));
+  comprobarDeforestacion(expedition, g, i, contexto.deforestacion, contexto.fecha, faltan);
   return {
     description: texto(g.description),
     taricCode: taric,
@@ -399,10 +401,11 @@ function partidaDe(expedition, g, i, contexto, faltan) {
  * @param {{ tenant?: object, isPRE?: boolean, cambio?: { divisa: string, tipo: number }, unidadesExigidas?: object }} opciones
  *   `cambio`: tipo oficial (unidades de divisa por euro) para el valor estadistico
  *   `unidadesExigidas`: codigos que piden unidades suplementarias (`exigenciasDeUnidadesAes`)
+ *   `deforestacion`: exigencia del EUDR por partida (`exigenciasDeforestacion`)
  * @throws ErrorValidacion 422: EORI del exportador o del representante
  *   (`EORI_FALTANTE`) o lista de datos que faltan (`DATOS_AES_FALTANTES`, `faltan`).
  */
-function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, unidadesExigidas = {} } = {}) {
+function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, unidadesExigidas = {}, deforestacion = [], fecha = new Date() } = {}) {
   const exp = expedition || {};
   const decl = exp.declaration || {};
   const client = exp.client || {};
@@ -454,7 +457,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, 
   const divisas = [...new Set(goods.map((g) => (texto(g.currency) || 'EUR').toUpperCase()))];
   if (divisas.length > 1) faltan.push(falta(`una sola divisa de factura (hay ${divisas.join(', ')})`, DONDE.mercancias));
   const divisa = divisas[0] || 'EUR';
-  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa, cambio, unidadesExigidas }, faltan));
+  const partidas = goods.map((g, i) => partidaDe(exp, g, i, { unaPartida: goods.length === 1, region, factura, divisa, cambio, unidadesExigidas, deforestacion, fecha }, faltan));
   if (partidas.some((p) => !p.regionOfDispatch)) {
     faltan.push(falta('provincia de expedición: código postal español del exportador', DONDE.cliente));
   }

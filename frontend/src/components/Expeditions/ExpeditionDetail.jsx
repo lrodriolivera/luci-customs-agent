@@ -35,8 +35,10 @@ import PartiesCard from './PartiesCard'
 import EnviarPago031 from './EnviarPago031'
 import MedidasAeat, { preferenciaElegida } from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
+import CertificadoDeforestacion from './CertificadoDeforestacion'
+import { useDeforestacion } from './useDeforestacion'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
-import { propuestasC44, esDeOtraOperacion } from './propuestasC44'
+import { propuestasC44, esDeOtraOperacion, DEFORESTACION } from './propuestasC44'
 import H1Preview from './H1Preview'
 import GroupageCard, { isMaritime } from './GroupageCard'
 import AeatSumariaLinks from './AeatSumariaLinks'
@@ -628,6 +630,7 @@ export default function ExpeditionDetail() {
   // Ultima consulta al Arancel Integrado por partida: sus documentos se
   // proponen para la casilla 44.
   const [medidasAeatPorPartida, setMedidasAeatPorPartida] = useState({})
+  const deforestacion = useDeforestacion(id, expedition)
   const [savingTransport, setSavingTransport] = useState(false)
   // Documento recien subido que LUCI debe leer en cuanto aparezca en la lista.
   const [documentToRead, setDocumentToRead] = useState(null)
@@ -745,7 +748,7 @@ export default function ExpeditionDetail() {
       .flatMap((p) => (p.organismos || []).flatMap((o) => (o.medidas || []).flatMap((m) =>
         (m.documentos || []).map((codigo) => ({ tipo: codigo, descripcion: `${o.nombre || o.organismo} (${m.medida})`, fuente: 'aeat' })))))
     const esExportacion = expedition?.operationType === 'export'
-    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).filter((m) => !esDeOtraOperacion(m, esExportacion)).flatMap((m) =>
+    const delArancel = (medidasAeatPorPartida[item._id]?.medidas || []).filter((m) => !esDeOtraOperacion(m, esExportacion) && !(deforestacion[item._id] && DEFORESTACION.test(m.codigo))).flatMap((m) =>
       (m.documentos || []).map((d) => ({ tipo: d.codigo, descripcion: d.descripcion, medida: m.codigo, fuente: 'arancel' })))
     return [...deLaAeat, ...delArancel]
   }
@@ -1168,11 +1171,19 @@ export default function ExpeditionDetail() {
                       saving={savingIiee === item._id}
                     />
                   )}
+                  {canEditGoods && deforestacion[item._id] && (
+                    <CertificadoDeforestacion
+                      exigencia={deforestacion[item._id]}
+                      documentos={item.documentosC44 || []}
+                      onSave={item._id ? (documentos) => handleSaveDocumentosC44(item._id, documentos) : undefined}
+                      saving={savingC44 === item._id}
+                    />
+                  )}
                   {/^\d{10}$/.test(item.taricCode || '') && (
                     <DocumentosC44
                       documentos={item.documentosC44 || []}
                       sugerencias={sugerenciasC44(item)}
-                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat, expedition.operationType === 'export')}
+                      {...propuestasC44(medidasAeatPorPartida[item._id], item, certificadosAeat, expedition.operationType === 'export', !!deforestacion[item._id])}
                       esExportacion={expedition.operationType === 'export'}
                       onSave={canEditGoods && item._id ? (documentos) => handleSaveDocumentosC44(item._id, documentos) : undefined}
                       saving={savingC44 === item._id}

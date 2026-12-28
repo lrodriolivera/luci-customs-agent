@@ -30,6 +30,7 @@ async function medidasOficialesDe(expedition) {
         originCountry: consulta.origen,
         source: consulta.fuente,
         measures: exportacion ? [] : consulta.medidas,
+        upcoming: exportacion ? [] : consulta.proximas || [],
         dualUse: consulta.dobleUso,
         dualUseSource: consulta.fuenteDobleUso
       });

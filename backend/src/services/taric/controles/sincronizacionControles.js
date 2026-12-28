@@ -13,6 +13,7 @@ const { leerDobleUso } = require('./dobleUso');
 
 const FICHEROS = {
   medidas: 'duties import 01-99.xlsx',
+  exportacion: 'duties export 01-99.xlsx',
   exclusiones: 'measure exclusions.xlsx',
   areas: 'geographical areas composition.xlsx',
   certificados: 'box 44 codes of the sad.xlsx'
@@ -20,6 +21,11 @@ const FICHEROS = {
 // Menos medidas que estas indica un fichero incompleto: no se sustituye nada.
 const MINIMO_DE_MEDIDAS = 5000;
 const TAMANO_DE_LOTE = 2000;
+// De exportacion solo se cargan las que LUCI comprueba al presentar el AES; las
+// demas (licencias, sanciones de salida) se consultan en el Arancel Integrado.
+const TIPOS_DE_EXPORTACION = ['777'];
+// Sube cuando cambia lo que se guarda: obliga a recargar aunque el mes sea el mismo.
+const FORMATO = 2;
 
 const etiquetaDeMes = (mes) => `${mes.anio}-${String(mes.mes).padStart(2, '0')}`;
 
@@ -44,7 +50,10 @@ async function ficherosDeControles({ yaCargado = () => false, ...opciones } = {}
 /** Documentos a guardar a partir de los ficheros (calculo puro). */
 function prepararControles(ficheros, { fecha = new Date() } = {}) {
   const exclusiones = leerExclusiones(leerPrimeraHoja(ficheros.exclusiones));
-  const medidas = leerMedidasControl(leerPrimeraHoja(ficheros.medidas), { fecha })
+  const medidas = [
+    ...leerMedidasControl(leerPrimeraHoja(ficheros.medidas), { fecha }),
+    ...leerMedidasControl(leerPrimeraHoja(ficheros.exportacion), { fecha, flujo: 'export', tipos: TIPOS_DE_EXPORTACION })
+  ]
     .map((m) => ({ ...m, excluidos: exclusiones[claveDeMedida(m)] || [] }));
   const areas = leerAreas(leerPrimeraHoja(ficheros.areas));
   const todos = leerDescripciones(leerPrimeraHoja(ficheros.certificados), 'ES');
@@ -63,13 +72,19 @@ async function sincronizarControles({
   TaricControlMeasure, TaricReference, descargar = ficherosDeControles, preparar = prepararControles, ahora = new Date(), forzar = false
 } = {}) {
   const meta = await TaricReference.findOne({ clase: 'meta', codigo: 'controles' }).lean();
-  const ficheros = await descargar({ yaCargado: (mes) => !forzar && meta?.datos?.mes === mes });
+  const ficheros = await descargar({ yaCargado: (mes) => !forzar && meta?.datos?.mes === mes && meta.datos.formato === FORMATO });
   const { mes } = ficheros;
   if (ficheros.omitido) return { omitido: true, mes };
+  // Si al mes nuevo le falta algun fichero se ofrece el anterior: no se vuelve atras.
+  if (!forzar && meta?.datos?.mes > mes) return { omitido: true, mes: meta.datos.mes };
 
   const { medidas, areas, certificados, certificadosSinDescripcion = [] } = preparar(ficheros, { fecha: ahora });
   if (medidas.length < MINIMO_DE_MEDIDAS) {
     throw new Error(`Solo ${medidas.length} medidas de control en el fichero de ${mes}: no se sustituye lo cargado`);
+  }
+
+  if (!medidas.some((m) => m.flujo === 'export')) {
+    logger.warn(`[TARIC] El fichero de exportación de ${mes} no trae ninguna medida ${TIPOS_DE_EXPORTACION.join(', ')}: el AES no pedirá el certificado de deforestación`);
   }
 
   const lote = `${mes}@${ahora.toISOString()}`;
@@ -85,7 +100,7 @@ async function sincronizarControles({
   ], { ordered: false });
 
   const datos = {
-    mes, lote, actualizado: ahora, medidas: medidas.length, areas: Object.keys(areas).length,
+    mes, formato: FORMATO, lote, actualizado: ahora, medidas: medidas.length, areas: Object.keys(areas).length,
     certificados: Object.keys(certificados).length, certificadosSinDescripcion
   };
   await TaricReference.updateOne({ clase: 'meta', codigo: 'controles' }, { $set: { datos } }, { upsert: true });

@@ -99,3 +99,10 @@ const autodespacho = () => expedienteAes({ client: { ...expedienteAes().client, 
     expect(validar(cuerpo(expedienteAes({ transport: { ...expedienteAes().transport, containers: [{ sealNumber: 'ES1' }] } })))).toBe('');
   });
 });
+
+test('AES: exige el certificado de deforestación y admite el del operador posterior', () => {
+  const deforestacion = [{ medida: '777', vigente: true, certificados: ['C716', 'Y188'] }];
+  const datosCon = (documentosC44) => expeditionToAesData(expedienteAes({ goods: [{ ...expedienteAes().goods[0], documentosC44 }] }), { tenant: TENANT_AGENTE, isPRE: true, deforestacion });
+  expect(() => datosCon([])).toThrow(/deforestación, partida 1: falta el certificado/);
+  expect(buildAESExportXML(datosCon([{ tipo: 'Y188' }]))).toContain('Y188');
+});

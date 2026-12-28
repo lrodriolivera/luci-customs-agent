@@ -492,6 +492,14 @@ describe('H1 CAU: documentos de la casilla 44 de la partida (Arancel Integrado)'
     goods: [{ ...expediente().goods[0], documentosC44: [{ tipo: 'N003', referencia: 'CAL-2026-77', medida: 'COM-COMER' }, { tipo: 'Y081' }] }]
   });
 
+  test('sin el certificado de deforestación exigido no se presenta; con él, va en la partida', () => {
+    const deforestacion = [{ medida: '776', vigente: true, certificados: ['C716', 'Y129'] }];
+    expect(() => datos(expediente(), { deforestacion })).toThrow(/deforestación, partida 1: falta el certificado/);
+    const con = expediente({ goods: [{ ...expediente().goods[0], documentosC44: [{ tipo: 'C716', referencia: '26ESABCD123456' }] }] });
+    expect(datos(con, { deforestacion }).envio.partidas[0].documentosJustificativos).toContainEqual({ tipo: 'C716', referencia: '26ESABCD123456' });
+    expect(() => datos(expediente(), { deforestacion: [{ ...deforestacion[0], vigente: false }] })).not.toThrow();
+  });
+
   test('los documentos van tras la factura y los Y como referencia adicional', () => {
     const p = datos(conDocumentos()).envio.partidas[0];
     expect(p.documentosJustificativos).toEqual([{ tipo: 'N380', referencia: 'FAC-2026-118' }, { tipo: 'N003', referencia: 'CAL-2026-77' }]);

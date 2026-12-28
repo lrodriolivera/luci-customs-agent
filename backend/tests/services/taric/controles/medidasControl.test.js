@@ -1,6 +1,6 @@
 const {
   esMedidaDeControl, interpretarCondiciones, leerMedidasControl, leerExclusiones, leerAreas, leerDescripciones,
-  medidasPara, prefijoDe, prefijosDe
+  medidasPara, prefijoDe, prefijosDe, hoyOrdenable
 } = require('../../../../src/services/taric/controles/medidasControl');
 
 const CABECERA = ['Goods code', 'Add code', 'Order No.', 'Start date', 'End date', 'RED_IND', 'Origin', ' Measure type', 'Legal base', 'Duty', 'Origin code', ' Meas. type code'];
@@ -56,11 +56,28 @@ describe('medidas de control: lectura del fichero', () => {
     fila('6302100000', 'KP', '277', '', { tipoNombre: 'Import prohibition', base: 'Regulation 0936/15' })
   ];
 
-  test('se queda con los controles vigentes y descarta derechos, caducados y futuros', () => {
+  test('guarda los controles vigentes y los futuros con su fecha; descarta derechos y caducados', () => {
     const medidas = leerMedidasControl(filas, { fecha: HOY });
-    expect(medidas.map((m) => [m.codigo, m.origen, m.tipo])).toEqual([['0201000000', '1008', '410'], ['6302100000', 'KP', '277']]);
+    expect(medidas.map((m) => [m.codigo, m.origen, m.tipo])).toEqual([['0201000000', '1008', '410'], ['0201000000', '1011', '750'], ['6302100000', 'KP', '277']]);
+    expect(medidas[1]).toMatchObject({ desde: '20270101', flujo: 'import' });
     expect(medidas[0]).toMatchObject({ prefijo: '0201', baseLegal: 'Regulation 0632/21', tipoNombre: 'Veterinary control' });
     expect(medidas[0].condiciones[0].certificados).toEqual(['N853']);
+  });
+
+  test('lee del fichero de exportación el destino y solo los tipos pedidos', () => {
+    const exportacion = [
+      ['Goods code', 'Add code', 'Order No.', 'Start date', 'End date', 'RED_IND', 'Destination', 'Measure type', 'Legal base', 'Duty', 'Dest. code', 'Meas. type code'],
+      ['1805000000', '', '', '30-12-2026', '', '', 'All third countries', 'Export control on deforestation', 'Regulation 1115/23', 'Cond:  B cert: C-716 (29):; B (09):', '1008', '777'],
+      ['1805000000', '', '', '01-01-2020', '', '', 'All third countries', 'Dual use', 'Regulation 0821/21', '', '1008', '478']
+    ];
+    expect(leerMedidasControl(exportacion, { fecha: HOY, flujo: 'export', tipos: ['777'] })).toEqual([
+      expect.objectContaining({ prefijo: '1805', tipo: '777', origen: '1008', origenNombre: 'All third countries', flujo: 'export', desde: '20261230' })
+    ]);
+  });
+
+  test('el día cambia a medianoche de España', () => {
+    expect(hoyOrdenable(new Date('2026-12-29T22:59:00Z'))).toBe('20261229');
+    expect(hoyOrdenable(new Date('2026-12-29T23:01:00Z'))).toBe('20261230');
   });
 
   test('rechaza un fichero sin las columnas esperadas', () => {

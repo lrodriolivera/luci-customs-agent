@@ -17,8 +17,11 @@ const TaricControlMeasureSchema = new mongoose.Schema({
   tipo: { type: String, required: true },
   tipoNombre: String,
   baseLegal: String,
+  // «20261230»; vacio si no tiene fin. Tambien se guardan las que aun no han empezado.
   desde: String,
   hasta: String,
+  // 'import' u 'export' (en estas, `origen` es el destino). Sin valor: importacion.
+  flujo: String,
   // Cada grupo se cumple con UNO de sus certificados.
   condiciones: [{
     _id: false,

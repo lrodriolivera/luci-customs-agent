@@ -23,7 +23,7 @@ const TEMAS = {
   PE: 'tabla de derechos segun el precio de entrada de tomates, citricos, uvas y otras frutas',
   ADT: 'desde que valor se pide la declaracion de valor DV1 en las normas transitorias',
   CBAM: 'hierro, acero, aluminio, cemento, abonos, hidrogeno, electricidad: declarante CBAM autorizado, umbral de 50 toneladas, certificados, emisiones',
-  EUDR: 'cafe, cacao, madera, soja, caucho, palma, ganado bovino: declaracion de diligencia debida, geolocalizacion, fechas de aplicacion',
+  EUDR: 'cafe, cacao, madera, soja, caucho, palma, ganado bovino: declaracion de diligencia debida, geolocalizacion, fechas de aplicacion, lista de productos por codigo (anexo I)',
   DUAL: 'licencias para exportar productos civiles de posible uso militar, ciberseguridad, corretaje, transito',
   GASF: 'aire acondicionado, refrigerantes, HFC: cuotas, licencia, prohibiciones, etiquetado, declaracion de conformidad',
   OZONO: 'halones, HCFC, CFC: prohibiciones y licencias de importacion y exportacion',

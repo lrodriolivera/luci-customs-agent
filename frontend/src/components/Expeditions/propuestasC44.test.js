@@ -66,4 +66,10 @@ describe('propuestasC44', () => {
     expect(exigidos).toEqual([])
     expect(condicionales.map((d) => [d.tipo, d.motivo])).toEqual([['C644', 'alternativa']])
   })
+
+  test('la medida de deforestación no se repite si la partida ya enseña su selector', () => {
+    const datos = { medidas: [{ codigo: '776-DFRST', descripcion: 'Control de la importación', documentos: [{ codigo: 'C716' }] }] }
+    expect(propuestasC44(datos, { itemNumber: 1 }, null).exigidos.map((d) => d.tipo)).toEqual(['C716'])
+    expect(propuestasC44(datos, { itemNumber: 1 }, null, false, true).exigidos).toEqual([])
+  })
 })

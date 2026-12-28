@@ -11,6 +11,7 @@
  */
 const { H7Declaration, Expedition } = require('../models');
 const User = require('../models/User');
+const { deforestacionEnH7 } = require('./taric/deforestacion/exigencia');
 const { REG_2026_382, aplicaDerechoFijo2026 } = require('../config/reg2026382');
 
 /**
@@ -605,7 +606,8 @@ class H7Service {
         // partida y que dato falta, en vez de esperar el rechazo 2101/1353 de la AEAT.
         const erroresAeat = [
           ...validarPartesH7ParaAeat(declaration),
-          ...validarPartidasH7ParaAeat(declaration.items, codigoAdicionalH7(declaration))
+          ...validarPartidasH7ParaAeat(declaration.items, codigoAdicionalH7(declaration)),
+          ...await deforestacionEnH7(declaration.items)
         ];
         if (erroresAeat.length > 0) {
           return {

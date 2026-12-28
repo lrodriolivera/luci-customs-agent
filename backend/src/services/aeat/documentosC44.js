@@ -22,6 +22,8 @@
  *   inventado): hace falta el numero real del certificado.
  */
 
+const { problemaDelNumero } = require('../taric/deforestacion/certificados');
+
 const TIPO = /^[A-Z0-9]{4}$/;
 const MAX_REFERENCIA = 70; // DocumentRefNumberContentType: .{1,70}
 const MAX_DOCUMENTOS = 20;
@@ -67,6 +69,8 @@ function normalizarDocumentosC44(documentos) {
     if (tipo === GARANTIA_GRN) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número de garantía no va en la partida; en una declaración normal se declara en su apartado (forma de pago del H1 y GRN de Ajustes)`);
     if (referencia.length > MAX_REFERENCIA) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número no puede superar ${MAX_REFERENCIA} caracteres`);
     if (!referencia && !esReferenciaAdicional(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): falta el número del documento`);
+    const numeroEudr = problemaDelNumero({ tipo, referencia });
+    if (numeroEudr) throw new ErrorDocumentosC44(`Documento ${i + 1}, ${numeroEudr}`);
     const clave = `${tipo}|${referencia}`;
     if (vistos.has(clave)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): está repetido`);
     vistos.add(clave);
