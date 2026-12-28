@@ -3,7 +3,7 @@ jest.mock('../../../src/services/modeloLocal', () => ({ preguntar: jest.fn(), pr
 
 const { preguntar, preguntarJson } = require('../../../src/services/modeloLocal');
 const { consultarModeloLocal, AVISO } = require('../../../src/services/normativa/consultaLocal');
-const { articulo, indiceDeArticulos, buscarPorPalabras } = require('../../../src/services/normativa/articulos');
+const { articulo, indiceDeArticulos, buscarPorPalabras, buscarPorNumeroOnu } = require('../../../src/services/normativa/articulos');
 
 const MODELO = { url: 'http://local', modelo: 'qwen' };
 
@@ -23,6 +23,21 @@ describe('consultas al modelo de respaldo', () => {
     expect(r.message.startsWith(AVISO)).toBe(true);
     expect(r.message).toMatch(/- CAU: \[Código Aduanero.*\]\(https:\/\/eur-lex\.europa\.eu\S+\), 149$/);
     expect(r.sources.map((s) => s.id)).toEqual(['CAU 149']);
+  });
+
+  test('reconoce como citado el grupo del anexo VII cuando se cita por el punto', async () => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['SVE anexo VII, partida 0805', 'SVE anexo VII, partida 0701'] });
+    preguntar.mockResolvedValue('Falta la declaración adicional (SVE anexo VII, punto 60).');
+    const r = await consultarModeloLocal(MODELO, { pregunta: 'Naranjas de Sudáfrica', guiaDeUso: 'GUIA' });
+    expect(r.sources.map((s) => s.id)).toEqual(['SVE anexo VII, partida 0805']);
+  });
+
+  test('la lista de precursores va con los artículos del trámite, y lo aéreo se reconoce sin «OACI»', async () => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['PREC anexo', 'OACI instrucción de embalaje 965'] });
+    preguntar.mockResolvedValue('Prohibido en pasajeros (Instrucción de embalaje 965, IA.1).');
+    const r = await consultarModeloLocal(MODELO, { pregunta: 'zzzz', guiaDeUso: 'GUIA' });
+    expect(preguntar.mock.calls[0][2]).toContain('### PREC 12 ');
+    expect(r.sources.map((s) => s.id)).toEqual(['OACI instrucción de embalaje 965']);
   });
 
   test('una pregunta de uso se contesta con la guía de LUCI', async () => {
@@ -47,6 +62,37 @@ describe('artículos', () => {
     expect(buscarPorPalabras('¿En qué casos no se exige garantía?', 5)).toContain('CAU 89');
     expect(buscarPorPalabras('Régimen 42: exención del IVA de importación con destino a otro Estado miembro', 5)).toContain('IVA 143');
     expect(buscarPorPalabras('zzzz', 5)).toEqual([]);
+  });
+
+  test('incluye la normativa sanitaria y la de sustancias químicas', () => {
+    expect(articulo('PREAVISO 1').texto).toContain('al menos un día laborable antes');
+    expect(articulo('SVE anexo VII, partida 0805').titulo).toContain('naranjas');
+    expect(articulo('SVE anexo VII, partida 0805').texto).toMatch(/Phyllosticta citricarpa[\s\S]*Declaración adicional/);
+    expect(articulo('PREC anexo').texto).toMatch(/Categoría 3[\s\S]*Ácido sulfúrico[\s\S]*Categoría 4/);
+    expect(articulo('PIC anexo I, parte 1').texto).not.toMatch(/ácido sulfúrico/i);
+    expect(articulo('PIC anexo I, parte 1').texto).toContain('Óxido de tributilestaño (56-35-9)');
+    expect(articulo('SVE anexo VII, punto 7').texto).toContain('Bemisia tabaci');
+  });
+
+  test('encuentra los requisitos por el nombre corriente del producto', () => {
+    const encontrados = buscarPorPalabras('Certificado fitosanitario de Sudáfrica para naranjas que dice libres de plagas cuarentenarias y cumple los requisitos vigentes', 5);
+    expect(encontrados[0]).toBe('SVE anexo VII, partida 0805');
+  });
+
+  test('las fichas de mercancías peligrosas se buscan por número ONU y no alargan el índice', () => {
+    expect(buscarPorNumeroOnu('CMR de acetona UN1090 y aerosoles ONU 1950, un 1203 suelto')).toEqual(['ADR ONU 1090', 'ADR ONU 1950', 'IMDG ONU 1950']);
+    expect(articulo('ADR ONU 1090').texto).toMatch(/«UN 1090, ACETONA, 3, II, \(D\/E\)»[\s\S]*número de peligro del panel naranja: 33/);
+    expect(articulo('ADR ONU 1108').texto).toContain('1-PENTENO');
+    expect(articulo('ADR ONU 1029').texto).toContain('panel naranja: 20.');
+    expect(articulo('ADR ONU 3091').texto).not.toContain('panel naranja');
+    expect(articulo('ADR ONU 1950').texto).toContain('AEROSOLES, corrosivos, 2.2 (8), (E)');
+    expect(articulo('ADR ONU 1090').enlace).toContain('BOE-A-2025-77');
+    expect(indiceDeArticulos()).not.toContain('ADR ONU');
+    expect(articulo('OACI instrucción de embalaje 965').texto).toMatch(/no superior al 30 %[\s\S]*Prohibido 35 kg/);
+  });
+
+  test('un artículo de definiciones sin numerar no se pierde', () => {
+    expect(articulo('SVE 2').texto).toContain('prácticamente libres de plagas');
   });
 
   test('cada definición es una entrada', () => {

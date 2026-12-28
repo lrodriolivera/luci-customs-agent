@@ -1,5 +1,11 @@
 /** Preguntas de texto al modelo de respaldo (llama.cpp, API compatible con OpenAI). */
+const logger = require('../config/logger');
+
 const TIMEOUT_MS = 8 * 60 * 1000;
+// Palabra con caracteres chinos, japoneses o coreanos. Los escapes de JSON («\\n») se saltan enteros, para no romperlo.
+const PALABRA_AJENA = /\\.|[^\s"\\]*[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af][^\s"\\]*/g;
+const CARACTER_AJENO = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+/g;
+const CONTEXTO = 80;
 
 /** Respuesta en streaming: con el razonamiento, la cabecera tardaria mas de lo que espera fetch. */
 async function leerFlujo(respuesta) {
@@ -25,13 +31,46 @@ async function leerFlujo(respuesta) {
 }
 
 /**
+ * Qwen cuela a veces una palabra en chino en una respuesta en español («y可能的
+ * retención»). Se le pide solo esa palabra en el idioma del texto; si no la da,
+ * se quitan los caracteres. Lo que ya venia en la pregunta no se toca.
+ */
+async function sinPalabrasAjenas(modelo, texto, entrada) {
+  const ajenas = [...new Set(texto.match(PALABRA_AJENA) || [])].filter((p) => (p.match(CARACTER_AJENO) || []).some((c) => !entrada.includes(c)));
+  if (ajenas.length === 0) return texto;
+  logger.warn(`Modelo local: ${ajenas.length} palabra(s) en otro alfabeto en la respuesta`);
+  const casos = ajenas.map((palabra) => {
+    const i = texto.indexOf(palabra);
+    return { palabra, contexto: texto.slice(Math.max(0, i - CONTEXTO), i + palabra.length + CONTEXTO) };
+  });
+  let nuevas = [];
+  try {
+    const r = await completar(modelo, 'Corriges textos. Respondes solo con JSON.', `En cada caso, «palabra» tiene caracteres chinos por error. Da lo que hay que escribir en su lugar, en el idioma del contexto y para que la frase se lea bien, sin repetir lo que ya hay alrededor.
+CASOS: ${JSON.stringify(casos)}
+JSON: {"palabras":["..."]}, en el mismo orden.`, { maxTokens: 400, json: true });
+    nuevas = JSON.parse(r).palabras;
+  } catch (error) {
+    logger.warn(`Modelo local: no se pudieron traducir (${error.message}); se quitan`);
+  }
+  const cambios = new Map(ajenas.map((palabra, i) => {
+    const nueva = typeof nuevas?.[i] === 'string' ? nuevas[i].replace(/["\\\n]/g, '') : palabra;
+    return [palabra, nueva.replace(CARACTER_AJENO, ' ').trim()];
+  }));
+  return texto.replace(PALABRA_AJENA, (palabra) => cambios.get(palabra) ?? palabra);
+}
+
+/**
  * @param {{ url: string, modelo: string }} modelo
  * @param {string} system
  * @param {string} user
  * @param {{ razonamiento?: number, maxTokens: number, json?: boolean }} opciones - `razonamiento`: tope de tokens para pensar (0, sin razonar)
  * @returns {Promise<string>}
  */
-async function preguntar({ url, modelo }, system, user, { razonamiento = 0, maxTokens, json = false }) {
+async function preguntar(modelo, system, user, opciones) {
+  return sinPalabrasAjenas(modelo, await completar(modelo, system, user, opciones), system + user);
+}
+
+async function completar({ url, modelo }, system, user, { razonamiento = 0, maxTokens, json = false }) {
   const respuesta = await fetch(`${url}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
