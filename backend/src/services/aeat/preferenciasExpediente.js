@@ -18,11 +18,15 @@ const pct = (n) => `${String(n).replace('.', ',')} %`;
 function describir(tipos) {
   if (!tipos) return SIN_DATO;
   const general = tipos.general === null ? (tipos.derechoTexto || 'no es un porcentaje') : pct(tipos.general);
+  const condicionada = tipos.sinPorcentaje
+    ? `la AEAT recoge preferencia para este origen (medida ${tipos.sinPorcentaje.join(', ')}), con prueba de origen, pero sin porcentaje fijo: depende del precio de entrada, del peso o de un contingente, y hay que comprobarla en el TARIC`
+    : '';
+  if (tipos.preferencias.length === 0 && condicionada) return `derecho general ${general}; ${condicionada}`;
   if (tipos.preferencias.length === 0) return `derecho general ${general}; la AEAT no recoge preferencia directa para este origen`;
   const preferencias = tipos.preferencias
     .map((p) => `${pct(p.tipo)} (${p.spg ? 'SPG' : 'acuerdo'}, medida ${p.codigo})`)
     .join(' o ');
-  return `derecho general ${general}; con prueba de origen, ${preferencias}`;
+  return `derecho general ${general}; con prueba de origen, ${preferencias}${condicionada && `; además, ${condicionada}`}`;
 }
 
 async function consultarPartidas(partidas) {
