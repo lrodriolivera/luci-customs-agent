@@ -42,12 +42,44 @@ NORMAS: dict[str, tuple[str, str]] = {
     'RUSIA': ('Reglamento (UE) 833/2014, medidas restrictivas contra Rusia', '02014R0833-20261127'),
     'ECO': ('Reglamento (UE) 2018/848, producción ecológica', '02018R0848-20250325'),
     'EXPLO': ('Reglamento (UE) 2019/1148, precursores de explosivos', '02019R1148-20190711'),
+    'HIBR': ('Reglamento de Ejecución (UE) 2026/2614, contingentes de vehículos híbridos nuevos (hasta el 18/6/2027)', '32026R2614'),
+    'ACERO': ('Reglamento (UE) 2026/1384, contingentes de acero y derecho del 50 % fuera de ellos', '32026R1384'),
+    'ACEROC': ('Reglamento de Ejecución (UE) 2026/2819, reparto por países de los contingentes de acero desde el 1/1/2027', '32026R2819'),
+    'FUSION': ('Reglamento de Ejecución (UE) 2026/1963, prueba del país de fusión y colada del acero', '32026R1963'),
+    'AMGO': ('Reglamento de Ejecución (UE) 2026/2133, salvaguardia provisional del acero eléctrico de grano orientado, núcleos y transformadores', '32026R2133'),
+    'INDIA': ('Reglamento de Ejecución (UE) 2026/2719, suspensión del SPG para productos de la India', '32026R2719'),
+    'RPET': ('Reglamento (UE) 2026/2376, plástico reciclado en contacto con alimentos (declaraciones de conformidad A, B, C y P)', '32026R2376'),
+    'TASA2': ('Reglamento Delegado (UE) 2026/2152, importe de la tasa de gestión de la Unión (2 euros)', '32026R2152'),
+    'CAU27': ('Reglamento (UE) 2026/2108, NUEVO código aduanero, aplicable desde el 21/9/2027 (hoy rige el 952/2013)', '32026R2108'),
 }
 # De estas normas solo interesan a una agencia algunos artículos.
 SOLO: dict[str, set[str]] = {
     'OCM': {'181'}, 'FH': {'75'}, 'ADT': {'6'},
     'ECO': {'2', '30', '33', '34', '35', '45', '46', '47', '48', '57'},
     'VMERC': {'1', '2', '3', '4', '5', '25', '26', '27', '28'},
+    'ACERO': {'1', '2', '3', '4', '14'},
+    'RPET': {'1', '2'},
+    # El código entero repite el vocabulario del vigente y lo taparía en la búsqueda.
+    'CAU27': {'20', '74', '75', '145', '175', '284', '285', '287'},
+}
+# Va en la primera línea, que es el título que ve el modelo al elegir.
+AVISOS: dict[str, dict[str, str]] = {
+    'HIBR': {'*': '[Provisional, hasta el 18/6/2027]'},
+    'ACEROC': {'*': '[Desde el 1/1/2027; antes, el 2026/1457]'},
+    'AMGO': {'*': '[Provisional, hasta el 26/2/2027]'},
+    'INDIA': {
+        'anexo I': '[Del 1/1/2027 al 31/12/2029]',
+        'anexo II': '[Desde el 1/7/2027, no antes, y hasta el 31/12/2029]',
+    },
+    'CAU27': {
+        '*': '[Nuevo CAU, desde el 21/9/2027; hoy rige el 952/2013]',
+        '20': '[Nuevo CAU; solo la tasa se cobra ya, desde el 1/11/2026]',
+        '74': '[Nuevo CAU, este artículo desde el 1/7/2028]',
+        '75': '[Nuevo CAU, este artículo desde el 1/7/2028]',
+        '145': '[Nuevo CAU, este artículo desde el 1/7/2028]',
+        '175': '[Nuevo CAU; este artículo ya se aplica]',
+        '287': '[Nuevo CAU: fechas de aplicación]',
+    },
 }
 ARTICULO = re.compile(r'^Artículo (\d+(?: (?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies))?)$', re.I)
 CORTE = re.compile(r'^(TÍTULO [IVXL]+.*|CAPÍTULO [\dIVXL]+.*|SECCIÓN \d+.*|Sección \d+.*|Subsección \d+.*|Hecho en .*)$')
@@ -216,6 +248,46 @@ def productos_eudr(lineas: list[str]) -> list[dict[str, str]]:
     return [*salida, tabla('Anexo I del EUDR: qué queda fuera y notas al cuadro de productos', 'anexo I, notas', [*lineas[1:cabecera], *lineas[notas:]])]
 
 
+CATEGORIA_ACERO = re.compile(r'^\d{1,2}(\.?[AB])?$')
+PIE_DEL_DIARIO = re.compile(r'^(ELI: http|ISSN )')
+
+
+def reparto_del_acero(lineas: list[str]) -> list[dict[str, str]]:
+    """Anexo I del 2026/2819: un trozo por categoría de producto, con la cabecera delante."""
+    i = next(n for n, x in enumerate(lineas) if x.startswith('Número de producto | '))
+    explicacion, cabecera = lineas[1:i], lineas[i].split(' | ', 3)[3]
+    categorias: list[list[str]] = []
+    for fila in lineas[i + 2:]:
+        if CATEGORIA_ACERO.match(fila.split(' | ')[0]):
+            numero, producto, codigos, resto = fila.split(' | ', 3)
+            categorias.append([f'Contingentes de acero de la categoría {numero}, {producto}', f'Códigos NC: {codigos}', cabecera, resto])
+        else:
+            categorias[-1].append(fila)
+    return [
+        tabla('Quién puede usar cada contingente de acero', 'anexo I, explicación', explicacion),
+        *[tabla(c[0], f"anexo I, categoría {c[0].split('categoría ')[1].split(',')[0]}", c[1:]) for c in categorias],
+    ]
+
+
+def con_avisos(norma: str, articulos: list[dict[str, str]]) -> list[dict[str, str]]:
+    avisos = AVISOS.get(norma, {})
+    salida = []
+    for a in articulos:
+        aviso = avisos.get(a['articulo'], avisos.get('*'))
+        salida.append({**a, 'texto': f"{aviso} {a['texto']}"} if aviso else a)
+    return salida
+
+
+def solo_declaraciones_rpet(articulos: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Del artículo 1, que modifica el 2022/1616, solo los artículos 5 bis y 29: la documentación."""
+    primero, *resto = articulos
+    salida = []
+    for linea in primero['texto'].split('\n'):
+        if (m := re.search(r'«Artículo (5 bis|29) (?=[A-Z])', linea)):
+            salida.append({'articulo': f'1, que modifica el artículo {m.group(1)} del 2022/1616', 'texto': linea[m.end():]})
+    return [*salida, *resto]
+
+
 def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, str]]:
     if norma == 'SVE':
         xi = anexos['XI']
@@ -238,6 +310,25 @@ def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, st
             nombres = nombres_pic([f for f in filas if f[0] != 'Producto químico'])
             salida.append(tabla(titulo, f'anexo I, parte {parte}', nombres))
         return salida
+    anexos = {k: [x for x in v if not PIE_DEL_DIARIO.match(x)] for k, v in anexos.items()}
+    if norma == 'HIBR':
+        return [
+            tabla('Países en desarrollo y a cuáles se aplican los contingentes de híbridos', 'anexo I', anexos['I']),
+            tabla('Contingentes de vehículos híbridos nuevos por país, con su número de orden', 'anexo II', anexos['II'][1:]),
+        ]
+    if norma == 'ACERO':
+        return [tabla('Categorías de acero, códigos NC, volumen anual y derecho fuera de contingente', 'anexo II', anexos['II'][1:])]
+    if norma == 'ACEROC':
+        ii = anexos['II']
+        return [*reparto_del_acero(anexos['I']), tabla('Países con acuerdo de libre comercio que pueden acceder a los contingentes ALC de acero', 'anexo II.1', ii[1:2])]
+    if norma == 'AMGO':
+        return [
+            tabla('Umbral de precios y contingentes del acero eléctrico y de las laminaciones y núcleos', 'anexo I', anexos['I']),
+            tabla('Códigos TARIC del acero eléctrico de grano orientado, laminaciones y núcleos', 'anexo II', anexos['II']),
+            tabla('Países en desarrollo a los que se aplica la salvaguardia del acero eléctrico', 'anexo III', anexos['III']),
+        ]
+    if norma == 'INDIA':
+        return [tabla('Productos de la India que pierden la preferencia del SPG, por sección', f'anexo {n}', anexos[n][3:]) for n in ('I', 'II')]
     if norma == 'EUDR':
         return productos_eudr(anexos['I'])
     if norma == 'CBAM':
@@ -273,7 +364,10 @@ def main() -> None:
         articulos = [a for a in articulos if norma not in SOLO or a['articulo'] in SOLO[norma]]
         if norma == 'RUSIA':
             articulos = [parte for a in articulos for parte in en_partes(a)]
-        extra = anexos_utiles(norma, anexos)
+        if norma == 'RPET':
+            articulos = solo_declaraciones_rpet(articulos)
+        extra = con_avisos(norma, anexos_utiles(norma, anexos))
+        articulos = con_avisos(norma, articulos)
         datos[norma] = {'nombre': nombre, 'celex': celex, 'articulos': articulos + extra}
         largo = max(len(a['texto']) for a in articulos + extra)
         print(norma, len(articulos), '+', len(extra), 'mayor', largo, 'último', articulos[-1]['articulo'])
