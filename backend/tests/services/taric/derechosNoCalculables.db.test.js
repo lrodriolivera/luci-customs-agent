@@ -312,10 +312,10 @@ describe('no calculables: solo la parte exacta del derecho oficial', () => {
     expect(pelicula.dutyNotCalculable.calculated).toBe('none');
   });
 
-  test('precio de entrada: sin importe', async () => {
+  test('precio de entrada: el porcentaje de la temporada, que se debe en todos los tramos', async () => {
     const r = await calcular('0702000000');
-    expect(r.duties.totalDuty).toBe(0);
-    expect(r.dutyNotCalculable).toMatchObject({ calculated: 'none', form: 'precio_entrada' });
+    expect(r.duties.totalDuty).toBeGreaterThan(0);
+    expect(r.dutyNotCalculable).toBeNull();
   });
 
   test('getDutyInfo tampoco enseña el dato antiguo', async () => {

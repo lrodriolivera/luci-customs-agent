@@ -282,23 +282,28 @@ function tipoDeFormula(formula) {
   return conImporte ? 'specific' : 'ad_valorem';
 }
 
+/** «8,8 % + 29,8 EUR/100 kg» -> 29,8 */
+const RE_ADICIONAL = /\+ ([\d,]+) EUR\/100 kg/;
 const enEspanol = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
 /**
- * Avisos del precio de entrada de frutas y hortalizas. LUCI no liquida el
- * derecho adicional: depende del valor que fije la aduana para el lote.
+ * Avisos del precio de entrada de frutas y hortalizas. El porcentaje de la
+ * temporada se debe en todos los tramos: LUCI lo liquida. El derecho adicional
+ * por peso no: su tramo depende del valor que admita la aduana para el lote.
  * @returns {{ avisos: string[], pendiente: boolean }} pendiente: el precio
- *   declarado queda por debajo y falta sumar el derecho adicional
+ *   declarado queda por debajo, o no se sabe, y puede faltar el derecho adicional
  */
 function avisosDePrecioDeEntrada(temporada, { customsValue, netWeight }) {
   if (!temporada.currentEntryPrice) return { avisos: [], pendiente: false };
   const entrada = `${enEspanol(temporada.currentEntryPrice)} ${temporada.entryPriceUnit}`;
   const regla = `Precio de entrada (${temporada.periodLabel}): el ${enEspanol(temporada.currentRate)} % vale si el precio es de ${entrada} o más; por debajo se suma un derecho por peso, hasta ${temporada.belowEntryPrice}.`;
-  if (!(Number(netWeight) > 0)) return { avisos: [`${regla} Escribe el peso neto para comprobarlo.`], pendiente: false };
+  if (!(Number(netWeight) > 0)) return { avisos: [`${regla} Escribe el peso neto para comprobarlo.`], pendiente: true };
   const precio = (Number(customsValue) || 0) / (Number(netWeight) / 100);
   const pendiente = precio < temporada.currentEntryPrice;
+  const maximo = RE_ADICIONAL.exec(temporada.belowEntryPrice || '');
+  const hasta = maximo ? ` (como máximo, ${enEspanol(Number(maximo[1].replace(',', '.')) * Number(netWeight) / 100)} EUR)` : '';
   return {
-    avisos: [`${regla} El valor escrito equivale a ${enEspanol(precio)} EUR/100 kg${pendiente ? ': queda por debajo y falta sumar el derecho adicional. Consúltalo en el TARIC.' : '.'}`],
+    avisos: [`${regla} El valor escrito equivale a ${enEspanol(precio)} EUR/100 kg${pendiente ? `: queda por debajo y falta sumar el derecho adicional${hasta}. Consulta el tramo en el TARIC.` : '. La aduana puede comprobarlo con su valor de importación a tanto alzado.'}`],
     pendiente
   };
 }
@@ -453,10 +458,13 @@ async function calculateDutiesWithAI(params) {
 
   // Verificar aranceles estacionales
   const normalizedCode = normalizeCode(taricCode);
-  // La tabla de temporadas no se aplica a un derecho oficial no calculable
-  // (decision de Luis: solo su parte exacta); ahi solo sirve para avisar.
+  // De un derecho no calculable solo se liquida la parte exacta (decision de
+  // Luis). Con precio de entrada, esa parte es el porcentaje de la temporada,
+  // que esta en todos los tramos; en los demas la tabla solo sirve para avisar.
   const temporada = getSeasonalTariff(normalizedCode, calcDate);
-  const seasonalInfo = dutyInfo.notCalculable ? null : temporada;
+  const resueltoPorTemporada = dutyInfo.notCalculable?.form === 'precio_entrada' && Boolean(temporada) && !temporada.outOfDate;
+  const sinCalcular = resueltoPorTemporada ? null : dutyInfo.notCalculable;
+  const seasonalInfo = sinCalcular ? null : temporada;
 
   // Determinar tasa base (estacional si aplica, sino la normal)
   let effectiveDutyRate = dutyInfo.dutyRate || 0;
@@ -532,15 +540,15 @@ async function calculateDutiesWithAI(params) {
       options: dutyInfo.variants.map((v) => ({ code: v.codigoAdicional, description: v.descripcion || null, duty: v.texto }))
     };
     liquidacion = importeDeDerecho(derecho, mercancia);
-  } else if (dutyInfo.notCalculable && !preferenceApplied) {
+  } else if (sinCalcular && !preferenceApplied) {
     liquidacion = dutyInfo.exactPart
       ? liquidarParteExacta(dutyInfo.exactPart, mercancia)
       : { adValoremDuty: 0, specificDuty: 0, totalDuty: 0, avisos: [] };
     const parcial = liquidacion.totalDuty > 0;
-    estadoNoCalculable = { ...dutyInfo.notCalculable, calculated: parcial ? 'partial' : 'none' };
-    avisoNoCalculable = `${dutyInfo.notCalculable.evidence || 'El derecho oficial de este codigo no es un tipo simple.'} ` +
+    estadoNoCalculable = { ...sinCalcular, calculated: parcial ? 'partial' : 'none' };
+    avisoNoCalculable = `${sinCalcular.evidence || 'El derecho oficial de este codigo no es un tipo simple.'} ` +
       (parcial
-        ? `Se ha liquidado solo la parte exacta del derecho oficial (${dutyInfo.notCalculable.exactPart}): el importe es un minimo; falta el resto del derecho.`
+        ? `Se ha liquidado solo la parte exacta del derecho oficial (${sinCalcular.exactPart}): el importe es un minimo; falta el resto del derecho.`
         : 'Arancel no calculado: 0 € no es el derecho real.') +
       ' Verificalo en el TARIC antes de declarar.';
     if (!parcial) effectiveDutyRate = 0;
@@ -610,7 +618,7 @@ async function calculateDutiesWithAI(params) {
   // liquidacion aplica un tipo u otro sin decir por que.
   if (dutyInfo.warnings?.length) {
     // El aviso generico del no calculable lo sustituye el del resultado del calculo.
-    const generico = avisoNoCalculable ? avisosDeProcedencia(dutyInfo.dutyOrigin)[0] : null;
+    const generico = avisoNoCalculable || resueltoPorTemporada ? avisosDeProcedencia(dutyInfo.dutyOrigin)[0] : null;
     warnings.push(...dutyInfo.warnings.filter((w) => w !== generico));
   }
   if (avisoNoCalculable) warnings.push(avisoNoCalculable);
@@ -659,7 +667,7 @@ async function calculateDutiesWithAI(params) {
     // Codigo adicional con el que se ha liquidado, si el derecho depende de el.
     additionalCode: codigoAdicionalInfo,
     // Derecho oficial que LUCI no liquida: texto y dato que falta.
-    dutyNotCalculable: estadoNoCalculable || noCalculable(dutyInfo.dutyOrigin),
+    dutyNotCalculable: estadoNoCalculable || (resueltoPorTemporada ? null : noCalculable(dutyInfo.dutyOrigin)),
 
     // Totales. Con `totalPending` son provisionales: suben si falta un sumando y
     // bajan si lo que falta es un maximo por unidad (relojes).

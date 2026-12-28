@@ -21,6 +21,9 @@ const MAX_PARTIDAS = 7;
 const MAX_DESCRIPCION = 2500;
 // Medido dos veces con 64 productos (28/12/2026): con 80 o mas acerto 31 de 31; por debajo, 52 de 97.
 const CONFIANZA_FIABLE = 80;
+// La nota va entre las del capitulo, pero el modelo elegia hombre o mujer al azar (H1-42).
+const NOTA_PRENDAS = '5. Prendas de los capitulos 61 y 62: si la descripcion no dice si es de hombre o de mujer, la nota 9 manda clasificarla con las de mujer o niña, tambien en las subpartidas de la 6113 y la 6210. Dilo en "falta".';
+const llevaPrendas = (partidas) => partidas.some((p) => /^6[12]/.test(p));
 
 async function proponerPartidas(modelo, catalogo, producto) {
   const r = await preguntarJson(modelo, `${SISTEMA}\n\nPARTIDAS DEL ARANCEL:\n${listaDePartidas(catalogo)}`, `PRODUCTO: ${producto}
@@ -58,6 +61,7 @@ Metodo:
 2. Si es un articulo compuesto o un surtido, RGI 3 b): el caracter esencial.
 3. RGI 6: baja nivel a nivel. Compara solo lineas del mismo nivel (misma sangria): entra en «los demas» si el producto no cumple el texto de ninguna de sus hermanas, aunque dentro de «los demas» haya una linea que lo nombre. Si una nota explicativa cita la variedad o el modelo, siguela. Una linea reservada a caracteristicas concretas (hecho a mano, para un uso, con un peso) solo vale si la descripcion las acredita; si no, la residual «los demas».
 4. Solo valen los codigos entre corchetes.
+${llevaPrendas(partidas) ? NOTA_PRENDAS : ''}
 ${extra}
 JSON: {"code":"10 cifras","alternativa":"10 cifras o null","confidence":0-100,"nota_aplicada":"nota o RGI en que te apoyas","reasoning":"breve, en espanol","falta":"dato que haria cambiar el codigo o null"}`, { razonamiento: TOKENS_RAZONAMIENTO, maxTokens: MAX_TOKENS });
 

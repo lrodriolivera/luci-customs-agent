@@ -52,6 +52,17 @@ describe('clasificador local', () => {
     expect(r.warnings.join(' ')).not.toContain('insuficiente');
   });
 
+  test('con prendas recuerda la nota 9 (sin sexo, las de mujer); con lo demás, no (H1-42)', async () => {
+    TaricCode.find.mockReturnValue({ sort: () => ({ lean: () => Promise.resolve([...HOJAS, { code: '6210300010', legalDescription: 'PRENDAS > Las demás prendas > Anoraks', description: { es: 'Anoraks' } }]) }) });
+    jest.useFakeTimers({ now: Date.now() + 86400000, doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] }); // caduca el catalogo guardado
+    responder(flujo({ partidas: ['6210'] }), flujo({ code: '6210300010', confidence: 72 }), flujo({ partidas: ['9202'] }), flujo({ code: '9202908000', confidence: 72 }));
+    await clasificarConModeloLocal(MODELO, { description: 'Chaqueta' });
+    await clasificarConModeloLocal(MODELO, { description: 'Instrumento' });
+    jest.useRealTimers();
+    expect(enviado(1).messages[1].content).toContain('la nota 9 manda clasificarla con las de mujer');
+    expect(enviado(3).messages[1].content).not.toContain('la nota 9 manda');
+  });
+
   test('con menos de 80 de confianza pide comparar', async () => {
     responder(flujo({ partidas: ['9202'] }), flujo({ code: '9202908000', confidence: 72, falta: 'si es una guitarra' }));
     const r = await clasificarConModeloLocal(MODELO, { description: 'Instrumento' });
