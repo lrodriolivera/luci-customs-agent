@@ -732,5 +732,8 @@ describe('<H1DirectForm />', () => {
     await waitFor(() => {
       expect(declarationsAPI.generateH1).toHaveBeenCalled()
     })
+    // Se espera el final del envio: si no, la respuesta llega con la prueba ya cerrada
+    // y Vitest la da por error («window is not defined»).
+    await waitFor(() => expect(screen.queryByText(/Creando.../)).not.toBeInTheDocument())
   })
 })
