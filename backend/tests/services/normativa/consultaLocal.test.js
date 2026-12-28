@@ -48,6 +48,20 @@ describe('consultas al modelo de respaldo', () => {
     expect(new Set(r.sources.map((s) => s.enlace)).size).toBe(3);
   });
 
+  test('las definiciones citadas como apartado y las fichas ONU citadas por su título cuentan', async () => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['CAU 5, punto 31', 'CAU 5, punto 3', 'ADR ONU 3563'] });
+    preguntar.mockResolvedValue('Con domicilio social en la Unión (CAU 5, apartado 31, letra b)); Clase 9 (Ficha de UN 3563 por carretera).');
+    const r = await consultarModeloLocal(MODELO, { pregunta: 'zzzz', guiaDeUso: 'GUIA' });
+    expect(r.sources.map((s) => s.id)).toEqual(['CAU 5, punto 31', 'ADR ONU 3563']);
+  });
+
+  test('con el CBAM van siempre el umbral de 50 toneladas y la lista de mercancías', async () => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['CBAM 2 bis'] });
+    preguntar.mockResolvedValue('Exento (CBAM anexo VII).');
+    await consultarModeloLocal(MODELO, { pregunta: 'zzzz', guiaDeUso: 'GUIA' });
+    expect(preguntar.mock.calls[0][2]).toMatch(/7318 – Tornillos[\s\S]*50 toneladas de masa neta/);
+  });
+
   test('reconoce como citado el grupo del anexo VII cuando se cita por el punto', async () => {
     preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['SVE anexo VII, partida 0805', 'SVE anexo VII, partida 0701'] });
     preguntar.mockResolvedValue('Falta la declaración adicional (SVE anexo VII, punto 60).');

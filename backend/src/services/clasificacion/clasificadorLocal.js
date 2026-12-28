@@ -40,11 +40,12 @@ const DOS_FUNCIONES = /\b(doble|dos|2) (funci[oó]n(es)?|usos?)\b|\b(convertible
 async function partidaPorTresC(modelo, catalogo, producto) {
   const r = await preguntarJson(modelo, SISTEMA, `PRODUCTO: ${producto}
 
-¿Es un solo articulo que cumple dos o mas funciones, cada una de una partida distinta? Da cada funcion con su partida de 4 cifras. En "principal" pon la partida de la funcion principal solo si las demas son claramente accesorias; o si el texto de una partida ya nombra el articulo entero (los asientos transformables en cama son de la 9401; las impresoras multifuncion, de la 8443); si sirve igual para las dos, pon null. No elijas una por ir antes en la descripcion.
-JSON: {"funciones":[{"funcion":"...","partida":"dddd"}],"principal":"dddd o null"}`, { razonamiento: 1000, maxTokens: 3000 });
-  const partidas = [...new Set((Array.isArray(r.funciones) ? r.funciones : []).map((f) => String(f?.partida)).filter((p) => catalogo.partidas.has(p)))].sort();
-  const hayPrincipal = catalogo.partidas.has(String(r.principal));
-  return partidas.length > 1 && !hayPrincipal ? partidas[partidas.length - 1] : null;
+Da cada funcion del articulo con su partida de 4 cifras. En "accesoria" pon true solo si es un añadido menor que nadie compraria por si mismo en ese articulo (el reloj de un horno, la luz de un espejo); pon false si se puede usar el articulo entero para esa funcion.
+En "partida_que_lo_nombra" pon la partida cuyo texto ya comprende el articulo con todas sus funciones (los asientos transformables en cama, 9401; las maquinas que imprimen, copian y escanean, 8443), o null. Una partida que solo nombra una de las funciones no vale.
+JSON: {"funciones":[{"funcion":"...","partida":"dddd","accesoria":true}],"partida_que_lo_nombra":"dddd o null"}`, { razonamiento: 1000, maxTokens: 3000 });
+  if (catalogo.partidas.has(String(r.partida_que_lo_nombra))) return null;
+  const partidas = [...new Set((Array.isArray(r.funciones) ? r.funciones : []).filter((f) => f?.accesoria === false).map((f) => String(f.partida)))].filter((p) => catalogo.partidas.has(p)).sort();
+  return partidas.length > 1 ? partidas[partidas.length - 1] : null;
 }
 
 async function proponerPartidas(modelo, catalogo, producto) {

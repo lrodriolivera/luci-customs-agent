@@ -212,6 +212,11 @@ def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, st
             nombres = nombres_pic([f for f in filas if f[0] != 'Producto químico'])
             salida.append(tabla(titulo, f'anexo I, parte {parte}', nombres))
         return salida
+    if norma == 'CBAM':
+        return [
+            tabla('Mercancías sujetas al CBAM, por código NC', 'anexo I', anexos['I'][1:]),
+            tabla('Umbral único basado en la masa, por importador y año (exención de minimis)', 'anexo VII', anexos['VII'][1:2]),
+        ]
     return []
 
 

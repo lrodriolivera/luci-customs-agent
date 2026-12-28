@@ -40,13 +40,20 @@ const vanJuntos = (id) => {
   if (id === 'PREC anexo') return PRECURSORES;
   // La tabla de una partida no explica que pasa por debajo del precio de entrada (H1-47).
   if (id.startsWith('PE ')) return ['PE regla', 'FH 75'];
+  // El articulo remite al anexo para el umbral, y sin el no se puede contestar.
+  if (id.startsWith('CBAM ')) return ['CBAM anexo I', 'CBAM anexo VII'];
   return id.startsWith('PIC ') ? PIC_COMPLETO : [];
 };
 const conSusTramites = (ids) => ids.flatMap((id) => [id, ...vanJuntos(id)]);
 
-/** El anexo VII va reunido por partidas, pero cada requisito se cita por su punto; y lo aereo, a veces sin «OACI». */
+/**
+ * El anexo VII va reunido por partidas, pero cada requisito se cita por su punto; lo aereo, a veces
+ * sin «OACI»; las definiciones, como apartado («CAU 5, apartado 31»), y las fichas ONU, por su titulo.
+ */
 const esCitado = (respuesta) => ({ id, norma, texto }) => new RegExp(`(?<![\\p{L}\\d])${escapeRegex(id)}(?!\\d| (?:bis|ter|qu[aá]ter|quinquies|\\(\\d\\)))`, 'u').test(respuesta)
   || (norma === 'OACI' && respuesta.toLowerCase().includes(id.slice(norma.length + 1).toLowerCase()))
+  || (/, punto \d+$/.test(id) && new RegExp(`(?<![\\p{L}\\d])${escapeRegex(id.replace(', punto ', ', apartado '))}(?!\\d)`, 'u').test(respuesta))
+  || (id.startsWith('ADR ONU ') && new RegExp(`ficha de(?:l)? UN ?${id.slice('ADR ONU '.length)}(?!\\d)`, 'i').test(respuesta))
   || (id.startsWith('SVE anexo VII, partida') && [...respuesta.matchAll(/SVE anexo VII, punto (\d+(?:\.\d+)?)/g)].some(([, n]) => texto.includes(`\nPunto ${n}. `)));
 
 const lista = (x) => (Array.isArray(x) ? x.map(String) : []);
