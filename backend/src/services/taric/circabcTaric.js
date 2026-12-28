@@ -9,6 +9,7 @@
  * enero y julio; el resto de meses salen EN, FR y DE.
  */
 const axios = require('axios');
+const { hoyOrdenable } = require('./controles/medidasControl');
 
 const BASE = 'https://circabc.europa.eu';
 const CARPETA_TARIC = '64db9d0f-e7c9-4084-afe9-f47e70e53c10';
@@ -29,15 +30,20 @@ async function hijos(id, { cliente = axios } = {}) {
   return lista.map((n) => ({ id: n.id, name: String(n.name || ''), carpeta: esCarpeta(n), modificado: n.properties?.modified || null }));
 }
 
-/** Carpetas de mes, de la mas reciente a la mas antigua: [{ id, anio, mes, name }]. */
-async function mesesPublicados(opciones = {}) {
+/**
+ * Carpetas de mes, de la mas reciente a la mas antigua: [{ id, anio, mes, name }].
+ * Un mes que aun no ha empezado no cuenta: la Comision puede subirlo unos dias
+ * antes y sus codigos y derechos todavia no se aplican.
+ */
+async function mesesPublicados({ ahora = new Date(), ...opciones } = {}) {
+  const mesActual = Number(hoyOrdenable(ahora).slice(0, 6));
   const anios = (await hijos(CARPETA_TARIC, opciones))
     .filter((n) => n.carpeta && /^\d{4}$/.test(n.name)).sort((a, b) => b.name.localeCompare(a.name));
   const meses = [];
   for (const anio of anios.slice(0, 2)) {
     for (const n of await hijos(anio.id, opciones)) {
       const m = /^(\d{2})\s*-/.exec(n.name);
-      if (n.carpeta && m) meses.push({ id: n.id, anio: Number(anio.name), mes: Number(m[1]), name: n.name });
+      if (n.carpeta && m && Number(`${anio.name}${m[1]}`) <= mesActual) meses.push({ id: n.id, anio: Number(anio.name), mes: Number(m[1]), name: n.name });
     }
   }
   return meses.sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes));

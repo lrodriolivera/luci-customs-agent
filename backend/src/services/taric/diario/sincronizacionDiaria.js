@@ -20,6 +20,10 @@ const publicaciones = require('./publicacionesDiarias');
 const FUENTE = 'Comision Europea - TARIC (publicacion diaria)';
 // Mas cambios de derecho que estos en una pasada no se aplican solos: se revisan.
 const MAXIMO_A_APLICAR = 50;
+/** El 1 de enero cambia la nomenclatura combinada y los cambios de ese dia se cuentan por cientos. */
+const MAXIMO_CAMBIO_DE_ANIO = 500;
+const superaElFreno = (cambios) => cambios.length > MAXIMO_CAMBIO_DE_ANIO ||
+  cambios.filter((c) => !/^\d{4}0101$/.test(c.desde || '')).length > MAXIMO_A_APLICAR;
 // En la primera pasada no se recorre todo el historico de la pagina.
 const MAXIMO_POR_PASADA = 10;
 
@@ -140,7 +144,7 @@ async function prepararAplicacion({ TaricCode, TaricDailyPublication, ahora = ne
       }
     });
   }
-  return { aplicar, yaEnCatalogo, retenido: aplicar.length > MAXIMO_A_APLICAR ? `${aplicar.length} cambios de derecho en una pasada (máximo ${MAXIMO_A_APLICAR}): revísalos antes de aplicar` : null };
+  return { aplicar, yaEnCatalogo, retenido: superaElFreno(aplicar.map((a) => a.cambio)) ? `${aplicar.length} cambios de derecho en una pasada (máximo ${MAXIMO_A_APLICAR}): revísalos antes de aplicar` : null };
 }
 
 async function marcar(TaricDailyPublication, cambios, estado, ahora) {
@@ -183,5 +187,5 @@ async function estadoDiario({ TaricDailyPublication, limite = 50 }) {
 
 module.exports = {
   registrarPublicacionesNuevas, prepararAplicacion, aplicarPendientes, estadoDiario, clasificar, cambiosDe, mismoDerecho,
-  hoyOrdenable, MAXIMO_A_APLICAR, MAXIMO_POR_PASADA, FUENTE
+  hoyOrdenable, superaElFreno, MAXIMO_A_APLICAR, MAXIMO_CAMBIO_DE_ANIO, MAXIMO_POR_PASADA, FUENTE
 };

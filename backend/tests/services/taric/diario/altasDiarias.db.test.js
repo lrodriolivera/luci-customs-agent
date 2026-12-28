@@ -8,7 +8,7 @@ const { usarBaseDeDatosEnMemoria } = require('../../../helpers/memoryDb');
 const TaricCode = require('../../../../src/models/TaricCode');
 const TaricDailyPublication = require('../../../../src/models/TaricDailyPublication');
 const altas = require('../../../../src/services/taric/diario/altasDiarias');
-const { MAXIMO_A_APLICAR } = require('../../../../src/services/taric/diario/sincronizacionDiaria');
+const { MAXIMO_A_APLICAR, superaElFreno } = require('../../../../src/services/taric/diario/sincronizacionDiaria');
 
 usarBaseDeDatosEnMemoria();
 
@@ -193,6 +193,23 @@ describe('altas que no se aplican', () => {
     expect(await TaricCode.countDocuments({ code: { $in: muchas } })).toBe(0);
     expect((await TaricCode.findOne({ code: '3908100000' }).lean()).isLeaf).toBe(true);
     expect((await altas.aplicarAltas({ ...modelos, ahora: HOY, forzar: true })).altas).toBe(MAXIMO_A_APLICAR + 1);
+  });
+});
+
+describe('cambio de año', () => {
+  test('más de cincuenta altas con fecha 1 de enero se aplican', async () => {
+    const ENERO = new Date('2027-01-02T05:00:00Z');
+    const muchas = Array.from({ length: MAXIMO_A_APLICAR + 1 }, (_, i) => `39081000${String(i + 10).padStart(2, '0')}`);
+    await publicar(PUB_1106, muchas.map((c) => alta(c, { desde: '20270101' })));
+
+    expect((await altas.aplicarAltas({ ...modelos, ahora: ENERO })).altas).toBe(MAXIMO_A_APLICAR + 1);
+  });
+
+  test('el límite sigue valiendo para el resto y hay un tope también en enero', () => {
+    const cambios = (n, desde) => Array.from({ length: n }, () => ({ desde }));
+    expect(superaElFreno([...cambios(200, '20270101'), ...cambios(50, '20270104')])).toBe(false);
+    expect(superaElFreno([...cambios(200, '20270101'), ...cambios(51, '20270104')])).toBe(true);
+    expect(superaElFreno(cambios(501, '20270101'))).toBe(true);
   });
 });
 

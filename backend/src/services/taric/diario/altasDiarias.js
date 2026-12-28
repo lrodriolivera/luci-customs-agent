@@ -17,7 +17,8 @@
  * en 3908100010 y 3908100090 el 06/11/2026).
  *
  * Mismo freno que los derechos: si en una pasada hay mas altas que
- * MAXIMO_A_APLICAR no se aplica ninguna.
+ * MAXIMO_A_APLICAR no se aplica ninguna. Las que entran en vigor un 1 de enero
+ * (nomenclatura combinada nueva) tienen un limite mas alto.
  */
 const logger = require('../../../config/logger');
 const { leerPrimeraHoja } = require('../xlsxSimple');
@@ -27,7 +28,7 @@ const { documentoDeAlta } = require('../sincronizacionTaric');
 const { huella, SEPARADOR_RUTA } = require('../correccionesCatalogo');
 const circabc = require('../circabcTaric');
 const publicaciones = require('./publicacionesDiarias');
-const { cambiosDe, hoyOrdenable, MAXIMO_A_APLICAR } = require('./sincronizacionDiaria');
+const { cambiosDe, hoyOrdenable, superaElFreno, MAXIMO_A_APLICAR } = require('./sincronizacionDiaria');
 
 const NIVEL_DECLARABLE = 10;
 const CORTES_DE_ANCESTRO = [8, 6, 4, 2];
@@ -169,7 +170,7 @@ async function prepararAltas({ TaricCode, TaricDailyPublication, ahora = new Dat
   const padres = listas.flatMap((c) => ancestros(c.code).map((a) => porCodigo.get(a))
     .filter((d) => d && d.isActive && d.isLeaf && d.level < NIVEL_DECLARABLE && d.code.slice(0, d.level) === c.code.slice(0, d.level)).map((d) => d.code));
   plan.padres = [...new Set(padres)].sort();
-  if (plan.aplicar.length > MAXIMO_A_APLICAR) {
+  if (superaElFreno(plan.aplicar.map((a) => a.cambio))) {
     plan.retenido = `${plan.aplicar.length} altas de código en una pasada (máximo ${MAXIMO_A_APLICAR}): revísalas antes de aplicar`;
   }
   return plan;
