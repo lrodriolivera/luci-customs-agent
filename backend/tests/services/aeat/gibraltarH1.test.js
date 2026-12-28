@@ -10,15 +10,15 @@ const GRN = '26ESAGL2800000054';
 const ROPA = { itemNumber: 1, description: 'Ropa de cama', taricCode: '6302100000', originCountry: 'CN', grossWeight: 900, netWeight: 850, invoiceValue: 10000, currency: 'EUR', dutyRate: 12, vatRate: 21, packages: { quantity: 80, type: 'CT' }, regimen: { referenciaMercancia: 'P1' } };
 const GASOIL = { ...ROPA, description: 'Gasoil para buques', taricCode: '2710194890', dutyRate: 0 };
 
-const datos = (regime, additionalProcedure, datosRegimen = {}, { good = ROPA, declaration = {}, pais = 'CN' } = {}) => expeditionToH1CauData({
+const datos = (regime, additionalProcedure, datosRegimen = {}, { good = ROPA, declaration = {}, pais = 'CN', tipo = 'indirect' } = {}) => expeditionToH1CauData({
   expeditionId: 'EXP-1', transportMode: 'maritime',
   client: { companyName: 'Importador SL', eori: 'ESB12345674', vatNumber: 'ESB12345674', address: { city: 'Madrid', postalCode: '28001', country: 'ES' } },
   exporter: { companyName: 'Exportador Ltd', address: '1 Road', city: 'Ciudad', postalCode: '200000', country: pais },
-  representative: { representationType: 'indirect' }, incoterm: { code: 'CIF', place: 'Valencia' },
+  representative: { representationType: tipo }, incoterm: { code: 'CIF', place: 'Valencia' },
   transport: { vehicleNationality: 'PA', documentType: 'BL', documentNumber: 'DOC1', summaryDeclaration: { item: '1', aeat: { mrn: '26ES00280180000014', location: '1167AAAAAA' } } },
   declaration: { lrn: '26ESB28D4A2FC2874376', regime, additionalProcedure, preference: '100', invoiceNumber: 'FAC-1', datosRegimen, ...declaration },
   goods: [good]
-}, { declarante: AGENTE, cambio: { divisa: 'EUR', tipo: 1 }, mensajeId: 'LUCI-1' });
+}, { declarante: { ...AGENTE, representationType: tipo }, cambio: { divisa: 'EUR', tipo: 1 }, mensajeId: 'LUCI-1' });
 function faltan(...a) {
   try { datos(...a); return []; } catch (e) { if (!e.faltan) throw e; return e.faltan; }
 }
@@ -69,8 +69,8 @@ test('71 con entrada en un depósito: exige su autorización', () => {
 
 test('51 y 53 por el puerto de Gibraltar: circunstancias excepcionales (1249)', () => {
   const simplificada = { ...MAR, autorizacionModo: 'simplificada', garantiaGRN: GRN };
-  expect(faltan('5300', '5GT', simplificada)).toEqual(expect.arrayContaining([expect.stringMatching(/1249/)]));
-  const [p] = datos('5100', '5GP', { ...simplificada, motivoGibraltar: 'AVERIA' }).envio.partidas;
+  expect(faltan('5300', '5GT', simplificada, { tipo: 'direct' })).toEqual([expect.stringMatching(/1249/)]);
+  const [p] = datos('5100', '5GP', { ...simplificada, motivoGibraltar: 'AVERIA' }, { tipo: 'direct' }).envio.partidas;
   expect(p.documentosJustificativos).toContainEqual({ tipo: '1249', referencia: 'AVERIA' });
 });
 
@@ -101,7 +101,7 @@ test('avisa antes de enviar: aduana, preferencia, carburante y combinaciones no 
   expect(faltan('4000', '5GI', MAR, { declaration: { preference: '400' } })).toEqual(expect.arrayContaining([expect.stringMatching(/preferencia 100/)]));
   expect(faltan('7100', '5GA', MAR)).toEqual(expect.arrayContaining([expect.stringMatching(/carburante/)]));
   expect(faltan('4000', '5GI', { ubicacionGibraltar: '1167GIPE00' })).toEqual([expect.stringMatching(/fecha de entrada/)]);
-  expect(faltan('5300', 'D06', { autorizacionModo: 'simplificada', mrnGibraltar: T2GI }, { pais: 'GI' })).toEqual(expect.arrayContaining([expect.stringMatching(/5GS/)]));
+  expect(faltan('5300', 'D06', { autorizacionModo: 'simplificada', mrnGibraltar: T2GI }, { pais: 'GI', tipo: 'direct' })).toEqual([expect.stringMatching(/5GS/)]);
 });
 
 test('el catálogo trae las aduanas y ubicaciones de la AEAT', () => {
