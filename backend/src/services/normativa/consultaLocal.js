@@ -6,11 +6,11 @@
  */
 const { escapeRegex } = require('../../utils/escapeRegex');
 const { preguntar, preguntarJson } = require('../modeloLocal');
-const { articulo, indiceDeArticulos, buscarPorPalabras } = require('./articulos');
+const { articulo, indiceDeArticulos, buscarPorPalabras, buscarPorNumeroOnu } = require('./articulos');
 
 const MAX_ELEGIDOS = 7;
 const MAX_POR_PALABRAS = 5;
-const MAX_ARTICULO = 9000;
+const MAX_TEXTOS = 130000; // ~40.000 tokens: cabe en un hueco de 65.536 con la respuesta
 const MAX_TURNO = 1500;
 const MAX_PREGUNTA = 6000;
 const MAX_TURNOS = 4;
@@ -24,6 +24,25 @@ const ELEGIR = 'Eres jurista aduanero de la UE. Eliges en el indice los articulo
 const responder = (idioma) => `Eres asesor aduanero en España. Respondes en ${idioma}, breve y preciso, SOLO con los articulos facilitados, y citas entre parentesis el articulo y apartado de cada afirmacion, siempre con la referencia de su encabezado: «(CAU 149, apartado 1)», nunca «(art. 149)». No comentes los articulos que no hagan falta. Si no resuelven la pregunta, dilo claramente y no completes de memoria.
 
 Codigos de regimen que no estan en los articulos: 10 exportacion definitiva; 21 exportacion temporal para perfeccionamiento pasivo; 31 reexportacion; 40 despacho a libre practica y a consumo; 42 despacho a libre practica y a consumo con entrega exenta de IVA en otro Estado miembro (articulo 143, apartado 1, letra d), de la Directiva del IVA); 44 destino final; 51 perfeccionamiento activo; 53 importacion temporal; 61 reimportacion; 71 deposito aduanero.`;
+
+// Una lista de sustancias no dice que tramite piden: lo dicen estos articulos.
+const VAN_JUNTOS = { 'PREC anexo': ['PREC 11', 'PREC 12'], 'PIC anexo I, parte 1': ['PIC 8'] };
+const conSusTramites = (ids) => ids.flatMap((id) => [id, ...(VAN_JUNTOS[id] || [])]);
+
+/** El anexo VII va reunido por partidas, pero cada requisito se cita por su punto; y lo aereo, a veces sin «OACI». */
+const esCitado = (respuesta) => ({ id, norma, texto }) => new RegExp(`${escapeRegex(id)}(?!\\d)`).test(respuesta)
+  || (norma === 'OACI' && respuesta.toLowerCase().includes(id.slice(norma.length + 1).toLowerCase()))
+  || (id.startsWith('SVE anexo VII, partida') && [...respuesta.matchAll(/SVE anexo VII, punto (\d+(?:\.\d+)?)/g)].some(([, n]) => texto.includes(`\nPunto ${n}. `)));
+
+/** Articulos enteros mientras quepan: uno cortado podria dar una respuesta incompleta. */
+function losQueCaben(articulos) {
+  let largo = 0;
+  return articulos.filter((a) => {
+    if (largo + a.texto.length > MAX_TEXTOS) return false;
+    largo += a.texto.length;
+    return true;
+  });
+}
 
 const turnosValidos = (historial) => historial
   .filter((t) => ['user', 'assistant'].includes(t?.role) && typeof t.content === 'string' && t.content.trim()).slice(-MAX_TURNOS);
@@ -50,10 +69,10 @@ JSON: {"tipo":"normativa","articulos":["..."]}`, { maxTokens: 600 });
 
   const elegidos = (Array.isArray(eleccion.articulos) ? eleccion.articulos : [])
     .map((x) => String(x).split(' · ')[0].trim()).filter(articulo).slice(0, MAX_ELEGIDOS);
-  const articulos = [...new Set([...elegidos, ...buscarPorPalabras(pregunta, MAX_POR_PALABRAS)])].map(articulo);
-  const textos = articulos.map((a) => `### ${a.id} (${a.nombre})\n${a.texto.slice(0, MAX_ARTICULO)}`).join('\n\n');
+  const articulos = losQueCaben([...new Set(conSusTramites([...buscarPorNumeroOnu(pregunta), ...elegidos, ...buscarPorPalabras(pregunta, MAX_POR_PALABRAS)]))].map(articulo));
+  const textos = articulos.map((a) => `### ${a.id} (${a.nombre})\n${a.texto}`).join('\n\n');
   const respuesta = await preguntar(modelo, responder(IDIOMAS[idioma] || IDIOMAS.es), `${textos}\n\n${previo}PREGUNTA: ${pregunta}`, opciones);
-  const citados = articulos.filter(({ id }) => new RegExp(`${escapeRegex(id)}(?!\\d)`).test(respuesta));
+  const citados = articulos.filter(esCitado(respuesta));
   const normativa = [...new Set(citados.map((a) => a.norma))].map((norma) => {
     const suyos = citados.filter((a) => a.norma === norma);
     return `- ${norma}: [${suyos[0].nombre}](${suyos[0].enlace}), ${suyos.map((a) => a.id.slice(norma.length + 1)).join('; ')}`;
