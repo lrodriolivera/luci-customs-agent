@@ -306,17 +306,18 @@ describe('Router manifest.js', () => {
       expect(saved.duties.vat.amount).toBe(0);
     });
 
-    test('por Correos sin IOSS: 3 EUR de derecho fijo y 21 % sobre 48 EUR', async () => {
+    test('por Correos sin IOSS: 3 EUR de derecho fijo, 2 EUR de tasa y 21 % sobre 50 EUR', async () => {
       const { saved } = await crear(declDe({ carrier: { code: 'CORREOS', name: 'Correos' } }));
       expect(saved.duties.tariff.amount).toBe(3);
-      expect(saved.duties.vat.amount).toBe(10.08);
+      expect(saved.duties.vat.amount).toBe(10.5);
     });
 
-    test('por mensajeria sin IOSS: 21 % de IVA sobre los 45 EUR', async () => {
+    test('por mensajeria sin IOSS: lo mismo, 21 % de IVA sobre 50 EUR', async () => {
       const { saved } = await crear(declDe());
       expect(saved.vatPrepaid).toBe(false);
-      expect(saved.duties.vat.amount).toBe(9.45);
-      expect(saved.duties.totalDue).toBeGreaterThanOrEqual(9.45);
+      expect(saved.duties.unionHandlingFee).toBe(2);
+      expect(saved.duties.vat.amount).toBe(10.5);
+      expect(saved.duties.totalDue).toBeGreaterThanOrEqual(15.5);
     });
 
     test('un envio de mas de 150 EUR no se recorta: no se crea la H7', async () => {
