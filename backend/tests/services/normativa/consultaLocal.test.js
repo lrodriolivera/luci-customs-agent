@@ -48,6 +48,16 @@ describe('consultas al modelo de respaldo', () => {
       .forEach((id) => expect(preguntar.mock.calls[0][2]).toContain(`### ${id} `));
   });
 
+  test('el precio de entrada: la tabla del tomate va con la regla y con el Reglamento (H1-47)', async () => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: ['PE partida 0702'] });
+    preguntar.mockResolvedValue('14,4 % (PE partida 0702).');
+    await consultarModeloLocal(MODELO, { pregunta: 'zzzz', guiaDeUso: 'GUIA' });
+    ['PE partida 0702', 'PE regla', 'FH 75'].forEach((id) => expect(preguntar.mock.calls[0][2]).toContain(`### ${id} `));
+    expect(articulo('PE partida 0702').texto).toMatch(/1 jun - 30 sep: 14,4 % si el precio es de 52,6 EUR\/100 kg o más/);
+    expect(articulo('OCM 181').texto).toContain('valor en aduana');
+    expect(buscarPorPalabras('¿Qué pago si el tomate de Marruecos llega por debajo del precio de entrada?', 5).some((id) => id.startsWith('PE '))).toBe(true);
+  });
+
   test('una pregunta de uso se contesta con la guía de LUCI', async () => {
     preguntarJson.mockResolvedValue({ tipo: 'uso', articulos: [] });
     preguntar.mockResolvedValue('Pulsa «Nuevo expediente».');

@@ -67,6 +67,11 @@ const DONDE = {
 };
 
 const PAIS_EXPORTACION = 'ES';
+// Exportador particular (guia AES V1.26, pp. 76-78 y 90): NIF o NIE en vez de
+// EORI, clave I1033 en la cabecera y naturaleza de la transaccion 2X o 99. El
+// pasaporte del Censo de Aduanas, que la AEAT tambien admite, no esta cubierto.
+const CLAVE_PARTICULAR = 'I1033';
+const NIF_PERSONA_FISICA = /^(\d{8}|[KLMXYZ]\d{7})[A-Z]$/;
 
 const texto = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null));
@@ -118,6 +123,31 @@ function contactoDe(contacto, faltan, quien) {
 }
 
 /**
+ * Lo que cambia en la cabecera con un exportador particular. Si despacha un
+ * representante, la AEAT exige la autorizacion por operacion (documento 1005,
+ * error 1302): OCRE u OSRE. La elige la agente; no se supone ninguna.
+ */
+function cabeceraDeParticular(aes, forma, faltan) {
+  if (!aes?.exportadorParticular) return {};
+  const autorizacion = texto(aes.autorizacionDespacho);
+  if (forma !== '1' && !autorizacion) faltan.push(falta('autorización de despacho por operación del particular (OCRE u OSRE)', DONDE.declaracion));
+  return {
+    natureOfTransaction: texto(aes.naturalezaTransaccion) || '99',
+    claves: [CLAVE_PARTICULAR],
+    justificativos: forma !== '1' && autorizacion ? [{ tipo: '1005', referencia: autorizacion }] : []
+  };
+}
+
+/** NIF del particular con «ES» delante. Una sociedad no es un particular: necesita EORI. */
+function particularDe(client, faltan) {
+  const nif = String(client.nif || client.eori || '').toUpperCase().replace(/[\s.-]/g, '').replace(/^ES/, '');
+  if (!NIF_PERSONA_FISICA.test(nif)) {
+    faltan.push(falta('NIF o NIE de persona física del exportador: una empresa necesita EORI, y LUCI no declara particulares con pasaporte', DONDE.cliente));
+  }
+  return `ES${nif}`;
+}
+
+/**
  * Exportador, declarante, representante y remitente del mensaje.
  * @returns {{ forma: '1'|'2'|'3', exportador: string, declarante: { id, contacto }, representante: { id, status, contacto }|null, remitente: string }}
  */
@@ -126,7 +156,7 @@ function partes(expedition, tenant, faltan) {
   const tenantEsExportador = !!tenant && (tenant.businessInfo?.type || 'customs_agent') !== 'customs_agent';
   const delTenant = representanteDelTenant(tenant);
   // El exportador es el cliente; el tenant solo cuando el tenant ES el exportador.
-  const exportador = conPais(exigirEori(eoriDe(client) || (tenantEsExportador ? delTenant.eori : null), 'cliente'));
+  const exportador = expedition.declaration?.aes?.exportadorParticular ? particularDe(client, faltan) : conPais(exigirEori(eoriDe(client) || (tenantEsExportador ? delTenant.eori : null), 'cliente'));
   const agente = declarantePara(expedition, tenant);
   const idAgente = conPais(agente.eori);
   // Sin contacto propio en el expediente, el de la agencia.
@@ -379,6 +409,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, 
   const faltan = [];
 
   const personas = partes(exp, tenant, faltan);
+  const particular = cabeceraDeParticular(decl.aes, personas.forma, faltan);
 
   const oficinaExportacion = aduana(decl.customsOffice);
   if (!oficinaExportacion) faltan.push(falta('aduana de exportación', DONDE.declaracion));
@@ -448,6 +479,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, 
     customsOfficeExport: oficinaExportacion,
     customsOfficeExit: oficinaSalida,
     exporterEORI: personas.exportador,
+    ...particular,
     declarantEORI: declarante.id,
     declarantContact: declarante.contacto,
     representative: representante ? { id: representante.id, status: representante.status, contact: representante.contacto } : null,

@@ -22,6 +22,24 @@ describe('preferencia de la AEAT en la calculadora', () => {
     await expect(preferenciaAeatPara('0809290000', 'cl')).resolves.toEqual(PREF);
   });
 
+  test('una preferencia sin porcentaje fijo no se da por inexistente (tomate de Marruecos, H1-47)', async () => {
+    const condiciones = [{ derecho: '67,600 EUR / QN' }, { derecho: '0,000 EUR / QN' }];
+    consultarArancelIntegrado.mockResolvedValue({
+      existe: true, areaGeografica: 'MA',
+      medidas: [
+        { codigo: '103-APPL', tipo: 'ue', areaGeografica: 'TODOS ERGA OMNES', condiciones },
+        { codigo: '142-PREF', tipo: 'ue', areaGeografica: 'MA Marruecos', condiciones },
+        { codigo: '143-K+ORI', tipo: 'ue', areaGeografica: 'MA Marruecos', condiciones },
+        { codigo: '143-K+ORI', tipo: 'ue', areaGeografica: 'MA Marruecos', condiciones }
+      ]
+    });
+    const pref = await consultarTipos('0702001007', 'MA');
+    expect(pref).toMatchObject({ preferencias: [], preferencial: null, sinPorcentaje: ['142-PREF', '143-K+ORI'] });
+    const [aviso] = avisosAeat({ ...CALCULO, dutyRate: 14.4 }, { ...pref, iva: 4 }, '300');
+    expect(aviso).toMatch(/la AEAT la recoge \(medida 142-PREF, 143-K\+ORI\)/);
+    expect(avisosAeat(CALCULO, { ...pref, iva: 4 }, '200').join()).toMatch(/la AEAT no la recoge/);
+  });
+
   test('sin origen, con un código incompleto o si la AEAT falla, no hay dato', async () => {
     consultarArancelIntegrado.mockRejectedValue(new Error('timeout'));
     await expect(preferenciaAeatPara('0809290000', '')).resolves.toBeNull();
@@ -48,6 +66,13 @@ describe('preferencia de la AEAT en la calculadora', () => {
   test('un cálculo pendiente no se toca', () => {
     const pendiente = { ...CALCULO, totalPending: true };
     expect(aplicarPreferenciaAeat(pendiente, PREF, '300')).toBe(pendiente);
+  });
+
+  test('si solo falta el derecho del precio de entrada, baja el porcentaje y sigue pendiente (H1-47)', () => {
+    const r = aplicarPreferenciaAeat({ ...CALCULO, totalPending: true, pendingEntryPrice: true }, PREF, '300');
+    expect(r).toMatchObject({ dutyRate: 0, dutyAmount: 0, totalPending: true });
+    const avisos = avisosAeat({ ...CALCULO, totalPending: true }, { ...PREF, adicionales: [] }, '300').join(' ');
+    expect(avisos).toMatch(/no ha podido calcular todo el derecho/);
   });
 
   test('el SPG no usa el tipo de un acuerdo, ni al revés (Kenia)', () => {

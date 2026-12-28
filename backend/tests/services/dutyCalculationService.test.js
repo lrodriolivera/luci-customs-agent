@@ -551,8 +551,28 @@ describe('calculateDutiesWithAI', () => {
 
       expect(avisos).toMatch(/14,4 % vale si el precio es de 52,6 EUR\/100 kg/);
       expect(avisos).not.toMatch(/67[.,]6|dato que LUCI no tiene/);
-      expect(avisos).toMatch(/el arancel de 0 € no es el real/);
-      expect(r.totalPending).toBe(true);
+      expect(r.duties).toMatchObject({ effectiveDutyRate: 14.4, totalDuty: 1797.12, dutyType: 'ad_valorem' });
+      expect(r.dutyNotCalculable).toBeNull();
+      expect(r.totalPending).toBe(false);
+
+      // Por debajo, el porcentaje es un minimo: el tramo del derecho por peso no se adivina.
+      const bajo = await calculateDutiesWithAI({ taricCode: '0702001007', customsValue: 6400, netWeight: 16000, origin: 'MA', importDate: '2026-09-26' });
+      expect(bajo.duties.totalDuty).toBe(921.6);
+      expect(bajo.totalPending).toBe(true);
+      expect(bajo.warnings.join(' ')).toMatch(/falta sumar el derecho adicional \(como máximo, 4768 EUR sobre el 14,4 %\)/);
+      expect(bajo.pendingEntryPrice).toBe(true);
+
+      const sinPeso = await calculateDutiesWithAI({ taricCode: '0702001007', customsValue: 12480, origin: 'MA', importDate: '2026-09-26' });
+      expect(sinPeso.totalPending).toBe(true);
+      const otroAnio = await calculateDutiesWithAI({ taricCode: '0702001007', customsValue: 12480, netWeight: 16000, origin: 'MA', importDate: '2028-09-26' });
+      expect(otroAnio.dutyNotCalculable).toMatchObject({ calculated: 'none' });
+    });
+
+    test('cerezas en junio: el máximo cuenta también el salto del 6 % al 12 %', async () => {
+      iaDevuelve({ dutyRateNumeric: 20, dutyType: 'ad_valorem' });
+      const r = await calculateDutiesWithAI({ taricCode: '0809290000', customsValue: 10000, netWeight: 10000, origin: 'TR', importDate: '2026-06-20' });
+      expect(r.duties.totalDuty).toBe(600);
+      expect(r.warnings.join(' ')).toMatch(/como máximo, 3340 EUR sobre el 6 %/);
     });
 
     test('derecho mínimo de temporada: fresas en junio, 12,8 % con mínimo de 2,4 EUR/100 kg', async () => {

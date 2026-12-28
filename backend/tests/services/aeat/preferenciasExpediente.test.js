@@ -21,6 +21,13 @@ describe('preferenciasDelExpediente', () => {
     await expect(preferenciasDelExpediente({ operationType: 'import', goods: [partida('6911100090', 'CN')] })).resolves.toMatch(/general 12 %; la AEAT no recoge preferencia/);
   });
 
+  test('tomate de Marruecos: hay preferencia aunque no traiga porcentaje (H1-47)', async () => {
+    consultarTipos.mockResolvedValue({ general: null, derechoTexto: null, preferencias: [], sinPorcentaje: ['142-PREF', '143-K+ORI'] });
+    const texto = await preferenciasDelExpediente({ operationType: 'import', goods: [partida('0702001007', 'MA')] });
+    expect(texto).toContain('recoge preferencia para este origen (medida 142-PREF, 143-K+ORI)');
+    expect(texto).not.toContain('no recoge');
+  });
+
   test('si la AEAT no responde pide no afirmar nada y no insiste', async () => {
     consultarTipos.mockRejectedValue(new Error('timeout'));
     const texto = await preferenciasDelExpediente({ operationType: 'import', goods: [partida('0708200020', 'KE'), partida('0809290000', 'CL')] });

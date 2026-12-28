@@ -50,6 +50,13 @@ const autodespacho = () => expedienteAes({ client: { ...expedienteAes().client, 
   test('exportador cliente con representación indirecta', () => {
     expect(validar(cuerpo(expedienteAes({ representative: { representationType: 'indirect' } })))).toBe('');
   });
+  test('exportador particular, sin EORI: clave I1033 en la cabecera (AES-10)', () => {
+    const base = expedienteAes();
+    const xml = cuerpo(expedienteAes({ client: { ...base.client, nif: '89890001K', eori: undefined }, declaration: { ...base.declaration, aes: { exportadorParticular: true, autorizacionDespacho: 'OCRE' } } }));
+    expect(xml).toContain('<ent:code>I1033</ent:code>');
+    expect(xml).toContain('<ent:referenceNumber>OCRE</ent:referenceNumber>');
+    expect(validar(xml)).toBe('');
+  });
   test('whisky con el régimen adicional de impuestos especiales', () => {
     const base = expedienteAes();
     const goods = [{ ...base.goods[0], taricCode: '2208303000', supplementaryUnits: 1680 }];

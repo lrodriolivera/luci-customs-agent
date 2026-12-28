@@ -18,8 +18,12 @@ NORMAS: dict[str, tuple[str, str]] = {
     'SV': ('Reglamento (UE) 2016/2031 de sanidad vegetal', '02016R2031-20260706'),
     'SVE': ('Reglamento de Ejecución (UE) 2019/2072 de sanidad vegetal', '02019R2072-20261015'),
     'PIC': ('Reglamento (UE) 649/2012 de exportación e importación de productos químicos peligrosos', '02012R0649-20261001'),
+    'OCM': ('Reglamento (UE) 1308/2013 de la organización común de mercados agrícolas (precio de entrada)', '02013R1308-20260818'),
+    'FH': ('Reglamento Delegado (UE) 2017/891 de frutas y hortalizas (comprobación del precio de entrada)', '02017R0891-20260709'),
     'PREC': ('Reglamento (CE) 111/2005 de comercio de precursores de drogas con terceros países', '02005R0111-20260918'),
 }
+# De estas normas solo interesan a una agencia los artículos del precio de entrada.
+SOLO: dict[str, set[str]] = {'OCM': {'181'}, 'FH': {'75'}}
 ARTICULO = re.compile(r'^Artículo (\d+(?: (?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies))?)$', re.I)
 CORTE = re.compile(r'^(TÍTULO [IVXL]+.*|CAPÍTULO [\dIVXL]+.*|SECCIÓN \d+.*|Sección \d+.*|Subsección \d+.*|Hecho en .*)$')
 ANEXO = re.compile(r'^ANEXO ?([IVXL]*)$')
@@ -189,7 +193,12 @@ def main() -> None:
     carpeta, salida = Path(sys.argv[1]), Path(sys.argv[2])
     datos = json.loads(salida.read_text(encoding='utf-8'))
     for norma, (nombre, celex) in NORMAS.items():
-        articulos, anexos = separa(lineas_de(carpeta / f'{celex}.html'))
+        ruta = carpeta / f'{celex}.html'
+        if not ruta.exists():
+            print(norma, 'sin fichero: se conserva lo que había')
+            continue
+        articulos, anexos = separa(lineas_de(ruta))
+        articulos = [a for a in articulos if norma not in SOLO or a['articulo'] in SOLO[norma]]
         extra = anexos_utiles(norma, anexos)
         datos[norma] = {'nombre': nombre, 'celex': celex, 'articulos': articulos + extra}
         largo = max(len(a['texto']) for a in articulos + extra)

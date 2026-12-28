@@ -45,7 +45,7 @@ function preferenciasDe(medidas, origen) {
     .map((m) => ({ m, grupo: grupoPreferente(m, origen) }))
     .filter(({ grupo }) => grupo)
     .map(({ m, grupo }) => ({ ...conTipo(m), grupo, spg: esAreaSpg(grupo) }));
-  return [...delPais, ...deGrupos].filter((p) => p.tipo !== null);
+  return [...delPais, ...deGrupos];
 }
 
 // Union aduanera y preferencias sin contingente ni destino especial: las demas
@@ -61,16 +61,19 @@ function porcentaje(derecho) {
 /**
  * Tipos que da la AEAT para el origen consultado.
  * `generalNoPorcentual`: texto del derecho general cuando no es un porcentaje («124,500 EUR/100 KG»).
- * @returns {{ general: number|null, generalNoPorcentual?: string, preferencias: {codigo: string, tipo: number, grupo?: string, spg?: boolean}[], iva: number|null }}
+ * @returns {{ general: number|null, generalNoPorcentual?: string, preferencias: {codigo: string, tipo: number, grupo?: string, spg?: boolean}[], sinPorcentaje?: string[], iva: number|null }}
  */
 function tiposAeat(resultado) {
   const medidas = resultado?.medidas || [];
   const area = resultado?.areaGeografica || '';
   const derechoGeneral = medidas.find((m) => m.codigo.startsWith('103'))?.derecho;
   const general = porcentaje(derechoGeneral);
-  const preferencias = preferenciasDe(medidas, area);
+  const todas = preferenciasDe(medidas, area);
+  const preferencias = todas.filter((p) => p.tipo !== null);
+  // Las que dependen del precio de entrada no traen un porcentaje (tomate de Marruecos, H1-47).
+  const sinPorcentaje = [...new Set(todas.filter((p) => p.tipo === null && MEDIDA_PREFERENCIAL.test(p.codigo)).map((p) => p.codigo))];
   const iva = porcentaje(medidas.find((m) => m.tipo === 'iva')?.derecho);
-  return { general, ...(derechoGeneral && general === null ? { generalNoPorcentual: derechoGeneral } : {}), preferencias, iva };
+  return { general, ...(derechoGeneral && general === null ? { generalNoPorcentual: derechoGeneral } : {}), preferencias, ...(sinPorcentaje.length > 0 ? { sinPorcentaje } : {}), iva };
 }
 
 /**

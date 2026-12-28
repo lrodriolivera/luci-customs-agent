@@ -107,6 +107,7 @@ const calculateDuties = async (req, res) => {
         totalTaxes: calculation.totalTaxes,
         totalToPay: calculation.totalToPay,
         totalPending: Boolean(calculation.totalPending),
+        pendingEntryPrice: Boolean(calculation.pendingEntryPrice),
 
         // Informacion adicional
         supplementaryUnit: calculation.supplementaryUnit,
@@ -287,7 +288,8 @@ const calculateTotal = async (req, res) => {
           measures: calculation.measures,
           antidumping: calculation.antidumping,
           additionalCode: calculation.additionalCode || null,
-          dutyNotCalculable: calculation.dutyNotCalculable || null
+          dutyNotCalculable: calculation.dutyNotCalculable || null,
+          totalPending: Boolean(calculation.totalPending)
         });
 
       } catch (itemError) {
@@ -341,7 +343,9 @@ const calculateTotal = async (req, res) => {
         totalSpecialTaxes: Math.round(totalSpecialTaxes * 100) / 100,
         totalTaxes: Math.round(totalTaxes * 100) / 100,
         totalToPay: Math.round(totalToPay * 100) / 100,
-        guaranteeRequired: Math.round(guaranteeRequired * 100) / 100
+        guaranteeRequired: Math.round(guaranteeRequired * 100) / 100,
+        // Alguna partida tiene parte del derecho sin calcular.
+        totalPending: itemCalculations.some((c) => c.totalPending)
       },
       items: itemCalculations,
       preference: preference || '100',

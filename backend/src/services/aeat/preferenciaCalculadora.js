@@ -28,7 +28,7 @@ const resumenDe = (p) => (p ? { preferencial: p.tipo, medida: p.codigo, codigoPr
  * entrada…); `derechoTexto` lleva entonces lo que publica la AEAT, si lo da.
  *
  * @returns {Promise<{ general: number|null, derechoTexto: string|null, preferencial: number|null, medida: string|null,
- *   codigoPreferencia: string|null, preferencias: object[], iva: number|null, adicionales: { codigo: string, derecho: string|null }[] }|null>}
+ *   codigoPreferencia: string|null, preferencias: object[], sinPorcentaje?: string[], iva: number|null, adicionales: { codigo: string, derecho: string|null }[] }|null>}
  *   null si el codigo no existe en la AEAT o faltan datos
  * @throws si la AEAT no responde
  */
@@ -38,12 +38,12 @@ async function consultarTipos(codigo, origen, fecha) {
   if (cod.length !== 10 || !/^[A-Z]{2}$/.test(pais)) return null;
   const resultado = await consultarArancelIntegrado({ codigo: cod, origen: pais, ...(fecha ? { fecha } : {}) });
   if (!resultado?.existe) return null;
-  const { general, generalNoPorcentual, preferencias, iva } = tiposAeat(resultado);
+  const { general, generalNoPorcentual, preferencias, sinPorcentaje, iva } = tiposAeat(resultado);
   const directas = preferencias.filter(esPreferenciaDirecta);
   const adicionales = (resultado.medidas || [])
     .filter((m) => DERECHO_ADICIONAL.test(m.codigo))
     .map((m) => ({ codigo: m.codigo, derecho: m.derecho || null }));
-  return { general, derechoTexto: generalNoPorcentual || null, ...resumenDe(mejorDe(directas)), preferencias: directas, iva, adicionales };
+  return { general, derechoTexto: generalNoPorcentual || null, ...resumenDe(mejorDe(directas)), preferencias: directas, ...(sinPorcentaje ? { sinPorcentaje } : {}), iva, adicionales };
 }
 
 /** Lo que usa la calculadora, en la fecha de importacion; null si no se puede saber. */
@@ -60,14 +60,16 @@ async function preferenciaAeatPara(codigo, origen, importDate) {
 /**
  * Con una preferencia elegida y un tipo preferencial de la AEAT menor, recalcula
  * derecho, base del IVA, IVA y totales. El antidumping se sigue pagando. No toca
- * un calculo con derechos por unidad o pendiente. Devuelve un objeto nuevo.
+ * un calculo con derechos por unidad o pendiente, salvo que solo falte el derecho
+ * adicional del precio de entrada: ahi baja el porcentaje y sigue pendiente.
+ * Devuelve un objeto nuevo.
  *
  * @param {object} datos - respuesta de la calculadora (data)
  * @param {{ general: number, preferencias: object[] }|null} pref
  * @param {string} preferencia - codigo elegido ('100' = sin preferencia, '2xx' = SPG)
  */
 function aplicarPreferenciaAeat(datos, pref, preferencia) {
-  if (!pref || preferencia === SIN_PREFERENCIA || datos.totalPending) return datos;
+  if (!pref || preferencia === SIN_PREFERENCIA || (datos.totalPending && !datos.pendingEntryPrice)) return datos;
   // La de un acuerdo no vale si se ha elegido el SPG, ni al reves.
   const pideSpg = String(preferencia).startsWith('2');
   const elegida = mejorDe((pref.preferencias || []).filter((p) => Boolean(p.spg) === pideSpg));
@@ -112,7 +114,7 @@ function avisosAeat(datos, pref, preferencia) {
   if (!pref) return [];
   const avisos = [];
   const sinPreferencia = !datos.preferenceApplied;
-  if (sinPreferencia && !datos.totalPending && pref.general !== null && Number(datos.dutyRate) !== pref.general) {
+  if (sinPreferencia && (!datos.totalPending || datos.pendingEntryPrice) && pref.general !== null && Number(datos.dutyRate) !== pref.general) {
     avisos.push(`El arancel de este cálculo es ${pct(datos.dutyRate)}, pero la AEAT publica ${pct(pref.general)} para este código y origen: compruébalo antes de declarar.`);
   }
   if (pref.iva !== null && Number(datos.vatRate) !== pref.iva) {
@@ -122,8 +124,12 @@ function avisosAeat(datos, pref, preferencia) {
     const medidas = pref.adicionales.map((a) => [a.codigo, a.derecho].filter(Boolean).join(': ')).join('; ');
     avisos.push(`Hay derechos antidumping o compensatorios para este origen (${medidas}) que no están en el total: comprueba el que corresponde al fabricante.`);
   }
-  if (preferencia !== SIN_PREFERENCIA && sinPreferencia) {
-    avisos.push('La preferencia elegida no se ha aplicado: la AEAT no la recoge para este código y origen, o no mejora el arancel del cálculo.');
+  if (preferencia !== SIN_PREFERENCIA && sinPreferencia && pref.sinPorcentaje && !String(preferencia).startsWith('2')) {
+    avisos.push(`La preferencia elegida no se ha aplicado: la AEAT la recoge (medida ${pref.sinPorcentaje.join(', ')}), pero sin un porcentaje fijo, porque depende del precio de entrada, del peso o de un contingente. Compruébala en el TARIC.`);
+  } else if (preferencia !== SIN_PREFERENCIA && sinPreferencia) {
+    avisos.push(datos.totalPending && !datos.pendingEntryPrice
+      ? 'La preferencia elegida no se ha aplicado: LUCI no ha podido calcular todo el derecho. Compruébala en el TARIC.'
+      : 'La preferencia elegida no se ha aplicado: la AEAT no la recoge para este código y origen, o no mejora el arancel del cálculo.');
   }
   return avisos;
 }

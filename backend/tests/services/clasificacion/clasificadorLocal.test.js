@@ -52,6 +52,38 @@ describe('clasificador local', () => {
     expect(r.warnings.join(' ')).not.toContain('insuficiente');
   });
 
+  test('una prenda sin sexo indicado no se queda en las de hombre: se devuelve con la nota 9 (H1-42)', async () => {
+    const prenda = (code, texto) => ({ code, legalDescription: `PRENDAS > Prendas de vestir > ${texto}`, description: { es: 'Anoraks' } });
+    const hojas = [...HOJAS, prenda('6210200010', 'Las demás prendas de los tipos citados en la partida 6201'), prenda('6210300010', 'Las demás prendas de los tipos citados en la partida 6202')];
+    TaricCode.find.mockReturnValue({ sort: () => ({ lean: () => Promise.resolve(hojas) }) });
+    jest.useFakeTimers({ now: Date.now() + 86400000, doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] }); // caduca el catalogo guardado
+    const propuesta = () => flujo({ partidas: ['6210'] });
+    const hombre = () => flujo({ code: '6210200010', confidence: 72 });
+
+    responder(propuesta(), hombre(), flujo({ code: '6210300010', confidence: 75 }));
+    const r = await clasificarConModeloLocal(MODELO, { description: 'Chaqueta unisex impermeable' });
+    expect(enviado(2).messages[1].content).toContain('La nota 9 del capitulo manda clasificarla con las de mujeres');
+    expect(r.suggestions[0].code).toBe('6210300010');
+
+    responder(propuesta(), hombre());
+    const caballero = await clasificarConModeloLocal(MODELO, { description: 'Chaqueta de caballero impermeable' });
+    expect(caballero.suggestions[0].code).toBe('6210200010');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+
+    for (const description of ['Cazadora de varón', 'Bóxer 95 % algodón', 'Man jacket']) {
+      responder(propuesta(), hombre());
+      expect((await clasificarConModeloLocal(MODELO, { description })).suggestions[0].code).toBe('6210200010');
+    }
+    // «man-made» es fibra artificial, no una prenda de hombre.
+    responder(propuesta(), hombre(), flujo({ code: '6210300010', confidence: 75 }));
+    expect((await clasificarConModeloLocal(MODELO, { description: 'Jacket of man-made fibres' })).suggestions[0].code).toBe('6210300010');
+    // Si la segunda consulta falla, se conserva la primera.
+    responder(propuesta(), hombre());
+    global.fetch.mockRejectedValue(new Error('sin respuesta'));
+    expect((await clasificarConModeloLocal(MODELO, { description: 'Chaqueta unisex' })).suggestions[0].code).toBe('6210200010');
+    jest.useRealTimers();
+  });
+
   test('con menos de 80 de confianza pide comparar', async () => {
     responder(flujo({ partidas: ['9202'] }), flujo({ code: '9202908000', confidence: 72, falta: 'si es una guitarra' }));
     const r = await clasificarConModeloLocal(MODELO, { description: 'Instrumento' });

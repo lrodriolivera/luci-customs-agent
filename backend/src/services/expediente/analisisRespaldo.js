@@ -13,6 +13,7 @@ const REGLAS = `Eres revisor de expedientes aduaneros en España. Respondes en e
 - En una exportacion no se piden datos de la aduana de entrada del pais de destino ni documentos de importacion.
 - Los documentos ya subidos no faltan. Los certificados que dependan del producto o del destino son recomendados, no obligatorios.
 - Un dato opcional sin rellenar no es un problema grave: como mucho, INFO.
+- No hables del IVA ni de garantias o avales: no son documentos, los calcula LUCI y aqui no tienes el dato.
 - La declaracion de exportacion o importacion la genera LUCI: no la pidas como documento.
 - Señala solo problemas reales, de mas a menos grave. Si no hay, deja las listas vacias.`;
 
@@ -20,6 +21,9 @@ const REGLAS = `Eres revisor de expedientes aduaneros en España. Respondes en e
 async function analizarConRespaldo(modelo, prompt) {
   return { content: await preguntar(modelo, REGLAS, prompt, OPCIONES), tokensUsed: 0 };
 }
+
+// Sin el tipo delante, decia que «la importacion desde China esta exenta de IVA» (H1-57).
+const sinFrasesDeIva = (t) => t.split(/(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿(])/).filter((frase) => !/\bIVA\b/.test(frase)).join(' ');
 
 const NIVELES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const texto = (valor) => (['string', 'number'].includes(typeof valor) ? String(valor).trim() : '');
@@ -93,7 +97,7 @@ function depurarAnalisis(metodo, analisis, expedition) {
   if (!analisis || analisis.analysisFailed) throw new Error('el modelo de respaldo no devolvio un analisis legible');
   return {
     ...DEPURAR[metodo](analisis, expedition),
-    summary: texto(analisis.summary),
+    summary: metodo === 'suggestMissingDocuments' ? sinFrasesDeIva(texto(analisis.summary)) : texto(analisis.summary),
     model: MODELO,
     respaldoLocal: true
   };

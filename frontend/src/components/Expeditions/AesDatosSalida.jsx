@@ -19,6 +19,13 @@ const REGIMENES_IIEE = [
   ['124', 'Península o Baleares a Canarias; se pide la devolución de la diferencia de tipos'],
   ['128', 'Entre Canarias y Península o Baleares, con documento administrativo electrónico']
 ]
+// Naturaleza de la transacción que admite la AEAT con un exportador particular.
+const NATURALEZAS_PARTICULAR = [
+  ['99', 'Otra (envío personal, regalo, mudanza…)'],
+  ['21', 'Devolución de la mercancía'],
+  ['22', 'Sustitución de mercancía devuelta'],
+  ['23', 'Sustitución de mercancía no devuelta (p. ej. en garantía)']
+]
 // Alcohol y bebidas alcohólicas, tabaco e hidrocarburos.
 const CON_IIEE = /^(220[3-8]|240[23]|271[01])/
 
@@ -53,6 +60,9 @@ function formularioDe(expedition) {
     carrierEori: aes.carrierEori || '',
     consignorEori: aes.consignorEori || '',
     regimenIiee: aes.regimenIiee || '',
+    exportadorParticular: aes.exportadorParticular === true,
+    naturalezaTransaccion: aes.naturalezaTransaccion || '99',
+    autorizacionDespacho: aes.autorizacionDespacho || '',
     containers: (t.containers || []).map((c) => ({
       number: c.number || '', sealNumber: c.sealNumber || '', goodsItems: (c.goodsItems || []).join(', ')
     }))
@@ -130,7 +140,10 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
           routingCountries: mayus(form.routingCountries),
           carrierEori: mayus(form.carrierEori),
           consignorEori: mayus(form.consignorEori),
-          regimenIiee: conIiee ? form.regimenIiee : ''
+          regimenIiee: conIiee ? form.regimenIiee : '',
+          exportadorParticular: form.exportadorParticular,
+          naturalezaTransaccion: form.exportadorParticular ? form.naturalezaTransaccion : '',
+          autorizacionDespacho: form.exportadorParticular ? form.autorizacionDespacho : ''
         },
         containers: form.containers.filter((c) => c.number.trim() || c.sealNumber.trim())
       })
@@ -155,6 +168,41 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
         <Campo id="aes-factura" etiqueta="Número de la factura comercial" maxLength={70}
           value={form.invoiceNumber} onChange={poner('invoiceNumber')} />
       </div>
+      <fieldset className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 rounded border border-gray-200 bg-white p-3">
+        <legend className="label">Exportador sin EORI</legend>
+        <div className="md:col-span-2">
+          <label className="flex items-start gap-2 text-sm" htmlFor="aes-particular">
+            <input id="aes-particular" type="checkbox" className="mt-1" checked={form.exportadorParticular}
+              onChange={(e) => setForm((f) => ({ ...f, exportadorParticular: e.target.checked }))} />
+            El exportador es un particular
+          </label>
+          <p className="text-xs text-gray-500 mt-1">
+            Solo para personas físicas que no exportan como negocio: se declara su NIF o NIE con la clave I1033, sin EORI.
+            Una empresa necesita EORI aunque exporte una sola vez. También lo necesitan la reexportación, las entregas
+            sucesivas (I5007) y el vendedor no establecido (I5019), que LUCI todavía no declara. Tampoco declara
+            particulares con pasaporte.
+          </p>
+        </div>
+        {form.exportadorParticular && (
+          <div>
+            <label className="label" htmlFor="aes-autorizacion">Autorización de despacho por operación</label>
+            <select id="aes-autorizacion" className="input" value={form.autorizacionDespacho} onChange={poner('autorizacionDespacho')}>
+              <option value="">Elige una opción</option>
+              <option value="OCRE">OCRE · Con registro electrónico</option>
+              <option value="OSRE">OSRE · Sin registro electrónico</option>
+            </select>
+            <p className="text-xs text-gray-500 mt-1">La AEAT la exige si despacha un representante (documento 1005).</p>
+          </div>
+        )}
+        {form.exportadorParticular && (
+          <div>
+            <label className="label" htmlFor="aes-naturaleza">Naturaleza de la transacción</label>
+            <select id="aes-naturaleza" className="input" value={form.naturalezaTransaccion} onChange={poner('naturalezaTransaccion')}>
+              {NATURALEZAS_PARTICULAR.map(([codigo, texto]) => <option key={codigo} value={codigo}>{codigo} · {texto}</option>)}
+            </select>
+          </div>
+        )}
+      </fieldset>
       <Campo id="aes-aduana-exportacion" etiqueta="Aduana de exportación" placeholder="ES002801"
         value={form.customsOffice} onChange={poner('customsOffice')} />
       <Campo id="aes-aduana-salida" etiqueta="Aduana de salida" placeholder="ES004601"

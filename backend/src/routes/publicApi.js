@@ -354,7 +354,7 @@ router.post(
   requirePermission('calculation:read'),
   async (req, res) => {
     try {
-      const { taricCode, countryOfOrigin, customsValue, currency, preference, date } = req.body;
+      const { taricCode, countryOfOrigin, customsValue, currency, preference, date, netWeight } = req.body;
 
       if (!taricCode || !countryOfOrigin || !customsValue) {
         return res.status(400).json({
@@ -363,13 +363,19 @@ router.post(
         });
       }
 
+      if (date && Number.isNaN(Date.parse(date))) {
+        return res.status(400).json({ success: false, error: 'Invalid date: use YYYY-MM-DD' });
+      }
+
       const result = await dutyCalculationService.calculateDutiesWithAI({
         taricCode,
-        countryOfOrigin,
+        origin: countryOfOrigin,
         customsValue: parseFloat(customsValue),
         currency: currency || 'EUR',
         preference: preference || '100',
-        date: date || new Date().toISOString()
+        importDate: date || undefined,
+        // El precio de entrada se compara en euros: sin convertir la divisa, mejor pendiente que mal.
+        netWeight: netWeight && String(currency || 'EUR').toUpperCase() === 'EUR' ? parseFloat(netWeight) : undefined
       });
 
       res.json({ success: true, data: result });
