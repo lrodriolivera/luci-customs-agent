@@ -13,6 +13,7 @@ const { H7Declaration, Expedition } = require('../models');
 const User = require('../models/User');
 const { deforestacionEnH7 } = require('./taric/deforestacion/exigencia');
 const { REG_2026_382, aplicaDerechoFijo2026 } = require('../config/reg2026382');
+const { tasaGestionUnion } = require('../config/tasaGestionUnion');
 
 /**
  * Carga una expedicion comprobando que es del tenant de quien la pide.
@@ -35,7 +36,7 @@ async function _loadOwnedExpedition(expeditionId, userId) {
 }
 
 const aeatSubmitService = require('./aeat/aeatSubmitService');
-const { codigoAdicionalH7, validarPartidasH7ParaAeat, validarPartesH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
+const { codigoAdicionalH7, esVentaADistancia, validarPartidasH7ParaAeat, validarPartesH7ParaAeat, normalizarGtin } = require('./aeat/h7Identificadores');
 const logger = require('../config/logger');
 const { conArancelDelCatalogo } = require('./arancelH7');
 const { ErrorValidacion } = require('./forms/identificadorAduanero');
@@ -407,13 +408,12 @@ class H7Service {
 
     const roundedCustomsValue = Math.round(customsValue * 100) / 100;
 
-    // Reglamento (UE) 2026/382: derecho fijo transitorio 3 EUR/articulo para
-    // envios IOSS-exentos o postales (<= 150 EUR). Reutiliza la logica del modelo.
+    // Reglamento (UE) 2026/382: derecho fijo transitorio de 3 EUR/articulo para las
+    // ventas a distancia (<= 150 EUR). Reutiliza la logica del modelo.
     const declaracionParcial = {
+      operationType: data.operationType, iossNumber: data.iossNumber, items,
       totals: { intrinsicValue: Math.round(intrinsicValue * 100) / 100, customsValue: roundedCustomsValue },
-      vatPrepaid,
-      duties: { vat: { prepaid: vatPrepaid } },
-      carrier: data.carrier
+      vatPrepaid
     };
     let tariffAmount = 0;
     let derechoFijoAplicado = false;
@@ -424,8 +424,11 @@ class H7Service {
     }
 
     // IVA sobre base + arancel (salvo prepago IOSS). Sin umbral minimis de 22 EUR.
-    const vatAmount = vatPrepaid ? 0 : (roundedCustomsValue + tariffAmount) * (vatRate / 100);
-    const totalDue = tariffAmount + vatAmount + handlingFee;
+    // Entre particulares (C08) la franquicia alcanza tambien al IVA.
+    const unionHandlingFee = tasaGestionUnion(declaracionParcial);
+    const sinIva = vatPrepaid || !esVentaADistancia(declaracionParcial);
+    const vatAmount = sinIva ? 0 : (roundedCustomsValue + tariffAmount + unionHandlingFee) * (vatRate / 100);
+    const totalDue = tariffAmount + unionHandlingFee + vatAmount + handlingFee;
 
     return {
       ...data,
@@ -450,6 +453,7 @@ class H7Service {
           amount: Math.round(vatAmount * 100) / 100,
           prepaid: vatPrepaid
         },
+        unionHandlingFee,
         handlingFee,
         totalDue: Math.round(totalDue * 100) / 100
       }

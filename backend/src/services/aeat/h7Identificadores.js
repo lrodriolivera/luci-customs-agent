@@ -54,7 +54,24 @@ function normalizarGtin(valor) {
  */
 function codigoAdicionalH7(h7) {
   if (h7 && h7.additionalProcedureCode) return h7.additionalProcedureCode;
+  if (h7 && h7.operationType === 'C2C') return 'C08';
   return h7 && h7.vatPrepaid && /^IM\d{10}$/.test(h7.iossNumber || '') ? 'F48' : 'F53';
+}
+
+/** Venta a distancia de bienes importados: lleva el derecho de 3 EUR y la tasa de la Union. */
+function esVentaADistancia(h7) {
+  return CODIGOS_CON_IDENTIFICADORES.includes(codigoAdicionalH7(h7));
+}
+
+// Franquicia de envios entre particulares (guia H7, R418): 45 EUR; 110 EUR en
+// Canarias si el envio sale de la UE, Ceuta o Melilla.
+const LIMITE_C08 = 45;
+const LIMITE_C08_CANARIAS = 110;
+const ORIGENES_UE = new Set(['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'XC', 'XM']);
+
+function limiteFranquiciaC08(h7) {
+  const aduana = String(h7?.customsOffice || '').replace(/^ES/, '').replace(/^00/, '');
+  return /^(35|38)/.test(aduana) && ORIGENES_UE.has(h7?.sender?.address?.country) ? LIMITE_C08_CANARIAS : LIMITE_C08;
 }
 
 function exigeIdentificadoresDeProducto(codigoAdicional) {
@@ -141,6 +158,8 @@ function validarPartesH7ParaAeat(h7) {
 
 module.exports = {
   CODIGOS_CON_IDENTIFICADORES,
+  esVentaADistancia,
+  limiteFranquiciaC08,
   Y081_REF_NUM,
   codigoNC8,
   normalizarGtin,

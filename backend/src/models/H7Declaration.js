@@ -14,7 +14,8 @@ const mongoose = require('mongoose');
 const { REG_2026_382, aplicaDerechoFijo2026 } = require('../config/reg2026382');
 
 const { escapeRegex } = require('../utils/escapeRegex');
-const { codigoAdicionalH7, validarPartidasH7ParaAeat } = require('../services/aeat/h7Identificadores');
+const { tasaGestionUnion } = require('../config/tasaGestionUnion');
+const { codigoAdicionalH7, esVentaADistancia, limiteFranquiciaC08, validarPartidasH7ParaAeat } = require('../services/aeat/h7Identificadores');
 // Esquema de articulo individual en el envio
 const H7ItemSchema = new mongoose.Schema({
   // Descripcion del articulo
@@ -362,7 +363,10 @@ const H7DeclarationSchema = new mongoose.Schema({
       prepaid: { type: Boolean, default: false }  // Si ya pagado via IOSS
     },
 
-    // Tasa de gestion postal (si aplica)
+    // Tasa de gestion de la Union (F00): 2 EUR por articulo en ventas a distancia
+    unionHandlingFee: { type: Number, default: 0 },
+
+    // Gestion que cobra el transportista (estimada)
     handlingFee: {
       type: Number,
       default: 0
@@ -572,7 +576,7 @@ H7DeclarationSchema.methods.calculateDuties = function(fecha = new Date()) {
 
   // Arancel. Reglamento (UE) 2026/382: la franquicia de 150 EUR queda suprimida.
   // Durante el periodo transitorio (1/Jul/2026 -> 1/Jul/2028) se aplica un derecho
-  // fijo de 3 EUR/articulo a los envios IOSS-exentos o postales (<= 150 EUR).
+  // fijo de 3 EUR/articulo a las ventas a distancia (<= 150 EUR).
   let tariffAmount;
   if (aplicaDerechoFijo2026(this, fecha)) {
     const numArticulos = Array.isArray(this.items) && this.items.length > 0 ? this.items.length : 1;
@@ -580,6 +584,12 @@ H7DeclarationSchema.methods.calculateDuties = function(fecha = new Date()) {
     this.aplicarDerechoFijo2026 = true;
     this.duties.tariff.rate = 0; // no es porcentual, es cuota fija
     this.duties.tariff.pending = undefined;
+  } else if (!esVentaADistancia(this)) {
+    // Entre particulares (C08): franquicia de arancel e IVA hasta el limite.
+    tariffAmount = 0;
+    this.aplicarDerechoFijo2026 = false;
+    this.duties.tariff.rate = 0;
+    this.duties.tariff.pending = false;
   } else {
     // Fuera del supuesto del derecho fijo: arancel porcentual segun la tasa del envio
     // (0 por defecto; puede venir informada por clasificacion TARIC).
@@ -589,20 +599,23 @@ H7DeclarationSchema.methods.calculateDuties = function(fecha = new Date()) {
     this.aplicarDerechoFijo2026 = false;
   }
 
-  // IVA: 21% en Espana (si no prepagado via IOSS). Base = valor en aduana + arancel.
+  const unionHandlingFee = tasaGestionUnion(this, fecha);
+
+  // IVA: 21% en Espana (si no prepagado via IOSS). Base = valor en aduana + arancel + tasa de la Union.
   // El antiguo minimis de 22 EUR (exencion de IVA por importe) fue derogado en 2021.
   let vatAmount = 0;
-  if (!this.vatPrepaid && !this.duties.vat.prepaid) {
-    const vatBase = customsValue + tariffAmount;
+  if (!this.vatPrepaid && !this.duties.vat.prepaid && esVentaADistancia(this)) {
+    const vatBase = customsValue + tariffAmount + unionHandlingFee;
     vatAmount = vatBase * (this.duties.vat.rate / 100);
   }
 
-  // Tasa de gestion (Correos cobra ~3 EUR, couriers varia)
+  // Gestion del transportista (Correos cobra ~3 EUR, couriers varia)
   const handlingFee = this.duties.handlingFee || 0;
 
   this.duties.tariff.amount = Math.round(tariffAmount * 100) / 100;
+  this.duties.unionHandlingFee = unionHandlingFee;
   this.duties.vat.amount = Math.round(vatAmount * 100) / 100;
-  this.duties.totalDue = Math.round((tariffAmount + vatAmount + handlingFee) * 100) / 100;
+  this.duties.totalDue = Math.round((tariffAmount + unionHandlingFee + vatAmount + handlingFee) * 100) / 100;
 
   return this.duties;
 };
@@ -626,6 +639,15 @@ H7DeclarationSchema.methods.validateH7Eligibility = function() {
       field: 'operationType',
       code: 'H7_B2B_LIMIT',
       message: 'Envios B2B solo pueden usar H7 si valor <= 22 EUR'
+    });
+  }
+
+  // Entre particulares el H7 va con la franquicia C08, que tiene su propio limite.
+  if (!esVentaADistancia(this) && this.totals.intrinsicValue > limiteFranquiciaC08(this)) {
+    errors.push({
+      field: 'totals.intrinsicValue',
+      code: 'H7_C2C_LIMIT',
+      message: `Un envío entre particulares solo puede ir en un H7 hasta ${limiteFranquiciaC08(this)} EUR (franquicia C08). Por encima, preséntalo con un H1`
     });
   }
 

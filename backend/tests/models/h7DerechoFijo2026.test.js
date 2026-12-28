@@ -1,8 +1,8 @@
 /**
  * Reglamento (UE) 2026/382 — supresión de la franquicia aduanera de 150 EUR.
  * Aplicable desde 1/Jul/2026. Medida transitoria 1/Jul/2026 → 1/Jul/2028:
- * derecho de aduana fijo de 3 EUR/artículo en envíos ≤150 EUR cuando el envío
- * está exento de IVA por IOSS o es un envío postal.
+ * derecho de aduana fijo de 3 EUR/artículo en las ventas a distancia ≤150 EUR,
+ * con cualquier transportista (Reglamento Delegado (UE) 2026/1022).
  *
  * Antes de este reglamento el H7 estaba "exento de arancel" (tariff.amount = 0),
  * lo que ya NO se cumple. calculateDuties debe aplicar el derecho fijo.
@@ -75,12 +75,46 @@ describe('H7Declaration.calculateDuties — Reglamento (UE) 2026/382', () => {
     expect(d.duties.vat.amount).toBeGreaterThan(0);
   });
 
-  test('courier NO postal sin IOSS: derecho fijo transitorio NO aplica (fuera del supuesto)', () => {
+  test('por mensajería y sin IOSS también se aplica: es una venta a distancia', () => {
     const d = nuevaH7({ intrinsicValue: 40, articulos: 1, carrierCode: 'DHL' });
     d.calculateDuties(FECHA_EN_VIGOR);
-    // El derecho fijo de 3€ es solo para IOSS exento o postal; DHL sin IOSS no lo lleva.
-    expect(d.duties.tariff.amount).toBe(0);
-    // Pero el IVA sí aplica sin umbral de 22€.
-    expect(d.duties.vat.amount).toBeGreaterThan(0);
+    expect(d.duties.tariff.amount).toBe(3);
+    expect(d.duties.vat.amount).toBeCloseTo(9.03, 2); // (40 + 3) × 21 %
+  });
+});
+
+describe('tasa de gestión de la Unión (F00) — Reglamento Delegado (UE) 2026/2152', () => {
+  const NOVIEMBRE = new Date('2026-11-01T00:00:00+01:00');
+  const OCTUBRE = new Date('2026-10-31T23:59:59+01:00');
+
+  test('2 EUR por artículo desde el 1/11/2026, dentro de la base del IVA', () => {
+    const d = nuevaH7({ intrinsicValue: 20, carrierCode: 'DHL' });
+    d.calculateDuties(NOVIEMBRE);
+    expect(d.duties).toMatchObject({ tariff: { amount: 3 }, unionHandlingFee: 2, vat: { amount: 5.25 }, totalDue: 10.25 });
+  });
+
+  test('el día anterior no se cobra', () => {
+    const d = nuevaH7({ intrinsicValue: 20, carrierCode: 'DHL' });
+    d.calculateDuties(OCTUBRE);
+    expect(d.duties.unionHandlingFee).toBe(0);
+    expect(d.duties.tariff.amount).toBe(3);
+  });
+
+  test('con IOSS se paga la tasa, sin IVA a la importación', () => {
+    const d = nuevaH7({ intrinsicValue: 40, articulos: 2, carrierCode: 'DHL', iossNumber: 'IM1234567890', vatPrepaid: true });
+    d.calculateDuties(NOVIEMBRE);
+    expect(d.duties).toMatchObject({ tariff: { amount: 6 }, unionHandlingFee: 4, vat: { amount: 0 }, totalDue: 10 });
+  });
+
+  test('entre particulares: franquicia C08, sin derecho, tasa ni IVA, hasta 45 EUR', () => {
+    const d = nuevaH7({ intrinsicValue: 45 });
+    d.operationType = 'C2C';
+    d.calculateDuties(NOVIEMBRE);
+    expect(d.duties).toMatchObject({ tariff: { amount: 0 }, unionHandlingFee: 0, vat: { amount: 0 }, totalDue: 0 });
+    expect(d.validateH7Eligibility().eligible).toBe(true);
+
+    const mayor = nuevaH7({ intrinsicValue: 45.01 });
+    mayor.operationType = 'C2C';
+    expect(mayor.validateH7Eligibility().errors.map((e) => e.code)).toEqual(['H7_C2C_LIMIT']);
   });
 });
