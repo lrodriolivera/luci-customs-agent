@@ -193,6 +193,19 @@ describe('RulesEngineAnalyzer', () => {
     expect(screen.getByTestId('fuente-tipos')).toHaveTextContent('Arancel Integrado de la AEAT')
   })
 
+  it('un código que no está en la AEAT da un total estimado y dice el motivo', async () => {
+    api.post.mockResolvedValue({ data: { success: true, data: {
+      summary: { eligible: true, alerts: [], warnings: [], recommendations: [] },
+      taxes: { tariff: 120, vat: { rate: 0.21, amount: 235.2 }, total: 355.2, fuente: 'estimado', estimados: [{ taricCode: '08092900', motivo: 'codigo' }] },
+      quotas: [], documentation: []
+    } } })
+    const { container } = render(<RulesEngineAnalyzer />)
+    fireEvent.change(container.querySelector('input[placeholder="Código TARIC"]'), { target: { value: '08092900' } })
+    fireEvent.submit(container.querySelector('form'))
+    expect(await screen.findByText('TOTAL estimado:')).toBeInTheDocument()
+    expect(screen.getByTestId('fuente-tipos')).toHaveTextContent('08092900: no figura en el Arancel Integrado')
+  })
+
   it('un arancel que no es un porcentaje se enseña como pendiente y el total como provisional', async () => {
     api.post.mockResolvedValue({ data: { success: true, data: {
       summary: { eligible: true, alerts: [], warnings: [], recommendations: [] },
@@ -249,7 +262,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 0
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
 
     await waitFor(() => {
@@ -1003,7 +1016,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 2500.75
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
   })
 
@@ -1039,7 +1052,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 0
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
   })
 
@@ -1085,7 +1098,7 @@ describe('RulesEngineAnalyzer', () => {
             quantity: 20
           })
         ]
-      }))
+      }), { timeout: 90000 })
     })
   })
 

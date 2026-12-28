@@ -127,6 +127,11 @@ describe('<DutyCalculator />', () => {
     fireEvent.submit(document.querySelector('form'))
     fireEvent.click(await screen.findByRole('button', { name: 'calculator.applyAeatPreference' }))
     await waitFor(() => expect(calculationsAPI.calculateDuties).toHaveBeenLastCalledWith(expect.objectContaining({ preference: '200' })))
+    // Al cambiar de origen, la preferencia aplicada desde el aviso no se arrastra
+    fireEvent.change(screen.getByTestId('calc-origin'), { target: { value: 'CN' } })
+    calculationsAPI.calculateDuties.mockResolvedValueOnce({ data: { data: { ...base, totalPending: true } } })
+    fireEvent.submit(document.querySelector('form'))
+    await waitFor(() => expect(calculationsAPI.calculateDuties).toHaveBeenLastCalledWith(expect.objectContaining({ origin: 'CN', preference: '100' })))
     await waitFor(() => expect(screen.queryByText('calculator.aeatPreferenceAvailable')).not.toBeInTheDocument())
   })
 

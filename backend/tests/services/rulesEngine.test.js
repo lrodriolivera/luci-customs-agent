@@ -837,13 +837,45 @@ describe('aranceles e IVA con los tipos de la AEAT (UAT 17/11/2026: cerezas de C
     expect(taxes.conPreferencia).toBeUndefined();
   });
 
-  test('cada partida lleva su origen y su IVA, y solo baja la que tiene preferencia', async () => {
+  test('el IVA incluye los impuestos especiales en la base (art. 83 LIVA)', async () => {
+    consultarTipos.mockResolvedValueOnce({ general: 0, derechoTexto: null, preferencial: null, medida: null, iva: 21, adicionales: [] });
+    exciseMock.calculateTotalExciseDuties.mockReturnValue({ total: 3835.76, byCategory: {}, items: [{ excise: { applicable: true, amount: 3835.76 } }] });
+    const ron = { type: 'import', originCountry: 'CU', goods: [{ taricCode: '2208401100', customsValue: 1000 }] };
+    const taxes = await rulesEngine.calculateTaxes(ron, await rulesEngine.calculateTariff(ron));
+    expect(taxes).toMatchObject({ taxableBase: 4835.76, vat: { amount: 1015.51 }, total: 4851.27 });
+  });
+
+  test('un código que la AEAT no tiene se distingue de una caída', async () => {
+    consultarTipos.mockResolvedValueOnce(null);
+    const t = await rulesEngine.calculateTariff({ ...operacion, goods: [{ taricCode: '08092900', customsValue: 1000 }] });
+    expect(t).toMatchObject({ aeatCaida: false, estimados: [{ taricCode: '08092900', motivo: 'codigo' }] });
+  });
+
+  test('con la AEAT caída, las preferencias no la vuelven a consultar', async () => {
+    armarFronterasNeutras();
+    consultarTipos.mockReset();
+    consultarTipos.mockRejectedValue(new Error('timeout'));
+    const r = await rulesEngine.analyzeOperation(operacion);
+    expect(preferencesService.checkEligibility).toHaveBeenCalledWith(expect.anything(), { aeatCaida: true });
+    expect(r.taxes.estimados).toEqual([{ taricCode: '0809290000', motivo: 'consulta' }]);
+  });
+
+  test('si la AEAT da preferencia y LUCI no tiene el acuerdo, no dice que no hay acuerdo', async () => {
+    armarFronterasNeutras();
+    consultarTipos.mockReset();
+    consultarTipos.mockResolvedValue({ general: 12, derechoTexto: null, preferencial: 0, medida: '142-PREF', iva: 4, adicionales: [] });
+    preferencesService.checkEligibility.mockResolvedValue({ eligible: false, agreements: [], recommended: null, savings: 0, requirements: [], warnings: [{ code: 'NO_AGREEMENTS', message: 'No hay acuerdos preferenciales con PE' }] });
+    const r = await rulesEngine.analyzeOperation({ ...operacion, originCountry: 'PE' });
+    expect(r.taxes.conPreferencia.total).toBe(40);
+    expect(r.summary.warnings.map((w) => w.code)).toEqual(['AGREEMENT_NOT_DOCUMENTED']);
+  });
+
+  test('cada partida lleva su IVA, y solo baja la que tiene preferencia', async () => {
     consultarTipos
       .mockResolvedValueOnce({ general: 12, derechoTexto: null, preferencial: 0, medida: '142-PREF', iva: 4, adicionales: [] })
       .mockResolvedValueOnce({ general: 0, derechoTexto: null, preferencial: null, medida: null, iva: 21, adicionales: [] });
-    const dos = { type: 'import', originCountry: 'CL', goods: [operacion.goods[0], { taricCode: '8471300000', originCountry: 'CN', customsValue: 1000 }] };
+    const dos = { type: 'import', originCountry: 'CL', goods: [operacion.goods[0], { taricCode: '8471300000', customsValue: 1000 }] };
     const tariff = await rulesEngine.calculateTariff(dos);
-    expect(consultarTipos).toHaveBeenLastCalledWith('8471300000', 'CN');
     const taxes = await rulesEngine.calculateTaxes(dos, tariff);
     expect(taxes.vat).toEqual({ rate: null, amount: 254.8 });
     expect(taxes.conPreferencia).toMatchObject({ tariff: 0, vat: 250, total: 250 });

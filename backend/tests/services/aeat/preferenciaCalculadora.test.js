@@ -1,6 +1,6 @@
 jest.mock('../../../src/services/aeat/arancelIntegrado', () => ({ consultarArancelIntegrado: jest.fn() }));
 const { consultarArancelIntegrado } = require('../../../src/services/aeat/arancelIntegrado');
-const { consultarTipos, preferenciaAeatPara, aplicarPreferenciaAeat } = require('../../../src/services/aeat/preferenciaCalculadora');
+const { avisosAeat, consultarTipos, preferenciaAeatPara, aplicarPreferenciaAeat } = require('../../../src/services/aeat/preferenciaCalculadora');
 
 // Cerezas de Chile (Jenifer, 17/11/2026): 12 % general, 0 % con la medida 142.
 const CEREZAS_CHILE = {
@@ -11,7 +11,7 @@ const CEREZAS_CHILE = {
     { codigo: 'IVA-IVA', tipo: 'iva', areaGeografica: 'TODOS', derecho: '4,000%' }
   ]
 };
-const PREF = { general: 12, preferencial: 0, medida: '142-PREF', codigoPreferencia: '300', preferencias: [{ codigo: '142-PREF', tipo: 0 }] };
+const PREF = { general: 12, derechoTexto: null, iva: 4, adicionales: [], preferencial: 0, medida: '142-PREF', codigoPreferencia: '300', preferencias: [{ codigo: '142-PREF', tipo: 0 }] };
 const CALCULO = { customsValue: 1000, dutyRate: 12, dutyAmount: 120, adValoremDuty: 120, specificDuty: 0, vatRate: 4, vatBase: 1120, vatAmount: 44.8, totalTaxes: 164.8, totalToPay: 1164.8 };
 
 describe('preferencia de la AEAT en la calculadora', () => {
@@ -71,6 +71,20 @@ describe('preferencia de la AEAT en la calculadora', () => {
     await expect(consultarTipos('1701991000', 'CN')).resolves.toMatchObject({
       general: null, derechoTexto: '41,900 EUR / QN', preferencial: null, adicionales: [{ codigo: '552-DUMPD', derecho: '79,000%' }]
     });
-    await expect(preferenciaAeatPara('1701991000', 'CN')).resolves.toBeNull();
+  });
+
+  test('consulta la AEAT en la fecha de importación', async () => {
+    consultarArancelIntegrado.mockResolvedValue(CEREZAS_CHILE);
+    await preferenciaAeatPara('0809290000', 'CL', '2026-09-15');
+    expect(consultarArancelIntegrado).toHaveBeenLastCalledWith({ codigo: '0809290000', origen: 'CL', fecha: new Date('2026-09-15') });
+  });
+
+  test('avisa si el cálculo no coincide con la AEAT, si falta el antidumping o si la preferencia no se aplica', () => {
+    expect(avisosAeat(CALCULO, PREF, '100')).toEqual([]);
+    expect(avisosAeat(CALCULO, null, '300')).toEqual([]);
+    expect(avisosAeat({ ...CALCULO, dutyRate: 8 }, PREF, '100')[0]).toMatch(/es 8 %, pero la AEAT publica 12 %/);
+    expect(avisosAeat({ ...CALCULO, vatRate: 21 }, PREF, '100')[0]).toMatch(/IVA de este cálculo es 21 %/);
+    expect(avisosAeat(CALCULO, { ...PREF, adicionales: [{ codigo: '552-DUMPD', derecho: '79,000%' }] }, '100')[0]).toMatch(/552-DUMPD: 79,000%/);
+    expect(avisosAeat(CALCULO, PREF, '200')[0]).toMatch(/no se ha aplicado/);
   });
 });

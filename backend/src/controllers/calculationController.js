@@ -5,7 +5,7 @@ const dutyCalculationService = require('../services/dutyCalculationService');
 const { ensureSameTenant } = require('../utils/tenantGuard');
 const { tipoOficial, divisasOficiales, aEuros } = require('../services/divisas/tiposCambioOficiales');
 const { cambioAplicado } = require('../services/divisas/cambioDelExpediente');
-const { preferenciaAeatPara, aplicarPreferenciaAeat } = require('../services/aeat/preferenciaCalculadora');
+const { preferenciaAeatPara, aplicarPreferenciaAeat, avisosAeat } = require('../services/aeat/preferenciaCalculadora');
 
 // Cache para tipos de cambio (se actualiza cada hora)
 let exchangeRatesCache = {
@@ -61,7 +61,7 @@ const calculateDuties = async (req, res) => {
 
     // Preferencia del origen segun el Arancel Integrado de la AEAT (cerezas de
     // Chile al 12 % en vez del 0 %, UAT 17/11/2026).
-    const preferenciaAeat = await preferenciaAeatPara(taricCode, origin);
+    const preferenciaAeat = await preferenciaAeatPara(taricCode, origin, importDate);
 
     // Formatear respuesta compatible con frontend existente
     const datos = {
@@ -124,7 +124,10 @@ const calculateDuties = async (req, res) => {
         calculatedAt: calculation.calculatedAt,
         preferenciaAeat
     };
-    res.json({ success: true, data: aplicarPreferenciaAeat(datos, preferenciaAeat, preference || '100') });
+    const elegida = preference || '100';
+    const resultado = aplicarPreferenciaAeat(datos, preferenciaAeat, elegida);
+    const warnings = [...resultado.warnings, ...avisosAeat(resultado, preferenciaAeat, elegida)];
+    res.json({ success: true, data: { ...resultado, notes: warnings, warnings } });
 
   } catch (error) {
     logger.error('Error calculando aranceles:', error);

@@ -8,15 +8,12 @@
  * prueba de origen: se ofrece, pero nunca se aplica sola.
  */
 const { consultarArancelIntegrado } = require('./arancelIntegrado');
-const { tiposAeat } = require('./contrasteArancel');
+const { tiposAeat, esPreferenciaDirecta } = require('./contrasteArancel');
 const logger = require('../../config/logger');
 
 const SIN_PREFERENCIA = '100';
 const SPG = '200';
 const ACUERDO = '300';
-// Union aduanera y preferencias sin contingente ni destino especial: las demas
-// (143, 145…) dependen de un saldo o de una autorizacion que aqui no se comprueba.
-const PREFERENCIA_DIRECTA = /^(106|142)/;
 // Antidumping y compensatorios, provisionales y definitivos.
 const DERECHO_ADICIONAL = /^55[1-4]/;
 const redondear = (n) => Math.round(n * 100) / 100;
@@ -35,27 +32,25 @@ const resumenDe = (p) => (p ? { preferencial: p.tipo, medida: p.codigo, codigoPr
  *   null si el codigo no existe en la AEAT o faltan datos
  * @throws si la AEAT no responde
  */
-async function consultarTipos(codigo, origen) {
+async function consultarTipos(codigo, origen, fecha) {
   const cod = String(codigo || '').replace(/\D/g, '');
   const pais = String(origen || '').trim().toUpperCase();
   if (cod.length !== 10 || !/^[A-Z]{2}$/.test(pais)) return null;
-  const resultado = await consultarArancelIntegrado({ codigo: cod, origen: pais });
+  const resultado = await consultarArancelIntegrado({ codigo: cod, origen: pais, ...(fecha ? { fecha } : {}) });
   if (!resultado?.existe) return null;
   const { general, generalNoPorcentual, preferencias, iva } = tiposAeat(resultado);
-  const directas = preferencias.filter((p) => PREFERENCIA_DIRECTA.test(p.codigo));
+  const directas = preferencias.filter(esPreferenciaDirecta);
   const adicionales = (resultado.medidas || [])
     .filter((m) => DERECHO_ADICIONAL.test(m.codigo))
     .map((m) => ({ codigo: m.codigo, derecho: m.derecho || null }));
   return { general, derechoTexto: generalNoPorcentual || null, ...resumenDe(mejorDe(directas)), preferencias: directas, iva, adicionales };
 }
 
-/** Lo que usa la calculadora; null si no se puede saber o el derecho no es un porcentaje. */
-async function preferenciaAeatPara(codigo, origen) {
+/** Lo que usa la calculadora, en la fecha de importacion; null si no se puede saber. */
+async function preferenciaAeatPara(codigo, origen, importDate) {
+  const fecha = importDate ? new Date(importDate) : null;
   try {
-    const tipos = await consultarTipos(codigo, origen);
-    if (!tipos || tipos.general === null) return null;
-    const { general, preferencial, medida, codigoPreferencia, preferencias } = tipos;
-    return { general, preferencial, medida, codigoPreferencia, preferencias };
+    return await consultarTipos(codigo, origen, fecha && !Number.isNaN(fecha.getTime()) ? fecha : undefined);
   } catch (error) {
     logger.warn(`[Calculadora] Arancel Integrado AEAT no disponible para ${codigo}/${origen}: ${error.message}`);
     return null;
@@ -105,4 +100,32 @@ function aplicarPreferenciaAeat(datos, pref, preferencia) {
   };
 }
 
-module.exports = { consultarTipos, preferenciaAeatPara, aplicarPreferenciaAeat };
+const pct = (n) => `${String(n).replace('.', ',')} %`;
+
+/**
+ * Lo que la agente debe saber cuando el calculo no coincide con la AEAT: otro
+ * tipo general o de IVA, antidumping sin sumar o una preferencia que no existe.
+ * @param {object} datos - respuesta ya calculada (data)
+ * @returns {string[]}
+ */
+function avisosAeat(datos, pref, preferencia) {
+  if (!pref) return [];
+  const avisos = [];
+  const sinPreferencia = !datos.preferenceApplied;
+  if (sinPreferencia && !datos.totalPending && pref.general !== null && Number(datos.dutyRate) !== pref.general) {
+    avisos.push(`El arancel de este cálculo es ${pct(datos.dutyRate)}, pero la AEAT publica ${pct(pref.general)} para este código y origen: compruébalo antes de declarar.`);
+  }
+  if (pref.iva !== null && Number(datos.vatRate) !== pref.iva) {
+    avisos.push(`El IVA de este cálculo es ${pct(datos.vatRate)}, pero la AEAT publica ${pct(pref.iva)} para este código.`);
+  }
+  if (pref.adicionales.length > 0 && !(Number(datos.antidumpingDuty) > 0)) {
+    const medidas = pref.adicionales.map((a) => [a.codigo, a.derecho].filter(Boolean).join(': ')).join('; ');
+    avisos.push(`Hay derechos antidumping o compensatorios para este origen (${medidas}) que no están en el total: comprueba el que corresponde al fabricante.`);
+  }
+  if (preferencia !== SIN_PREFERENCIA && sinPreferencia) {
+    avisos.push('La preferencia elegida no se ha aplicado: la AEAT no la recoge para este código y origen, o no mejora el arancel del cálculo.');
+  }
+  return avisos;
+}
+
+module.exports = { avisosAeat, consultarTipos, preferenciaAeatPara, aplicarPreferenciaAeat };

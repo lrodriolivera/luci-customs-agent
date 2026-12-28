@@ -255,7 +255,8 @@ class RulesEngine {
       if (ofreceVentajas) {
         try {
           const eligibility = await preferencesService.checkEligibility(
-            prohibidos.size > 0 ? { ...operation, goods: conVentajas } : operation
+            prohibidos.size > 0 ? { ...operation, goods: conVentajas } : operation,
+            { aeatCaida: analysis.tariff.aeatCaida }
           );
 
           analysis.preferences = {
@@ -281,10 +282,14 @@ class RulesEngine {
 
           // Add any warnings from preferences check
           for (const warning of eligibility.warnings || []) {
+            // La AEAT da preferencia aunque LUCI no tenga la ficha del acuerdo.
+            const sinFicha = warning.code === 'NO_AGREEMENTS' && analysis.taxes.conPreferencia;
             analysis.summary.warnings.push({
               severity: 'medium',
-              code: warning.code || 'PREFERENCE_WARNING',
-              message: warning.message
+              code: sinFicha ? 'AGREEMENT_NOT_DOCUMENTED' : warning.code || 'PREFERENCE_WARNING',
+              message: sinFicha
+                ? `La AEAT recoge una preferencia para el origen ${operation.originCountry}, pero LUCI no tiene la ficha de ese acuerdo: compruebe qué prueba de origen exige.`
+                : warning.message
             });
           }
         } catch (prefError) {
@@ -466,7 +471,7 @@ class RulesEngine {
     const porPartida = [];
     let aeatResponde = true;
     for (const good of operation.goods || []) {
-      const origen = good.originCountry || operation.originCountry;
+      const origen = operation.originCountry;
       let tipos = null;
       try {
         // Si ya ha fallado una vez no se insiste: cada intento puede tardar 20 s.
@@ -478,7 +483,8 @@ class RulesEngine {
       porPartida.push({
         taricCode: good.taricCode,
         valor: Number(good.customsValue) || 0,
-        estimado: !tipos,
+        // 'codigo': la AEAT no lo tiene (o le faltan digitos u origen); 'consulta': no responde.
+        estimado: tipos ? null : (aeatResponde ? 'codigo' : 'consulta'),
         general: tipos ? tipos.general : redondear(this.getTariffRate(good.taricCode) * 100),
         derechoTexto: tipos?.derechoTexto ?? null,
         preferencial: tipos?.preferencial ?? null,
@@ -498,6 +504,8 @@ class RulesEngine {
       savings: redondear(Math.max(0, standard - preferential)),
       currency: 'EUR',
       fuente: porPartida.some((p) => p.estimado) ? 'estimado' : 'AEAT',
+      aeatCaida: !aeatResponde,
+      estimados: porPartida.filter((p) => p.estimado).map((p) => ({ taricCode: p.taricCode, motivo: p.estimado })),
       pendientes: porPartida.filter((p) => p.general === null).map((p) => ({ taricCode: p.taricCode, derecho: p.derechoTexto })),
       porPartida
     };
@@ -528,19 +536,24 @@ class RulesEngine {
    */
   async calculateTaxes(operation, tariff) {
     const partidas = tariff.porPartida || [];
-    const customsValue = operation.goods.reduce((sum, g) => sum + (g.customsValue || 0), 0);
+    const customsValue = operation.goods.reduce((sum, g) => sum + (Number(g.customsValue) || 0), 0);
 
     // Calcular impuestos especiales usando el servicio completo
     const exciseDuties = exciseDutiesService.calculateTotalExciseDuties(operation.goods || []);
 
     // IVA de cada partida con su tipo de la AEAT (cerezas 4 %); 21 % si no se sabe.
-    const ivaCon = (tipoDe) => redondear(partidas.reduce((suma, p) =>
-      suma + p.valor * (1 + (tipoDe(p) ?? 0) / 100) * (p.iva ?? IVA_GENERAL) / 100, 0));
+    // La base incluye el arancel y los impuestos especiales (art. 83.Uno de la Ley 37/1992).
+    const especialDe = (i) => {
+      const excise = exciseDuties.items?.[i]?.excise;
+      return excise?.applicable ? Number(excise.amount) || 0 : 0;
+    };
+    const ivaCon = (tipoDe) => redondear(partidas.reduce((suma, p, i) =>
+      suma + (p.valor * (1 + (tipoDe(p) ?? 0) / 100) + especialDe(i)) * (p.iva ?? IVA_GENERAL) / 100, 0));
     const tiposIva = [...new Set(partidas.map((p) => p.iva ?? IVA_GENERAL))];
     // Sin desglose por partida (solo el arancel ya calculado), el tipo general sobre el total.
     const iva = partidas.length > 0
       ? ivaCon((p) => p.general)
-      : redondear((customsValue + tariff.applied) * IVA_GENERAL / 100);
+      : redondear((customsValue + tariff.applied + exciseDuties.total) * IVA_GENERAL / 100);
 
     // La otra opcion: con la preferencia del origen (exige prueba de origen). Solo
     // si se conoce el tipo de todas las partidas y alguna paga menos.
@@ -551,7 +564,7 @@ class RulesEngine {
     return {
       customsValue,
       tariff: tariff.applied,
-      taxableBase: redondear(customsValue + tariff.applied),
+      taxableBase: redondear(customsValue + tariff.applied + exciseDuties.total),
       vat: {
         // Fraccion (0.04) si todas las partidas llevan el mismo tipo; null si son distintos.
         rate: tiposIva.length <= 1 ? (tiposIva[0] ?? IVA_GENERAL) / 100 : null,
@@ -566,6 +579,7 @@ class RulesEngine {
       total: redondear(tariff.applied + iva + exciseDuties.total),
       fuente: tariff.fuente,
       pendientes: tariff.pendientes || [],
+      estimados: tariff.estimados || [],
       ...(seConoceTodo && algunaMejora ? {
         conPreferencia: {
           tariff: tariff.preferential,
