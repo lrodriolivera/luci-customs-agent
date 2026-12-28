@@ -46,4 +46,35 @@ describe('modelo de respaldo del asistente', () => {
     delete aiService.modeloRespaldo;
     await preguntar().expect(500);
   });
+
+  describe('con el modelo local antes que Bedrock', () => {
+    beforeEach(() => { aiService.localAntesDeBedrock = true; });
+    afterEach(() => { delete aiService.localAntesDeBedrock; });
+
+    test('la primera pregunta no pasa a Bedrock y contesta el modelo local', async () => {
+      const { body } = await preguntar().expect(202);
+      const r = await request(app).get(`/api/chat/ask-luci/${body.data.trabajo}`).expect(200);
+      expect(r.body.data.model).toBe('Qwen 4 (respaldo)');
+      expect(aiService.askLuci.mock.calls).toEqual([['¿Plazo del depósito temporal?', 'es', [], { sinBedrock: true }]]);
+    });
+
+    test('si el modelo local falla, contesta Bedrock', async () => {
+      aiService.askLuciConRespaldo.mockRejectedValue(new Error('caído'));
+      aiService.askLuci.mockRejectedValueOnce(new Error('sin saldo')).mockResolvedValueOnce({ message: 'desde Bedrock', sources: [], model: 'Claude' });
+      const { body } = await preguntar().expect(202);
+      const r = await request(app).get(`/api/chat/ask-luci/${body.data.trabajo}`).expect(200);
+      expect(r.body.data.answer).toBe('desde Bedrock');
+    });
+
+    test('si el modelo local está ocupado, contesta Bedrock sin esperar', async () => {
+      let soltar;
+      aiService.askLuciConRespaldo.mockReturnValue(new Promise((r) => { soltar = r; }));
+      await preguntar().expect(202);
+      await preguntar().expect(202);
+      aiService.askLuci.mockRejectedValueOnce(new Error('sin saldo')).mockResolvedValueOnce({ message: 'desde Bedrock' });
+      const r = await preguntar().expect(200);
+      expect(r.body.data.answer).toBe('desde Bedrock');
+      soltar({ message: 'ok' });
+    });
+  });
 });
