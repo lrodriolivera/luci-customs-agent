@@ -54,6 +54,33 @@ describe('<H1DataCard />', () => {
     olvidarCatalogoRegimenesH1()
   })
 
+  test('régimen 42: pide los números de IVA y el país, y guarda solo lo cambiado', async () => {
+    const vacio = { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '' }
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '',
+      datosRegimen: vacio, clientesIva: { a: '', b: '' }, estadosDeDestino: ['FR', 'PT'],
+      partidas: [{ id: 'a', numero: 1, descripcion: 'Sábanas' }, { id: 'b', numero: 2, descripcion: 'Toallas' }]
+    } }))
+    updateH1Data.mockResolvedValue({})
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1', declaration: {} }} />)
+    const regimen = await screen.findByLabelText('Régimen solicitado y precedente (casilla 37.1)')
+    expect(container.querySelector('#h1-ivaCliente')).toBeNull()
+
+    fireEvent.change(regimen, { target: { value: '4200' } })
+    const escribir = (id, value) => fireEvent.change(container.querySelector(id), { target: { value } })
+    escribir('#h1-ivaImportador', 'ESB12345674')
+    escribir('#h1-ivaCliente', 'FR12345678901')
+    escribir('#h1-paisDestino', 'FR')
+    escribir('#h1-iva-b', 'PT123456789')
+    fireEvent.submit(container.querySelector('form'))
+
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', {
+      procedure: '4200',
+      datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR12345678901', paisDestino: 'FR' },
+      clientesIva: { b: 'PT123456789' }
+    }))
+  })
+
   test('documento de transporte: propone el tipo del modo, lo confirma la agente y se guarda', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: {
       invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global',

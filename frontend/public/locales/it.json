@@ -776,6 +776,18 @@
       "CMR": "Lettera di vettura stradale (CMR)",
       "CIM": "Lettera di vettura ferroviaria (CIM)"
     },
+    "exemptSupply": {
+      "title": "Cessione esente da IVA verso un altro Stato membro",
+      "help": "L'importazione è esente da IVA perché la merce è destinata a un cliente di un altro Stato membro. Indica la partita IVA spagnola dell'importatore o, se non ce l'ha, quella del suo rappresentante fiscale, non entrambe.",
+      "ivaImportador": "Partita IVA spagnola dell'importatore (FR1)",
+      "ivaRepresentanteFiscal": "Partita IVA spagnola del rappresentante fiscale (FR3)",
+      "paisDestino": "Paese di destinazione",
+      "ivaCliente": "Partita IVA del cliente nel suo Paese (FR2)",
+      "choose": "Scegli il Paese",
+      "perItem": "Clienti diversi per articolo",
+      "perItemHelp": "Scrivi la partita IVA solo negli articoli destinati a un altro cliente.",
+      "item": "Articolo {{numero}}: {{descripcion}}"
+    },
     "h1Guarantee": "Garanzia dichiarata: {{grn}}",
     "quota": {
       "title": "Contingente e salvaguardia",
@@ -3960,6 +3972,8 @@
     "documentWithoutNumber": "senza numero",
     "representative": "Rappresentante",
     "lrnOnSubmit": "Assegnato alla presentazione",
+    "vatExempt": "Esente: cessione verso un altro Stato membro",
+    "vatNumbers": "Partite IVA",
     "guaranteeNotDeclared": "Non dichiarata",
     "sectionDeclaration": "Dichiarazione",
     "sectionParties": "Operatori",

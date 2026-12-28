@@ -20,6 +20,7 @@ const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
 const { comprobarLoQueLuciNoDeclara } = require('./h1NoGestionado');
 const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
+const { entregaExentaDe, clienteDeLaPartida } = require('./ivaIntracomunitario');
 const { evaluarContingente } = require('../taric/contingentes/exigencia');
 const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
@@ -380,7 +381,8 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ...lineasDeArancel.map((linea) => ({ tipo: 'A00', medioDePago: contexto.medioDePago, bases: [linea] })),
       ...(ie.tributo ? [ie.tributo] : []),
       ...(plastico.tributo ? [plastico.tributo] : []),
-      { tipo: 'B00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoIva, importe: baseIva, cuota: redondear(baseIva * tipoIva / 100) }] }
+      // Con un 42 o 63 la importacion esta exenta de IVA: no se liquida B00.
+      ...(contexto.entregaExenta ? [] : [{ tipo: 'B00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoIva, importe: baseIva, cuota: redondear(baseIva * tipoIva / 100) }] }])
     ],
     bultos: [{ tipo: tipoBulto, numero: good.packages?.quantity, marcas: texto(good.packages?.marks) || 'S/M' }],
     documentosPrevios: documentoPrevio(expedition, good, faltan),
@@ -397,7 +399,8 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       // Guia CAU v3.20 pag. 73: AdditionsAndDeductions (code CSRDC791, amount) solo por partida.
       ajustes
     },
-    indicadoresValoracion: '0000'
+    indicadoresValoracion: '0000',
+    referenciasFiscales: clienteDeLaPartida(contexto.entregaExenta, good, n, faltan)
   };
 }
 
@@ -452,8 +455,10 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   comprobarLoQueLuciNoDeclara(expedition, faltan);
   comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
   // La provincia de destino puede no ser la del importador (o no tener este una en España).
-  const region = texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
-  if (!region) faltan.push('provincia de destino (código postal del importador)');
+  // En un 42 o 63 la mercancia va a otro Estado miembro: no hay provincia de destino.
+  const entregaExenta = entregaExentaDe(decl, faltan);
+  const region = entregaExenta ? null : texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
+  if (!region && !entregaExenta) faltan.push('provincia de destino (código postal del importador)');
   comprobarProvinciaDestino(region, aduanaDespacho, faltan);
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');
@@ -467,7 +472,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, entregaExenta, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',
@@ -489,7 +494,8 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
       exportador: exportadorDe(expedition.exporter, faltan),
       entrega: entregaDe(expedition, paisExpedicion, faltan),
       paisExpedicion,
-      destino: { pais: 'ES', region },
+      destino: { pais: entregaExenta ? entregaExenta.paisDestino : 'ES', region },
+      referenciasFiscales: entregaExenta?.cabecera || [],
       documentosJustificativos: [
         ...(referenciaAutorizacion ? [{ tipo: '1005', referencia: referenciaAutorizacion }] : []),
         // 1017: «Codigo de divisa sin tipo de cambio de referencia en el BCE y cambio aplicado».

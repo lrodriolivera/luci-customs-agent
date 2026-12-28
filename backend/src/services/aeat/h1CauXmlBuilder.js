@@ -62,6 +62,9 @@ const contacto = (c) => (c ? grupo('ContactPerson', [
 /** Operador: identificador, o nombre y direccion cuando no lo tiene. */
 const operador = (nombre, o) => (o ? grupo(nombre, [el('identificationNumber', o.id), el('name', o.nombre), direccion(o.direccion)]) : '');
 
+/** Numeros de IVA de los regimenes 42 y 63 (FR1/FR3 en el envio, FR2 en la partida). */
+const referenciasFiscales = (l) => lista('AdditionalFiscalReference', l, (r) => [el('role', r.rol), el('VATIdentificationNumber', r.iva)]);
+
 const documento = (d) => [el('type', d.tipo), el('ccQualifier', d.pais), el('referenceNumber', d.referencia)];
 
 function tributos(lineas) {
@@ -127,7 +130,8 @@ function partida(p) {
       el('valuationMethod', p.valoracion.metodo),
       ...lista('AdditionsAndDeductions', p.valoracion.ajustes, (a) => [el('code', a.codigo), el('amount', importe(a.importe))])
     ]) : '',
-    grupo('ValuationAdjustment', [el('valuationIndicators', p.indicadoresValoracion)])
+    grupo('ValuationAdjustment', [el('valuationIndicators', p.indicadoresValoracion)]),
+    ...referenciasFiscales(p.referenciasFiscales)
   ]);
 }
 
@@ -173,6 +177,7 @@ function envio(e) {
     ...lista('SupportingDocument', e.documentosJustificativos, documento),
     ...lista('AdditionalReference', e.referenciasAdicionales, documento),
     ...lista('AdditionalInformation', e.informacionAdicional, (i) => [el('code', i.codigo), el('text', i.texto)]),
+    ...referenciasFiscales(e.referenciasFiscales),
     expedicion(e.expedicion),
     ...(e.partidas || []).map(partida)
   ]);

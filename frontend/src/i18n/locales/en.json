@@ -776,6 +776,18 @@
       "CMR": "Road consignment note (CMR)",
       "CIM": "Rail consignment note (CIM)"
     },
+    "exemptSupply": {
+      "title": "VAT-exempt supply to another Member State",
+      "help": "The import is exempt from VAT because the goods go to a customer in another Member State. Enter the importer's Spanish VAT number or, if it has none, its fiscal representative's, not both.",
+      "ivaImportador": "Importer's Spanish VAT number (FR1)",
+      "ivaRepresentanteFiscal": "Fiscal representative's Spanish VAT number (FR3)",
+      "paisDestino": "Country of destination",
+      "ivaCliente": "Customer's VAT number in its country (FR2)",
+      "choose": "Choose the country",
+      "perItem": "Different customers per item",
+      "perItemHelp": "Enter the VAT number only for items going to another customer.",
+      "item": "Item {{numero}}: {{descripcion}}"
+    },
     "h1Guarantee": "Guarantee declared: {{grn}}",
     "quota": {
       "title": "Quota and safeguard",
@@ -3976,6 +3988,8 @@
     "documentWithoutNumber": "no number",
     "representative": "Representative",
     "lrnOnSubmit": "Assigned on submission",
+    "vatExempt": "Exempt: supply to another Member State",
+    "vatNumbers": "VAT numbers",
     "guaranteeNotDeclared": "Not declared",
     "sectionDeclaration": "Declaration",
     "sectionParties": "Parties",

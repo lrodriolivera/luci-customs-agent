@@ -776,6 +776,18 @@
       "CMR": "Lettre de voiture routière (CMR)",
       "CIM": "Lettre de voiture ferroviaire (CIM)"
     },
+    "exemptSupply": {
+      "title": "Livraison exonérée de TVA vers un autre État membre",
+      "help": "L'importation est exonérée de TVA car la marchandise est destinée à un client d'un autre État membre. Indiquez la TVA espagnole de l'importateur ou, à défaut, celle de son représentant fiscal, pas les deux.",
+      "ivaImportador": "TVA espagnole de l'importateur (FR1)",
+      "ivaRepresentanteFiscal": "TVA espagnole du représentant fiscal (FR3)",
+      "paisDestino": "Pays de destination",
+      "ivaCliente": "TVA du client dans son pays (FR2)",
+      "choose": "Choisissez le pays",
+      "perItem": "Clients différents par article",
+      "perItemHelp": "Indiquez la TVA uniquement pour les articles destinés à un autre client.",
+      "item": "Article {{numero}} : {{descripcion}}"
+    },
     "h1Guarantee": "Garantie déclarée : {{grn}}",
     "quota": {
       "title": "Contingent et sauvegarde",
@@ -3960,6 +3972,8 @@
     "documentWithoutNumber": "sans numéro",
     "representative": "Représentant",
     "lrnOnSubmit": "Attribué lors du dépôt",
+    "vatExempt": "Exonéré : livraison vers un autre État membre",
+    "vatNumbers": "Numéros de TVA",
     "guaranteeNotDeclared": "Non déclarée",
     "sectionDeclaration": "Déclaration",
     "sectionParties": "Opérateurs",

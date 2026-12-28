@@ -16,8 +16,8 @@ describe('lo que LUCI aún no declara en el H1', () => {
     expect(faltaCon('4000', a)).toEqual([expect.stringMatching(/usa el H7/)]);
   });
 
-  test.each(['4200', '6300'])('%s: faltan los números de IVA', (r) => {
-    expect(faltaCon(r)).toEqual([expect.stringMatching(/números de IVA del régimen/)]);
+  test.each(['4200', '6300'])('%s ya se declara', (r) => {
+    expect(faltaCon(r)).toEqual([]);
   });
 
   test('importación temporal: pide el supuesto si no está (D30 no vale)', () => {

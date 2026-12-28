@@ -6,6 +6,7 @@ import { formatearImporte } from '../../utils/importe'
 import { MONEDAS_ALTA } from '../../utils/prerrellenoAlta'
 import LiquidacionAeat from './LiquidacionAeat'
 import DocumentoTransporteCampos from './DocumentoTransporteCampos'
+import EntregaExentaCampos, { conEntregaExenta } from './EntregaExentaCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
 
 const CIRCUITOS = { V: 'Verde', A: 'Amarillo (pendiente de certificados)', N: 'Naranja (revisión documental)', R: 'Rojo (reconocimiento físico)' }
@@ -40,6 +41,9 @@ function explicacionTrasLaEntrada(incoterm, regla) {
   if (regla === 'exigir') return `Con ${incoterm} el precio incluye el transporte desde la entrada en la UE hasta el lugar de entrega: no forma parte del valor en aduana y se resta (código BA). Escribe 0 si se entrega en el punto de entrada.`
   return `Con ${incoterm}, si el lugar convenido es interior (o hay transbordo en otro puerto de la UE), el precio incluye ese transporte dentro de la UE: escríbelo y se resta del valor en aduana (código BA). Si no, déjalo vacío.`
 }
+
+/** Solo lo que cambia de un objeto de textos respecto a lo guardado. */
+const soloCambios = (nuevo, guardado) => Object.fromEntries(Object.entries(nuevo || {}).filter(([k, v]) => comoTexto(v) !== comoTexto(guardado?.[k])))
 
 /** Ajustes con importes como texto, para comparar lo editado con lo guardado. */
 const ajustesComoTexto = (lista) => JSON.stringify((lista || []).map((a) => [a.code || '', comoTexto(a.amount), a.currency || 'EUR']))
@@ -124,6 +128,8 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
   const gastosIvaCambiados = Boolean(estado) && gastosIvaComoTexto(form.vatAdditions) !== gastosIvaComoTexto(estado.datos.vatAdditions)
   const cambiar = (campo) => (e) => setForm((previo) => ({ ...previo, [campo]: e.target.value }))
 
+  const cambiarEn = (grupo) => (campo, valor) => setForm((previo) => ({ ...previo, [grupo]: { ...previo[grupo], [campo]: valor } }))
+
   const guardar = async (e) => {
     e.preventDefault()
     setGuardando(true)
@@ -146,6 +152,10 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
       }
       if (ajustesCambiados) datos.otherAdjustments = (form.otherAdjustments || []).map((a) => ({ code: a.code, amount: comoTexto(a.amount), currency: a.currency || 'EUR' }))
       if (gastosIvaCambiados) datos.vatAdditions = (form.vatAdditions || []).map((a) => ({ concept: a.concept, amount: comoTexto(a.amount), currency: a.currency || 'EUR' }))
+      for (const grupo of ['datosRegimen', 'clientesIva']) {
+        const cambiados = soloCambios(form[grupo], estado?.datos?.[grupo])
+        if (Object.keys(cambiados).length > 0) datos[grupo] = cambiados
+      }
       await declarationsAPI.updateH1Data(expedition._id, datos)
       toast.success('Datos del H1 guardados')
       hayCambiosSinGuardar.current = false
@@ -295,6 +305,12 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
           <RegimenH1Campos
             catalogo={regimenes.catalogo} procedure={form.procedure} additionalProcedure={form.additionalProcedure}
             onProcedure={cambiar('procedure')} onAdditionalProcedure={cambiar('additionalProcedure')}
+          />
+        )}
+        {conEntregaExenta(form.procedure) && (
+          <EntregaExentaCampos
+            datos={form.datosRegimen} clientes={form.clientesIva} partidas={estado?.datos?.partidas} estados={estado?.datos?.estadosDeDestino}
+            onDato={cambiarEn('datosRegimen')} onCliente={cambiarEn('clientesIva')}
           />
         )}
         {regimenes.error && <p role="status" className="sm:col-span-2 text-xs text-amber-800">No se pudo cargar la lista oficial de regímenes.</p>}

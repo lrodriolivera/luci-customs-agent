@@ -776,6 +776,18 @@
       "CMR": "Carta de port per carretera (CMR)",
       "CIM": "Carta de port ferroviària (CIM)"
     },
+    "exemptSupply": {
+      "title": "Lliurament exempt d'IVA a un altre Estat membre",
+      "help": "La importació queda exempta d'IVA perquè la mercaderia va a un client d'un altre Estat membre. Indica l'IVA espanyol de l'importador o, si no en té, el del seu representant fiscal, no tots dos.",
+      "ivaImportador": "IVA espanyol de l'importador (FR1)",
+      "ivaRepresentanteFiscal": "IVA espanyol del representant fiscal (FR3)",
+      "paisDestino": "País de destinació",
+      "ivaCliente": "IVA del client al seu país (FR2)",
+      "choose": "Tria el país",
+      "perItem": "Clients diferents per partida",
+      "perItemHelp": "Escriu l'IVA només a les partides que van a un altre client.",
+      "item": "Partida {{numero}}: {{descripcion}}"
+    },
     "h1Guarantee": "Garantia que es declara: {{grn}}",
     "quota": {
       "title": "Contingent i salvaguarda",
@@ -3960,6 +3972,8 @@
     "documentWithoutNumber": "sense número",
     "representative": "Representant",
     "lrnOnSubmit": "S'assigna en presentar",
+    "vatExempt": "Exempt: lliurament a un altre Estat membre",
+    "vatNumbers": "Números d'IVA",
     "guaranteeNotDeclared": "No es declara",
     "sectionDeclaration": "Declaració",
     "sectionParties": "Operadors",

@@ -776,6 +776,18 @@
       "CMR": "Declaração de expedição rodoviária (CMR)",
       "CIM": "Declaração de expedição ferroviária (CIM)"
     },
+    "exemptSupply": {
+      "title": "Entrega isenta de IVA a outro Estado-Membro",
+      "help": "A importação fica isenta de IVA porque a mercadoria vai para um cliente de outro Estado-Membro. Indique o IVA espanhol do importador ou, se não o tiver, o do seu representante fiscal, não os dois.",
+      "ivaImportador": "IVA espanhol do importador (FR1)",
+      "ivaRepresentanteFiscal": "IVA espanhol do representante fiscal (FR3)",
+      "paisDestino": "País de destino",
+      "ivaCliente": "IVA do cliente no seu país (FR2)",
+      "choose": "Escolha o país",
+      "perItem": "Clientes diferentes por adição",
+      "perItemHelp": "Escreva o IVA apenas nas adições que vão para outro cliente.",
+      "item": "Adição {{numero}}: {{descripcion}}"
+    },
     "h1Guarantee": "Garantia declarada: {{grn}}",
     "quota": {
       "title": "Contingente e salvaguarda",
@@ -3960,6 +3972,8 @@
     "documentWithoutNumber": "sem número",
     "representative": "Representante",
     "lrnOnSubmit": "Atribuído ao apresentar",
+    "vatExempt": "Isento: entrega a outro Estado-Membro",
+    "vatNumbers": "Números de IVA",
     "guaranteeNotDeclared": "Não se declara",
     "sectionDeclaration": "Declaração",
     "sectionParties": "Operadores",

@@ -10,6 +10,8 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
+const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos } = require('../services/aeat/datosRegimenH1');
+const { ESTADOS_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
 const { avisoAduanaDistinta, avisoUbicacionDistinta, ubicacionDe, garantiaDeclarada } = require('../services/aeat/h1CauData');
@@ -181,7 +183,7 @@ async function divisaDeLaFactura(expedition) {
 }
 
 /** Campos de `declaration` que elige la agente y que generar el H1 no debe borrar. */
-const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN', 'goodsLocation', 'officeOfExit', 'regionOfDestination'];
+const CAMPOS_DE_LA_AGENTE = ['paymentMethod', 'guaranteeGRN', 'goodsLocation', 'officeOfExit', 'regionOfDestination', 'datosRegimen'];
 function datosDeLaAgente(declaration) {
   const previa = declaration?.toObject ? declaration.toObject() : (declaration || {});
   const elegidos = Object.fromEntries(CAMPOS_DE_LA_AGENTE.filter((c) => previa[c]).map((c) => [c, previa[c]]));
@@ -269,7 +271,12 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     preferenciasAdmitidas: PREFERENCIAS_H1,
     // Recinto y almacen (diez caracteres): el escrito en el expediente o el de la sumaria.
     goodsLocation: (ubicacionDe(expedition) || '').slice(4),
-    regionOfDestination: expedition.declaration?.regionOfDestination || ''
+    regionOfDestination: expedition.declaration?.regionOfDestination || '',
+    // Lo que pide el regimen elegido (42 y 63: numeros de IVA y Estado de destino).
+    datosRegimen: datosRegimenDe(expedition.declaration),
+    clientesIva: Object.fromEntries((expedition.goods || []).map((g) => [String(g._id), g.ivaCliente || ''])),
+    partidas: (expedition.goods || []).map((g, i) => ({ id: String(g._id), numero: g.itemNumber || i + 1, descripcion: g.descriptionEs || g.description || '' })),
+    estadosDeDestino: ESTADOS_DE_DESTINO
   };
 };
 
@@ -541,6 +548,9 @@ const updateH1Data = async (req, res) => {
     errores.push(...destino.errores);
     const regimen = regimenRecibido(req.body || {});
     errores.push(...regimen.errores);
+    const propios = datosRegimenRecibidos(req.body?.datosRegimen);
+    const clientes = clientesPorPartidaRecibidos(req.body?.clientesIva, expedition.goods);
+    errores.push(...propios.errores, ...clientes.errores);
     // Hasta cinco decimales, como el tipo de cambio del mensaje (n..12,5).
     const cambio = importeRecibido(req.body?.appliedExchangeRate, 5);
     if (!cambio.ok || cambio.valor === 0) errores.push('El cambio aplicado es un número mayor que 0 (unidades de la divisa por 1 EUR)');
@@ -553,7 +563,8 @@ const updateH1Data = async (req, res) => {
     if (dispatchAuthorizationScope !== undefined) expedition.set('representative.dispatchAuthorizationScope', dispatchAuthorizationScope);
     if (paymentMethod !== undefined) expedition.set('declaration.paymentMethod', paymentMethod || undefined);
     for (const [ruta, valor] of Object.entries(gastos.cambios)) expedition.set(ruta, valor);
-    for (const [ruta, valor] of Object.entries({ ...regimen.cambios, ...destino.cambios })) expedition.set(ruta, valor);
+    for (const [ruta, valor] of Object.entries({ ...regimen.cambios, ...destino.cambios, ...propios.cambios })) expedition.set(ruta, valor);
+    clientes.cambios.forEach(({ good, iva }) => { good.ivaCliente = iva; });
     const factura = await divisaDeLaFactura(expedition);
     if (cambio.valor === null) expedition.set('appliedExchangeRate', null);
     else if (cambio.valor !== undefined) expedition.set('appliedExchangeRate', { currency: factura.divisa, rate: cambio.valor });

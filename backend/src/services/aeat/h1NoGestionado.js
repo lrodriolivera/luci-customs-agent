@@ -13,7 +13,6 @@
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
 const VENTA_A_DISTANCIA = ['F48', 'F49', 'F53'];
-const ENTREGA_EXENTA_DE_IVA = ['42', '63'];
 const REGIMENES_ESPECIALES = { 51: 'perfeccionamiento activo', 53: 'importación temporal', 71: 'depósito aduanero' };
 const FUERA_DE_LUCI = 'presenta este H1 fuera de LUCI';
 
@@ -27,9 +26,6 @@ function comprobarLoQueLuciNoDeclara(expedition, faltan) {
 
   if (VENTA_A_DISTANCIA.includes(adicional)) {
     faltan.push(`datos de la venta a distancia (${adicional}): LUCI todavía no puede presentarla en un H1, porque faltan la preferencia 500, la referencia Y126 y la tasa de la Unión (F00); si el envío no supera 150 EUR, usa el H7`);
-  }
-  if (ENTREGA_EXENTA_DE_IVA.includes(solicitado)) {
-    faltan.push(`números de IVA del régimen ${solicitado} (FR1 o FR3 del importador o su representante fiscal y FR2 del cliente en el otro Estado miembro): LUCI aún no los declara; ${FUERA_DE_LUCI}`);
   }
   if (REGIMENES_ESPECIALES[solicitado]) {
     const sinSupuesto = solicitado === '53' && !ampliaImportacionTemporal(adicional)

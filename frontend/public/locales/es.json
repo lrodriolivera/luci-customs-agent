@@ -776,6 +776,18 @@
       "CMR": "Carta de porte por carretera (CMR)",
       "CIM": "Carta de porte ferroviaria (CIM)"
     },
+    "exemptSupply": {
+      "title": "Entrega exenta de IVA a otro Estado miembro",
+      "help": "La importación queda exenta de IVA porque la mercancía va a un cliente de otro Estado miembro. Indica el IVA español del importador o, si no lo tiene, el de su representante fiscal, no los dos.",
+      "ivaImportador": "IVA español del importador (FR1)",
+      "ivaRepresentanteFiscal": "IVA español del representante fiscal (FR3)",
+      "paisDestino": "País de destino",
+      "ivaCliente": "IVA del cliente en su país (FR2)",
+      "choose": "Elige el país",
+      "perItem": "Clientes distintos por partida",
+      "perItemHelp": "Escribe el IVA solo en las partidas que van a otro cliente.",
+      "item": "Partida {{numero}}: {{descripcion}}"
+    },
     "h1Guarantee": "Garantía que se declara: {{grn}}",
     "quota": {
       "title": "Contingente y salvaguardia",
@@ -3976,6 +3988,8 @@
     "documentWithoutNumber": "sin número",
     "representative": "Representante",
     "lrnOnSubmit": "Se asigna al presentar",
+    "vatExempt": "Exento: entrega a otro Estado miembro",
+    "vatNumbers": "Números de IVA",
     "guaranteeNotDeclared": "No se declara",
     "sectionDeclaration": "Declaración",
     "sectionParties": "Operadores",

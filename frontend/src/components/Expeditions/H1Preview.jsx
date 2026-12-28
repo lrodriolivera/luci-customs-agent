@@ -159,6 +159,7 @@ export default function H1Preview({ h1Data }) {
             <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {field('countryDispatch', shipment.countryOfDispatch)}
               {field('countryDestination', joinParts(shipment.countryOfDestination, shipment.regionOfDestination))}
+              {shipment.fiscalReferences?.length > 0 && field('vatNumbers', shipment.fiscalReferences.map((r) => joinParts(r.role, r.vatNumber)).join(' · '))}
               {field('modeAtBorder', withCode(transport.modeAtBorder, TRANSPORT_MODE_KEYS))}
               {field('modeInland', withCode(transport.modeInland, TRANSPORT_MODE_KEYS))}
               {field('transportIdentity', joinParts(transport.identityAtBorder, transport.nationality))}
@@ -203,6 +204,7 @@ export default function H1Preview({ h1Data }) {
                     {field('statisticalValue', formatearImporte(item.statisticalValue, 'EUR'))}
                     {item.valuationAdjustments?.length > 0 && field('valuationAdjustments', item.valuationAdjustments
                       .map((a) => `${a.code} ${a.code.startsWith('B') ? '−' : '+'}${formatearImporte(a.amount, 'EUR')}`).join(' · '))}
+                    {item.fiscalReferences?.length > 0 && field('vatNumbers', item.fiscalReferences.map((r) => joinParts(r.role, r.vatNumber)).join(' · '))}
                     {field('documents', (item.supportingDocuments || [])
                       .map((d) => joinParts(d.type || d.code, d.reference || d.referenceNumber || t('h1Preview.documentWithoutNumber'))).join(' · '))}
                   </dl>
@@ -216,7 +218,7 @@ export default function H1Preview({ h1Data }) {
               {field('valuationMethod', joinParts(valuation.valuationMethod, valuation.valuationMethodDescription))}
               {field('totalCustomsValue', formatearImporte(valuation.customsValue, 'EUR'))}
               {field('importDuty', duty(duties.importDuty))}
-              {field('vat', duty(duties.vat))}
+              {field('vat', duties.vat?.exento ? t('h1Preview.vatExempt') : duty(duties.vat))}
               {field('totalDuty', sinCalcular || formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
               {field('paymentMethod', joinParts(duties.paymentMethod, duties.paymentMethodDescription))}
               {field('guarantee', h1Data.guarantee

@@ -102,6 +102,8 @@ const GoodsItemSchema = new mongoose.Schema({
     medida: { type: String, match: /^\d{3}$/ },
     fueraDeContingente: Boolean
   },
+  // Regimenes 42 y 63: IVA del cliente de esta partida (FR2) si no es el del expediente.
+  ivaCliente: String,
   aeatTariff: {
     fechaConsulta: String,
     areaGeografica: String,
@@ -237,6 +239,14 @@ const DeclarationSchema = new mongoose.Schema({
   },
   // Provincia de destino del H1 si no es la del código postal del importador.
   regionOfDestination: String,
+  // Lo que pide cada regimen ademas de los datos de un despacho 40.00.
+  datosRegimen: {
+    // 42 y 63 (entrega exenta de IVA): FR1 o FR3, FR2 y Estado miembro de destino.
+    ivaImportador: String,
+    ivaRepresentanteFiscal: String,
+    ivaCliente: String,
+    paisDestino: String
+  },
   declarationDate: Date,
   acceptanceDate: Date,
   submittedAt: Date,
