@@ -49,6 +49,8 @@ function buildAESExportXML(data) {
     // Envio
     countryOfExport = 'ES', destinationCountry = '',
     natureOfTransaction = '11',
+    // Claves de informacion adicional de la cabecera (p. ej. I1033, exportador particular)
+    claves = [],
     // Transporte
     modeOfTransportAtBorder = '3', inlandModeOfTransport = '3',
     transportDocType = 'N730', transportDocRef = '',
@@ -219,7 +221,11 @@ ${sangria}</ent:ContactPerson>` : '');
           <ent:natureOfTransaction>${natureOfTransaction}</ent:natureOfTransaction>
           <ent:countryOfExport>${countryOfExport}</ent:countryOfExport>
           <ent:countryOfDestination>${destinationCountry}</ent:countryOfDestination>
-          ${deliveryTermsXML}
+          ${deliveryTermsXML}${claves.map((codigo, i) => xml`
+          <ent:AdditionalInformation>
+            <ent:sequenceNumber>${i + 1}</ent:sequenceNumber>
+            <ent:code>${codigo}</ent:code>
+          </ent:AdditionalInformation>`)}
           <ent:Consignment>
             <ent:containerIndicator>${enContenedor ? '1' : '0'}</ent:containerIndicator>${!data.directExport && inlandModeOfTransport ? xml`
             <ent:inlandModeOfTransport>${inlandModeOfTransport}</ent:inlandModeOfTransport>` : ''}

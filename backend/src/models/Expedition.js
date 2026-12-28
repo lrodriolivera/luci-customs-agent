@@ -222,7 +222,10 @@ const DeclarationSchema = new mongoose.Schema({
     carrierEori: String,
     consignorEori: String,
     // Regimen adicional de los productos con impuestos especiales (121-128).
-    regimenIiee: String
+    regimenIiee: String,
+    // Exportador particular, sin EORI (clave I1033), y su naturaleza de la transaccion.
+    exportadorParticular: Boolean,
+    naturalezaTransaccion: String
   },
   // Provincia de destino del H1 si no es la del código postal del importador.
   regionOfDestination: String,

@@ -10,6 +10,9 @@ const MODOS = new Set(['1', '2', '3', '4', '5', '7', '8', '9']); // CSRDA018
 // ES_ctypes_v514.xsd de la AEAT (CC515C): TransportEquipment maxOccurs="9999".
 const MAX_CONTENEDORES = 9999;
 
+// Naturaleza de la transaccion que la AEAT admite con un particular: 2X o 99.
+const NATURALEZAS_PARTICULAR = ['99', '21', '22', '23'];
+
 const limpio = (v) => String(v ?? '').trim().toUpperCase();
 const lista = (v) => (Array.isArray(v) ? v : String(v ?? '').split(/[\s,;]+/)).map(limpio).filter(Boolean);
 
@@ -23,10 +26,13 @@ function normalizarAes(entrada = {}) {
     routingCountries: lista(entrada.routingCountries),
     carrierEori: limpio(entrada.carrierEori).replace(/[\s.-]/g, ''),
     consignorEori: limpio(entrada.consignorEori).replace(/[\s.-]/g, ''),
-    regimenIiee: limpio(entrada.regimenIiee)
+    regimenIiee: limpio(entrada.regimenIiee),
+    exportadorParticular: entrada.exportadorParticular === true,
+    naturalezaTransaccion: entrada.exportadorParticular === true ? limpio(entrada.naturalezaTransaccion) || '99' : ''
   };
   if (aes.inlandTransportMode && !MODOS.has(aes.inlandTransportMode)) errores.push('El modo de transporte interior no es válido');
   if (aes.regimenIiee && !CODIGOS_IIEE_AES.includes(aes.regimenIiee)) errores.push(`El régimen adicional de impuestos especiales debe ser uno de estos: ${CODIGOS_IIEE_AES.join(', ')}`);
+  if (aes.naturalezaTransaccion && !NATURALEZAS_PARTICULAR.includes(aes.naturalezaTransaccion)) errores.push(`Con un exportador particular, la naturaleza de la transacción debe ser una de estas: ${NATURALEZAS_PARTICULAR.join(', ')}`);
   if (aes.inlandVehicleId.length > 35) errores.push('La identificación del medio de transporte interior admite 35 caracteres');
   if (aes.inlandVehicleNationality && !/^[A-Z]{2}$/.test(aes.inlandVehicleNationality)) errores.push('La nacionalidad del medio interior es un código de país de dos letras (p. ej. ES)');
   if (aes.routingCountries.some((p) => !/^[A-Z]{2}$/.test(p)) || aes.routingCountries.length > 99) errores.push('Los países de la ruta son códigos de dos letras separados por comas (p. ej. ES, MA, US)');

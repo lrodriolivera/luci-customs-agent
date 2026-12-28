@@ -33,6 +33,16 @@ describe('AesDatosSalida', () => {
     await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].invoiceNumber).toBe('F-2026/7'))
   })
 
+  test('un exportador particular se marca con su naturaleza de la transacción (AES-10)', async () => {
+    declarationsAPI.update.mockResolvedValue({ data: { success: true } })
+    render(<AesDatosSalida expedition={expedicion} onGuardado={vi.fn()} />)
+    expect(screen.queryByLabelText('Naturaleza de la transacción')).toBeNull()
+    fireEvent.click(screen.getByLabelText('El exportador es un particular'))
+    fireEvent.change(screen.getByLabelText('Naturaleza de la transacción'), { target: { value: '21' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].aes).toMatchObject({ exportadorParticular: true, naturalezaTransaccion: '21' }))
+  })
+
   test('con alcohol pide el régimen de impuestos especiales y lo guarda', async () => {
     declarationsAPI.update.mockResolvedValue({ data: { success: true } })
     render(<AesDatosSalida expedition={{ ...expedicion, goods: [{ taricCode: '2208303000' }] }} onGuardado={vi.fn()} />)
