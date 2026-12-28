@@ -1,4 +1,6 @@
 /** Lo que se le cuenta a la IA del expediente en sus analisis (UAT por IA, 26/Dic/2026). */
+// La consulta de preferencias a la AEAT tiene sus propias pruebas.
+jest.mock('../../src/services/aeat/preferenciasExpediente', () => ({ preferenciasDelExpediente: async () => '' }));
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 const aiService = require('../../src/services/aiService');
 

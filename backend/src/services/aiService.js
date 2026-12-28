@@ -43,6 +43,7 @@ const { clasificarConModeloLocal } = require('./clasificacion/clasificadorLocal'
 const { consultarModeloLocal } = require('./normativa/consultaLocal');
 const { analizarConRespaldo, depurarAnalisis } = require('./expediente/analisisRespaldo');
 const { crearClienteAnthropic, enviarConAnthropic, MIN_MAX_TOKENS } = require('./anthropicProvider');
+const { preferenciasDelExpediente } = require('./aeat/preferenciasExpediente');
 
 const AVISO_LECTOR_LOCAL = 'Leído con el modelo de respaldo: revisa cada dato con el documento delante.';
 
@@ -3886,6 +3887,7 @@ Responde en JSON:
    * Sugerir documentos faltantes basado en el análisis del expediente
    */
   async suggestMissingDocuments(expedition, { respaldo = false } = {}) {
+    const preferencias = await preferenciasDelExpediente(expedition);
     const prompt = `Analiza este expediente aduanero y sugiere documentos faltantes o adicionales necesarios.
 
 EXPEDIENTE:
@@ -3918,7 +3920,7 @@ ${expedition.documentChecklist?.map(d => `- ${nombreDocumento(d.documentType)}: 
 
 DOCUMENTOS YA SUBIDOS:
 ${expedition.documents?.map(d => `- ${d.type}: ${d.originalName} (${d.status})`).join('\n') || 'Sin documentos'}
-${fichaExpediente(expedition)}
+${fichaExpediente(expedition)}${preferencias}
 Basándote en:
 1. Tipo de operación (import/export)
 2. Modo de transporte

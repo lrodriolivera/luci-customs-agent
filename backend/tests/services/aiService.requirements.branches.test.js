@@ -7,6 +7,8 @@
  * (construcción de prompt, extracción de JSON, parseo, fallback).
  */
 
+// La consulta de preferencias a la AEAT tiene sus propias pruebas.
+jest.mock('../../src/services/aeat/preferenciasExpediente', () => ({ preferenciasDelExpediente: async () => '' }));
 const aiService = require('../../src/services/aiService');
 
 // NO llamamos describe externo — cada test es independiente y Jest agregará las estadísticas

@@ -16,6 +16,8 @@
  * Patrón: spy sobre callClaude del SINGLETON para interceptar sin mockear código bajo prueba
  */
 
+// La consulta de preferencias a la AEAT tiene sus propias pruebas.
+jest.mock('../../src/services/aeat/preferenciasExpediente', () => ({ preferenciasDelExpediente: async () => '' }));
 const aiService = require('../../src/services/aiService');
 
 describe('aiService - Expedition & Transit Methods - Branch Coverage', () => {
