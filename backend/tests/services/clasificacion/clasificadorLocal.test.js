@@ -69,6 +69,18 @@ describe('clasificador local', () => {
     const caballero = await clasificarConModeloLocal(MODELO, { description: 'Chaqueta de caballero impermeable' });
     expect(caballero.suggestions[0].code).toBe('6210200010');
     expect(global.fetch).toHaveBeenCalledTimes(2);
+
+    for (const description of ['Cazadora de varón', 'Bóxer 95 % algodón', 'Man jacket']) {
+      responder(propuesta(), hombre());
+      expect((await clasificarConModeloLocal(MODELO, { description })).suggestions[0].code).toBe('6210200010');
+    }
+    // «man-made» es fibra artificial, no una prenda de hombre.
+    responder(propuesta(), hombre(), flujo({ code: '6210300010', confidence: 75 }));
+    expect((await clasificarConModeloLocal(MODELO, { description: 'Jacket of man-made fibres' })).suggestions[0].code).toBe('6210300010');
+    // Si la segunda consulta falla, se conserva la primera.
+    responder(propuesta(), hombre());
+    global.fetch.mockRejectedValue(new Error('sin respuesta'));
+    expect((await clasificarConModeloLocal(MODELO, { description: 'Chaqueta unisex' })).suggestions[0].code).toBe('6210200010');
     jest.useRealTimers();
   });
 

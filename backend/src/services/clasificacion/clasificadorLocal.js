@@ -12,6 +12,7 @@
 const { bloqueCriteriosOficiales } = require('./criteriosOficiales');
 const { catalogoVigente, listaDePartidas, textosLegales } = require('./nomenclatura');
 const { preguntarJson } = require('../modeloLocal');
+const logger = require('../../config/logger');
 
 const SISTEMA = 'Eres clasificador arancelario de la UE. Aplicas las Reglas Generales de Interpretacion (RGI). Respondes solo con JSON.';
 const TOKENS_RAZONAMIENTO = 2500;
@@ -25,7 +26,7 @@ const CONFIANZA_FIABLE = 80;
 // o de mujer va con las de mujer. El modelo la lee y aun asi a veces elige las de
 // hombre (H1-42); recordarsela en la peticion no lo mejoro, asi que se comprueba.
 const DE_HOMBRE = /para hombres o niños|partidas? 6[12]01\b/i;
-const DICE_PARA_QUIEN = /\b(hombres?|mujer(es)?|niñ[oa]s?|caballeros?|señoras?|masculin[oa]s?|femenin[oa]s?|men|mens|women|womens|boys?|girls?|ladies|male|female)(?![a-zñ])/i;
+const DICE_PARA_QUIEN = /\b(hombres?|mujer(es)?|niñ[oa]s?|caballeros?|señoras?|masculin[oa]s?|femenin[oa]s?|var[oó]n(es)?|calzoncillos?|b[oó]xers?|man(?![- ]?made)|homme|uomo|herren|men|mens|women|womens|boys?|girls?|ladies|male|female)(?![a-zñ])/i;
 const esPrendaDeHombre = (catalogo, code) => /^6[12]/.test(code)
   && DE_HOMBRE.test(catalogo.partidas.get(code.slice(0, 4))?.find((h) => h.code === code)?.niveles.join(' > ') || '');
 
@@ -71,8 +72,11 @@ JSON: {"code":"10 cifras","alternativa":"10 cifras o null","confidence":0-100,"n
   let r = await elegir();
   if (!catalogo.codigos.has(String(r.code))) r = await elegir(`Tu respuesta anterior, ${r.code}, no existe en la lista. Copia uno de los codigos entre corchetes.`);
   if (!DICE_PARA_QUIEN.test(producto) && esPrendaDeHombre(catalogo, String(r.code))) {
-    const otra = await elegir(`Tu respuesta anterior, ${r.code}, es de prendas para hombres o niños, y la descripcion no dice para quien es. La nota 9 del capitulo manda clasificarla con las de mujeres o niñas: elige el codigo equivalente de esas prendas.`);
-    if (catalogo.codigos.has(String(otra.code))) r = otra;
+    const otra = await elegir(`Tu respuesta anterior, ${r.code}, es de prendas para hombres o niños, y la descripcion no dice para quien es. La nota 9 del capitulo manda clasificarla con las de mujeres o niñas: elige el codigo equivalente de esas prendas.`).catch((error) => {
+      logger.warn(`[clasificador local] sin segunda respuesta para la nota 9: ${error.message}`);
+      return null;
+    });
+    if (otra && catalogo.codigos.has(String(otra.code))) r = otra;
   }
   const code = String(r.code);
   if (!catalogo.codigos.has(code)) throw new Error('el modelo local no eligio un codigo del catalogo');

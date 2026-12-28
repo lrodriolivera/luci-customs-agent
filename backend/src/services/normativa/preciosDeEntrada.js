@@ -12,7 +12,7 @@ const REGLA = `Precio de entrada: qué derecho se paga si el valor por 100 kg qu
 Resumen de LUCI, no es el texto del Reglamento.
 - El precio de entrada del lote es su valor en aduana (artículo 181 del Reglamento (UE) 1308/2013), y se compara en EUR por 100 kg de peso neto.
 - Si es igual o superior al precio de entrada de la temporada, se paga solo el derecho ad valorem (el porcentaje).
-- Si es inferior, al derecho ad valorem se suma un derecho específico en EUR/100 kg, que crece por tramos cuanto más bajo es el precio. En el tramo más bajo se paga el máximo, llamado equivalente arancelario. Los tramos intermedios están en el TARIC.
+- Si es inferior, al derecho ad valorem se suma un derecho específico en EUR/100 kg, que crece por tramos cuanto más bajo es el precio. En el tramo más bajo se paga el máximo, llamado equivalente arancelario. En algunos productos (cerezas, manzanas, peras o uvas) el porcentaje también puede subir por debajo del precio de entrada. Los tramos intermedios están en el TARIC.
 - La fecha de la declaración decide la temporada: el porcentaje y el precio de entrada cambian durante el año.
 - Un acuerdo preferencial, como el de Marruecos, puede rebajar o quitar el porcentaje, y dentro de un contingente fijar un precio de entrada más bajo. No quita por sí solo el derecho específico: hay que comprobarlo en el TARIC para ese origen y esa fecha.
 - La aduana puede comprobar el precio declarado con el valor de importación a tanto alzado que publica la Comisión (artículo 75 del Reglamento Delegado (UE) 2017/891).`;

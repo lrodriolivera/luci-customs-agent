@@ -152,7 +152,7 @@ export default function DutyCalculator() {
   const prefAeat = result?.data?.preferenciaAeat
   const ofrecerPreferencia = Boolean(prefAeat && prefAeat.preferencial !== null && prefAeat.general !== null &&
     prefAeat.preferencial < prefAeat.general && prefAeat.preferencial < result.data.dutyRate &&
-    !result?.data?.preferenceApplied && !result?.data?.totalPending && formData.preference === '100')
+    !result?.data?.preferenceApplied && (!result?.data?.totalPending || result.data.pendingEntryPrice) && formData.preference === '100')
   const aplicarPreferencia = async () => {
     // 200 si la preferencia es del SPG, 300 si es de un acuerdo.
     const preference = prefAeat.codigoPreferencia || '300'

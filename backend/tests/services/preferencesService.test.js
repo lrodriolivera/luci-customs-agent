@@ -190,6 +190,14 @@ describe('Preferences Service', () => {
       );
     });
 
+    test('una preferencia sin porcentaje fijo no se da por inexistente (tomate de Marruecos, H1-47)', async () => {
+      consultarArancelIntegrado.mockImplementation(async ({ origen }) =>
+        respuestaAeat({ origen, general: '14,400%', preferencia: '67,600 EUR / QN' }));
+      const r = await preferencesService.getAeatRates({ originCountry: 'MA', goods: [{ taricCode: '0702001007', customsValue: 1000 }] });
+      expect(r).toMatchObject({ noPreference: false, savings: null });
+      expect(r.warnings[0].message).toMatch(/recoge preferencia para 0702001007/);
+    });
+
     test('si la AEAT no recoge preferencia para el origen no es elegible ni hay ahorro', async () => {
       consultarArancelIntegrado.mockImplementation(async ({ origen }) =>
         respuestaAeat({ origen, general: '6,500%', preferencia: null }));

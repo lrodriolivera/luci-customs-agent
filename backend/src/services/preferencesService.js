@@ -13,7 +13,8 @@ const { tiposAeat, esPreferenciaDirecta } = require('./aeat/contrasteArancel');
 const MENSAJES_AEAT = {
   consulta: (r) => `No se pudo consultar el Arancel Integrado de la AEAT para ${r.taricCode} (${r.error}). No se calcula el ahorro; inténtelo más tarde.`,
   codigo: (r) => `El código ${r.taricCode} no existe en el Arancel Integrado de la AEAT: revise el código TARIC.`,
-  sin_porcentaje: (r) => `La AEAT no da para ${r.taricCode} un derecho en porcentaje (derechos específicos, por precio de entrada…): LUCI no calcula el ahorro.`
+  sin_porcentaje: (r) => `La AEAT no da para ${r.taricCode} un derecho en porcentaje (derechos específicos, por precio de entrada…): LUCI no calcula el ahorro.`,
+  preferencia_sin_porcentaje: (r) => `La AEAT recoge preferencia para ${r.taricCode} (medida ${r.medidas.join(', ')}), pero sin un porcentaje fijo: depende del precio de entrada, del peso o de un contingente. LUCI no calcula el ahorro; compruébala en el TARIC.`
 };
 
 /** Importe en euros redondeado a centimos. */
@@ -524,7 +525,7 @@ class PreferencesService {
       return { ...base, error: 'el código no existe en el Arancel Integrado', motivo: 'codigo' };
     }
 
-    const { general, preferencias } = tiposAeat(resultado);
+    const { general, preferencias, sinPorcentaje } = tiposAeat(resultado);
     if (general === null) {
       return { ...base, error: 'la AEAT no da un derecho de terceros países en porcentaje para este código', motivo: 'sin_porcentaje' };
     }
@@ -532,6 +533,9 @@ class PreferencesService {
     // decide cual aplicar con su prueba de origen).
     // Un contingente no cuenta como ahorro: depende de que quede saldo.
     const mejor = preferencias.filter(esPreferenciaDirecta).reduce((min, p) => (min === null || p.tipo < min.tipo ? p : min), null);
+    if (!mejor && sinPorcentaje) {
+      return { ...base, standardRate: general, error: 'la preferencia no tiene un porcentaje fijo', motivo: 'preferencia_sin_porcentaje', medidas: sinPorcentaje };
+    }
     if (!mejor) {
       return { ...base, standardRate: general, savings: 0, noPreference: general > 0, ...(preferencias.length > 0 ? { soloContingente: true } : {}) };
     }

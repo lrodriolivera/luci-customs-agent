@@ -363,6 +363,10 @@ router.post(
         });
       }
 
+      if (date && Number.isNaN(Date.parse(date))) {
+        return res.status(400).json({ success: false, error: 'Invalid date: use YYYY-MM-DD' });
+      }
+
       const result = await dutyCalculationService.calculateDutiesWithAI({
         taricCode,
         origin: countryOfOrigin,
@@ -370,7 +374,8 @@ router.post(
         currency: currency || 'EUR',
         preference: preference || '100',
         importDate: date || undefined,
-        netWeight: netWeight ? parseFloat(netWeight) : undefined
+        // El precio de entrada se compara en euros: sin convertir la divisa, mejor pendiente que mal.
+        netWeight: netWeight && String(currency || 'EUR').toUpperCase() === 'EUR' ? parseFloat(netWeight) : undefined
       });
 
       res.json({ success: true, data: result });

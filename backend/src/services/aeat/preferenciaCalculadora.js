@@ -114,7 +114,7 @@ function avisosAeat(datos, pref, preferencia) {
   if (!pref) return [];
   const avisos = [];
   const sinPreferencia = !datos.preferenceApplied;
-  if (sinPreferencia && !datos.totalPending && pref.general !== null && Number(datos.dutyRate) !== pref.general) {
+  if (sinPreferencia && (!datos.totalPending || datos.pendingEntryPrice) && pref.general !== null && Number(datos.dutyRate) !== pref.general) {
     avisos.push(`El arancel de este cálculo es ${pct(datos.dutyRate)}, pero la AEAT publica ${pct(pref.general)} para este código y origen: compruébalo antes de declarar.`);
   }
   if (pref.iva !== null && Number(datos.vatRate) !== pref.iva) {
