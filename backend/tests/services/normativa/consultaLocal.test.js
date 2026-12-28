@@ -40,6 +40,14 @@ describe('consultas al modelo de respaldo', () => {
     expect(r.sources.map((s) => s.id)).toEqual(['OACI instrucción de embalaje 965']);
   });
 
+  test.each(['PIC anexo I, parte 2', 'PIC 11'])('«%s» trae las tres partes del anexo PIC y los precursores (AES-28)', async (elegido) => {
+    preguntarJson.mockResolvedValue({ tipo: 'normativa', articulos: [elegido] });
+    preguntar.mockResolvedValue('No (PIC anexo I, parte 1).');
+    await consultarModeloLocal(MODELO, { pregunta: 'zzzz', guiaDeUso: 'GUIA' });
+    ['PIC anexo I, parte 1', 'PIC anexo I, parte 2', 'PIC anexo I, parte 3', 'PREC anexo', 'PREC 12']
+      .forEach((id) => expect(preguntar.mock.calls[0][2]).toContain(`### ${id} `));
+  });
+
   test('una pregunta de uso se contesta con la guía de LUCI', async () => {
     preguntarJson.mockResolvedValue({ tipo: 'uso', articulos: [] });
     preguntar.mockResolvedValue('Pulsa «Nuevo expediente».');
