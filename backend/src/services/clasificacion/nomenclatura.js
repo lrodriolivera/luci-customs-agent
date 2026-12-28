@@ -4,6 +4,11 @@
  *
  * Las notas salen del Reglamento (CEE) 2658/87 consolidado de cada ano
  * (data/notasNomenclatura/<ano>.json). La nomenclatura cambia el 1 de enero.
+ *
+ * Las notas explicativas (que variedades o modelos entran en cada subpartida)
+ * son las del DO C 119/2019, troceadas por codigo con
+ * scripts/trocearNotasExplicativas.py. Orientan; no son ley: si un codigo ya no
+ * existe, su nota no se entrega, y mandan los textos vigentes.
  */
 const logger = require('../../config/logger');
 const { sinSaltosHtml } = require('../../utils/descripcionTaric');
@@ -15,6 +20,7 @@ const FIN_DE_SECCION = [5, 14, 15, 24, 27, 38, 40, 43, 46, 49, 63, 67, 70, 71, 8
 const MAX_NOTA_SECCION = 9000;
 const MAX_NOTA_CAPITULO = 14000;
 const MAX_ARBOL = 16000;
+const MAX_EXPLICATIVAS = 9000; // por partida
 const MAX_TEXTOS = 130000; // ~40.000 tokens: cabe en un hueco de 65.536 con la respuesta
 const MAX_TITULO = 420;
 const MAX_TITULO_LISTA = 120;
@@ -82,6 +88,26 @@ function arbolDe(catalogo, partida) {
   return `PARTIDA ${partida}: ${tituloPartida(catalogo, partida)}\n${lineas.join('\n')}`;
 }
 
+const conEspacios = (codigo) => codigo.replace(/^(\d{4})(\d{2})?(\d{2})?(\d{2})?$/, (_, ...g) => g.slice(0, 4).filter(Boolean).join(' '));
+
+/** Notas explicativas de una partida cuyos codigos siguen en el catalogo. */
+function explicativasDe(catalogo, partida, { notas } = require('../../data/notasNomenclatura/explicativas2019.json')) {
+  const vigentes = catalogo.partidas.get(partida).map((h) => h.code);
+  const sigueVigente = ({ codigos, rango }) => (rango
+    ? vigentes.some((v) => v.slice(0, codigos[0].length) >= codigos[0] && v.slice(0, codigos[codigos.length - 1].length) <= codigos[codigos.length - 1])
+    : codigos.some((c) => vigentes.some((v) => v.startsWith(c))));
+  const propias = notas.filter((n) => n.codigos[0].startsWith(partida) && sigueVigente(n));
+  return propias.map((n) => `${n.codigos.map(conEspacios).join(n.rango ? ' a ' : ', ')}: ${n.texto}`).join('\n');
+}
+
+/** Bloque de notas explicativas que quepa en `hueco` caracteres. */
+function bloqueExplicativas(catalogo, partidas, hueco) {
+  const cuerpo = partidas.map((p) => recortar(explicativasDe(catalogo, p), MAX_EXPLICATIVAS)).filter(Boolean).join('\n\n');
+  if (!cuerpo) return '';
+  const bloque = `\n\nNOTAS EXPLICATIVAS DE LA NOMENCLATURA COMBINADA (DO C 119/2019; dicen que variedades y modelos entran en cada subpartida. Si chocan con un texto de arriba, manda el texto de arriba)\n${cuerpo}`;
+  return bloque.length <= hueco ? bloque : recortar(bloque, Math.max(0, hueco - 10));
+}
+
 /** Notas legales y codigos de las partidas en estudio. */
 function textosLegales(catalogo, partidas, notas = notasVigentes()) {
   const montar = (elegidas) => {
@@ -95,7 +121,8 @@ function textosLegales(catalogo, partidas, notas = notasVigentes()) {
     ].filter(Boolean).join('\n\n');
   };
   const completo = montar(partidas);
-  return completo.length <= MAX_TEXTOS ? completo : montar(partidas.slice(0, 4)).slice(0, MAX_TEXTOS);
+  if (completo.length > MAX_TEXTOS) return montar(partidas.slice(0, 4)).slice(0, MAX_TEXTOS);
+  return completo + bloqueExplicativas(catalogo, partidas, MAX_TEXTOS - completo.length);
 }
 
 module.exports = { notasVigentes, construirCatalogo, catalogoVigente, listaDePartidas, textosLegales, seccionDe };
