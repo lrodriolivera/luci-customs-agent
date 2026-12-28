@@ -21,17 +21,20 @@ const IDIOMAS = { es: 'español', ca: 'catalán', va: 'valenciano', en: 'inglés
 const AVISO = '**Respuesta del modelo de respaldo:** la IA principal no está disponible. Compruébala antes de usarla.';
 
 const ELEGIR = 'Eres jurista aduanero de la UE. Eliges en el indice los articulos que responden a una pregunta. Respondes solo con JSON.\n\nINDICE:\n';
-const responder = (idioma) => `Eres asesor aduanero en España. Respondes en ${idioma}, breve y preciso, SOLO con los articulos facilitados, y citas entre parentesis el articulo y apartado de cada afirmacion, siempre con la referencia de su encabezado: «(CAU 149, apartado 1)», nunca «(art. 149)». No comentes los articulos que no hagan falta. Si no resuelven la pregunta, dilo claramente y no completes de memoria.
+const responder = (idioma) => `Eres asesor aduanero en España. Respondes en ${idioma}, breve y preciso, SOLO con los articulos facilitados, y citas entre parentesis el articulo y apartado de cada afirmacion, siempre con la referencia de su encabezado: «(CAU 149, apartado 1)», nunca «(art. 149)». No comentes los articulos que no hagan falta. Si la norma por la que preguntan no se aplica pero otra de las facilitadas si obliga a esa mercancia, dilo en una frase. Si no resuelven la pregunta, dilo claramente y no completes de memoria.
 
 Codigos de regimen que no estan en los articulos: 10 exportacion definitiva; 21 exportacion temporal para perfeccionamiento pasivo; 31 reexportacion; 40 despacho a libre practica y a consumo; 42 despacho a libre practica y a consumo con entrega exenta de IVA en otro Estado miembro (articulo 143, apartado 1, letra d), de la Directiva del IVA); 44 destino final; 51 perfeccionamiento activo; 53 importacion temporal; 61 reimportacion; 71 deposito aduanero.`;
 
 // Una lista de sustancias no dice que tramite piden: lo dicen estos articulos. Y para
-// descartar el PIC hacen falta sus tres partes; lo que no es PIC puede ser precursor (AES-28).
-const VAN_JUNTOS = {
-  'PREC anexo': ['PREC 11', 'PREC 12'],
-  'PIC anexo I, parte 1': ['PIC anexo I, parte 2', 'PIC anexo I, parte 3', 'PIC 8', 'PREC anexo', 'PREC 11', 'PREC 12']
+// descartar el PIC hacen falta sus tres partes, elija la que elija el modelo; lo que no
+// es PIC puede ser precursor (AES-28).
+const PRECURSORES = ['PREC anexo', 'PREC 11', 'PREC 12'];
+const PIC_COMPLETO = ['PIC anexo I, parte 1', 'PIC anexo I, parte 2', 'PIC anexo I, parte 3', 'PIC 8', ...PRECURSORES];
+const vanJuntos = (id) => {
+  if (id === 'PREC anexo') return PRECURSORES;
+  return id.startsWith('PIC ') ? PIC_COMPLETO : [];
 };
-const conSusTramites = (ids) => ids.flatMap((id) => [id, ...(VAN_JUNTOS[id] || [])]);
+const conSusTramites = (ids) => ids.flatMap((id) => [id, ...vanJuntos(id)]);
 
 /** El anexo VII va reunido por partidas, pero cada requisito se cita por su punto; y lo aereo, a veces sin «OACI». */
 const esCitado = (respuesta) => ({ id, norma, texto }) => new RegExp(`${escapeRegex(id)}(?!\\d)`).test(respuesta)
