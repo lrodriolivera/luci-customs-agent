@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const express = require('express');
 const request = require('supertest');
 const { usarBaseDeDatosEnMemoria } = require('../helpers/memoryDb');
+const { esperarHasta } = require('../helpers/esperarHasta');
 
 let usuario;
 const aiService = require('../../src/services/aiService');
@@ -30,18 +31,19 @@ beforeEach(async () => {
 });
 afterEach(() => { jest.restoreAllMocks(); aiService.modeloRespaldo = null; });
 
+/** Sondea el trabajo hasta que termina. El margen es amplio: con la bateria entera en paralelo tarda mas de un segundo. */
+async function resultadoDe(ruta) {
+  let respuesta;
+  await esperarHasta(async () => { respuesta = await request(app).get(ruta); return respuesta.status; }, 200, { timeoutMs: 8000, descripcion: 'el resultado del respaldo' });
+  return respuesta;
+}
+
 test('responde 202, guarda el resultado y solo lo lee quien lo pidio', async () => {
   aiService.modeloRespaldo = { url: 'http://local', modelo: 'q' };
   jest.spyOn(aiService, 'analizarExpedienteConRespaldo').mockResolvedValue({ inconsistencies: [], respaldoLocal: true });
   const { body } = await request(app).post(`/${id}/ai/detect-inconsistencies`).expect(202);
   const ruta = `/${id}/ai/detect-inconsistencies/${body.data.trabajo}`;
-  let respuesta;
-  for (let i = 0; i < 50; i += 1) {
-    respuesta = await request(app).get(ruta);
-    if (respuesta.status !== 202) break;
-    await new Promise((r) => { setTimeout(r, 20); });
-  }
-  expect(respuesta.status).toBe(200);
+  const respuesta = await resultadoDe(ruta);
   expect(respuesta.body.data.respaldoLocal).toBe(true);
   expect((await Expedition.findById(id).lean()).aiAnalysis.inconsistencies.analyzedAt).toBeInstanceOf(Date);
   usuario = { ...usuario, _id: oid() };
@@ -60,11 +62,6 @@ test('no pisa un analisis guardado mientras trabajaba el respaldo', async () => 
     return { inconsistencies: [], totalIssues: 0, respaldoLocal: true };
   });
   const { body } = await request(app).post(`/${id}/ai/detect-inconsistencies`).expect(202);
-  let respuesta = { status: 202 };
-  for (let i = 0; i < 50 && respuesta.status === 202; i += 1) {
-    await new Promise((r) => { setTimeout(r, 20); });
-    respuesta = await request(app).get(`/${id}/ai/detect-inconsistencies/${body.data.trabajo}`);
-  }
-  expect(respuesta.status).toBe(200);
+  await resultadoDe(`/${id}/ai/detect-inconsistencies/${body.data.trabajo}`);
   expect((await Expedition.findById(id).lean()).aiAnalysis.inconsistencies.totalIssues).toBe(3);
 });
