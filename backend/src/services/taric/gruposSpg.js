@@ -43,12 +43,20 @@ function leerComposicionSpg(filas) {
 
 const datosSpg = () => require('../../data/taric/gruposSpg.json');
 
+const diaDe = (fecha) => fecha.toISOString().slice(0, 10);
+const vigente = (dia) => (p) => (!p.desde || p.desde <= dia) && (!p.hasta || p.hasta >= dia);
+
 /** Grupo del SPG al que pertenece el pais en la fecha, o null. */
 function grupoSpgDelPais(pais, fecha = new Date(), datos = datosSpg()) {
   const codigo = String(pais || '').trim().toUpperCase();
-  const dia = fecha.toISOString().slice(0, 10);
-  return GRUPOS_SPG.find((g) => (datos.grupos[g][codigo] || [])
-    .some((p) => (!p.desde || p.desde <= dia) && (!p.hasta || p.hasta >= dia))) || null;
+  return GRUPOS_SPG.find((g) => (datos.grupos[g][codigo] || []).some(vigente(diaDe(fecha)))) || null;
+}
+
+/** Paises que son beneficiarios de un grupo del SPG en la fecha. */
+function paisesDelGrupoSpg(grupo, fecha = new Date(), datos = datosSpg()) {
+  return Object.entries(datos.grupos[grupo])
+    .filter(([, periodos]) => periodos.some(vigente(diaDe(fecha))))
+    .map(([pais]) => pais);
 }
 
 /**
@@ -63,4 +71,4 @@ function esAreaSpg(area) {
   return nombre !== '' && GRUPOS_SPG.some((g) => normalizar(nombresDeAreas().areas[g]) === nombre);
 }
 
-module.exports = { leerComposicionSpg, grupoSpgDelPais, esAreaSpg, datosSpg, GRUPOS_SPG };
+module.exports = { leerComposicionSpg, grupoSpgDelPais, paisesDelGrupoSpg, esAreaSpg, datosSpg, GRUPOS_SPG };

@@ -8,6 +8,7 @@
 const logger = require('../config/logger');
 const { consultarArancelIntegrado } = require('./aeat/arancelIntegrado');
 const { tiposAeat, esPreferenciaDirecta } = require('./aeat/contrasteArancel');
+const { paisesDelGrupoSpg } = require('./taric/gruposSpg');
 
 // Avisos cuando no hay tipos de la AEAT para calcular el ahorro, segun el motivo.
 const MENSAJES_AEAT = {
@@ -22,7 +23,12 @@ const redondear = (n) => Math.round(n * 100) / 100;
 
 // Prueba de origen comun a SPG, SPG+ y EBA (fuentes en la entrada 'GSP').
 const SPG_PROOF = 'Comunicación sobre el origen extendida por un exportador registrado (REX); cualquier exportador si el envío no supera 6.000 EUR. El Form A ya no se acepta';
-const SPG_LEGAL_BASIS = 'Reglamento (UE) 978/2012 (DOUE L 303 de 31-10-2012); Reglamento de Ejecución (UE) 2015/2447, arts. 78, 79 y 92 y anexo 22-07';
+const SPG_ORIGEN = 'Reglamento de Ejecución (UE) 2015/2447, arts. 78, 79 y 92 y anexo 22-07';
+// El Reglamento (UE) 2026/1395 se aplica del 1-1-2027 al 31-12-2036 (Access2Markets, 11-8-2026).
+const NUEVO_SPG_DESDE = '2027-01-01';
+const baseLegalSpg = () => `${new Date().toISOString().slice(0, 10) >= NUEVO_SPG_DESDE
+  ? 'Reglamento (UE) 2026/1395'
+  : 'Reglamento (UE) 978/2012 (DOUE L 303 de 31-10-2012)'}; ${SPG_ORIGEN}`;
 const SPG_PROOF_VALIDITY = '12 meses desde su extensión';
 
 // Por encima de este valor del envio, estos regimenes solo admiten la declaracion de
@@ -123,6 +129,22 @@ const PREFERENTIAL_AGREEMENTS = {
     documentRequired: true
   },
 
+  'EU-KENYA': {
+    // Access2Markets: aplicacion bilateral desde el 1-7-2024. EUR.1 o declaracion de
+    // origen en factura (exportador autorizado, o cualquiera hasta 6.000 EUR).
+    name: 'EU-Kenya Economic Partnership Agreement',
+    type: 'FTA',
+    countries: ['KE'],
+    certificate: 'Certificado EUR.1 o declaración de origen en factura (exportador autorizado, o cualquier exportador si el envío no supera 6.000 EUR)',
+    proofKind: 'certificate',
+    legalBasis: 'Acuerdo de Asociación Económica UE-Kenia, aplicado desde el 1-7-2024 (Decisión (UE) 2024/1647)',
+    originRules: {
+      general: 'Product-specific rules'
+    },
+    effectiveDate: '2024-07-01',
+    documentRequired: true
+  },
+
   'EU-KOREA': {
     name: 'EU-South Korea Free Trade Agreement',
     type: 'FTA',
@@ -190,9 +212,9 @@ const PREFERENTIAL_AGREEMENTS = {
     documentRequired: true
   },
 
-  // Sistema de Preferencias Generalizadas (SPG): Reglamento (UE) 978/2012. Paises segun
-  // la version consolidada en EUR-Lex a 1-1-2025 (02012R0978-20250101), la vigente a
-  // nov-2026 (hay otra prevista para 1-1-2027 que habra que revisar).
+  // Sistema de Preferencias Generalizadas (SPG). Los paises salen de la composicion
+  // oficial de los grupos del TARIC, con sus fechas (gruposSpg.json): Kenia e Indonesia
+  // dejan de ser beneficiarios el 31-12-2026. Antes eran listas escritas a mano.
   // Prueba de origen (RE 2015/2447): art. 78, el SPG se aplica a mercancias de un
   // exportador registrado (REX) o, en envios de hasta 6.000 EUR, de cualquier
   // exportador; art. 79, registro REX en los beneficiarios desde 2017; art. 92 y
@@ -202,14 +224,10 @@ const PREFERENTIAL_AGREEMENTS = {
   'GSP': {
     name: 'Generalized System of Preferences',
     type: 'GSP',
-    // Anexo II (regimen general) sin los paises del anexo III (SPG+) ni del IV (EBA),
-    // que se recogen en sus propias entradas, y sin los marcados con la nota (*1)
-    // («sera retirado un año despues de la entrada en vigor»): CN, EC, MV, TH.
-    // Kenia sigue en el anexo II consolidado; falta confirmar si su AAE con la UE la retira.
-    countries: ['CG', 'CK', 'FM', 'ID', 'IN', 'KE', 'NG', 'NU', 'SY', 'TJ', 'VU'],
+    get countries() { return paisesDelGrupoSpg('2020'); },
     certificate: SPG_PROOF,
     proofKind: 'exporter_declaration',
-    legalBasis: SPG_LEGAL_BASIS,
+    get legalBasis() { return baseLegalSpg(); },
     proofValidity: SPG_PROOF_VALIDITY,
     exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
@@ -225,11 +243,10 @@ const PREFERENTIAL_AGREEMENTS = {
   'GSP_PLUS': {
     name: 'GSP+ (Special incentive arrangement)',
     type: 'GSP+',
-    // Anexo III vigente. Bangladés y Camboya son EBA; Armenia ya no figura en él.
-    countries: ['BO', 'CV', 'KG', 'LK', 'MN', 'PH', 'PK', 'UZ'],
+    get countries() { return paisesDelGrupoSpg('2027'); },
     certificate: SPG_PROOF,
     proofKind: 'exporter_declaration',
-    legalBasis: SPG_LEGAL_BASIS,
+    get legalBasis() { return baseLegalSpg(); },
     proofValidity: SPG_PROOF_VALIDITY,
     exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
@@ -245,17 +262,11 @@ const PREFERENTIAL_AGREEMENTS = {
   'EBA': {
     name: 'Everything But Arms (EBA)',
     type: 'EBA',
-    // Anexo IV vigente: 46 paises menos adelantados. Camboya tiene retiradas las
-    // preferencias para parte de sus productos (anexo IV, segunda parte).
-    countries: [
-      'AF', 'AO', 'BD', 'BF', 'BI', 'BJ', 'BT', 'CD', 'CF', 'DJ', 'ER', 'ET',
-      'GM', 'GN', 'GW', 'HT', 'KH', 'KI', 'KM', 'LA', 'LR', 'LS', 'MG', 'ML',
-      'MM', 'MR', 'MW', 'MZ', 'NE', 'NP', 'RW', 'SB', 'SD', 'SL', 'SN', 'SO',
-      'SS', 'ST', 'TD', 'TG', 'TL', 'TV', 'TZ', 'UG', 'YE', 'ZM'
-    ],
+    // Camboya tiene retiradas las preferencias para parte de sus productos.
+    get countries() { return paisesDelGrupoSpg('2005'); },
     certificate: SPG_PROOF,
     proofKind: 'exporter_declaration',
-    legalBasis: SPG_LEGAL_BASIS,
+    get legalBasis() { return baseLegalSpg(); },
     proofValidity: SPG_PROOF_VALIDITY,
     exporterThreshold: { eur: UMBRAL_EXPORTADOR_EUR, accreditation: 'rex' },
     originRules: {
@@ -628,7 +639,7 @@ class PreferencesService {
       const rule = this.getOriginRule(chapter);
 
       // Verificar contenido regional de valor (RVC)
-      if (rule?.valueAdded && good.originBreakdown) {
+      if (rule?.valueAdded && good.originBreakdown && agreement.originRules.regionalValueContent) {
         const originatingValue = good.originBreakdown.originatingMaterials || 0;
         const totalValue = good.customsValue || 0;
         const rvc = originatingValue / totalValue;

@@ -8,6 +8,7 @@ const logger = require('../config/logger');
 const TaricCode = require('../models/TaricCode');
 const TaricAICache = require('../models/TaricAICache');
 const TaricSearchHistory = require('../models/TaricSearchHistory');
+const { paisesDelGrupoSpg } = require('./taric/gruposSpg');
 
 // URLs de la API TARIC de la UE
 const TARIC_CONSULTATION_URL = 'https://ec.europa.eu/taxation_customs/dds2/taric/taric_consultation.jsp';
@@ -182,9 +183,10 @@ const PREFERENCE_AGREEMENTS = {
   '100': { name: 'Terceros paises', reduction: 0 },
   '200': {
     name: 'SPG (Sistema de Preferencias Generalizadas)',
-    countries: ['BD', 'KH', 'LA', 'MM', 'NP', 'AF', 'BT', 'ET', 'LR', 'MW', 'MZ', 'RW', 'SL', 'SO', 'TZ', 'UG', 'ZM'],
+    // Solo los paises menos adelantados (EBA): son los que tienen reduccion total.
+    get countries() { return paisesDelGrupoSpg('2005'); },
     reduction: 100,
-    certificate: 'Form A / REX'
+    certificate: 'Comunicación sobre el origen (REX)'
   },
   '300': {
     name: 'Acuerdos de libre comercio',
@@ -539,7 +541,7 @@ class TaricService {
         code: '200',
         name: 'SPG - Sistema de Preferencias Generalizadas',
         description: 'Reduccion total de aranceles para paises menos desarrollados',
-        certificate: 'Certificado de origen Form A o REX'
+        certificate: 'Comunicación sobre el origen de un exportador registrado (REX)'
       });
     }
 
