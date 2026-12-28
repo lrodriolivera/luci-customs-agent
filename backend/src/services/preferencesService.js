@@ -29,6 +29,8 @@ const NUEVO_SPG_DESDE = '2027-01-01';
 const baseLegalSpg = () => `${new Date().toISOString().slice(0, 10) >= NUEVO_SPG_DESDE
   ? 'Reglamento (UE) 2026/1395'
   : 'Reglamento (UE) 978/2012 (DOUE L 303 de 31-10-2012)'}; ${SPG_ORIGEN}`;
+// Aplicacion provisional del acuerdo con Indonesia: AEAT, novedad del 23-12-2026.
+const INDONESIA_DESDE = '2027-01-01';
 const SPG_PROOF_VALIDITY = '12 meses desde su extensión';
 
 // Por encima de este valor del envio, estos regimenes solo admiten la declaracion de
@@ -142,6 +144,23 @@ const PREFERENTIAL_AGREEMENTS = {
       general: 'Product-specific rules'
     },
     effectiveDate: '2024-07-01',
+    documentRequired: true
+  },
+
+  'EU-INDONESIA': {
+    // DO L 2026/2586 de 23-12-2026, arts. 3.16 a 3.18 y 3.31, y guia de la Comision sobre
+    // sus reglas de origen. Sustituye al SPG el mismo dia en que Indonesia sale de el.
+    name: 'EU-Indonesia Comprehensive Economic Partnership Agreement',
+    type: 'FTA',
+    get countries() { return new Date().toISOString().slice(0, 10) >= INDONESIA_DESDE ? ['ID'] : []; },
+    certificate: 'Comunicación sobre el origen de un exportador registrado en Indonesia (código U083; U085 si usa un contingente de origen)',
+    proofKind: 'exporter_declaration',
+    exporterNote: 'La comunicación sobre el origen tiene que haberse hecho para este acuerdo, a partir del 1-1-2027: la del SPG no vale. La mercancía que ese día estuviera en tránsito o bajo control aduanero también puede acogerse, si se solicita en los 12 meses siguientes (art. 3.31). El conocimiento del importador no se admite hasta el 23-12-2027.',
+    legalBasis: 'Acuerdo de Asociación Económica Global UE-Indonesia (DOUE L 2026/2586), aplicado provisionalmente desde el 1-1-2027',
+    originRules: {
+      general: 'Product-specific rules'
+    },
+    effectiveDate: INDONESIA_DESDE,
     documentRequired: true
   },
 

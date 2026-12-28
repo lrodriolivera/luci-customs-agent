@@ -44,6 +44,11 @@ const FTA_AGREEMENTS = {
   'EU-Jordan':        { countries: ['JO'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'JEFTA':            { countries: ['JP'], type: 'fta', proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen', origin_rules: 'product_specific' },
   'EU-Kenya':         { countries: ['KE'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific' },
+  // Aplicacion provisional desde el 1-1-2027 (DO L 2026/2586; AEAT, 23-12-2026)
+  'EU-Indonesia': {
+    get countries() { return new Date().toISOString().slice(0, 10) >= '2027-01-01' ? ['ID'] : []; },
+    type: 'fta', proofImport: 'DeclaracionOrigen', proofExport: 'REX', origin_rules: 'product_specific', note: 'Comunicación sobre el origen de un exportador registrado en Indonesia (U083)'
+  },
   'EU-Kosovo':        { countries: ['XK'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Lebanon':       { countries: ['LB'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Mexico':        { countries: ['MX'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
