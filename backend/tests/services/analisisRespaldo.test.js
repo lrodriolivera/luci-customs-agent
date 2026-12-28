@@ -48,3 +48,8 @@ test('el riesgo sale sin prediccion de canal y con recomendaciones en texto', ()
   expect(r).toMatchObject({ overallRiskLevel: 'HIGH', overallRiskScore: null, recommendations: ['Revisar', 'Pedir CMR'] });
   expect(r).not.toHaveProperty('channelPrediction');
 });
+
+test('el resumen de documentos no opina sobre el IVA: no tiene el dato (H1-57)', () => {
+  const summary = 'Falta la autorización. Se aplica el tipo general del 2,7 %; EUR.1 no procede. La importación desde China está exenta de IVA, por lo que no hace falta aval.';
+  expect(docs({ missingRequired: [], summary }).summary).toBe('Falta la autorización. Se aplica el tipo general del 2,7 %; EUR.1 no procede.');
+});
