@@ -50,6 +50,13 @@ describe('preferencia de la AEAT en la calculadora', () => {
     expect(aplicarPreferenciaAeat(pendiente, PREF, '300')).toBe(pendiente);
   });
 
+  test('si solo falta el derecho del precio de entrada, baja el porcentaje y sigue pendiente (H1-47)', () => {
+    const r = aplicarPreferenciaAeat({ ...CALCULO, totalPending: true, pendingEntryPrice: true }, PREF, '300');
+    expect(r).toMatchObject({ dutyRate: 0, dutyAmount: 0, totalPending: true });
+    const avisos = avisosAeat({ ...CALCULO, totalPending: true }, { ...PREF, adicionales: [] }, '300').join(' ');
+    expect(avisos).toMatch(/no ha podido calcular todo el derecho/);
+  });
+
   test('el SPG no usa el tipo de un acuerdo, ni al revés (Kenia)', () => {
     const kenia = { ...PREF, preferencias: [{ codigo: '142-PREF', tipo: 0 }, { codigo: '142-PREF', tipo: 6.9, grupo: 'SPGL', spg: true }] };
     expect(aplicarPreferenciaAeat(CALCULO, kenia, '200').dutyRate).toBe(6.9);

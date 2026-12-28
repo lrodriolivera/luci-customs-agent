@@ -282,8 +282,9 @@ function tipoDeFormula(formula) {
   return conImporte ? 'specific' : 'ad_valorem';
 }
 
-/** «8,8 % + 29,8 EUR/100 kg» -> 29,8 */
-const RE_ADICIONAL = /\+ ([\d,]+) EUR\/100 kg/;
+/** «12 % + 27,4 EUR/100 kg»: porcentaje e importe por peso del tramo mas alto. */
+const RE_TRAMO_MAXIMO = /^([\d,]+) % \+ ([\d,]+) EUR\/100 kg$/;
+const decimal = (texto) => Number(texto.replace(',', '.'));
 const enEspanol = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
 /**
@@ -296,12 +297,14 @@ const enEspanol = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 })
 function avisosDePrecioDeEntrada(temporada, { customsValue, netWeight }) {
   if (!temporada.currentEntryPrice) return { avisos: [], pendiente: false };
   const entrada = `${enEspanol(temporada.currentEntryPrice)} ${temporada.entryPriceUnit}`;
-  const regla = `Precio de entrada (${temporada.periodLabel}): el ${enEspanol(temporada.currentRate)} % vale si el precio es de ${entrada} o más; por debajo se suma un derecho por peso, hasta ${temporada.belowEntryPrice}.`;
+  const regla = `Precio de entrada (${temporada.periodLabel}): el ${enEspanol(temporada.currentRate)} % vale si el precio es de ${entrada} o más; por debajo el derecho sube según el precio, hasta ${temporada.belowEntryPrice}.`;
   if (!(Number(netWeight) > 0)) return { avisos: [`${regla} Escribe el peso neto para comprobarlo.`], pendiente: true };
   const precio = (Number(customsValue) || 0) / (Number(netWeight) / 100);
   const pendiente = precio < temporada.currentEntryPrice;
-  const maximo = RE_ADICIONAL.exec(temporada.belowEntryPrice || '');
-  const hasta = maximo ? ` (como máximo, ${enEspanol(Number(maximo[1].replace(',', '.')) * Number(netWeight) / 100)} EUR)` : '';
+  // En cerezas, manzanas, peras y uvas el tramo mas alto sube tambien el porcentaje.
+  const tramo = RE_TRAMO_MAXIMO.exec(temporada.belowEntryPrice || '');
+  const maximo = tramo && (decimal(tramo[1]) - temporada.currentRate) * (Number(customsValue) || 0) / 100 + decimal(tramo[2]) * Number(netWeight) / 100;
+  const hasta = maximo ? ` (como máximo, ${enEspanol(maximo)} EUR sobre el ${enEspanol(temporada.currentRate)} %)` : '';
   return {
     avisos: [`${regla} El valor escrito equivale a ${enEspanol(precio)} EUR/100 kg${pendiente ? `: queda por debajo y falta sumar el derecho adicional${hasta}. Consulta el tramo en el TARIC.` : '. La aduana puede comprobarlo con su valor de importación a tanto alzado.'}`],
     pendiente
@@ -567,7 +570,8 @@ async function calculateDutiesWithAI(params) {
     ? avisosDePrecioDeEntrada(temporada, { customsValue, netWeight })
     : { avisos: [], pendiente: false };
   // Con parte del derecho sin calcular, el total es provisional.
-  const totalPending = Boolean(estadoNoCalculable) || liquidacion.avisos.length > 0 || precioDeEntrada.pendiente;
+  const faltaOtroDato = Boolean(estadoNoCalculable) || liquidacion.avisos.length > 0;
+  const totalPending = faltaOtroDato || precioDeEntrada.pendiente;
   const adValoremDuty = liquidacion.adValoremDuty;
   const specificDuty = liquidacion.specificDuty;
   let totalDuty = liquidacion.totalDuty;
@@ -672,6 +676,8 @@ async function calculateDutiesWithAI(params) {
     // Totales. Con `totalPending` son provisionales: suben si falta un sumando y
     // bajan si lo que falta es un maximo por unidad (relojes).
     totalPending,
+    // Solo falta el derecho adicional: el porcentaje, y su preferencia, si se saben.
+    pendingEntryPrice: precioDeEntrada.pendiente && !faltaOtroDato,
     totalTaxes: Math.round((totalDuty + vatAmount) * 100) / 100,
     totalToPay: Math.round((customsValue + totalDuty + vatAmount) * 100) / 100,
 

@@ -354,7 +354,7 @@ router.post(
   requirePermission('calculation:read'),
   async (req, res) => {
     try {
-      const { taricCode, countryOfOrigin, customsValue, currency, preference, date } = req.body;
+      const { taricCode, countryOfOrigin, customsValue, currency, preference, date, netWeight } = req.body;
 
       if (!taricCode || !countryOfOrigin || !customsValue) {
         return res.status(400).json({
@@ -365,11 +365,12 @@ router.post(
 
       const result = await dutyCalculationService.calculateDutiesWithAI({
         taricCode,
-        countryOfOrigin,
+        origin: countryOfOrigin,
         customsValue: parseFloat(customsValue),
         currency: currency || 'EUR',
         preference: preference || '100',
-        date: date || new Date().toISOString()
+        importDate: date || undefined,
+        netWeight: netWeight ? parseFloat(netWeight) : undefined
       });
 
       res.json({ success: true, data: result });

@@ -60,14 +60,16 @@ async function preferenciaAeatPara(codigo, origen, importDate) {
 /**
  * Con una preferencia elegida y un tipo preferencial de la AEAT menor, recalcula
  * derecho, base del IVA, IVA y totales. El antidumping se sigue pagando. No toca
- * un calculo con derechos por unidad o pendiente. Devuelve un objeto nuevo.
+ * un calculo con derechos por unidad o pendiente, salvo que solo falte el derecho
+ * adicional del precio de entrada: ahi baja el porcentaje y sigue pendiente.
+ * Devuelve un objeto nuevo.
  *
  * @param {object} datos - respuesta de la calculadora (data)
  * @param {{ general: number, preferencias: object[] }|null} pref
  * @param {string} preferencia - codigo elegido ('100' = sin preferencia, '2xx' = SPG)
  */
 function aplicarPreferenciaAeat(datos, pref, preferencia) {
-  if (!pref || preferencia === SIN_PREFERENCIA || datos.totalPending) return datos;
+  if (!pref || preferencia === SIN_PREFERENCIA || (datos.totalPending && !datos.pendingEntryPrice)) return datos;
   // La de un acuerdo no vale si se ha elegido el SPG, ni al reves.
   const pideSpg = String(preferencia).startsWith('2');
   const elegida = mejorDe((pref.preferencias || []).filter((p) => Boolean(p.spg) === pideSpg));
@@ -123,7 +125,9 @@ function avisosAeat(datos, pref, preferencia) {
     avisos.push(`Hay derechos antidumping o compensatorios para este origen (${medidas}) que no están en el total: comprueba el que corresponde al fabricante.`);
   }
   if (preferencia !== SIN_PREFERENCIA && sinPreferencia) {
-    avisos.push('La preferencia elegida no se ha aplicado: la AEAT no la recoge para este código y origen, o no mejora el arancel del cálculo.');
+    avisos.push(datos.totalPending && !datos.pendingEntryPrice
+      ? 'La preferencia elegida no se ha aplicado: LUCI no ha podido calcular todo el derecho. Compruébala en el TARIC.'
+      : 'La preferencia elegida no se ha aplicado: la AEAT no la recoge para este código y origen, o no mejora el arancel del cálculo.');
   }
   return avisos;
 }
