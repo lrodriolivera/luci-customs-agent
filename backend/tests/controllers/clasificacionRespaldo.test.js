@@ -53,6 +53,35 @@ describe('clasificación de respaldo', () => {
     expect(leer(b.cuerpo.data.trabajo).statusCode).toBe(200);
   });
 
+  test('con el modelo local antes que Bedrock: Bedrock solo contesta si el local falla o está ocupado', async () => {
+    aiService.localAntesDeBedrock = true;
+    try {
+      const local = jest.spyOn(aiService, 'clasificarConRespaldo').mockResolvedValueOnce({ suggestions: [{ code: '9202903000' }], respaldoLocal: true });
+      const primera = await pedir();
+      await vaciarCola();
+      expect(leer(primera.cuerpo.data.trabajo).cuerpo.data.respaldoLocal).toBe(true);
+      expect(aiService.classifyProduct).toHaveBeenCalledTimes(1);
+      expect(aiService.classifyProduct).toHaveBeenCalledWith(expect.objectContaining({ sinBedrock: true }));
+
+      local.mockRejectedValueOnce(new Error('caído'));
+      aiService.classifyProduct.mockRejectedValueOnce(new Error('sin saldo')).mockResolvedValueOnce({ suggestions: [{ code: '9207901000' }] });
+      const segunda = await pedir();
+      await vaciarCola();
+      expect(leer(segunda.cuerpo.data.trabajo).cuerpo.data.suggestions[0].code).toBe('9207901000');
+
+      let soltar;
+      local.mockImplementation(() => new Promise((r) => { soltar = r; }));
+      for (let i = 0; i < MAX_POR_USUARIO; i += 1) await pedir();
+      aiService.classifyProduct.mockRejectedValueOnce(new Error('sin saldo')).mockResolvedValueOnce({ suggestions: [{ code: '9207901000' }] });
+      const tercera = await pedir();
+      expect(tercera.cuerpo.data.suggestions[0].code).toBe('9207901000');
+      await vaciarCola();
+      local.mockResolvedValue({ suggestions: [] });
+      soltar({ suggestions: [] });
+      await vaciarCola();
+    } finally { aiService.localAntesDeBedrock = false; }
+  });
+
   test('una persona no puede ocupar toda la cola', async () => {
     const pendientes = [];
     jest.spyOn(aiService, 'clasificarConRespaldo').mockImplementation(() => new Promise((r) => { pendientes.push(r); }));

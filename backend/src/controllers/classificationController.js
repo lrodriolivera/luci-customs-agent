@@ -19,7 +19,7 @@ const { tiposAeat } = require('../services/aeat/contrasteArancel');
 const { estadoDiario } = require('../services/taric/diario/sincronizacionDiaria');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { responderSiYaPresentada, NO_MODIFICAR } = require('./declarationController');
-const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
+const { principalOLocal, respondeEspera, responderTrabajo } = require('../services/trabajosRespaldo');
 
 /** Guarda en el expediente las sugerencias de una partida, en lugar de las anteriores. */
 async function guardarSugerencias(expedition, itemIndex, suggestions) {
@@ -100,24 +100,21 @@ const suggestTaricCode = async (req, res) => {
     const query = { description, additionalInfo };
     const peticion = { description, additionalInfo: additionalInfo || {}, expeditionContext, operationType, destinationCountry };
 
-    let clasificacion;
-    try {
-      const principal = aiService.classifyProduct({ ...peticion, conAvisos: true });
-      clasificacion = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
-    } catch (error) {
-      if (!aiService.modeloRespaldo) throw error;
-      logger.warn(`Clasificacion: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+    const intento = await principalOLocal({
+      que: 'Clasificacion',
+      propietario: req.user?._id,
+      hayLocal: Boolean(aiService.modeloRespaldo),
+      localPrimero: Boolean(aiService.localAntesDeBedrock),
+      principal: (opciones) => aiService.classifyProduct({ ...peticion, conAvisos: true, ...opciones }),
+      local: () => aiService.clasificarConRespaldo(peticion),
       // El expediente ya se comprobo que es del tenant de quien lo pide.
-      const trabajo = iniciarTrabajo(req.user._id, async () => {
-        const respaldo = await aiService.clasificarConRespaldo(peticion);
+      alTerminar: async (respaldo) => {
         if (expeditionId && itemIndex !== undefined) await guardarRespaldo(expeditionContext, itemIndex, respaldo.suggestions);
         return datosDeClasificacion(respaldo, query);
-      });
-      if (!trabajo) {
-        return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
       }
-      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
-    }
+    });
+    if (respondeEspera(res, intento)) return undefined;
+    const clasificacion = intento.resultado;
 
     // Si hay expediente e itemIndex, guardar sugerencias
     if (expeditionId && itemIndex !== undefined) {

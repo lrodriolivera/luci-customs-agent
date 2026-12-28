@@ -362,7 +362,7 @@ class AIService {
     if (this.lectorLocal) logger.info(`IA: lector local de documentos de respaldo (${this.lectorLocal.modelo})`);
     // El mismo modelo clasifica y responde consultas en segundo plano si Claude falla.
     this.modeloRespaldo = process.env.LLM_LOCAL_RESPALDO === '1' ? this.lectorLocal : null;
-    // Consultas del asistente: el modelo local, que cita la norma, va antes que Bedrock.
+    // Consultas del asistente y clasificacion: el modelo local, que cita la norma, va antes que Bedrock.
     this.localAntesDeBedrock = Boolean(this.modeloRespaldo) && process.env.LLM_LOCAL_ANTES_DE_BEDROCK === '1';
 
     // Cache compartida (Redis en produccion, memoria como respaldo) para no
@@ -1149,6 +1149,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
    *
    * Devuelve la lista de sugerencias; con `conAvisos`, el objeto
    * { suggestions, warnings, additionalInfoNeeded } con los avisos de la IA.
+   * Con `sinBedrock`, si falla la API de Anthropic lanza el error.
    */
   async classifyProduct({ conAvisos = false, ...peticion }) {
     const resultado = await this._clasificar(peticion);
@@ -1163,7 +1164,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
     return clasificarConModeloLocal(this.modeloRespaldo, { description, additionalInfo });
   }
 
-  async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry }) {
+  async _clasificar({ description, additionalInfo, expeditionContext, operationType, destinationCountry, sinBedrock }) {
     const soloSugerencias = (suggestions) => ({ suggestions, warnings: [], additionalInfoNeeded: [] });
     // Clasificar es la operacion mas cara (Opus, ~2.900 tokens de salida) y en
     // e-commerce el mismo articulo se repite entre expedientes.
@@ -1210,7 +1211,7 @@ Responde solo con JSON: { "code": "10 digitos o null", "confidence": 0-100, "rea
     }
     prompt += `\n\n${INSTRUCCIONES_NIVELES}\n${REGLAS_AVISOS}`;
 
-    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.classification, prompt);
+    const result = await this.callClaude(OPUS_MODEL, SYSTEM_PROMPTS.classification, prompt, ...(sinBedrock ? [{ sinBedrock }] : []));
 
     try {
       // Limpiar markdown si existe (```json ... ```)

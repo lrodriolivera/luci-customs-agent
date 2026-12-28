@@ -5,7 +5,7 @@ const { auth } = require('../middleware/auth');
 const aiService = require('../services/aiService');
 const logger = require('../config/logger');
 const { ensureSameTenant, filtroTenant } = require('../utils/tenantGuard');
-const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
+const { principalOLocal, respondeEspera, responderTrabajo } = require('../services/trabajosRespaldo');
 
 // Todas las rutas requieren autenticacion
 router.use(auth);
@@ -105,29 +105,17 @@ router.post('/ask-luci', async (req, res) => {
 
     const startTime = Date.now();
     const peticion = [question, language || 'es', Array.isArray(history) ? history : []];
-    const localPrimero = Boolean(aiService.localAntesDeBedrock);
-    let response;
-    try {
-      const principal = localPrimero ? aiService.askLuci(...peticion, { sinBedrock: true }) : aiService.askLuci(...peticion);
-      response = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
-    } catch (error) {
-      if (!aiService.modeloRespaldo) throw error;
-      logger.warn(`LUCI: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
-      const trabajo = iniciarTrabajo(req.user._id, async () => {
-        const { message, sources, model } = await aiService.askLuciConRespaldo(...peticion).catch((fallo) => {
-          if (!localPrimero) throw fallo;
-          logger.warn(`LUCI: el modelo local fallo (${fallo.message}); se usa Bedrock`);
-          return aiService.askLuci(...peticion);
-        });
-        return { question, answer: message, sources, model, processingTime: Date.now() - startTime };
-      });
-      if (trabajo) return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
-      if (!localPrimero) {
-        return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
-      }
-      logger.warn('LUCI: el modelo local esta ocupado; se usa Bedrock');
-      response = await conPlazo(aiService.askLuci(...peticion));
-    }
+    const intento = await principalOLocal({
+      que: 'LUCI',
+      propietario: req.user._id,
+      hayLocal: Boolean(aiService.modeloRespaldo),
+      localPrimero: Boolean(aiService.localAntesDeBedrock),
+      principal: (opciones) => aiService.askLuci(...peticion, ...(opciones ? [opciones] : [])),
+      local: () => aiService.askLuciConRespaldo(...peticion),
+      alTerminar: ({ message, sources, model }) => ({ question, answer: message, sources, model, processingTime: Date.now() - startTime })
+    });
+    if (respondeEspera(res, intento)) return undefined;
+    const response = intento.resultado;
     const processingTime = Date.now() - startTime;
 
     res.json({
