@@ -48,11 +48,12 @@ describe('cambio de año del SPG: Kenia e Indonesia salen el 31-12-2026', () => 
     expect(preferencesService.getAgreementInfo('GSP').legalBasis).toMatch(/978\/2012/);
   });
 
-  test('el 1-1-2027 Indonesia no tiene preferencia y Kenia conserva la del acuerdo', () => {
+  test('el 1-1-2027 Indonesia y Kenia pasan del SPG a su acuerdo', () => {
     enFecha('2027-01-01');
-    expect(claves('ID')).toEqual([]);
+    expect(claves('ID')).toEqual(['EU-INDONESIA']);
+    expect(preferencesService.getAgreementInfo('EU-INDONESIA').certificate).toMatch(/U083/);
     expect(claves('KE')).toEqual(['EU-KENYA']);
-    expect(delMotor('ID')).toEqual([]);
+    expect(delMotor('ID')).toEqual(['EU-Indonesia']);
     expect(delMotor('KE')).toEqual(['EU-Kenya']);
     expect(claves('IN')).toEqual(['GSP']);
     const { legalBasis } = preferencesService.getAgreementInfo('GSP');

@@ -116,6 +116,11 @@ const NORMATIVA_VIGENTE = Object.freeze([
     fuente: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2014-13621 (RD 993/2014, art. 6.1)'
   },
   {
+    tema: 'Indonesia: del SPG al acuerdo UE-Indonesia',
+    texto: 'Desde el 01/01/2027 Indonesia deja de ser beneficiaria del SPG y se aplica provisionalmente el Acuerdo de Asociación Económica Global UE-Indonesia. En el H1: origen preferencial ID, preferencia 300 (320 si es un contingente) y documento U083, comunicación sobre el origen de un exportador registrado en Indonesia (U085 si usa un contingente de origen). La comunicación extendida para el SPG no sirve. La mercancía en tránsito o bajo control aduanero el 01/01/2027 puede acogerse al acuerdo con una comunicación nueva, si se solicita en 12 meses (art. 3.31). El conocimiento del importador, solo desde el 23/12/2027. No caben solicitudes retroactivas del SPG para lo importado antes sin pedir la preferencia.',
+    fuente: 'https://sede.agenciatributaria.gob.es/Sede/aduanas/novedades/2026/diciembre/23/aplicacion-provisional-acuerdo-asociacion-economica-2027_.html y http://data.europa.eu/eli/agree_internation/2026/2586/oj'
+  },
+  {
     tema: 'Acuerdo UE-Mercosur',
     texto: 'El Acuerdo Interino de Comercio se aplica provisionalmente desde el 01/05/2026 con Argentina, Brasil, Paraguay y Uruguay. Prueba de origen: declaración de origen del exportador en la factura u otro documento comercial, válida 12 meses (arts. 3.16 a 3.18); no es un EUR.1. En la importación en la UE también vale, de forma transitoria, un certificado de origen (anexo 3-D). La preferencia depende del código: compruébala en el TARIC.',
     fuente: 'http://data.europa.eu/eli/notice/2026/868/oj y http://data.europa.eu/eli/agree_internation/2026/184/oj'
