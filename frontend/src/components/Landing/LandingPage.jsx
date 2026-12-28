@@ -64,7 +64,7 @@ export default function LandingPage() {
     {
       name: 'Business',
       planId: 'business',
-      price: '749',
+      price: '349',
       period: t('landing.perMonth'),
       description: t('landing.planBusinessDesc'),
       features: [

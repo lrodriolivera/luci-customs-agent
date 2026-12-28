@@ -128,12 +128,12 @@ describe('BillingDashboard', () => {
       });
     });
 
-    it('renderiza plan business con precio 749 EUR', async () => {
+    it('renderiza plan business con precio 349 EUR', async () => {
       render(<BillingDashboard />);
       await waitFor(() => {
         expect(screen.getByText('business')).toBeInTheDocument();
       });
-      expect(screen.getByText('749EUR')).toBeInTheDocument();
+      expect(screen.getByText('349EUR')).toBeInTheDocument();
     });
 
     it('calcula nextInvoice con IVA para business', async () => {
@@ -141,8 +141,8 @@ describe('BillingDashboard', () => {
       await waitFor(() => {
         expect(screen.getByText('business')).toBeInTheDocument();
       });
-      // 749 * 1.21 = 906.29
-      expect(screen.getByText(/906\.29/)).toBeInTheDocument();
+      // 349 * 1.21 = 422.29
+      expect(screen.getByText(/422\.29/)).toBeInTheDocument();
     });
 
     it('muestra badge de status trialing', async () => {
@@ -968,7 +968,7 @@ describe('BillingDashboard', () => {
       const changePlanBtn = screen.getByRole('button', { name: /billing\.changePlan/i });
       await user.click(changePlanBtn);
 
-      // Business tiene precio 749 > 149 → ArrowUpIcon
+      // Business tiene precio 349 > 149 → ArrowUpIcon
       const businessOption = screen.getByText((content, element) => {
         return element.tagName === 'SPAN' && content === 'Business' && element.closest('.fixed');
       });
@@ -1067,7 +1067,7 @@ describe('BillingDashboard', () => {
       await waitFor(() => {
         expect(screen.getByText('business')).toBeInTheDocument();
       });
-      expect(screen.getByText('749EUR')).toBeInTheDocument();
+      expect(screen.getByText('349EUR')).toBeInTheDocument();
     });
   });
 

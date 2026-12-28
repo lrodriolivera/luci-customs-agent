@@ -69,7 +69,8 @@ describe('artículos', () => {
     expect(articulo('SVE anexo VII, partida 0805').titulo).toContain('naranjas');
     expect(articulo('SVE anexo VII, partida 0805').texto).toMatch(/Phyllosticta citricarpa[\s\S]*Declaración adicional/);
     expect(articulo('PREC anexo').texto).toMatch(/Categoría 3[\s\S]*Ácido sulfúrico[\s\S]*Categoría 4/);
-    expect(articulo('PIC anexo I, parte 1').texto).not.toMatch(/ácido sulfúrico/i);
+    // Las tres partes: sin ellas el asistente no podia descartar el PIC (AES-28).
+    ['1', '2', '3'].forEach((n) => expect(articulo(`PIC anexo I, parte ${n}`).texto).not.toMatch(/ácido sulfúrico/i));
     expect(articulo('PIC anexo I, parte 1').texto).toContain('Óxido de tributilestaño (56-35-9)');
     expect(articulo('SVE anexo VII, punto 7').texto).toContain('Bemisia tabaci');
   });

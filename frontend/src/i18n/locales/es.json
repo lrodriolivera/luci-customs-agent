@@ -4068,6 +4068,10 @@
     "exportDescription": "Si al lanzar una exportación no deja continuar porque el contenedor no aparece en terminal, consulta aquí su situación."
   },
   "docReading": {
+    "dangerous": {
+      "cmr": "Este CMR no lleva {{numbers}}, que figura en «{{document}}». La carta de porte ADR debe indicar número ONU, designación oficial, clase, grupo de embalaje y código de túnel (ADR 5.4.1). Comprueba si va en otro documento o si se aplica una exención.",
+      "bill_of_lading": "Este BL no menciona {{numbers}}, que figura en «{{document}}». El Código IMDG exige declararlo, también en cantidades limitadas (5.4.1 y 3.4.6). Comprueba que va en la declaración de mercancías peligrosas y que la naviera lo sabe."
+    },
     "readOnUpload": "Leer el documento con IA al subirlo",
     "open": "Abrir",
     "read": "Leer con IA",

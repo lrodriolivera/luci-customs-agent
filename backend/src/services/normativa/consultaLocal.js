@@ -25,8 +25,12 @@ const responder = (idioma) => `Eres asesor aduanero en España. Respondes en ${i
 
 Codigos de regimen que no estan en los articulos: 10 exportacion definitiva; 21 exportacion temporal para perfeccionamiento pasivo; 31 reexportacion; 40 despacho a libre practica y a consumo; 42 despacho a libre practica y a consumo con entrega exenta de IVA en otro Estado miembro (articulo 143, apartado 1, letra d), de la Directiva del IVA); 44 destino final; 51 perfeccionamiento activo; 53 importacion temporal; 61 reimportacion; 71 deposito aduanero.`;
 
-// Una lista de sustancias no dice que tramite piden: lo dicen estos articulos.
-const VAN_JUNTOS = { 'PREC anexo': ['PREC 11', 'PREC 12'], 'PIC anexo I, parte 1': ['PIC 8'] };
+// Una lista de sustancias no dice que tramite piden: lo dicen estos articulos. Y para
+// descartar el PIC hacen falta sus tres partes; lo que no es PIC puede ser precursor (AES-28).
+const VAN_JUNTOS = {
+  'PREC anexo': ['PREC 11', 'PREC 12'],
+  'PIC anexo I, parte 1': ['PIC anexo I, parte 2', 'PIC anexo I, parte 3', 'PIC 8', 'PREC anexo', 'PREC 11', 'PREC 12']
+};
 const conSusTramites = (ids) => ids.flatMap((id) => [id, ...(VAN_JUNTOS[id] || [])]);
 
 /** El anexo VII va reunido por partidas, pero cada requisito se cita por su punto; y lo aereo, a veces sin «OACI». */

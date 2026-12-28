@@ -55,6 +55,7 @@ import { nivelInconsistencia, porGravedad, tipoInconsistencia } from '../../util
 import DocumentUploader from './DocumentUploader'
 import FichaTecnicaRecomendada from './FichaTecnicaRecomendada'
 import DocumentReader from './DocumentReader'
+import { avisosMercanciaPeligrosa } from '../../utils/avisosMercanciaPeligrosa'
 
 // Hasta este numero de partidas, el detalle consulta la AEAT solo al abrirse.
 const MAX_PARTIDAS_CONSULTA_AUTOMATICA = 10
@@ -981,6 +982,8 @@ export default function ExpeditionDetail() {
   // «H1», «despacho a libre practica» y preferencia arancelaria.
   const esAes = expedition?.operationType === 'export' || (expedition?.declaration?.type === 'AES' && !h1Result)
   const canEditGoods = !STATUSES_GOODS_LOCKED.includes(expedition?.status)
+  const peligrosas = avisosMercanciaPeligrosa((expedition?.documents || [])
+    .map((d) => ({ id: d._id, type: d.type, name: d.originalName, extraction: d.extractedData })))
 
   // Nombre del tipo de documento; si no hay traduccion se muestra el codigo.
   const etiquetaTipoDocumento = (tipo) => {
@@ -1224,6 +1227,7 @@ export default function ExpeditionDetail() {
                       <DocumentReader
                         expeditionId={id}
                         document={doc}
+                        mercanciaPeligrosa={peligrosas[doc._id]}
                         autoRead={documentToRead === doc._id}
                         canApply={canEditGoods}
                         canDelete={canEditGoods}

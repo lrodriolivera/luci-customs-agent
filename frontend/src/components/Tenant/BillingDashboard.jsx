@@ -33,7 +33,7 @@ const BillingDashboard = () => {
     loadBillingData();
   }, []);
 
-  const PLAN_PRICES = { professional: 149, business: 749, enterprise: 0 };
+  const PLAN_PRICES = { professional: 149, business: 349, enterprise: 0 };
 
   const loadBillingData = async () => {
     setLoading(true);
@@ -78,8 +78,8 @@ const BillingDashboard = () => {
         {
           id: 'business',
           name: 'Business',
-          price: 749,
-          yearlyPrice: 7490,
+          price: 349,
+          yearlyPrice: 3490,
           popular: true,
           features: ['200 declaraciones/mes', 'Hasta 15 usuarios', 'Todo de Professional', 'PUE SOIVRE / ROHS completo', 'API publica + analytics', 'Soporte prioritario']
         },

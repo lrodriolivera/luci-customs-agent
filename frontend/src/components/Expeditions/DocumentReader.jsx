@@ -20,6 +20,7 @@ const CAMPOS_PESO = ['grossWeight', 'netWeight']
  * @param {{
  *   expeditionId: string,
  *   document: object,
+ *   mercanciaPeligrosa?: { clave: string, numeros: string, documento: string }  numero ONU que falta en este documento
  *   autoRead?: boolean,
  *   canApply?: boolean,
  *   canDelete?: boolean,
@@ -28,7 +29,7 @@ const CAMPOS_PESO = ['grossWeight', 'netWeight']
  *   onRead?: () => void
  * }} props
  */
-export default function DocumentReader({ expeditionId, document, autoRead = false, canApply = true, canDelete = false, onDeleted, onApplied, onRead }) {
+export default function DocumentReader({ expeditionId, document, mercanciaPeligrosa, autoRead = false, canApply = true, canDelete = false, onDeleted, onApplied, onRead }) {
   const { t } = useTranslation()
   const [extraction, setExtraction] = useState(document.extractedData?.leidoEn ? document.extractedData : null)
   const [proposal, setProposal] = useState(null)
@@ -176,6 +177,12 @@ export default function DocumentReader({ expeditionId, document, autoRead = fals
           </span>
         )}
       </div>
+
+      {mercanciaPeligrosa && (
+        <p className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm font-medium text-amber-900">
+          {t(`docReading.dangerous.${mercanciaPeligrosa.clave}`, { numbers: mercanciaPeligrosa.numeros, document: mercanciaPeligrosa.documento })}
+        </p>
+      )}
 
       {isOpen && extraction && (
         <div className={`mt-2 p-3 rounded-lg border text-sm ${noLegible ? 'bg-amber-50 border-amber-200' : 'bg-white border-gray-200'}`}>

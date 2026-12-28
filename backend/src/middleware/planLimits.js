@@ -2,7 +2,7 @@
  * Plan Limits Middleware
  * Checks if the user's subscription plan allows a specific action
  *
- * Plans: Professional (149 EUR), Business (749 EUR), Enterprise (contacto)
+ * Plans: Professional (149 EUR), Business (349 EUR), Enterprise (contacto)
  */
 
 const { Tenant } = require('../models');

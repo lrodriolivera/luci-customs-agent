@@ -4052,6 +4052,10 @@
     "exportDescription": "Si une exportation ne peut pas être lancée parce que le conteneur n'apparaît pas au terminal, consultez son statut ici."
   },
   "docReading": {
+    "dangerous": {
+      "cmr": "Ce CMR n’indique pas {{numbers}}, qui figure dans « {{document}} ». Le document de transport ADR doit indiquer le numéro ONU, la désignation officielle, la classe, le groupe d’emballage et le code tunnel (ADR 5.4.1). Vérifiez s’il figure dans un autre document ou si une exemption s’applique.",
+      "bill_of_lading": "Ce connaissement ne mentionne pas {{numbers}}, qui figure dans « {{document}} ». Le Code IMDG exige de le déclarer, même en quantités limitées (5.4.1 et 3.4.6). Vérifiez qu’il figure dans la déclaration de marchandises dangereuses et que la compagnie maritime le sait."
+    },
     "readOnUpload": "Lire le document avec l'IA lors du téléversement",
     "open": "Ouvrir",
     "read": "Lire avec l'IA",

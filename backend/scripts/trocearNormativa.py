@@ -171,9 +171,17 @@ def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, st
     if norma == 'PREC':
         return [tabla('Lista de precursores de drogas catalogados, por categoría', 'anexo', [x for x in anexos['único'] if not x.startswith('(')])]
     if norma == 'PIC':
-        filas = [x.split(' | ') for x in entre(anexos['I'], 'PARTE 1', 'PARTE 2')]
-        nombres = nombres_pic([f for f in filas if f[0] != 'Producto químico'])
-        return [tabla('Lista de productos químicos sujetos a notificación de exportación del artículo 8 (nombre y número CAS)', 'anexo I, parte 1', nombres)]
+        partes = [
+            ('1', '2', 'Lista de productos químicos sujetos a notificación de exportación del artículo 8 (nombre y número CAS)'),
+            ('2', '3', 'Lista de productos químicos que reúnen las condiciones para la notificación PIC del artículo 11 (nombre y número CAS)'),
+            ('3', None, 'Lista de productos químicos sujetos al procedimiento PIC de los artículos 13 y 14 (nombre y número CAS)'),
+        ]
+        salida = []
+        for parte, siguiente, titulo in partes:
+            filas = [x.split(' | ') for x in entre(anexos['I'], f'PARTE {parte}', f'PARTE {siguiente}' if siguiente else None)]
+            nombres = nombres_pic([f for f in filas if f[0] != 'Producto químico'])
+            salida.append(tabla(titulo, f'anexo I, parte {parte}', nombres))
+        return salida
     return []
 
 

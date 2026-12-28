@@ -20,6 +20,7 @@ const logger = require('../../config/logger');
 const {
   separarContenedoresYPrecintos, deducirTipoCarga, ciudadSinEstado, vueloPrincipal, nacionalidadDelMedio, numeroImo, mrnLeido
 } = require('./datosTransporte');
+const { numerosOnu, declaracionAdicional, notasFitosanitario } = require('./avisosDocumento');
 
 const SYSTEM_PROMPT = `Eres un lector de documentos de comercio exterior (facturas comerciales, packing lists, conocimientos de embarque, cartas de porte aereo, CMR, documentos de acompañamiento de transito T1/T2, certificados).
 
@@ -46,6 +47,8 @@ Tu unica tarea es TRANSCRIBIR los datos que figuran en el documento adjunto. Reg
 - "factura" es solo para facturas. Un documento de transporte (BL, AWB, CMR) o de transito (T1) no es una factura: no rellenes con el numero, la fecha ni el importe de "factura" (la fecha de emision del BL o del AWB no es la de una factura); la moneda y el incoterm que figuren si pueden ir.
 - "tipoDetectado" de un certificado: "certificate_origin" es SOLO el que acredita el origen de la mercancia (camara de comercio, declaracion de origen); que otro certificado mencione el pais de origen no lo convierte en eso. Las pruebas de origen preferencial tienen tipo propio: EUR.1 "eur1", EUR-MED "eur_med", A.TR "atr", modelo A (Form A) "form_a". Fitosanitario: "phytosanitary_certificate"; veterinario o de sanidad animal: "veterinary_certificate"; sanitario de alimentos: "sanitary_certificate"; de calidad, de analisis o de buenas practicas (GLOBALG.A.P., GDP): "quality_certificate". Cualquier otro (captura, registro de temperatura, ficha de seguridad): "other".
 - "telefono" y "email" de cada parte, tal como aparecen; si no figuran, null.
+- "numerosOnu": los numeros ONU de mercancia peligrosa escritos en el documento («UN 1090», «UN1950»), solo las cuatro cifras. Si no hay ninguno, []. No los deduzcas de la mercancia.
+- "declaracionAdicional": en un certificado fitosanitario, el texto del epigrafe «Declaración adicional» / «Additional declaration», tal cual. La formula general («free from quarantine pests», «conform with the current phytosanitary requirements») y los pies de pagina NO son la declaracion adicional. Si no hay epigrafe o esta vacio, null.
 - "notas": incidencias que el agente de aduanas deba conocer (dato dudoso, totales que no cuadran dentro del propio documento, paginas que faltan). Frases cortas. NO es una incidencia que falte un dato opcional: no anotes que el incoterm no lleva lugar, que no hay peso neto, peso o bultos por linea, ni que falta el telefono o el correo. Tampoco es una incidencia la forma normal de un documento: que un packing list totalice los bultos sin detallarlos uno a uno (una linea y un total de 12 bultos NO es una discrepancia), ni que una descripcion aparezca abreviada o cortada. Solo es incidencia de totales cuando dos cifras del propio documento se contradicen. Si no hay incidencias, [].
 
 Responde UNICAMENTE con un JSON con esta forma exacta:
@@ -60,7 +63,9 @@ Responde UNICAMENTE con un JSON con esta forma exacta:
   "transporte": { "numeroDocumento": null, "medio": null, "puertoCarga": null, "puertoDescarga": null, "contenedores": [], "precintos": [], "precintosPorContenedor": [ { "contenedor": null, "precintos": [] } ], "documentoHijo": null, "tipoCarga": null, "indicacionesCarga": [], "nacionalidadMedio": null, "imo": null, "remolque": null },
   "transito": { "mrn": null, "oficinaPartida": null, "oficinaDestino": null, "garantia": null },
   "partidas": [ { "descripcion": null, "codigoMercancia": null, "paisOrigen": null, "cantidad": null, "unidad": null, "bultos": null, "tipoBulto": null, "pesoBrutoKg": null, "pesoNetoKg": null, "importe": null } ],
-  "totales": { "bultos": null, "pesoBrutoKg": null, "pesoNetoKg": null }
+  "totales": { "bultos": null, "pesoBrutoKg": null, "pesoNetoKg": null },
+  "numerosOnu": [],
+  "declaracionAdicional": null
 }`;
 
 const construirPrompt = (document) =>
@@ -299,10 +304,13 @@ function normalizarExtraccion(bruto, { tipoDeclarado } = {}) {
     oficinaDestino: oficinaAduana(tran.oficinaDestino),
     garantia: texto(tran.garantia)
   };
+  const partidas = lista(r.partidas).slice(0, MAX_PARTIDAS).map(objeto).map(p => partidaNormalizada(p, esTransporte));
+  const declaracion = declaracionAdicional(r.declaracionAdicional);
   const notasModelo = lista(r.notas).map(texto).filter(Boolean).slice(0, MAX_NOTAS);
   const notasNuevas = [
     ...notasDeTransporte({ precintos, digitoIncorrecto, cifrasDeMas, documentoHijo, otrosVuelos, tipo, notaTipoCarga }),
-    ...notasDelMedio({ nacionalidad, imo, remolque, mrn, transito })
+    ...notasDelMedio({ nacionalidad, imo, remolque, mrn, transito }),
+    ...notasFitosanitario({ tipo, declaracion, partidas, paisExportador: pais(exp.pais) })
   ].filter(n => !notasModelo.includes(n));
 
   return {
@@ -336,7 +344,9 @@ function normalizarExtraccion(bruto, { tipoDeclarado } = {}) {
       nacionalidadMedio: nacionalidad.pais, imo: imo ? imo.numero : null, remolque
     },
     transito,
-    partidas: lista(r.partidas).slice(0, MAX_PARTIDAS).map(objeto).map(p => partidaNormalizada(p, esTransporte)),
+    partidas,
+    numerosOnu: numerosOnu(r.numerosOnu),
+    declaracionAdicional: declaracion,
     totales: { bultos: numero(tot.bultos), pesoBrutoKg: numero(tot.pesoBrutoKg), pesoNetoKg: numero(tot.pesoNetoKg) }
   };
 }

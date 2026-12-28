@@ -106,6 +106,20 @@ describe('DraftDocuments', () => {
     expect(screen.getByText(/draftDocs.warn.itemsMismatch:\{"value":3,"current":1\}/)).toBeInTheDocument()
   })
 
+  test('avisa en el CMR si no lleva el número ONU de la ficha de seguridad (H1-56)', () => {
+    const lectura = (numerosOnu) => ({ legible: true, leido: true, confianza: 95, notas: [], numerosOnu })
+    const cmr = borrador({ id: 'c', type: 'cmr', originalName: 'cmr.pdf', extraction: lectura([]) })
+    const ficha = borrador({ id: 'f', type: 'other', originalName: 'ficha.pdf', extraction: lectura(['1090']) })
+    const { rerender } = render(<DraftDocuments {...props({ drafts: [cmr] })} />)
+    expect(screen.queryByText(/docReading.dangerous/)).not.toBeInTheDocument()
+
+    rerender(<DraftDocuments {...props({ drafts: [cmr, ficha] })} />)
+    expect(screen.getByText('docReading.dangerous.cmr:{"numbers":"UN 1090","document":"ficha.pdf"}')).toBeInTheDocument()
+
+    rerender(<DraftDocuments {...props({ drafts: [cmr, ficha], compact: true })} />)
+    expect(screen.getByText('draftDocs.summaryWarnings:{"count":1}')).toBeInTheDocument()
+  })
+
   test('el agente puede corregir el tipo del documento', () => {
     const p = props({ drafts: [borrador()] })
     render(<DraftDocuments {...p} />)
