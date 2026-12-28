@@ -30,8 +30,11 @@ function fechaOrdenable(texto) {
   return m ? `${m[3]}${m[2]}${m[1]}` : '';
 }
 
+const DIA_EN_ESPANA = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Dia en España, «20261230»: una medida empieza a medianoche de aqui, no de Greenwich. */
 function hoyOrdenable(fecha = new Date()) {
-  return fecha.toISOString().slice(0, 10).replace(/-/g, '');
+  return DIA_EN_ESPANA.format(fecha).replace(/\D/g, '');
 }
 
 /**
@@ -82,16 +85,21 @@ function interpretarCondiciones(texto) {
 }
 
 /**
- * Medidas de control vigentes en una fecha, a partir de las filas del fichero
- * (la primera es la cabecera).
+ * Medidas de control vigentes en una fecha o que empezaran despues, a partir de
+ * las filas del fichero (la primera es la cabecera). Las futuras se guardan con
+ * su fecha: el fichero es mensual y, si se descartaran, una medida que empieza a
+ * mitad de mes no se conoceria hasta la carga siguiente.
+ *
+ * El fichero de exportacion trae el pais de destino en vez del de origen; se
+ * guarda en la misma columna, con `flujo: 'export'`.
  */
-function leerMedidasControl(filas, { fecha = new Date() } = {}) {
+function leerMedidasControl(filas, { fecha = new Date(), flujo = 'import', tipos = null } = {}) {
   const cabecera = (filas[0] || []).map((c) => String(c).trim());
   const col = (nombre) => cabecera.indexOf(nombre);
   const c = {
     codigo: col('Goods code'), adicional: col('Add code'), orden: col('Order No.'), desde: col('Start date'), hasta: col('End date'),
-    origenNombre: col('Origin'), tipoNombre: col('Measure type'), base: col('Legal base'), condiciones: col('Duty'),
-    origen: col('Origin code'), tipo: col('Meas. type code')
+    origenNombre: Math.max(col('Origin'), col('Destination')), tipoNombre: col('Measure type'), base: col('Legal base'), condiciones: col('Duty'),
+    origen: Math.max(col('Origin code'), col('Dest. code')), tipo: col('Meas. type code')
   };
   if (c.codigo < 0 || c.tipo < 0 || c.origen < 0) throw new Error('El fichero de medidas no tiene las columnas esperadas');
   const hoy = hoyOrdenable(fecha);
@@ -99,10 +107,10 @@ function leerMedidasControl(filas, { fecha = new Date() } = {}) {
   const medidas = [];
   for (const fila of filas.slice(1)) {
     const tipo = valor(fila, c.tipo);
-    if (!esMedidaDeControl(tipo)) continue;
+    if (!esMedidaDeControl(tipo) || (tipos && !tipos.includes(tipo))) continue;
     const desde = fechaOrdenable(valor(fila, c.desde));
     const hasta = fechaOrdenable(valor(fila, c.hasta));
-    if ((desde && desde > hoy) || (hasta && hasta < hoy)) continue;
+    if (hasta && hasta < hoy) continue;
     const codigo = valor(fila, c.codigo);
     medidas.push({
       codigo,
@@ -115,6 +123,7 @@ function leerMedidasControl(filas, { fecha = new Date() } = {}) {
       baseLegal: valor(fila, c.base),
       desde,
       hasta,
+      flujo,
       condiciones: interpretarCondiciones(valor(fila, c.condiciones))
     });
   }
@@ -199,5 +208,5 @@ function medidasPara(codigo, pais, medidas, { areas = {}, exclusiones = {} } = {
 
 module.exports = {
   esMedidaDeControl, interpretarCondiciones, leerMedidasControl, leerExclusiones, leerAreas, leerDescripciones,
-  medidasPara, prefijoDe, prefijosDe, gruposDe, claveDeMedida, fechaOrdenable
+  medidasPara, prefijoDe, prefijosDe, gruposDe, claveDeMedida, fechaOrdenable, hoyOrdenable
 };

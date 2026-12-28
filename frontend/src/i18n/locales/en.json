@@ -776,7 +776,17 @@
       "CMR": "Road consignment note (CMR)",
       "CIM": "Rail consignment note (CIM)"
     },
-    "h1Guarantee": "Guarantee declared: {{grn}}"
+    "h1Guarantee": "Guarantee declared: {{grn}}",
+    "deforestation": {
+      "title": "Deforestation certificate (EUDR)",
+      "required": "Customs will not accept this item without a certificate under Regulation (EU) 2023/1115. Choose what applies to your goods.",
+      "upcoming": "From {{fecha}} customs will not accept this item without a certificate under Regulation (EU) 2023/1115. You can choose it now. If this is a pre-lodged declaration and the goods arrive on or after that date, add it before lodging.",
+      "done": "This item has its deforestation certificate in box 44.",
+      "choose": "Situation of the goods",
+      "addAnother": "Add another certificate (for example, another due diligence statement)",
+      "placeholder": "Choose an option…",
+      "add": "Add {{tipo}} to the item"
+    }
   },
   "classification": {
     "title": "TARIC Classification",
@@ -4212,6 +4222,8 @@
     "saveError": "The form of representation could not be saved"
   },
   "taricControls": {
-    "dualUseSource": "Annex I headings, consolidated version in Spanish:"
+    "dualUseSource": "Annex I headings, consolidated version in Spanish:",
+    "upcoming": "Published measures that will apply later:",
+    "upcomingFrom": "From {{fecha}}:"
   }
 }

@@ -17,6 +17,7 @@ jest.mock('../../src/models', () => ({
   H7Declaration: jest.fn(),
   Expedition: { findById: jest.fn() }
 }));
+jest.mock('../../src/services/taric/deforestacion/exigencia', () => ({ deforestacionEnH7: jest.fn() }));
 jest.mock('../../src/services/aeat/aeatSubmitService', () => ({ submitH7: jest.fn() }));
 jest.mock('../../src/models/Tenant', () => ({ findById: jest.fn() }));
 const mockSubmitDeclaration = jest.fn();
@@ -27,6 +28,7 @@ jest.mock('../../src/services/customs', () => ({
 const h7Service = require('../../src/services/h7Service');
 const { H7Declaration } = require('../../src/models');
 const aeatSubmitService = require('../../src/services/aeat/aeatSubmitService');
+const { deforestacionEnH7 } = require('../../src/services/taric/deforestacion/exigencia');
 const Tenant = require('../../src/models/Tenant');
 const { CustomsServiceFactory } = require('../../src/services/customs');
 const { ErrorValidacion } = require('../../src/services/forms/identificadorAduanero');
@@ -69,12 +71,26 @@ beforeEach(() => {
   delete process.env.AEAT_ENVIRONMENT; // PRE, que es donde se inventaba el MRN
   delete process.env.AEAT_SIMULATE;
   delete process.env.AEAT_FORCE_SIMULATION;
+  deforestacionEnH7.mockResolvedValue([]);
   H7Declaration.findById = jest.fn();
   Tenant.findById.mockResolvedValue({ customsConfig: { country: 'ES' } });
   CustomsServiceFactory.getServiceForTenant.mockReturnValue({ submitDeclaration: mockSubmitDeclaration });
 });
 
 afterAll(() => { process.env = ENV_ORIGINAL; });
+
+test('un H7 con mercancía de deforestación no sale hacia la AEAT', async () => {
+  aeatSubmitService.submitH7.mockClear();
+  deforestacionEnH7.mockResolvedValueOnce([{ field: 'items.0.taricCode', code: 'H7_DEFORESTACION', message: 'Partida 1: preséntala con un H1.' }]);
+  const d = declaracion();
+  H7Declaration.findById.mockResolvedValue(d);
+
+  const r = await h7Service.submitToAEAT('h7-1', 'u1');
+
+  expect(r).toMatchObject({ success: false, error: expect.stringContaining('preséntala con un H1') });
+  expect(aeatSubmitService.submitH7).not.toHaveBeenCalled();
+  expect(d.status).toBe('draft');
+});
 
 describe('rechazo de la AEAT al presentar un H7', () => {
   test.each([

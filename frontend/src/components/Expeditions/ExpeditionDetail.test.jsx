@@ -25,6 +25,7 @@ vi.mock('../../services/api', () => ({
     aiFullAnalysis: vi.fn(),
     applyAeatRates: vi.fn(),
     setDocumentosC44: vi.fn(),
+    getDeforestacion: vi.fn(),
     setImpuestoEspecial: vi.fn(),
     removeImpuestoEspecial: vi.fn()
   },
@@ -1443,6 +1444,22 @@ describe('<ExpeditionDetail /> · casilla 44 de la partida', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     expeditionsAPI.getChecklist?.mockResolvedValue?.({ data: { data: [] } })
+  })
+
+  test('una partida sujeta al reglamento de deforestación enseña su selector y guarda el certificado', async () => {
+    const partida = { ...mockExpedition.goods[1], _id: GOOD_ID, itemNumber: 1, documentosC44: [] }
+    const exp = { ...mockExpedition, goods: [partida] }
+    expeditionsAPI.get.mockResolvedValue({ data: { data: exp } })
+    expeditionsAPI.setDocumentosC44.mockResolvedValue({ data: { data: exp } })
+    expeditionsAPI.getDeforestacion.mockResolvedValueOnce({ data: { data: [{
+      goodId: GOOD_ID, desde: '20261230', vigente: true, cumplida: false, problemas: ['falta'], avisos: [],
+      certificados: [{ tipo: 'Y129', nombre: 'No incluida', explicacion: 'Mueble de metal', numero: null, numeroFijo: null }]
+    }] } })
+    renderExpeditionDetail()
+
+    fireEvent.change(await screen.findByLabelText('expeditions.deforestation.choose'), { target: { value: 'Y129' } })
+    fireEvent.click(screen.getByRole('button', { name: 'expeditions.deforestation.add' }))
+    await waitFor(() => expect(expeditionsAPI.setDocumentosC44).toHaveBeenCalledWith('exp123', GOOD_ID, [{ tipo: 'Y129' }]))
   })
 
   test('propone los certificados que exigió la AEAT y guarda el elegido con su número', async () => {

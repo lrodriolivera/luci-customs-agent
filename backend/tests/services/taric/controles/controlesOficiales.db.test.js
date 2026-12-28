@@ -84,9 +84,16 @@ describe('medidas de control: carga y consulta', () => {
     expect(await TaricControlMeasure.countDocuments()).toBe(antes);
   });
 
+  test('no se sustituye un mes por otro anterior', async () => {
+    await sincronizarControles({ ...modelos, ...fuente('2026-12', [medida('0201000000', '1008', '410', ['N853'])]), ahora: AHORA });
+    const anterior = fuente('2026-11', []);
+    expect(await sincronizarControles({ ...modelos, ...anterior, ahora: AHORA })).toEqual({ omitido: true, mes: '2026-12' });
+    expect(anterior.preparar).not.toHaveBeenCalled();
+  });
+
   test('sin datos cargados la consulta responde vacía y sin fuente', async () => {
     const vacio = await controlesPara('0201100000', 'BR', modelos);
-    expect(vacio).toEqual({ codigo: '0201100000', origen: 'BR', fuente: null, medidas: [], dobleUso: [], fuenteDobleUso: null });
+    expect(vacio).toEqual({ codigo: '0201100000', origen: 'BR', fuente: null, medidas: [], proximas: [], dobleUso: [], fuenteDobleUso: null });
   });
 });
 

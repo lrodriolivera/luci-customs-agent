@@ -190,6 +190,32 @@ def nombres_pic(filas: list[list[str]]) -> list[str]:
     return nombres
 
 
+# Donde empieza cada producto dentro de la celda del anexo I: «ex 0201 Carne…», «ex 47 Pulpa…», «ex 9403 30 , ex…».
+PRODUCTO_EUDR = re.compile(r'(?<! ex)(?<!^ex)(?<! y) (?=(?:(?:ex )?\d{4}(?: \d{2}){0,2} [A-ZÁÉÍÓÚÑ]|ex \d{2} [A-Z]|ex 9403 30 ,))')
+APLAZADO = '(Esta disposición será aplicable a partir del 30 de diciembre de 2027)'
+
+
+def productos_eudr(lineas: list[str]) -> list[dict[str, str]]:
+    """Anexo I del EUDR: un trozo por materia prima y otro con las notas.
+
+    Los productos aplazados al 30/12/2027 llevan la fecha delante, para que la
+    consulta no los dé por exigibles.
+    """
+    salida = []
+    cabecera = lineas.index('Materia prima pertinente | Productos pertinentes (5)')
+    notas = next(i for i, x in enumerate(lineas) if x.startswith('(1) '))
+    for fila in lineas[cabecera + 1:notas]:
+        materia, _, celda = fila.partition(' | ')
+        materia = re.sub(r' \(\d\)$', '', materia)
+        productos = [
+            f'[Aplazado: se aplica desde el 30 de diciembre de 2027] {x.replace(APLAZADO, "").strip()}' if APLAZADO in x else x
+            for x in PRODUCTO_EUDR.split(celda)
+        ]
+        titulo = f'Productos sujetos al reglamento de deforestación (EUDR), por código NC: {materia}. «ex» = solo parte del código'
+        salida.append(tabla(titulo, f'anexo I, {materia.lower()}', productos))
+    return [*salida, tabla('Anexo I del EUDR: qué queda fuera y notas al cuadro de productos', 'anexo I, notas', [*lineas[1:cabecera], *lineas[notas:]])]
+
+
 def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, str]]:
     if norma == 'SVE':
         xi = anexos['XI']
@@ -212,6 +238,8 @@ def anexos_utiles(norma: str, anexos: dict[str, list[str]]) -> list[dict[str, st
             nombres = nombres_pic([f for f in filas if f[0] != 'Producto químico'])
             salida.append(tabla(titulo, f'anexo I, parte {parte}', nombres))
         return salida
+    if norma == 'EUDR':
+        return productos_eudr(anexos['I'])
     if norma == 'CBAM':
         return [
             tabla('Mercancías sujetas al CBAM, por código NC', 'anexo I', anexos['I'][1:]),

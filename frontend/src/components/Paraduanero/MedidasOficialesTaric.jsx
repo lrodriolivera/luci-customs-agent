@@ -19,7 +19,7 @@ const fechaLegible = (iso) => String(iso || '').split('-').reverse().join('/')
  */
 export default function MedidasOficialesTaric({ partidas = [], exportacion = false }) {
   const { t } = useTranslation()
-  const conMedidas = partidas.filter((p) => p.measures?.length > 0 || p.dualUse?.length > 0)
+  const conMedidas = partidas.filter((p) => p.measures?.length > 0 || p.upcoming?.length > 0 || p.dualUse?.length > 0)
   const conSanciones = partidas.some((p) => p.measures?.some((m) => m.sancion))
   if (partidas.length === 0) return null
   const mes = partidas.find((p) => p.source?.mes)?.source.mes
@@ -92,6 +92,18 @@ export default function MedidasOficialesTaric({ partidas = [], exportacion = fal
               </li>
             ))}
           </ul>
+          {partida.upcoming?.length > 0 && (
+            <div className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+              <p className="font-medium">{t('taricControls.upcoming')}</p>
+              <ul className="mt-1 space-y-1">
+                {partida.upcoming.map((m, j) => (
+                  <li key={`${m.tipo}-${j}`}>
+                    {t('taricControls.upcomingFrom', { fecha: String(m.desde).replace(/^(\d{4})(\d{2})(\d{2})$/, '$3/$2/$1') })} {m.nombre} ({m.baseLegal})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {partida.dualUse?.length > 0 && (
             <div className="mt-2 rounded bg-white/70 p-2 text-xs text-gray-700">
               <p className="font-medium text-gray-800">Posible producto de doble uso (Reglamento (UE) 2021/821)</p>

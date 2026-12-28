@@ -47,7 +47,9 @@ const NOMBRES = {
   764: 'Control de importación',
   769: 'Control de importación de contaminantes orgánicos persistentes',
   770: 'Control de importación de madera (licencia FLEGT)',
-  775: 'Mecanismo de Ajuste en Frontera por Carbono (CBAM)'
+  775: 'Mecanismo de Ajuste en Frontera por Carbono (CBAM)',
+  776: 'Control de importación de productos asociados a la deforestación (EUDR)',
+  777: 'Control de exportación de productos asociados a la deforestación (EUDR)'
 };
 
 // Medidas que no piden un certificado: impiden la importacion.

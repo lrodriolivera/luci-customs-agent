@@ -776,7 +776,17 @@
       "CMR": "Carta de port per carretera (CMR)",
       "CIM": "Carta de port ferroviària (CIM)"
     },
-    "h1Guarantee": "Garantia que es declara: {{grn}}"
+    "h1Guarantee": "Garantia que es declara: {{grn}}",
+    "deforestation": {
+      "title": "Certificat de desforestació (EUDR)",
+      "required": "L’AEAT no admet la declaració d’esta partida sense un certificat del Reglament (UE) 2023/1115. Tria la situació de la mercaderia.",
+      "upcoming": "Des del {{fecha}} l’AEAT no admetrà esta partida sense un certificat del Reglament (UE) 2023/1115. Ja el pots triar. Si és una predeclaració i la mercaderia arriba a partir d'eixe dia, posa'l abans de presentar-la.",
+      "done": "La partida porta el seu certificat de desforestació en la casella 44.",
+      "choose": "Situació de la mercaderia",
+      "addAnother": "Afegir un altre certificat (per exemple, una altra declaració de diligència deguda)",
+      "placeholder": "Tria una opció…",
+      "add": "Afegir {{tipo}} a la partida"
+    }
   },
   "classification": {
     "title": "Classificacio TARIC",
@@ -4196,6 +4206,8 @@
     "saveError": "No s'ha pogut guardar la forma de representació"
   },
   "taricControls": {
-    "dualUseSource": "Encapçalaments de l'annex I, versió consolidada en castellà:"
+    "dualUseSource": "Encapçalaments de l'annex I, versió consolidada en castellà:",
+    "upcoming": "Mesures ja publicades que s’aplicaran més avant:",
+    "upcomingFrom": "Des del {{fecha}}:"
   }
 }

@@ -112,4 +112,9 @@ describe('<MedidasOficialesTaric />', () => {
 
     expect(screen.getByText(/Regulation 0632\/21 · Todos los terceros países/)).toBeInTheDocument()
   })
+
+  test('avisa de una medida publicada que empieza más adelante', () => {
+    render(<MedidasOficialesTaric partidas={[partida([], { upcoming: [{ tipo: '776', nombre: 'Deforestación', baseLegal: 'Regulation 1115/23', desde: '20261230' }] })]} />)
+    expect(screen.getByText(/Deforestación \(Regulation 1115\/23\)/)).toBeInTheDocument()
+  })
 })

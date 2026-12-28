@@ -16,6 +16,7 @@ const { TaricCode } = require('../models');
 const { consultarArancelIntegrado } = require('../services/aeat/arancelIntegrado');
 const { tiposParaAplicar } = require('../services/aeat/contrasteArancel');
 const { normalizarDocumentosC44, ErrorDocumentosC44 } = require('../services/aeat/documentosC44');
+const { deforestacionDelExpediente } = require('../services/taric/deforestacion/exigencia');
 const { impuestoEspecialPara, ErrorImpuestoEspecial } = require('../services/aeat/impuestoEspecial');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { soloCampos } = require('../utils/soloCampos');
@@ -1209,6 +1210,22 @@ const applyAeatRates = async (req, res) => {
 };
 
 /**
+ * Partidas que exigen certificado de deforestacion (Reglamento (UE) 2023/1115),
+ * con las opciones que admite el TARIC y lo que falta.
+ * GET /api/expeditions/:id/deforestacion
+ */
+const getDeforestacion = async (req, res) => {
+  try {
+    const expedition = await Expedition.findById(req.params.id);
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    res.json({ success: true, data: await deforestacionDelExpediente(expedition) });
+  } catch (error) {
+    logger.error('Error consultando los certificados de deforestación:', error);
+    res.status(500).json({ success: false, error: 'Error al consultar los certificados de deforestación' });
+  }
+};
+
+/**
  * Documentos de la casilla 44 de una partida (certificados, licencias,
  * declaraciones Y) que exige el Arancel Integrado de la AEAT y elige la agente.
  * Sustituye la lista entera. Van en el H1 de esa partida.
@@ -1314,6 +1331,7 @@ const setImpuestoEspecial = async (req, res) => {
 };
 
 module.exports = {
+  getDeforestacion,
   setImpuestoEspecial,
   setDocumentosC44,
   applyAeatRates,

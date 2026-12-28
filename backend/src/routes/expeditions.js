@@ -53,6 +53,8 @@ router.put('/:id', expeditionValidators.update, expeditionController.update);
 router.post('/:id/goods/:goodId/aeat-rates', expeditionValidators.getById, expeditionController.applyAeatRates);
 // Documentos de la casilla 44 de la partida segun el Arancel Integrado de la AEAT.
 router.put('/:id/goods/:goodId/documentos-c44', expeditionValidators.getById, expeditionController.setDocumentosC44);
+// Certificado de deforestacion (EUDR) que exige cada partida y opciones para cumplirlo.
+router.get('/:id/deforestacion', expeditionValidators.getById, expeditionController.getDeforestacion);
 // Impuesto especial de la partida segun el Arancel Integrado de la AEAT.
 router.post('/:id/goods/:goodId/impuesto-especial', expeditionValidators.getById, expeditionController.setImpuestoEspecial);
 router.delete('/:id/goods/:goodId/impuesto-especial', expeditionValidators.getById, expeditionController.setImpuestoEspecial);

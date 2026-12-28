@@ -23,6 +23,8 @@ const AUTORIZACIONES = new Set(['C990', 'N990', 'D019'])
 const SOLO_H7 = /^(107|800)-/
 const SUSPENSION_O_DESTINO = /^(105|115|117|119|123|145|146)-/
 const PREFERENCIA = /^1\d\d-/
+// Deforestación (EUDR): la elige la agente en su propio apartado (CertificadoDeforestacion).
+export const DEFORESTACION = /^77[67]-/
 const ARANCEL_IMPORTACION = /^(1\d\d|800)-/
 
 /** ¿La medida es de la operación contraria a la del expediente? */
@@ -40,9 +42,10 @@ export function esDeOtraOperacion(medida, esExportacion = false) {
  * @param {object} item            - partida del expediente
  * @param {object|null} certificados - aeatResponse.certificados del expediente
  * @param {boolean} [esExportacion]
+ * @param {boolean} [conDeforestacion]  - la partida ya enseña su selector del certificado de deforestación
  * @returns {{ exigidos: object[], condicionales: object[] }}
  */
-export function propuestasC44(datosAeat, item, certificados, esExportacion = false) {
+export function propuestasC44(datosAeat, item, certificados, esExportacion = false, conDeforestacion = false) {
   const exigidos = []
   const condicionales = []
   const yaEstan = new Set((item?.documentosC44 || []).map((d) => d.tipo))
@@ -65,6 +68,7 @@ export function propuestasC44(datosAeat, item, certificados, esExportacion = fal
 
   const preferenciaUsada = item?.aeatTariff?.medidaArancel
   for (const m of datosAeat?.medidas || []) {
+    if (conDeforestacion && DEFORESTACION.test(m.codigo)) continue
     // En exportacion el backend ya deja solo las medidas de salida (medidasExportacion.js).
     if (datosAeat.operacion !== 'export' && esDeOtraOperacion(m, esExportacion)) continue
     const yaTieneUno = (m.documentos || []).some((d) => yaEstan.has(d.codigo))

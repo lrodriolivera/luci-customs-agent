@@ -184,3 +184,12 @@ describe('artículos', () => {
     expect(indiceDeArticulos(['CAU'])).toContain('CAU 5, punto 31 · Definición de');
   });
 });
+
+describe('anexo I del reglamento de deforestación (EUDR)', () => {
+  test('la lista de productos se encuentra y distingue los aplazados a 2027', () => {
+    expect(articulo('EUDR anexo I, cacao').texto).toContain('1801 Cacao en grano');
+    expect(articulo('EUDR anexo I, café').texto).toMatch(/\[Aplazado: se aplica desde el 30 de diciembre de 2027\] 2101 11 00/);
+    expect(articulo('EUDR anexo I, madera').texto).toMatch(/^ex 9403 30 , ex 9403 40 .* 9403 91 Muebles de madera/m);
+    expect(buscarPorPalabras('¿Qué muebles de madera están sujetos al reglamento de deforestación?', 6)).toContain('EUDR anexo I, madera');
+  });
+});

@@ -15,6 +15,7 @@ const { cambiosDeLosGastos } = require('../forms/gastosHastaLaFrontera');
 const { expeditionToH1CauData, partes: partesH1Cau } = require('./h1CauData');
 const { exigenciasDeUnidades, exigenciasDeUnidadesAes } = require('./unidadesSuplementariasH1');
 const { derechosNoPorcentuales } = require('./derechoPorPesoH1');
+const { exigenciasDeforestacion } = require('../taric/deforestacion/exigencia');
 const { buildAnulacionH1CauXML, interpretarAnulacionH1Cau, ENDPOINT_CC414A } = require('./h1CauAnulacion');
 const { buildActivacionH1CauXML, datosDeActivacion, ENDPOINT_CC432A } = require('./h1CauActivacion');
 const { buildH1CauXML, ENDPOINT_CC415A } = require('./h1CauXmlBuilder');
@@ -371,7 +372,9 @@ async function prepararH1Cau(expedition, ctx = {}) {
     // Codigos que exigen unidades suplementarias (catalogo TARIC; error 50928).
     unidadesExigidas: await exigenciasDeUnidades(expedition.goods),
     // Derechos por peso o compuestos: la partida solo guarda un porcentaje.
-    derechosNoPorcentuales: await derechosNoPorcentuales(expedition.goods)
+    derechosNoPorcentuales: await derechosNoPorcentuales(expedition.goods),
+    // Certificado de deforestacion (medida 776 del TARIC): sin el, la AEAT no admite la declaracion.
+    deforestacion: await exigenciasDeforestacion(expedition, { fecha: ahora })
   });
   return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH1CauXML(datos), preparedAt: ahora, datos };
 }
@@ -619,7 +622,12 @@ async function submitH7(h7Declaration, tenant) {
 async function submitAES(expedition, ctx = {}) {
   const tenant = await _tenantDe(expedition, ctx);
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
-  const datos = expeditionToAesData(expedition, { tenant, isPRE, cambio: await cambioParaAes(expedition), unidadesExigidas: await exigenciasDeUnidadesAes(expedition) });
+  const datos = expeditionToAesData(expedition, {
+    tenant, isPRE,
+    cambio: await cambioParaAes(expedition),
+    unidadesExigidas: await exigenciasDeUnidadesAes(expedition),
+    deforestacion: await exigenciasDeforestacion(expedition)
+  });
   const soapXML = buildAESExportXML(datos);
   return _sendToAEAT(soapXML, '/wlpl/ADEX-JDIT/ws/aes/CC515CV1SOAP');
 }

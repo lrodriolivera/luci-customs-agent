@@ -355,3 +355,26 @@ describe('update: plástico reciclado pide su certificado (impuesto al plástico
   });
 });
 
+describe('getDeforestacion', () => {
+  const pedir = async (user, exp) => {
+    const res = crearRes();
+    await ctrl.getDeforestacion({ params: { id: String(exp._id) }, user, tenantId: user.tenantId }, res);
+    return res;
+  };
+
+  test('dice qué partidas exigen certificado y no enseña expedientes de otra organización', async () => {
+    const [TaricControlMeasure, TaricReference] = [require('../../src/models/TaricControlMeasure'), require('../../src/models/TaricReference')];
+    await TaricReference.create({ clase: 'area', codigo: '1008', miembros: ['CI'] });
+    await TaricControlMeasure.create({
+      codigo: '1801000000', prefijo: '1801', origen: '1008', tipo: '776', desde: '20261230', flujo: 'import', lote: 'x',
+      condiciones: [{ grupo: 'B', certificados: ['C716', 'Y132'], impideSinCertificado: true }]
+    });
+    const user = usuario();
+    const exp = await crearExpediente(user, { taricCode: '1801000000', originCountry: 'CI' });
+
+    const res = await pedir(user, exp);
+    expect(res.body.data).toEqual([expect.objectContaining({ goodId: String(exp.goods[0]._id), medida: '776', cumplida: false })]);
+    expect(res.body.data[0].certificados.map((c) => c.tipo)).toEqual(['C716', 'Y132']);
+    expect((await pedir(usuario(), exp)).body.success).toBe(false);
+  });
+});

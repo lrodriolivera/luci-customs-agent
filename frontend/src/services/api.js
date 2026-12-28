@@ -178,6 +178,8 @@ export const expeditionsAPI = {
   removeImpuestoEspecial: (id, goodId) => api.delete(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/impuesto-especial`),
   // Documentos de la casilla 44 de una partida (sustituye la lista entera).
   setDocumentosC44: (id, goodId, documentos) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/documentos-c44`, { documentos }),
+  // Partidas que exigen certificado de deforestacion (EUDR) y opciones para cumplirlo.
+  getDeforestacion: (id) => api.get(`/api/expeditions/${seg(id)}/deforestacion`),
   applyAeatRates: (id, goodId, medida, grupo) => api.post(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/aeat-rates`, medida ? { medida, ...(grupo ? { grupo } : {}) } : {}),
   delete: (id) => api.delete(`/api/expeditions/${seg(id)}`),
   getChecklist: (id) => api.get(`/api/expeditions/${seg(id)}/checklist`),
