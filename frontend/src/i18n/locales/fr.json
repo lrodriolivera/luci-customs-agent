@@ -869,6 +869,35 @@
       "gtin": "Code EAN ou GTIN, le cas échéant (C129)",
       "valorIntrinseco": "Valeur hors transport en EUR (vide : celle de la facture)",
       "item": "Article {{numero}} : {{descripcion}}"
+    },
+    "gibraltar": {
+      "hacia": "Destination Gibraltar",
+      "desde": "Expédition depuis Gibraltar",
+      "haciaAyuda": "Seul le droit de douane est dû, sans TVA ni accises. Bureaux admis : {{aduanas}}.",
+      "desdeAyuda": "Bureaux admis : {{aduanas}}. La préférence 400 s'applique à la libre pratique.",
+      "ubicacionGibraltar": "Lieu de présentation des marchandises",
+      "ubicacionAyuda": "Choisissez un entrepôt de Gibraltar seulement si la marchandise s'y trouve déjà ou y entre directement.",
+      "porTierra": "Dans l'enceinte espagnole, avec sa déclaration sommaire",
+      "fechaEntradaGibraltar": "Date d'entrée à Gibraltar",
+      "motivoGibraltar": "Circonstances exceptionnelles (1249)",
+      "depositoTipo": "Type d'entrepôt douanier",
+      "depositoNumero": "Numéro d'autorisation de l'entrepôt",
+      "garantia": "Garantie (GRN)",
+      "garantiaAyuda": "Obligatoire s'il y a une dette douanière. Si le champ est vide, celle du dossier ou de l'agence est utilisée.",
+      "documentoGibraltar": "Régime d'origine à Gibraltar",
+      "mrnGibraltar": "MRN du transit T2GI",
+      "mrnAyuda": "18 caractères, ou 23 avec l'article.",
+      "elige": "Choisir",
+      "depositos": {
+        "C517": "privé",
+        "C518": "public de type I",
+        "C519": "public de type II"
+      },
+      "retornos": {
+        "1241": "entrepôt fiscal",
+        "1242": "admission temporaire fiscale",
+        "1243": "perfectionnement actif fiscal"
+      }
     }
   },
   "classification": {

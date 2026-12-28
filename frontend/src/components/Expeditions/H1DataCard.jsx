@@ -8,6 +8,7 @@ import LiquidacionAeat from './LiquidacionAeat'
 import DocumentoTransporteCampos from './DocumentoTransporteCampos'
 import EntregaExentaCampos, { conEntregaExenta } from './EntregaExentaCampos'
 import VentaDistanciaCampos, { conVentaADistancia } from './VentaDistanciaCampos'
+import GibraltarCampos, { sentidoGibraltar } from './GibraltarCampos'
 import RegimenEspecialCampos, { conDatosPropios } from './RegimenEspecialCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
 
@@ -236,6 +237,7 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
   }
 
   const combinacion = regimenes.catalogo?.combinaciones.find((c) => c.codigo === form.procedure)
+  const haciaODesdeGibraltar = sentidoGibraltar(regimenes.catalogo?.gibraltar, form.additionalProcedure, estado?.datos?.expedidoEnGibraltar)
   const regimenCambiado = Boolean(estado) && Object.keys(cambiosDelRegimen(form, estado.datos)).length > 0
   const sinCambios = estado && !ajustesCambiados && !gastosIvaCambiados && !regimenCambiado && CAMPOS.every((campo) => comoTexto(form[campo]) === comoTexto(estado.datos[campo]))
   hayCambiosSinGuardar.current = Boolean(estado) && !sinCambios
@@ -333,6 +335,12 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
           <RegimenEspecialCampos
             combinacion={combinacion} datos={form.datosRegimen} partidas={estado?.datos?.partidas} porPartida={form.regimenPartidas}
             onDato={cambiarEn('datosRegimen')} onPartida={cambiarEnPartida}
+          />
+        )}
+        {haciaODesdeGibraltar && (
+          <GibraltarCampos
+            sentido={haciaODesdeGibraltar} gibraltar={regimenes.catalogo.gibraltar} adicional={form.additionalProcedure} procedure={form.procedure}
+            datos={form.datosRegimen} onDato={cambiarEn('datosRegimen')}
           />
         )}
         {conVentaADistancia(form.additionalProcedure) && (

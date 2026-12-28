@@ -869,6 +869,35 @@
       "gtin": "EAN or GTIN code, if any (C129)",
       "valorIntrinseco": "Value without transport in EUR (empty: invoice value)",
       "item": "Item {{numero}}: {{descripcion}}"
+    },
+    "gibraltar": {
+      "hacia": "Destination Gibraltar",
+      "desde": "Dispatched from Gibraltar",
+      "haciaAyuda": "Only customs duty is paid, with no VAT or excise duty. Accepted customs offices: {{aduanas}}.",
+      "desdeAyuda": "Accepted customs offices: {{aduanas}}. Preference 400 applies to release for free circulation.",
+      "ubicacionGibraltar": "Where the goods are presented",
+      "ubicacionAyuda": "Choose a warehouse in Gibraltar only if the goods are already there or enter directly.",
+      "porTierra": "At the Spanish premises, with their summary declaration",
+      "fechaEntradaGibraltar": "Date of entry into Gibraltar",
+      "motivoGibraltar": "Exceptional circumstances (1249)",
+      "depositoTipo": "Type of customs warehouse",
+      "depositoNumero": "Warehouse authorisation number",
+      "garantia": "Guarantee (GRN)",
+      "garantiaAyuda": "Required if there is customs debt. If empty, the one on the file or the agency's is used.",
+      "documentoGibraltar": "Procedure the goods come from in Gibraltar",
+      "mrnGibraltar": "MRN of the T2GI transit",
+      "mrnAyuda": "18 characters, or 23 with the item.",
+      "elige": "Choose",
+      "depositos": {
+        "C517": "private",
+        "C518": "public type I",
+        "C519": "public type II"
+      },
+      "retornos": {
+        "1241": "tax warehouse",
+        "1242": "tax temporary admission",
+        "1243": "tax inward processing"
+      }
     }
   },
   "classification": {

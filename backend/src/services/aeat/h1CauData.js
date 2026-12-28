@@ -20,6 +20,7 @@ const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
 const { comprobarLoQueLuciNoDeclara } = require('./h1NoGestionado');
 const { ventaADistanciaDe, partidaDeVentaADistancia } = require('./ventaADistanciaH1');
+const { gibraltarDe, vaHaciaGibraltar, ubicacionEnGibraltar, comprobarPreferencia, documentosDeGibraltar, partidaDeGibraltar, envioDeGibraltar } = require('./gibraltarH1');
 const { problemasDelRegimen, sinTributo } = require('./reglasDelRegimen');
 const { regimenEspecialDe, documentosDelRegimen, documentoDelPrecedente, exportacionPrevia, vieneDeOtroRegimen } = require('./regimenEspecial');
 const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
@@ -71,6 +72,8 @@ function aduana(valor) {
 
 /** Ubicacion de las mercancias «ES00RRRRAAAAAA» (14 caracteres, regla ESR0394). */
 function ubicacionDe(expedition) {
+  const enGibraltar = ubicacionEnGibraltar(expedition.declaration);
+  if (enGibraltar) return enGibraltar;
   const declarada = texto(expedition.declaration?.goodsLocation);
   if (declarada && /^(ES00)?[A-Z0-9]{10}$/i.test(declarada)) return `ES00${declarada.slice(-10).toUpperCase()}`;
   const deSumaria = texto(expedition.transport?.summaryDeclaration?.aeat?.location);
@@ -198,7 +201,8 @@ function partes(expedition, declarante, faltan) {
 function garantiasDe(pago, faltan) {
   const { medio, grn, tipoGarantia = '1', regimen, adicional } = pago;
   const solicitado = regimen.slice(0, 2);
-  if (regimen === REGIMEN_SIN_GARANTIA) return [];
+  // El 71 (Gibraltar) lleva la garantia en el documento 9018.
+  if (regimen === REGIMEN_SIN_GARANTIA || solicitado === '71') return [];
   const porRegimen = REGIMENES_CON_GARANTIA.has(solicitado) && adicional !== ADICIONAL_SIN_GARANTIA;
   // Con pago previo al levante (A) no se declara garantia aunque la agencia
   // tenga una configurada: se mostraba «A» junto a una garantia (UAT 16/Nov/2026).
@@ -217,21 +221,21 @@ function entregaDe(expedition, paisExpedicion, faltan) {
   return entrega;
 }
 
-function expedicionDe(expedition, numerosDePartida, faltan) {
+function expedicionDe(expedition, numerosDePartida, modoSinSumaria, faltan) {
   const transporte = expedition.transport || {};
   const modo = String(expedition.transportMode || '').toLowerCase();
   const contenedores = (transporte.containers || []).map((c) => texto(c?.number)).filter(Boolean);
   const ubicacion = ubicacionDe(expedition);
   if (!ubicacion) faltan.push('ubicación de las mercancías (recinto y almacén)');
-  if (!MODO_FRONTERA[modo]) faltan.push('modo de transporte');
+  if (!modoSinSumaria && !MODO_FRONTERA[modo]) faltan.push('modo de transporte');
   // La nacionalidad del medio activo es obligatoria salvo ferrocarril, postal e instalaciones fijas (ESC0931).
   const nacionalidad = texto(transporte.vehicleNationality);
-  if (!nacionalidad && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
+  if (!nacionalidad && regimenDelExpediente(expedition.declaration).slice(0, 2) !== '71' && modo !== 'rail') faltan.push('nacionalidad del medio de transporte en frontera');
   const documento = documentoDeTransporte(expedition, faltan);
 
   return {
     contenedores: contenedores.length > 0,
-    modoFrontera: MODO_FRONTERA[modo],
+    modoFrontera: modoSinSumaria || MODO_FRONTERA[modo],
     masaBruta: (expedition.goods || []).reduce((s, g) => s + (g.grossWeight || 0), 0),
     ucr: texto(expedition.expeditionId),
     // Cada contenedor debe decir que partidas lleva (ESC0907); LUCI no guarda el reparto: todas.
@@ -283,7 +287,8 @@ function avisosDelAdicional(adicional, n, faltan) {
 }
 
 /** Sumaria o, si la mercancia viene de otro regimen, la declaracion que la incluyo en el. */
-function documentosPreviosDe(expedition, good, n, especial, faltan) {
+function documentosPreviosDe(expedition, good, n, { especial, gibraltar }, faltan) {
+  if (gibraltar?.previos) return gibraltar.previos;
   if (vieneDeOtroRegimen(especial.regimen)) return documentoDelPrecedente(especial, good, n, faltan);
   return [...documentoPrevio(expedition, good, faltan), ...exportacionPrevia(especial, good, n)];
 }
@@ -306,7 +311,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     const deducido = ajustes.filter((a) => a.codigo.startsWith('B')).reduce((s, a) => s + a.importe, 0);
     faltan.push(`deducciones de la partida ${n} que no superen su valor (${deducido.toFixed(2)} EUR deducidos sobre ${valorEuros.toFixed(2)} EUR): el valor en aduana no puede ser negativo`);
   }
-  const { especial } = contexto;
+  const { especial, gibraltar } = contexto;
   const importeDe = (codigo) => ajustes.filter((a) => a.codigo === codigo).reduce((s, a) => s + a.importe, 0);
   // Valor estadistico: el de la frontera de la UE (factura + flete y seguro hasta
   // la UE − transporte posterior), sin los demas ajustes (canones, comisiones…).
@@ -318,7 +323,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   // El aviso del derecho por peso ya explica por que no hay tipo: no se piden las dos cosas.
   const porPeso = !contingente && comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
   const venta = partidaDeVentaADistancia(contexto.ventaADistancia, good, { n, valorEuros, medioDePago: contexto.medioDePago }, faltan);
-  const tipoArancel = venta.arancel ? 0 : contingente ? contingente.porcentaje || 0 : porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
+  const tipoArancel = venta.arancel || gibraltar?.preferenciaFija ? 0 : contingente ? contingente.porcentaje || 0 : porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
   const tipoIva = good.vatRate ?? 21;
   const adicional = String(expedition.declaration?.additionalProcedure || '');
   const adicionalDeclarado = /^[A-Z0-9]{3}$/i.test(adicional) && adicional !== '000' ? adicional.toUpperCase() : '';
@@ -349,7 +354,8 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   if (!texto(good.originCountry)) faltan.push(`país de origen de la partida ${n}`);
   avisosDelAdicional(adicional, n, faltan);
   comprobarDestinoFinal(expedition.declaration, good, n, faltan, especial.vincula);
-  const preferencia = venta.preferencia ? venta.preferencia : contingente ? contingente.preferencia : preferenciaDeLaPartida(expedition.declaration, good, n, faltan);
+  const preferencia = venta.preferencia || gibraltar?.preferenciaFija ? venta.preferencia || gibraltar.preferenciaFija : contingente ? contingente.preferencia : preferenciaDeLaPartida(expedition.declaration, good, n, faltan);
+  comprobarPreferencia(gibraltar, { preferencia, origen: texto(good.originCountry)?.toUpperCase(), contingente }, n, faltan);
   const descripcion = texto(good.descriptionEs) || texto(good.description);
   comprobarDescripcion(descripcion, n, faltan);
   comprobarDeforestacion(expedition, good, indice, contexto.deforestacion, contexto.fecha, faltan);
@@ -361,12 +367,13 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     ...documentosC44.justificativos,
     ...plastico.documentos,
     ...documentosDelRegimen(especial, good, n, faltan),
-    ...venta.documentos
+    ...venta.documentos,
+    ...documentosDeGibraltar(gibraltar, good, { n, arancel }, faltan)
   ];
   problemasDelRegimen({ regimen: especial.regimen, adicional: adicionalDeclarado, documentos: documentosJustificativos.map((d) => d.tipo) })
     .forEach((p) => faltan.push(`partida ${n}: ${p}`));
 
-  return {
+  return partidaDeGibraltar(gibraltar, {
     numero: n,
     // El valor estadistico va siempre en euros y es el valor en la frontera de la UE (CIF).
     valorEstadistico: good.statisticalValue && good.statisticalValue !== valor ? good.statisticalValue : valorFrontera,
@@ -380,7 +387,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ]
     },
     origen: texto(good.originCountry)?.toUpperCase(),
-    ...(/^[23]/.test(preferencia) || (/^4/.test(preferencia) && contexto.admiteOrigen4xx) ? { origenPreferencial: texto(good.originCountry)?.toUpperCase() } : {}),
+    ...(/^[23]/.test(preferencia) || (/^4/.test(preferencia) && !gibraltar && contexto.admiteOrigen4xx) ? { origenPreferencial: texto(good.originCountry)?.toUpperCase() } : {}),
     ...(contingente ? { numeroContingente: contingente.numeroOrden } : {}),
     descripcion,
     codigo: {
@@ -402,7 +409,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ...(sinTributo('iva', especial.regimen, adicionalDeclarado) ? [] : [{ tipo: 'B00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoIva, importe: baseIva, cuota: redondear(baseIva * tipoIva / 100) }] }])
     ],
     bultos: [{ tipo: tipoBulto, numero: good.packages?.quantity, marcas: texto(good.packages?.marks) || 'S/M' }],
-    documentosPrevios: documentosPreviosDe(expedition, good, n, especial, faltan),
+    documentosPrevios: documentosPreviosDe(expedition, good, n, contexto, faltan),
     // Factura (N380) y los documentos de la casilla 44 que la agente ha
     // añadido a la partida a partir del Arancel Integrado de la AEAT.
     documentosJustificativos,
@@ -415,7 +422,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     },
     ...(SIN_INDICADORES_DE_VALORACION.has(especial.regimen.slice(0, 2)) ? {} : { indicadoresValoracion: '0000' }),
     referenciasFiscales: clienteDeLaPartida(contexto.entregaExenta, good, n, faltan)
-  };
+  });
 }
 
 /** Garantias que se declaran en el H1: la del expediente o, si no, la de Ajustes de la agencia. */
@@ -466,8 +473,11 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (!texto(decl.lrn) && !texto(lrn)) faltan.push('referencia local de la declaración (LRN)');
   if (goods.length === 0) faltan.push('al menos una partida');
 
-  const paisExpedicion = (texto(expedition.exporter?.country) || texto(goods[0]?.originCountry) || '').toUpperCase() || null;
-  if (!paisExpedicion) faltan.push('país de expedición');
+  const paisDelExportador = (texto(expedition.exporter?.country) || texto(goods[0]?.originCountry) || '').toUpperCase() || null;
+  if (!paisDelExportador) faltan.push('país de expedición');
+  const grnDeclarado = decl.datosRegimen?.garantiaGRN || decl.guaranteeGRN || tenant?.customsConfig?.garantiaGRN;
+  const gibraltar = gibraltarDe({ declaration: decl, regimen: regimenDelExpediente(decl), aduana: aduanaDespacho, paisExpedicion: paisDelExportador, forma: personas.forma, titular: personas.declarante?.id, grn: grnDeclarado }, faltan);
+  const paisExpedicion = gibraltar?.paisExpedicion || paisDelExportador;
   comprobarComercioEspecial(expedition, paisExpedicion, faltan);
   comprobarLoQueLuciNoDeclara(expedition, faltan);
   comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
@@ -475,8 +485,9 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   // En un 42 o 63 la mercancia va a otro Estado miembro: la region es la de ese pais.
   const entregaExenta = entregaExentaDe(decl, faltan);
   const region = entregaExenta ? entregaExenta.region : texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
-  if (!region && !entregaExenta) faltan.push('provincia de destino (código postal del importador)');
-  if (!entregaExenta) comprobarProvinciaDestino(region, aduanaDespacho, faltan);
+  const haciaGibraltar = vaHaciaGibraltar(decl);
+  if (!region && !entregaExenta && !haciaGibraltar) faltan.push('provincia de destino (código postal del importador)');
+  if (!entregaExenta && !haciaGibraltar) comprobarProvinciaDestino(region, aduanaDespacho, faltan);
   const factura = texto(decl.invoiceNumber) || texto(expedition.invoiceNumber);
   if (!factura) faltan.push('número de la factura comercial');
 
@@ -490,8 +501,9 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
 
   const especial = regimenEspecialDe(decl, { aduanaDespacho, titular: personas.declarante?.id }, faltan);
   const ventaADistancia = ventaADistanciaDe(expedition, goods.map((g) => valorEnEuros(g, tipoCambio)), faltan);
+  const autorizaciones = [...especial.autorizaciones, ...(gibraltar?.autorizaciones || [])];
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { ventaADistancia, cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, entregaExenta, especial, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
+  const contexto = { ventaADistancia, gibraltar, cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, entregaExenta, especial, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',
@@ -500,7 +512,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
     modoActivacion: predeclaracion || null,
     // La aduana de presentacion son los ocho primeros caracteres de la ubicacion (ESR0001).
     ...(especial.aduanaSupervision ? { aduanaSupervision: especial.aduanaSupervision } : {}),
-    ...(especial.autorizaciones.length > 0 ? { autorizaciones: especial.autorizaciones } : {}),
+    ...(autorizaciones.length > 0 ? { autorizaciones } : {}),
     aduanaPresentacion: ubicacion ? `ES${ubicacion.slice(2, 8)}` : aduanaDespacho,
     importador: personas.importador,
     declarante: personas.declarante,
@@ -508,7 +520,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
     formaRepresentacion: personas.forma,
     garantias,
     tipoCambio,
-    envio: {
+    envio: envioDeGibraltar(gibraltar, {
       naturalezaTransaccion: String(decl.natureOfTransaction || '11'),
       // La AEAT solo admite divisas con tipo del BCE (error 25001 con MAD, AED…).
       divisa: tipoCambio.sinTipoBce ? 'EUR' : tipoCambio.divisa,
@@ -525,9 +537,9 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
       ],
       // I1033 = S: importador particular (AEAT, Informacion complementaria H1 v3.26, separata 5).
       informacionAdicional: [...(expedition.client?.esParticular ? [{ codigo: 'I1033', texto: 'S' }] : []), ...especial.informacion],
-      expedicion: expedicionDe(expedition, numeros, faltan),
+      expedicion: expedicionDe(expedition, numeros, gibraltar?.modoFrontera, faltan),
       partidas: goods.map((g, i) => partidaDe(expedition, g, i, contexto, faltan))
-    }
+    })
   };
   comprobarLimite5kg(goods.filter((g) => g.impuestoPlastico?.exencion === '1P4')
     .reduce((s, g) => s + (Number(g.impuestoPlastico?.kg) || 0), 0), faltan);

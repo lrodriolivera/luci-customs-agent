@@ -31,7 +31,10 @@ describe('lo que LUCI aún no declara en el H1', () => {
     expect(faltaCon('7100')).toEqual([expect.stringMatching(/Gibraltar/)]);
   });
 
-  test('Gibraltar', () => expect(faltaCon('4000', '5GI')).toEqual([expect.stringMatching(/Gibraltar/)]));
+  test('Gibraltar: ya se declara', () => {
+    expect(faltaCon('4000', '5GI')).toEqual([]);
+    expect(faltaCon('7100', '5GA')).toEqual([]);
+  });
 
   test.each(['Y040', 'Y041', 'Y042'])('%s ya no va en la casilla 44', (tipo) => {
     expect(() => normalizarDocumentosC44([{ tipo, referencia: 'ESB12345678' }])).toThrow(/ya no lo admite/);

@@ -869,6 +869,35 @@
       "gtin": "Codi EAN o GTIN, si en té (C129)",
       "valorIntrinseco": "Valor sense transport en EUR (buit: el de factura)",
       "item": "Partida {{numero}}: {{descripcion}}"
+    },
+    "gibraltar": {
+      "hacia": "Destinació Gibraltar",
+      "desde": "Expedició des de Gibraltar",
+      "haciaAyuda": "Es paga només el dret de duana, sense IVA ni impostos especials. Duanes admeses: {{aduanas}}.",
+      "desdeAyuda": "Duanes admeses: {{aduanas}}. En lliure pràctica s'aplica la preferència 400.",
+      "ubicacionGibraltar": "On es presenta la mercaderia",
+      "ubicacionAyuda": "Tria un magatzem de Gibraltar només si la mercaderia ja hi és o hi entra directament.",
+      "porTierra": "Al recinte espanyol, amb la seua sumària",
+      "fechaEntradaGibraltar": "Data d'entrada a Gibraltar",
+      "motivoGibraltar": "Circumstàncies excepcionals (1249)",
+      "depositoTipo": "Tipus de dipòsit duaner",
+      "depositoNumero": "Número d'autorització del dipòsit",
+      "garantia": "Garantia (GRN)",
+      "garantiaAyuda": "Obligatòria si hi ha deute duaner. Si es deixa buida, s'usa la de l'expedient o la de l'agència.",
+      "documentoGibraltar": "Règim del qual ve a Gibraltar",
+      "mrnGibraltar": "MRN del trànsit T2GI",
+      "mrnAyuda": "18 caràcters, o 23 amb la partida.",
+      "elige": "Tria",
+      "depositos": {
+        "C517": "privat",
+        "C518": "públic de tipus I",
+        "C519": "públic de tipus II"
+      },
+      "retornos": {
+        "1241": "dipòsit fiscal",
+        "1242": "importació temporal fiscal",
+        "1243": "perfeccionament actiu fiscal"
+      }
     }
   },
   "classification": {

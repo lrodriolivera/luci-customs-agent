@@ -10,6 +10,7 @@
  * - Reglamento Delegado (UE) 2026/2152: tasa de gestion de la Union (F00).
  *   http://data.europa.eu/eli/reg_del/2026/2152/oj
  */
+const { vaHaciaGibraltar } = require('./gibraltarH1');
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
 const FUERA_DE_LUCI = 'presenta este H1 fuera de LUCI';
@@ -22,13 +23,10 @@ function comprobarLoQueLuciNoDeclara(expedition, faltan) {
   const solicitado = regimenDelExpediente(declaracion).slice(0, 2);
   const adicional = String(declaracion.additionalProcedure || '').trim().toUpperCase();
 
-  if (solicitado === '53' && !diceElSupuesto(adicional)) {
+  if (solicitado === '53' && adicional !== '5GT' && !diceElSupuesto(adicional)) {
     faltan.push('régimen adicional que dice el supuesto de la importación temporal (D01 a D29, o D51)');
   }
-  if (solicitado === '71') faltan.push(`depósito aduanero (71): en el H1 la AEAT solo lo admite con destino Gibraltar, y LUCI aún no lo declara; ${FUERA_DE_LUCI}`);
-  if (/^5G[ISPTAD]$/.test(adicional)) {
-    faltan.push(`datos del tráfico con Gibraltar (adicional ${adicional}): LUCI aún no los declara; ${FUERA_DE_LUCI}`);
-  }
+  if (solicitado === '71' && !vaHaciaGibraltar(declaracion)) faltan.push(`depósito aduanero (71): en el H1 la AEAT solo lo admite con destino Gibraltar (adicionales 5GA y 5GD); en España se declara en el H2, y LUCI todavía no lo presenta: ${FUERA_DE_LUCI}`);
 }
 
 module.exports = { comprobarLoQueLuciNoDeclara };
