@@ -38,14 +38,14 @@ const ESTADOS_DE_PREPARACION = [
 ];
 const ESTADOS_TRAS_PRESENTAR = ['completed'];
 
+const { arancelPorcentual } = require('../services/taric/arancelPorcentual');
 const TARIC_10 = /^\d{10}$/;
 
 /** Arancel a terceros paises del catalogo TARIC de LUCI, o undefined si no consta. */
 async function arancelDelCatalogo(codigo) {
   if (!TARIC_10.test(String(codigo || ''))) return undefined;
   const taric = await TaricCode.findOne({ code: codigo }).lean();
-  const tipo = taric?.duties?.thirdCountry;
-  return typeof tipo === 'number' ? tipo : undefined;
+  return arancelPorcentual(taric?.duties);
 }
 
 /**

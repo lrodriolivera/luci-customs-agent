@@ -342,6 +342,7 @@
     "nifValidation": "El NIF ha de tenir 8-10 caràcters alfanumèrics",
     "enterDescription": "Introduïu una descripció del producte per classificar",
     "validTaric": "Codi TARIC vàlid",
+    "tariffNotPercentage": "Aranzel: no és un percentatge fix; comprova’l a l’AEAT",
     "tariff": "Aranzel",
     "aiSuggestions": "Suggeriments d'IA",
     "warnings": "Advertiments",

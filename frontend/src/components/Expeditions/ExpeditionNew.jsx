@@ -27,7 +27,14 @@ const NL_CUSTOMS_OFFICES = [
 const MIN_DESCRIPCION_CLASIFICACION = 10
 
 // El arancel a terceros viene del catalogo TARIC (taricInfo), no del modelo.
+// Un derecho que no es un porcentaje (precio de entrada, por peso) llega con un 0
+// que no es el arancel (tomate 0702001007, H1-47).
+const sinPorcentaje = (suggestion) => {
+  const duties = suggestion?.taricInfo?.duties
+  return duties?.thirdCountry === 0 && duties.origen?.fuente === 'no_calculable'
+}
 const arancelDe = (suggestion) => {
+  if (sinPorcentaje(suggestion)) return undefined
   const valor = suggestion?.taricInfo?.duties?.thirdCountry ?? suggestion?.duty_rate
   return typeof valor === 'number' ? valor : undefined
 }
@@ -905,6 +912,9 @@ export default function ExpeditionNew() {
                                 <span className="ml-2 text-sm text-gray-600">
                                   {t('expeditions.tariff')}: {arancelDe(suggestion)}%
                                 </span>
+                              )}
+                              {sinPorcentaje(suggestion) && (
+                                <span className="ml-2 text-sm text-amber-700">{t('expeditions.tariffNotPercentage')}</span>
                               )}
                               {descripcionDe(suggestion) && (
                                 <p className="text-xs text-gray-500 mt-1">{descripcionDe(suggestion)}</p>

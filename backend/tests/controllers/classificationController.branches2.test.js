@@ -1176,7 +1176,7 @@ describe('classificationController - Cobertura de ramas simples', () => {
       );
     });
 
-    test('cuando duties.thirdCountry es undefined, dutyRate es 0%', async () => {
+    test('cuando duties.thirdCountry es undefined, dutyRate queda sin valor (no se inventa un 0 %)', async () => {
       const mockTaric = {
         code: '0807000000',
         isLeaf: true,
@@ -1196,7 +1196,7 @@ describe('classificationController - Cobertura de ramas simples', () => {
       expect(mockTaricService.recordSearch).toHaveBeenCalledWith(
         expect.objectContaining({
           resultSummary: expect.objectContaining({
-            dutyRate: '0%'
+            dutyRate: null
           })
         })
       );

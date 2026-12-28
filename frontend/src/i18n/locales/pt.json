@@ -342,6 +342,7 @@
     "nifValidation": "O NIF deve ter 8-10 caracteres alfanumericos",
     "enterDescription": "Introduza uma descricao do produto para classificar",
     "validTaric": "Codigo TARIC valido",
+    "tariffNotPercentage": "Direito: não é uma percentagem fixa; confirme na AEAT",
     "tariff": "Pauta",
     "aiSuggestions": "Sugestoes de IA",
     "warnings": "Avisos",

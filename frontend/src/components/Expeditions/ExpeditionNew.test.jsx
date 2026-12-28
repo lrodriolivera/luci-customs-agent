@@ -387,7 +387,8 @@ describe('<ExpeditionNew />', () => {
                 verified: true,
                 taricInfo: { description: { es: 'Máquinas portátiles<br>de peso inferior a 10 kg' }, duties: { thirdCountry: 0 } }
               },
-              { code: '8471410000', confidence: 40, verified: false, taricInfo: null }
+              { code: '8471410000', confidence: 40, verified: false, taricInfo: null },
+              { code: '0702001007', confidence: 40, verified: true, taricInfo: { duties: { thirdCountry: 0, origen: { fuente: 'no_calculable' } } } }
             ]
           }
         }
@@ -407,6 +408,8 @@ describe('<ExpeditionNew />', () => {
       expect(screen.getByText('expeditions.tariff: 0%')).toBeInTheDocument()
       // Sin dato de catálogo no se inventa un arancel, y se avisa de que no está verificado.
       expect(screen.getAllByText(/^expeditions\.tariff:/)).toHaveLength(1)
+      // Un derecho por precio de entrada no es un 0 % (H1-47).
+      expect(screen.getByText('expeditions.tariffNotPercentage')).toBeInTheDocument()
       expect(screen.getByText('expeditions.taricNotVerified')).toBeInTheDocument()
     })
 

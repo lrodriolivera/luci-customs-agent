@@ -346,7 +346,7 @@ export default function TaricTreeBrowser({ onCodeSelect }) {
                         <span className="font-mono text-sm font-bold text-gray-900">
                           {item.code}
                         </span>
-                        {isLeafLevel && item.duties?.thirdCountry != null && (
+                        {isLeafLevel && item.duties?.thirdCountry != null && !(item.duties.thirdCountry === 0 && item.duties.origen?.fuente === 'no_calculable') && (
                           <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">
                             {item.duties.thirdCountry}%
                           </span>

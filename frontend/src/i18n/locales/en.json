@@ -342,6 +342,7 @@
     "nifValidation": "Tax ID must be 8-10 alphanumeric characters",
     "enterDescription": "Enter a product description to classify",
     "validTaric": "Valid TARIC code",
+    "tariffNotPercentage": "Duty: not a fixed percentage; check it with the AEAT",
     "tariff": "Tariff",
     "aiSuggestions": "AI Suggestions",
     "warnings": "Warnings",
