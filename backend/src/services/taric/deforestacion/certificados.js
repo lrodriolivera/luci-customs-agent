@@ -43,7 +43,7 @@ const CERTIFICADOS = Object.freeze({
   C718: {
     nombre: 'Producto comercializado en la Unión durante el período transitorio',
     explicacion: 'Exportación o reimportación de un producto que se comercializó por primera vez en la Unión entre el 30 de junio de 2023 y el 30 de diciembre de 2026.',
-    numero: `Número convencional ${CONVENCIONAL_TRANSITORIO}`, formato: new RegExp(`^${CONVENCIONAL_TRANSITORIO}$`), numeroFijo: CONVENCIONAL_TRANSITORIO
+    numero: `Número convencional ${CONVENCIONAL_TRANSITORIO}`, formato: /^99EU9999999999$/, numeroFijo: CONVENCIONAL_TRANSITORIO
   },
   Y129: {
     nombre: 'Mercancía no incluida en el reglamento',
