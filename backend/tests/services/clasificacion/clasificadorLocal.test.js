@@ -52,15 +52,24 @@ describe('clasificador local', () => {
     expect(r.warnings.join(' ')).not.toContain('insuficiente');
   });
 
-  test('con prendas recuerda la nota 9 (sin sexo, las de mujer); con lo demás, no (H1-42)', async () => {
-    TaricCode.find.mockReturnValue({ sort: () => ({ lean: () => Promise.resolve([...HOJAS, { code: '6210300010', legalDescription: 'PRENDAS > Las demás prendas > Anoraks', description: { es: 'Anoraks' } }]) }) });
+  test('una prenda sin sexo indicado no se queda en las de hombre: se devuelve con la nota 9 (H1-42)', async () => {
+    const prenda = (code, texto) => ({ code, legalDescription: `PRENDAS > Prendas de vestir > ${texto}`, description: { es: 'Anoraks' } });
+    const hojas = [...HOJAS, prenda('6210200010', 'Las demás prendas de los tipos citados en la partida 6201'), prenda('6210300010', 'Las demás prendas de los tipos citados en la partida 6202')];
+    TaricCode.find.mockReturnValue({ sort: () => ({ lean: () => Promise.resolve(hojas) }) });
     jest.useFakeTimers({ now: Date.now() + 86400000, doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] }); // caduca el catalogo guardado
-    responder(flujo({ partidas: ['6210'] }), flujo({ code: '6210300010', confidence: 72 }), flujo({ partidas: ['9202'] }), flujo({ code: '9202908000', confidence: 72 }));
-    await clasificarConModeloLocal(MODELO, { description: 'Chaqueta' });
-    await clasificarConModeloLocal(MODELO, { description: 'Instrumento' });
+    const propuesta = () => flujo({ partidas: ['6210'] });
+    const hombre = () => flujo({ code: '6210200010', confidence: 72 });
+
+    responder(propuesta(), hombre(), flujo({ code: '6210300010', confidence: 75 }));
+    const r = await clasificarConModeloLocal(MODELO, { description: 'Chaqueta unisex impermeable' });
+    expect(enviado(2).messages[1].content).toContain('La nota 9 del capitulo manda clasificarla con las de mujeres');
+    expect(r.suggestions[0].code).toBe('6210300010');
+
+    responder(propuesta(), hombre());
+    const caballero = await clasificarConModeloLocal(MODELO, { description: 'Chaqueta de caballero impermeable' });
+    expect(caballero.suggestions[0].code).toBe('6210200010');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
     jest.useRealTimers();
-    expect(enviado(1).messages[1].content).toContain('la nota 9 manda clasificarla con las de mujer');
-    expect(enviado(3).messages[1].content).not.toContain('la nota 9 manda');
   });
 
   test('con menos de 80 de confianza pide comparar', async () => {

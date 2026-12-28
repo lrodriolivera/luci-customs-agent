@@ -21,9 +21,13 @@ const MAX_PARTIDAS = 7;
 const MAX_DESCRIPCION = 2500;
 // Medido dos veces con 64 productos (28/12/2026): con 80 o mas acerto 31 de 31; por debajo, 52 de 97.
 const CONFIANZA_FIABLE = 80;
-// La nota va entre las del capitulo, pero el modelo elegia hombre o mujer al azar (H1-42).
-const NOTA_PRENDAS = '5. Prendas de los capitulos 61 y 62: si la descripcion no dice si es de hombre o de mujer, la nota 9 manda clasificarla con las de mujer o niña, tambien en las subpartidas de la 6113 y la 6210. Dilo en "falta".';
-const llevaPrendas = (partidas) => partidas.some((p) => /^6[12]/.test(p));
+// Notas 9 de los capitulos 61 y 62: una prenda que no se identifica como de hombre
+// o de mujer va con las de mujer. El modelo la lee y aun asi a veces elige las de
+// hombre (H1-42); recordarsela en la peticion no lo mejoro, asi que se comprueba.
+const DE_HOMBRE = /para hombres o niños|partidas? 6[12]01\b/i;
+const DICE_PARA_QUIEN = /\b(hombres?|mujer(es)?|niñ[oa]s?|caballeros?|señoras?|masculin[oa]s?|femenin[oa]s?|men|mens|women|womens|boys?|girls?|ladies|male|female)(?![a-zñ])/i;
+const esPrendaDeHombre = (catalogo, code) => /^6[12]/.test(code)
+  && DE_HOMBRE.test(catalogo.partidas.get(code.slice(0, 4))?.find((h) => h.code === code)?.niveles.join(' > ') || '');
 
 async function proponerPartidas(modelo, catalogo, producto) {
   const r = await preguntarJson(modelo, `${SISTEMA}\n\nPARTIDAS DEL ARANCEL:\n${listaDePartidas(catalogo)}`, `PRODUCTO: ${producto}
@@ -61,12 +65,15 @@ Metodo:
 2. Si es un articulo compuesto o un surtido, RGI 3 b): el caracter esencial.
 3. RGI 6: baja nivel a nivel. Compara solo lineas del mismo nivel (misma sangria): entra en «los demas» si el producto no cumple el texto de ninguna de sus hermanas, aunque dentro de «los demas» haya una linea que lo nombre. Si una nota explicativa cita la variedad o el modelo, siguela. Una linea reservada a caracteristicas concretas (hecho a mano, para un uso, con un peso) solo vale si la descripcion las acredita; si no, la residual «los demas».
 4. Solo valen los codigos entre corchetes.
-${llevaPrendas(partidas) ? NOTA_PRENDAS : ''}
 ${extra}
 JSON: {"code":"10 cifras","alternativa":"10 cifras o null","confidence":0-100,"nota_aplicada":"nota o RGI en que te apoyas","reasoning":"breve, en espanol","falta":"dato que haria cambiar el codigo o null"}`, { razonamiento: TOKENS_RAZONAMIENTO, maxTokens: MAX_TOKENS });
 
   let r = await elegir();
   if (!catalogo.codigos.has(String(r.code))) r = await elegir(`Tu respuesta anterior, ${r.code}, no existe en la lista. Copia uno de los codigos entre corchetes.`);
+  if (!DICE_PARA_QUIEN.test(producto) && esPrendaDeHombre(catalogo, String(r.code))) {
+    const otra = await elegir(`Tu respuesta anterior, ${r.code}, es de prendas para hombres o niños, y la descripcion no dice para quien es. La nota 9 del capitulo manda clasificarla con las de mujeres o niñas: elige el codigo equivalente de esas prendas.`);
+    if (catalogo.codigos.has(String(otra.code))) r = otra;
+  }
   const code = String(r.code);
   if (!catalogo.codigos.has(code)) throw new Error('el modelo local no eligio un codigo del catalogo');
 
