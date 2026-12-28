@@ -39,8 +39,9 @@ describe('AesDatosSalida', () => {
     expect(screen.queryByLabelText('Naturaleza de la transacción')).toBeNull()
     fireEvent.click(screen.getByLabelText('El exportador es un particular'))
     fireEvent.change(screen.getByLabelText('Naturaleza de la transacción'), { target: { value: '21' } })
+    fireEvent.change(screen.getByLabelText('Autorización de despacho por operación'), { target: { value: 'OSRE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar datos del AES' }))
-    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].aes).toMatchObject({ exportadorParticular: true, naturalezaTransaccion: '21' }))
+    await waitFor(() => expect(declarationsAPI.update.mock.calls[0][1].aes).toMatchObject({ exportadorParticular: true, naturalezaTransaccion: '21', autorizacionDespacho: 'OSRE' }))
   })
 
   test('con alcohol pide el régimen de impuestos especiales y lo guarda', async () => {

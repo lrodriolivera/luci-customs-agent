@@ -122,6 +122,22 @@ function contactoDe(contacto, faltan, quien) {
   return c;
 }
 
+/**
+ * Lo que cambia en la cabecera con un exportador particular. Si despacha un
+ * representante, la AEAT exige la autorizacion por operacion (documento 1005,
+ * error 1302): OCRE u OSRE. La elige la agente; no se supone ninguna.
+ */
+function cabeceraDeParticular(aes, forma, faltan) {
+  if (!aes?.exportadorParticular) return {};
+  const autorizacion = texto(aes.autorizacionDespacho);
+  if (forma !== '1' && !autorizacion) faltan.push(falta('autorización de despacho por operación del particular (OCRE u OSRE)', DONDE.declaracion));
+  return {
+    natureOfTransaction: texto(aes.naturalezaTransaccion) || '99',
+    claves: [CLAVE_PARTICULAR],
+    justificativos: forma !== '1' && autorizacion ? [{ tipo: '1005', referencia: autorizacion }] : []
+  };
+}
+
 /** NIF del particular con «ES» delante. Una sociedad no es un particular: necesita EORI. */
 function particularDe(client, faltan) {
   const nif = String(client.nif || client.eori || '').toUpperCase().replace(/[\s.-]/g, '').replace(/^ES/, '');
@@ -393,6 +409,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, 
   const faltan = [];
 
   const personas = partes(exp, tenant, faltan);
+  const particular = cabeceraDeParticular(decl.aes, personas.forma, faltan);
 
   const oficinaExportacion = aduana(decl.customsOffice);
   if (!oficinaExportacion) faltan.push(falta('aduana de exportación', DONDE.declaracion));
@@ -462,7 +479,7 @@ function expeditionToAesData(expedition, { tenant, isPRE = true, cambio = null, 
     customsOfficeExport: oficinaExportacion,
     customsOfficeExit: oficinaSalida,
     exporterEORI: personas.exportador,
-    ...(decl.aes?.exportadorParticular ? { natureOfTransaction: texto(decl.aes.naturalezaTransaccion) || '99', claves: [CLAVE_PARTICULAR] } : {}),
+    ...particular,
     declarantEORI: declarante.id,
     declarantContact: declarante.contacto,
     representative: representante ? { id: representante.id, status: representante.status, contact: representante.contacto } : null,

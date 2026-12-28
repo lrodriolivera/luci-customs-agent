@@ -325,10 +325,16 @@ describe('contenedores, precintos, transporte interior, ruta y seguridad (guía 
 
 describe('exportador particular, sin EORI (AES-10; guía AES V1.26, pp. 76-78 y 90)', () => {
   const base = expedienteAes();
-  const particular = (nif) => expedienteAes({
+  const particular = (nif, autorizacionDespacho = 'OSRE') => expedienteAes({
     client: { ...base.client, nif, eori: undefined },
     representative: { representationType: 'direct' },
-    declaration: { ...base.declaration, aes: { ...base.declaration.aes, exportadorParticular: true, naturalezaTransaccion: '99' } }
+    declaration: { ...base.declaration, aes: { ...base.declaration.aes, exportadorParticular: true, naturalezaTransaccion: '99', autorizacionDespacho } }
+  });
+
+  test('con representante lleva la autorización por operación, documento 1005 (error 1302 de la AEAT)', () => {
+    const xml = buildAESExportXML(expeditionToAesData(particular('89890001K'), { tenant: TENANT_AGENTE }));
+    expect(xml).toMatch(/<ent:type>1005<\/ent:type>\s*<ent:referenceNumber>OSRE</);
+    expect(faltanDe(particular('89890001K', '')).join()).toMatch(/autorización de despacho por operación/);
   });
 
   test('declara su NIF o NIE, la clave I1033 en la cabecera y la naturaleza 99', () => {

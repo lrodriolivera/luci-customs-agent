@@ -62,6 +62,7 @@ function formularioDe(expedition) {
     regimenIiee: aes.regimenIiee || '',
     exportadorParticular: aes.exportadorParticular === true,
     naturalezaTransaccion: aes.naturalezaTransaccion || '99',
+    autorizacionDespacho: aes.autorizacionDespacho || '',
     containers: (t.containers || []).map((c) => ({
       number: c.number || '', sealNumber: c.sealNumber || '', goodsItems: (c.goodsItems || []).join(', ')
     }))
@@ -141,7 +142,8 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
           consignorEori: mayus(form.consignorEori),
           regimenIiee: conIiee ? form.regimenIiee : '',
           exportadorParticular: form.exportadorParticular,
-          naturalezaTransaccion: form.exportadorParticular ? form.naturalezaTransaccion : ''
+          naturalezaTransaccion: form.exportadorParticular ? form.naturalezaTransaccion : '',
+          autorizacionDespacho: form.exportadorParticular ? form.autorizacionDespacho : ''
         },
         containers: form.containers.filter((c) => c.number.trim() || c.sealNumber.trim())
       })
@@ -182,7 +184,18 @@ export default function AesDatosSalida({ expedition, onGuardado }) {
           </p>
         </div>
         {form.exportadorParticular && (
-          <div className="md:col-span-2">
+          <div>
+            <label className="label" htmlFor="aes-autorizacion">Autorización de despacho por operación</label>
+            <select id="aes-autorizacion" className="input" value={form.autorizacionDespacho} onChange={poner('autorizacionDespacho')}>
+              <option value="">Elige una opción</option>
+              <option value="OCRE">OCRE · Con registro electrónico</option>
+              <option value="OSRE">OSRE · Sin registro electrónico</option>
+            </select>
+            <p className="text-xs text-gray-500 mt-1">La AEAT la exige si despacha un representante (documento 1005).</p>
+          </div>
+        )}
+        {form.exportadorParticular && (
+          <div>
             <label className="label" htmlFor="aes-naturaleza">Naturaleza de la transacción</label>
             <select id="aes-naturaleza" className="input" value={form.naturalezaTransaccion} onChange={poner('naturalezaTransaccion')}>
               {NATURALEZAS_PARTICULAR.map(([codigo, texto]) => <option key={codigo} value={codigo}>{codigo} · {texto}</option>)}

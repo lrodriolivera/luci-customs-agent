@@ -32,6 +32,8 @@ const PRECURSORES = ['PREC anexo', 'PREC 11', 'PREC 12'];
 const PIC_COMPLETO = ['PIC anexo I, parte 1', 'PIC anexo I, parte 2', 'PIC anexo I, parte 3', 'PIC 8', ...PRECURSORES];
 const vanJuntos = (id) => {
   if (id === 'PREC anexo') return PRECURSORES;
+  // La tabla de una partida no explica que pasa por debajo del precio de entrada (H1-47).
+  if (id.startsWith('PE ')) return ['PE regla', 'FH 75'];
   return id.startsWith('PIC ') ? PIC_COMPLETO : [];
 };
 const conSusTramites = (ids) => ids.flatMap((id) => [id, ...vanJuntos(id)]);

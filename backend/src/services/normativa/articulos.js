@@ -5,6 +5,8 @@
  * una busqueda por palabras (BM25), porque hay titulos que no dicen de que
  * tratan («Ambito de aplicacion y efectos»), y el numero ONU de la pregunta.
  */
+const { preciosDeEntrada } = require('./preciosDeEntrada');
+
 const EURLEX = 'https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:';
 const MAX_TITULO = 110;
 const TROZO = 1500;
@@ -35,7 +37,7 @@ function entradasDe(norma, { nombre, celex, enlace = `${EURLEX}${celex}`, articu
 let cargado = null;
 function cargar() {
   if (cargado) return cargado;
-  const normas = Object.entries(require('../../data/normativa/articulos.json'));
+  const normas = Object.entries({ ...require('../../data/normativa/articulos.json'), PE: preciosDeEntrada() });
   const articulos = new Map(normas.flatMap(([norma, datos]) => entradasDe(norma, datos)).map((a) => [a.id, a]));
   const buscables = [...articulos.values()].filter((a) => !a.porNumero);
   const indice = normas.map(([norma, { nombre }]) => [

@@ -28,10 +28,12 @@ function normalizarAes(entrada = {}) {
     consignorEori: limpio(entrada.consignorEori).replace(/[\s.-]/g, ''),
     regimenIiee: limpio(entrada.regimenIiee),
     exportadorParticular: entrada.exportadorParticular === true,
-    naturalezaTransaccion: entrada.exportadorParticular === true ? limpio(entrada.naturalezaTransaccion) || '99' : ''
+    naturalezaTransaccion: entrada.exportadorParticular === true ? limpio(entrada.naturalezaTransaccion) || '99' : '',
+    autorizacionDespacho: entrada.exportadorParticular === true ? limpio(entrada.autorizacionDespacho) : ''
   };
   if (aes.inlandTransportMode && !MODOS.has(aes.inlandTransportMode)) errores.push('El modo de transporte interior no es válido');
   if (aes.regimenIiee && !CODIGOS_IIEE_AES.includes(aes.regimenIiee)) errores.push(`El régimen adicional de impuestos especiales debe ser uno de estos: ${CODIGOS_IIEE_AES.join(', ')}`);
+  if (aes.autorizacionDespacho && !['OCRE', 'OSRE'].includes(aes.autorizacionDespacho)) errores.push('La autorización de despacho por operación debe ser OCRE u OSRE');
   if (aes.naturalezaTransaccion && !NATURALEZAS_PARTICULAR.includes(aes.naturalezaTransaccion)) errores.push(`Con un exportador particular, la naturaleza de la transacción debe ser una de estas: ${NATURALEZAS_PARTICULAR.join(', ')}`);
   if (aes.inlandVehicleId.length > 35) errores.push('La identificación del medio de transporte interior admite 35 caracteres');
   if (aes.inlandVehicleNationality && !/^[A-Z]{2}$/.test(aes.inlandVehicleNationality)) errores.push('La nacionalidad del medio interior es un código de país de dos letras (p. ej. ES)');
