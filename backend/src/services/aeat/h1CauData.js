@@ -31,6 +31,11 @@ const {
 } = require('./h1CauReglas');
 
 // Medios de pago que obligan a declarar garantia con regimen 40 (regla C0616).
+// C0616 (Reglas de importacion CAU v4.11): garantia obligatoria con estos regimenes, sea cual sea el pago.
+const REGIMENES_CON_GARANTIA = new Set(['44', '46', '48']);
+const REGIMENES_ESPECIALES = new Set(['44', '46', '48', '51', '53']);
+// C0699: la v4.11, que la exige tambien con las preferencias 4xx, rige en produccion desde el 13/1/2027; en PRE, ya.
+const ORIGEN_PREFERENCIAL_4XX_DESDE = new Date('2027-01-12T23:00:00Z');
 const PAGOS_CON_GARANTIA = new Set(['O', 'R', 'S', 'T', 'U', 'V', 'G']);
 // Tipos de garantia que llevan GRN (regla C0648).
 const GARANTIAS_CON_GRN = new Set(['0', '1', '2', '4']);
@@ -168,6 +173,10 @@ function partes(expedition, declarante, faltan) {
       representante: { id: idAgente, estado: '2', contacto: contactoDe(declarante?.contact, faltan, 'del representante') }
     };
   }
+  const solicitado = regimenDelExpediente(expedition.declaration).slice(0, 2);
+  if (forma !== '1' && idAgente !== idImportador && REGIMENES_ESPECIALES.has(solicitado)) {
+    faltan.push(`forma de representación: con el régimen ${solicitado} la AEAT no admite la indirecta (regla ESR0521); usa la directa`);
+  }
   return {
     forma,
     importador: { id: idImportador },
@@ -176,14 +185,15 @@ function partes(expedition, declarante, faltan) {
   };
 }
 
-/** Garantia segun el medio de pago: solo es obligatoria con pago aplazado (C0616). */
+/** Garantia segun el medio de pago (aplazado) y el regimen solicitado (C0616). */
 function garantiasDe(pago, faltan) {
-  const { medio, grn, tipoGarantia = '1' } = pago;
+  const { medio, grn, tipoGarantia = '1', solicitado } = pago;
+  const porRegimen = REGIMENES_CON_GARANTIA.has(solicitado);
   // Con pago previo al levante (A) no se declara garantia aunque la agencia
   // tenga una configurada: se mostraba «A» junto a una garantia (UAT 16/Nov/2026).
-  if (!PAGOS_CON_GARANTIA.has(medio)) return [];
+  if (!porRegimen && !PAGOS_CON_GARANTIA.has(medio)) return [];
   if (GARANTIAS_CON_GRN.has(String(tipoGarantia)) && !texto(grn)) {
-    faltan.push(`número de garantía (GRN): es obligatorio con el medio de pago «${medio}»`);
+    faltan.push(`número de garantía (GRN): es obligatorio con ${porRegimen ? `el régimen ${solicitado}` : `el medio de pago «${medio}»`}`);
     return [];
   }
   return [{ tipo: String(tipoGarantia), referencias: [{ grn: texto(grn) }] }];
@@ -353,8 +363,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ]
     },
     origen: texto(good.originCountry)?.toUpperCase(),
-    // C0699: obligatorio con las preferencias 2, 3 y 4.
-    ...(/^[234]/.test(preferencia) ? { origenPreferencial: texto(good.originCountry)?.toUpperCase() } : {}),
+    ...(/^[23]/.test(preferencia) || (/^4/.test(preferencia) && contexto.admiteOrigen4xx) ? { origenPreferencial: texto(good.originCountry)?.toUpperCase() } : {}),
     ...(contingente ? { numeroContingente: contingente.numeroOrden } : {}),
     descripcion,
     codigo: {
@@ -397,7 +406,7 @@ function garantiasDelH1(expedition, tenant, faltan = []) {
   const decl = expedition.declaration || {};
   const config = tenant?.customsConfig || {};
   const medio = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
-  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan) };
+  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia, solicitado: regimenDelExpediente(decl).slice(0, 2) }, faltan) };
 }
 
 /** Garantia que se declara, para enseñarla: null si no se declara o falta. */
@@ -458,7 +467,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, fecha };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',

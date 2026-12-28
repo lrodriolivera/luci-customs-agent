@@ -144,9 +144,10 @@ describe('importador no establecido en la Unión (H1-19)', () => {
 
 describe('régimen y regímenes adicionales (H1-07, H1-09)', () => {
   test('44 sin autorización de destino final: se pide; con la nacional, vale', () => {
-    const declaration = { regime: '44' };
-    expect(faltan({ declaration })).toEqual([expect.stringContaining('autorización de destino final de la partida 1')]);
-    expect(faltan({ declaration, goods: [{ ...PARTIDA, documentosC44: [{ tipo: '1501', referencia: 'AUT-1' }] }] })).toEqual([]);
+    const representative = { representationType: 'direct' };
+    const declaration = { regime: '44', guaranteeGRN: '26ESAGL2800000054' };
+    expect(faltan({ representative, declaration })).toEqual([expect.stringContaining('autorización de destino final de la partida 1')]);
+    expect(faltan({ representative, declaration, goods: [{ ...PARTIDA, documentosC44: [{ tipo: '1501', referencia: 'AUT-1' }] }] })).toEqual([]);
   });
   test('F15 exige una declaración CO, que LUCI no presenta', () => {
     expect(faltan({ declaration: { additionalProcedure: 'F15' } })).toEqual([expect.stringContaining('tipo CO')]);
@@ -214,5 +215,34 @@ describe('contingente y derecho adicional en la partida (NI 30/2026)', () => {
 
   test('9CO en solitario no pide la autorización de declaración simplificada', () => {
     expect(() => con({ numeroOrden: '099801', medida: '122' }, { additionalProcedure: '9CO' })).not.toThrow();
+  });
+});
+
+describe('reglas de importación v4.11: garantía y origen preferencial', () => {
+  const con = (declaration, opciones = {}) => expeditionToH1CauData(expediente({ declaration, ...opciones.expediente }), {
+    declarante: { ...AGENTE, representationType: 'indirect' }, cambio: { divisa: 'EUR', tipo: 1 }, mensajeId: 'LUCI-1', ...opciones
+  });
+  const pedido = (...a) => { try { con(...a); return []; } catch (e) { if (!e.faltan) throw e; return e.faltan; } };
+  const GRN = '26ESAGL2800000054';
+
+  test('destino final (44) pide garantía aunque se pague al contado; el 40, no', () => {
+    expect(pedido({ regime: '44', paymentMethod: 'A' })).toEqual(expect.arrayContaining([expect.stringMatching(/GRN.*régimen 44/)]));
+    expect(pedido({ regime: '44', paymentMethod: 'A', guaranteeGRN: GRN }).filter((f) => /GRN/.test(f))).toEqual([]);
+    expect(con({ regime: '40', paymentMethod: 'A', guaranteeGRN: GRN }).garantias).toEqual([]);
+  });
+
+  test('destino final no admite representación indirecta; directa y régimen 40, sí', () => {
+    const indirecta = expect.stringMatching(/ESR0521/);
+    expect(pedido({ regime: '44', guaranteeGRN: GRN })).toEqual(expect.arrayContaining([indirecta]));
+    expect(pedido({ regime: '44', guaranteeGRN: GRN }, { declarante: { ...AGENTE, representationType: 'direct' } })).not.toEqual(expect.arrayContaining([indirecta]));
+    expect(pedido({ regime: '40' })).toEqual([]);
+  });
+
+  test.each([
+    ['300', false, '2026-12-28', true], ['400', true, '2026-12-28', true],
+    ['400', false, '2027-01-12', false], ['400', false, '2027-01-13', true], ['100', true, '2027-01-13', false]
+  ])('preferencia %s, pruebas=%s, %s → lleva origen preferencial: %s', (preference, test, dia, lleva) => {
+    const [p] = con({ preference }, { test, fecha: new Date(`${dia}T10:00:00Z`) }).envio.partidas;
+    expect(p.origenPreferencial).toBe(lleva ? 'CN' : undefined);
   });
 });

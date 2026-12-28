@@ -17,4 +17,13 @@ describe('PET reciclado para contacto con alimentos (Reglamento (UE) 2026/2376)'
     expect(avisoRpet(expediente('3923301010'), new Date('2026-11-17T22:59:00Z'))).toBeNull();
     expect(avisoRpet(expediente('3923301010', '51'), HOY)).toBeNull();
   });
+
+  test('menciona el periodo transitorio solo mientras dura', () => {
+    const texto = (codigo, dia) => avisoRpet(expediente(codigo), new Date(`${dia}T10:00:00Z`)).texto;
+    expect(texto('3924100000', '2026-12-28')).toMatch(/18\/5\/2027/);
+    expect(texto('3924100000', '2026-12-28')).not.toMatch(/18\/2\/2027/);
+    expect(texto('3907610000', '2026-12-28')).toMatch(/18\/2\/2027.*18\/5\/2027/);
+    expect(texto('3924100000', '2027-05-18')).toMatch(/18\/5\/2027/);
+    expect(texto('3924100000', '2027-05-19')).not.toMatch(/versión anterior/);
+  });
 });

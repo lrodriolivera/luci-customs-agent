@@ -11,6 +11,11 @@
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
 const DESDE = new Date('2026-11-17T23:00:00Z'); // 18/11/2026 a las 0:00 en la Peninsula
+// Transitorio (art. 2) para lo que cumple la version anterior del Reglamento 2022/1616.
+const TRANSITORIOS = [
+  { letras: /[AB]/, hasta: new Date('2027-02-18T23:00:00Z'), texto: 'hasta el 18/2/2027 valen las declaraciones A o B aunque no cumplan las normas nuevas' },
+  { letras: /[CP]/, hasta: new Date('2027-05-18T22:00:00Z'), texto: 'hasta el 18/5/2027 puede ir sin declaración C o P' }
+];
 const LIBRE_PRACTICA = new Set(['01', '07', '40', '42', '43', '44', '45', '46', '48', '61', '63', '68']);
 
 /** Codigos NC del cuadro 6 y la declaracion que piden (anexo III). */
@@ -33,9 +38,12 @@ function avisoRpet(expedition, fecha = new Date()) {
     .map((g, i) => ({ n: i + 1, declaracion: declaracionRpet(g.taricCode) }))
     .filter((p) => p.declaracion);
   if (partidas.length === 0) return null;
+  const letras = partidas.map((p) => p.declaracion).join(' ').replace(/ o /g, ' ');
+  const transitorios = TRANSITORIOS.filter((t) => fecha < t.hasta && t.letras.test(letras)).map((t) => t.texto);
+  const plazo = transitorios.length > 0 ? ` Si el producto cumple la versión anterior del Reglamento, ${transitorios.join('; y ')}.` : '';
   return {
     codigo: 'RPET_CONTACTO_ALIMENTARIO',
-    texto: `Si es PET reciclado para contacto con alimentos, hace falta la declaración de conformidad del Reglamento (UE) 2022/1616: ${partidas.map((p) => `partida ${p.n}, declaración ${p.declaracion}`).join('; ')}. Si no lo es, no tienes que hacer nada.`
+    texto: `Si es PET reciclado para contacto con alimentos, hace falta la declaración de conformidad del Reglamento (UE) 2022/1616: ${partidas.map((p) => `partida ${p.n}, declaración ${p.declaracion}`).join('; ')}.${plazo} Si no lo es, no tienes que hacer nada.`
   };
 }
 
