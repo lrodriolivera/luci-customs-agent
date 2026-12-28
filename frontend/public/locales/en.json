@@ -859,6 +859,16 @@
       "item": "Item {{numero}}: {{descripcion}}",
       "documentos": "This procedure requires in box 44: {{lista}}.",
       "unoDeDocumentos": "This procedure requires one of these documents in box 44: {{lista}}."
+    },
+    "distanceSale": {
+      "title": "Distance sale up to EUR 150",
+      "help": "Each line pays EUR 3 of duty and the EUR 2 Union fee. If you claim preferential origin with F53, its rate applies instead of the EUR 3.",
+      "ioss": "Seller's IOSS number",
+      "idComercial": "Commercial identifier or SKU (C127)",
+      "refFabricante": "Manufacturer's reference (C128)",
+      "gtin": "EAN or GTIN code, if any (C129)",
+      "valorIntrinseco": "Value without transport in EUR (empty: invoice value)",
+      "item": "Item {{numero}}: {{descripcion}}"
     }
   },
   "classification": {

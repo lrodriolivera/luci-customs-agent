@@ -19,6 +19,7 @@ const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
 const { comprobarLoQueLuciNoDeclara } = require('./h1NoGestionado');
+const { ventaADistanciaDe, partidaDeVentaADistancia } = require('./ventaADistanciaH1');
 const { problemasDelRegimen, sinTributo } = require('./reglasDelRegimen');
 const { regimenEspecialDe, documentosDelRegimen, documentoDelPrecedente, exportacionPrevia, vieneDeOtroRegimen } = require('./regimenEspecial');
 const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
@@ -316,12 +317,13 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   delContingente.forEach((p) => faltan.push(`partida ${n}: ${p}`));
   // El aviso del derecho por peso ya explica por que no hay tipo: no se piden las dos cosas.
   const porPeso = !contingente && comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
-  const tipoArancel = contingente ? contingente.porcentaje || 0 : porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
+  const venta = partidaDeVentaADistancia(contexto.ventaADistancia, good, { n, valorEuros, medioDePago: contexto.medioDePago }, faltan);
+  const tipoArancel = venta.arancel ? 0 : contingente ? contingente.porcentaje || 0 : porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
   const tipoIva = good.vatRate ?? 21;
   const adicional = String(expedition.declaration?.additionalProcedure || '');
   const adicionalDeclarado = /^[A-Z0-9]{3}$/i.test(adicional) && adicional !== '000' ? adicional.toUpperCase() : '';
   // Un derecho que no se paga ni garantiza (retorno, franquicia…) no se declara ni entra en la base del IVA.
-  const lineasDeArancel = (sinTributo('arancel', especial.regimen, adicionalDeclarado) ? [] : [tipoArancel, ...derechosAdicionales.map((a) => a.porcentaje)])
+  const lineasDeArancel = venta.arancel ? [venta.arancel] : (sinTributo('arancel', especial.regimen, adicionalDeclarado) ? [] : [tipoArancel, ...derechosAdicionales.map((a) => a.porcentaje)])
     .map((tipoImpositivo) => ({ tipoImpositivo, importe: valorAduana, cuota: redondear(valorAduana * tipoImpositivo / 100) }));
   const arancel = redondear(lineasDeArancel.reduce((s, l) => s + l.cuota, 0));
   // Base del IVA = valor en aduana (ya sin el BA) + arancel. El transporte
@@ -339,7 +341,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   // tipo, error 2878 «El tipo correcto es: 0.45»).
   const plastico = plasticoEnH1(good, contexto.medioDePago, n, faltan);
   // Gastos a añadir a la base del IVA (THC, T3…; codigo CA): no son valor en aduana.
-  const baseIva = redondear(valorAduana + arancel + ie.cuota + plastico.cuota + importeDe(CODIGO_BASE_IVA));
+  const baseIva = redondear(valorAduana + arancel + venta.tasa + ie.cuota + plastico.cuota + importeDe(CODIGO_BASE_IVA));
   const tipoBulto = String(good.packages?.type || '').toUpperCase();
   if (!/^[A-Z0-9]{2}$/.test(tipoBulto)) faltan.push(`tipo de bulto (código de dos letras) de la partida ${n}`);
   if (!(good.packages?.quantity > 0)) faltan.push(`número de bultos de la partida ${n}`);
@@ -347,7 +349,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   if (!texto(good.originCountry)) faltan.push(`país de origen de la partida ${n}`);
   avisosDelAdicional(adicional, n, faltan);
   comprobarDestinoFinal(expedition.declaration, good, n, faltan, especial.vincula);
-  const preferencia = contingente ? contingente.preferencia : preferenciaDeLaPartida(expedition.declaration, good, n, faltan);
+  const preferencia = venta.preferencia ? venta.preferencia : contingente ? contingente.preferencia : preferenciaDeLaPartida(expedition.declaration, good, n, faltan);
   const descripcion = texto(good.descriptionEs) || texto(good.description);
   comprobarDescripcion(descripcion, n, faltan);
   comprobarDeforestacion(expedition, good, indice, contexto.deforestacion, contexto.fecha, faltan);
@@ -358,7 +360,8 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     ...(contexto.factura && !conFacturaPropia ? [{ tipo: 'N380', referencia: contexto.factura }] : []),
     ...documentosC44.justificativos,
     ...plastico.documentos,
-    ...documentosDelRegimen(especial, good, n, faltan)
+    ...documentosDelRegimen(especial, good, n, faltan),
+    ...venta.documentos
   ];
   problemasDelRegimen({ regimen: especial.regimen, adicional: adicionalDeclarado, documentos: documentosJustificativos.map((d) => d.tipo) })
     .forEach((p) => faltan.push(`partida ${n}: ${p}`));
@@ -392,6 +395,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     preferencia,
     tributos: [
       ...lineasDeArancel.map((linea) => ({ tipo: 'A00', medioDePago: contexto.medioDePago, bases: [linea] })),
+      ...venta.tributos,
       ...(ie.tributo ? [ie.tributo] : []),
       ...(plastico.tributo ? [plastico.tributo] : []),
       // Con un 42 o 63, o con un adicional de exencion, no se liquida B00.
@@ -402,7 +406,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     // Factura (N380) y los documentos de la casilla 44 que la agente ha
     // añadido a la partida a partir del Arancel Integrado de la AEAT.
     documentosJustificativos,
-    referenciasAdicionales: documentosC44.referencias,
+    referenciasAdicionales: [...documentosC44.referencias, ...venta.referencias],
     ...(especial.vincula?.informacion?.length > 0 ? { informacionAdicional: especial.vincula.informacion } : {}),
     valoracion: {
       metodo: String(expedition.valuation?.method || '1'),
@@ -485,8 +489,9 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const especial = regimenEspecialDe(decl, { aduanaDespacho, titular: personas.declarante?.id }, faltan);
+  const ventaADistancia = ventaADistanciaDe(expedition, goods.map((g) => valorEnEuros(g, tipoCambio)), faltan);
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, entregaExenta, especial, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
+  const contexto = { ventaADistancia, cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, entregaExenta, especial, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',
@@ -511,7 +516,8 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
       entrega: entregaDe(expedition, paisExpedicion, faltan),
       paisExpedicion,
       destino: { pais: entregaExenta ? entregaExenta.paisDestino : 'ES', region },
-      referenciasFiscales: entregaExenta?.cabecera || [],
+      referenciasFiscales: entregaExenta?.cabecera || ventaADistancia?.referenciasFiscales || [],
+      referenciasAdicionales: ventaADistancia?.referenciasAdicionales || [],
       documentosJustificativos: [
         ...(referenciaAutorizacion ? [{ tipo: '1005', referencia: referenciaAutorizacion }] : []),
         // 1017: «Codigo de divisa sin tipo de cambio de referencia en el BCE y cambio aplicado».

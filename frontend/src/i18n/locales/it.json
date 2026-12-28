@@ -859,6 +859,16 @@
       "item": "Articolo {{numero}}: {{descripcion}}",
       "documentos": "Questo regime richiede nella casella 44: {{lista}}.",
       "unoDeDocumentos": "Questo regime richiede nella casella 44 uno di questi documenti: {{lista}}."
+    },
+    "distanceSale": {
+      "title": "Vendita a distanza fino a 150 EUR",
+      "help": "Ogni riga paga 3 EUR di dazio e 2 EUR di tassa dell'Unione. Se chiedi un'origine preferenziale con F53, si applica la sua aliquota al posto dei 3 EUR.",
+      "ioss": "Numero IOSS del venditore",
+      "idComercial": "Identificativo commerciale o SKU (C127)",
+      "refFabricante": "Riferimento del fabbricante (C128)",
+      "gtin": "Codice EAN o GTIN, se presente (C129)",
+      "valorIntrinseco": "Valore senza trasporto in EUR (vuoto: quello di fattura)",
+      "item": "Articolo {{numero}}: {{descripcion}}"
     }
   },
   "classification": {

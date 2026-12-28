@@ -121,7 +121,9 @@ function partida(p) {
     // unidad y cantidad: p. ej. los kg de plastico reciclado del certificado 1135 (AEAT, IMPORT_IEPNR).
     ...lista('SupportingDocument', p.documentosJustificativos, (d) => [
       ...documento(d), el('documentLineItemNumber', d.linea),
-      el('measurementUnitAndQualifier', d.unidad), el('quantity', cantidad(d.cantidad))
+      el('measurementUnitAndQualifier', d.unidad), el('quantity', cantidad(d.cantidad)),
+      // Valor intrinseco de las ventas a distancia (documento 7007).
+      el('currency', d.divisa), el('amount', importe(d.importe))
     ]),
     ...lista('TransportDocument', p.documentosTransporte, (d) => [el('type', d.tipo), el('referenceNumber', d.referencia)]),
     ...lista('AdditionalReference', p.referenciasAdicionales, documento),

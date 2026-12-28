@@ -859,6 +859,16 @@
       "item": "Adição {{numero}}: {{descripcion}}",
       "documentos": "Este regime exige na casa 44: {{lista}}.",
       "unoDeDocumentos": "Este regime exige na casa 44 um destes documentos: {{lista}}."
+    },
+    "distanceSale": {
+      "title": "Venda à distância até 150 EUR",
+      "help": "Cada linha paga 3 EUR de direito e 2 EUR de taxa da União. Se pedir uma origem preferencial com F53, aplica-se a sua taxa em vez dos 3 EUR.",
+      "ioss": "Número IOSS do vendedor",
+      "idComercial": "Identificador comercial ou SKU (C127)",
+      "refFabricante": "Referência do fabricante (C128)",
+      "gtin": "Código EAN ou GTIN, se existir (C129)",
+      "valorIntrinseco": "Valor sem transporte em EUR (vazio: o da fatura)",
+      "item": "Adição {{numero}}: {{descripcion}}"
     }
   },
   "classification": {

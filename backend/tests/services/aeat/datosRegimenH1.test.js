@@ -57,7 +57,9 @@ describe('datos del régimen recibidos de la pantalla', () => {
 
   test('datos del régimen por partida', () => {
     const goods = [{ _id: 'a', itemNumber: 1, regimen: { referenciaMercancia: 'P1' } }, { _id: 'b', itemNumber: 2 }];
-    expect(regimenDePartidas(goods)).toEqual({ a: { referenciaMercancia: 'P1', previoMrn: '', previoPartida: '' }, b: { referenciaMercancia: '', previoMrn: '', previoPartida: '' } });
+    expect(regimenDePartidas(goods)).toMatchObject({ a: { referenciaMercancia: 'P1', previoMrn: '', idComercial: '' }, b: { referenciaMercancia: '', previoPartida: '' } });
+    expect(regimenDePartidasRecibido({ a: { gtin: '8412345678905', valorIntrinseco: '12,50', idComercial: ' SKU ' } }, goods).cambios.map((c) => c.valor)).toEqual(['SKU', '8412345678905', '12.50']);
+    expect(regimenDePartidasRecibido({ a: { gtin: '12', valorIntrinseco: '-1', refFabricante: 'x'.repeat(71) } }, goods).errores).toHaveLength(3);
     expect(regimenDePartidasRecibido({ a: { referenciaMercancia: ' PED 2 ', previoPartida: 3 }, z: { previoMrn: 'x' } }, goods)).toEqual({
       errores: [], cambios: [{ good: goods[0], campo: 'referenciaMercancia', valor: 'PED 2' }, { good: goods[0], campo: 'previoPartida', valor: '3' }]
     });

@@ -4,6 +4,7 @@
  * regimen se comprueba al preparar la declaracion.
  */
 const { CLASES_DE_PREVIO, TIPOS_DESTINO_FINAL, MODOS_AUTORIZACION, UNIDADES, MRN } = require('./regimenEspecial');
+const { normalizarGtin } = require('./h7Identificadores');
 const { limpiarIva, esIvaValido, esIvaDeOtroEstado, ESTADOS_DE_DESTINO } = require('./ivaIntracomunitario');
 
 const ivaEspanol = (nombre) => (v) => {
@@ -44,6 +45,7 @@ const LECTORES = {
   unidadRegimen: unoDe(UNIDADES, 'La unidad de control del régimen es KGM o NAR'),
   aduanaSupervision: conForma(/^[A-Z]{2}[A-Z0-9]{6}$/, 'La aduana de supervisión tiene 8 caracteres (p. ej. ES002801)'),
   garantiaGRN: conForma(/^\d{2}[A-Z]{2}[A-Z0-9]{13}([A-Z]\d{6})?$/, 'El número de garantía (GRN) tiene 17 o 24 caracteres (p. ej. 26ESAGL2800000054)'),
+  ioss: conForma(/^IM\d{10}$/, 'El número IOSS empieza por IM y sigue con 10 cifras'),
   previoClase: unoDe(CLASES_DE_PREVIO, 'La declaración anterior es DUA, DVD, IDA, RUN o TRS'),
   previoMrn: mrn,
   previoFechaFin: fechaFin,
@@ -95,7 +97,23 @@ function clientesPorPartidaRecibidos(porPartida, goods) {
   return { errores, cambios };
 }
 
+const libre = (nombre) => (v) => {
+  const valor = String(v || '').trim();
+  return valor.length > 70 ? { error: `${nombre} admite 70 caracteres` } : { valor };
+};
+
 const LECTORES_DE_PARTIDA = {
+  // Ventas a distancia (F48, F53).
+  idComercial: libre('el identificador comercial'),
+  refFabricante: libre('la referencia del fabricante'),
+  gtin: (v) => {
+    const valor = String(v || '').replace(/[\s-]/g, '');
+    return valor && !normalizarGtin(valor) ? { error: 'el código EAN o GTIN no es válido' } : { valor };
+  },
+  valorIntrinseco: (v) => {
+    const valor = String(v ?? '').trim().replace(',', '.');
+    return valor && !/^\d{1,6}(\.\d{1,2})?$/.test(valor) ? { error: 'el valor intrínseco es un importe en euros con dos decimales' } : { valor };
+  },
   referenciaMercancia: (v) => {
     const valor = String(v || '').trim();
     return valor && !/^[\w./ -]{1,19}$/.test(valor) ? { error: 'la referencia de la mercancía admite 19 letras, cifras, puntos, barras o guiones' } : { valor };
