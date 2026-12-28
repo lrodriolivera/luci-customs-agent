@@ -777,6 +777,16 @@
       "CIM": "Carta de port ferroviària (CIM)"
     },
     "h1Guarantee": "Garantia que es declara: {{grn}}",
+    "quota": {
+      "title": "Contingent i salvaguarda",
+      "choose": "Número d'ordre del contingent",
+      "placeholder": "Sense triar",
+      "placeholderRequired": "Tria el contingent (obligatori)",
+      "option": "{{orden}} · {{derecho}} · preferència {{preferencia}} · {{origen}}",
+      "outside": "Declarar fora de contingent i pagar el dret addicional",
+      "balance": "Saldo publicat: {{cantidad}} {{unidad}} (consultat el {{fecha}}). No garantix l'assignació.",
+      "error": "No s'ha pogut guardar el contingent"
+    },
     "deforestation": {
       "title": "Certificat de desforestació (EUDR)",
       "required": "L’AEAT no admet la declaració d’esta partida sense un certificat del Reglament (UE) 2023/1115. Tria la situació de la mercaderia.",

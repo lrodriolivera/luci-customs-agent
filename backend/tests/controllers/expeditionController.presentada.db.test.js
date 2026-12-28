@@ -93,6 +93,7 @@ describe('las otras vías que cambian una partida', () => {
     ['clasificación', applyClassification, (e) => ({ body: { expeditionId: e._id, itemIndex: 0, taricCode: '0901110000' } })],
     ['arancel de la AEAT', ctrl.applyAeatRates, (e) => ({ params: { id: e._id, goodId: String(e.goods[0]._id) } })],
     ['casilla 44', ctrl.setDocumentosC44, (e) => ({ params: { id: e._id, goodId: String(e.goods[0]._id) }, body: { documentos: [] } })],
+    ['contingente', ctrl.setContingente, (e) => ({ params: { id: e._id, goodId: String(e.goods[0]._id) }, body: { fueraDeContingente: true } })],
     ['impuesto especial', ctrl.setImpuestoEspecial, (e) => ({ method: 'DELETE', params: { id: e._id, goodId: String(e.goods[0]._id) } })]
   ])('%s', async (_nombre, fn, peticion) => {
     const exp = await presentada();

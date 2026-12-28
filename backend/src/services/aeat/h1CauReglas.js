@@ -186,7 +186,7 @@ function avisosDeLaPreferencia(expedition) {
   const pideContingente = preferencia.endsWith('20');
   const conMedida = (g) => ['preferencia', 'union'].includes(clasePorMedida(g));
   const incoherentes = partidasQue(expedition, (g) => conMedida(g) && /^14[367]/.test(g.aeatTariff.medidaArancel) !== pideContingente);
-  const sinContrastar = partidasQue(expedition, (g) => clasePorMedida(g) === null);
+  const sinContrastar = partidasQue(expedition, (g) => clasePorMedida(g) === null && !g.contingente?.numeroOrden);
   return [
     incoherentes && {
       codigo: 'CONTINGENTE_INCOHERENTE',

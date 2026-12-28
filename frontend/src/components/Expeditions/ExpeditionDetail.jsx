@@ -37,6 +37,8 @@ import MedidasAeat, { preferenciaElegida } from '../Classification/MedidasAeat'
 import DocumentosC44 from './DocumentosC44'
 import CertificadoDeforestacion from './CertificadoDeforestacion'
 import { useDeforestacion } from './useDeforestacion'
+import ContingentePartida from './ContingentePartida'
+import { useContingentes } from './useContingentes'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
 import { propuestasC44, esDeOtraOperacion, DEFORESTACION } from './propuestasC44'
 import H1Preview from './H1Preview'
@@ -631,6 +633,8 @@ export default function ExpeditionDetail() {
   // proponen para la casilla 44.
   const [medidasAeatPorPartida, setMedidasAeatPorPartida] = useState({})
   const deforestacion = useDeforestacion(id, expedition)
+  const contingentes = useContingentes(id, expedition)
+  const [savingContingente, setSavingContingente] = useState(null)
   const [savingTransport, setSavingTransport] = useState(false)
   // Documento recien subido que LUCI debe leer en cuanto aparezca en la lista.
   const [documentToRead, setDocumentToRead] = useState(null)
@@ -716,6 +720,18 @@ export default function ExpeditionDetail() {
       toast.error(error.response?.data?.error || t('expeditions.excise.error'))
     } finally {
       setSavingIiee(null)
+    }
+  }
+
+  const handleSaveContingente = async (goodId, eleccion) => {
+    setSavingContingente(goodId)
+    try {
+      const response = await expeditionsAPI.setContingente(id, goodId, eleccion)
+      setExpedition(response.data?.data || response.data)
+    } catch (error) {
+      toast.error(error.response?.data?.error || t('expeditions.quota.error'))
+    } finally {
+      setSavingContingente(null)
     }
   }
 
@@ -1169,6 +1185,13 @@ export default function ExpeditionDetail() {
                       onSave={canEditGoods && item._id ? (datos) => handleImpuestoEspecial(item._id, datos) : undefined}
                       onRemove={canEditGoods && item._id ? () => handleImpuestoEspecial(item._id, null) : undefined}
                       saving={savingIiee === item._id}
+                    />
+                  )}
+                  {canEditGoods && contingentes[item._id] && (
+                    <ContingentePartida
+                      estado={contingentes[item._id]}
+                      onSave={(eleccion) => handleSaveContingente(item._id, eleccion)}
+                      saving={savingContingente === item._id}
                     />
                   )}
                   {canEditGoods && deforestacion[item._id] && (

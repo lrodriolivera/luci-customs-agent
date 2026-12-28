@@ -92,6 +92,7 @@ function partida(p) {
     grupo('Origin', [el('countryOfOrigin', p.origen), el('countryOfPreferentialOrigin', p.origenPreferencial)]),
     grupo('Commodity', [
       el('descriptionOfGoods', p.descripcion),
+      el('quotaOrderNumber', p.numeroContingente),
       grupo('CommodityCode', [
         el('harmonizedSystemSubheadingCode', codigo.sa6),
         el('combinedNomenclatureCode', codigo.nc2),

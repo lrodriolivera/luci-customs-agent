@@ -12,6 +12,7 @@ jest.mock('../../src/services/emailService', () => ({}));
 jest.mock('../../src/services/aiService', () => ({}));
 
 const { Expedition, TaricCode } = require('../../src/models');
+const TaricQuotaMeasure = require('../../src/models/TaricQuotaMeasure');
 const ctrl = require('../../src/controllers/expeditionController');
 
 usarBaseDeDatosEnMemoria();
@@ -376,5 +377,50 @@ describe('getDeforestacion', () => {
     expect(res.body.data).toEqual([expect.objectContaining({ goodId: String(exp.goods[0]._id), medida: '776', cumplida: false })]);
     expect(res.body.data[0].certificados.map((c) => c.tipo)).toEqual(['C716', 'Y132']);
     expect((await pedir(usuario(), exp)).body.success).toBe(false);
+  });
+});
+
+describe('setContingente', () => {
+  const elegir = (user, exp, body, goodId = String(exp.goods[0]._id)) => {
+    const res = crearRes();
+    return ctrl.setContingente({ params: { id: String(exp._id), goodId }, body, user, tenantId: user.tenantId }, res).then(() => res);
+  };
+  const preparar = async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    const { taricCode, originCountry } = exp.goods[0];
+    await TaricQuotaMeasure.create({
+      codigo: taricCode, prefijo: taricCode, orden: '099801', tipo: '122', origen: originCountry, baseLegal: 'Regulation 1457/26',
+      desde: '20200101', hasta: '', derecho: '3.000 %', porcentaje: 3, certificados: [], excluidos: [], lote: 'x'
+    });
+    return { user, exp };
+  };
+
+  test('guarda el número de orden con su derecho y lo deja en el historial', async () => {
+    const { user, exp } = await preparar();
+    const res = await elegir(user, exp, { numeroOrden: '099801', medida: '122' });
+    expect(res.statusCode).toBe(200);
+    const guardado = await Expedition.findById(exp._id);
+    expect(guardado.goods[0].contingente).toMatchObject({ numeroOrden: '099801', medida: '122' });
+    expect(guardado.goods[0].dutyRate).toBe(3);
+    expect(guardado.timeline.find((t) => t.action === 'quota_updated').description).toBe('Partida 1: contingente 099801');
+  });
+
+  test('al quitarlo no se queda el derecho del contingente', async () => {
+    const { user, exp } = await preparar();
+    await elegir(user, exp, { numeroOrden: '099801', medida: '122' });
+    await elegir(user, exp, { fueraDeContingente: true });
+    const guardado = await Expedition.findById(exp._id);
+    expect(guardado.goods[0].contingente.fueraDeContingente).toBe(true);
+    expect(guardado.goods[0].contingente.numeroOrden).toBeUndefined();
+    expect(guardado.goods[0].dutyRate).not.toBe(3);
+  });
+
+  test('rechaza un número mal escrito o que no es de esa mercancía, y el expediente de otra empresa', async () => {
+    const { user, exp } = await preparar();
+    expect((await elegir(user, exp, { numeroOrden: '99801', medida: '122' })).statusCode).toBe(400);
+    expect((await elegir(user, exp, { numeroOrden: '090254', medida: '122' })).statusCode).toBe(422);
+    expect([403, 404]).toContain((await elegir(usuario(), exp, { fueraDeContingente: true })).statusCode);
+    expect((await Expedition.findById(exp._id)).goods[0].contingente?.numeroOrden).toBeUndefined();
   });
 });

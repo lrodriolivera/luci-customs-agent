@@ -10,6 +10,7 @@ const PARTIDA = {
   itemNumber: 1, description: 'Ropa de cama de punto', taricCode: '6302100000', originCountry: 'CN', grossWeight: 995, netWeight: 900,
   invoiceValue: 10000, currency: 'EUR', dutyRate: 12, vatRate: 21, packages: { quantity: 90, type: 'CT' }
 };
+const CONTINGENTE = { numeroOrden: '099801', medida: '122', porcentaje: 0, preferencia: '120', certificados: [], saldo: null };
 const PREFERENCIAL = { ...PARTIDA, originCountry: 'VN', dutyRate: 0, aeatTariff: { medidaArancel: '142-PREF', dutyRate: 0 } };
 
 function expediente(cambios = {}) {
@@ -80,7 +81,7 @@ describe('preferencia del SPG (2xx) coherente con el origen y la medida (H1-12)'
   const conPreferencia = (preference, good) => faltan({ declaration: { preference }, goods: [good] });
 
   test('Egipto no es del SPG: 220 y 200 se rechazan, con o sin medida aplicada; 300 vale', () => {
-    expect(conPreferencia('220', partida('EG', {}))).toEqual([expect.stringMatching(/220 es del Sistema de Preferencias Generalizadas.*EG no es país beneficiario/)]);
+    expect(conPreferencia('220', partida('EG', {}))).toEqual([expect.stringMatching(/preferencia 220 es la de un contingente/), expect.stringMatching(/220 es del Sistema de Preferencias Generalizadas.*EG no es país beneficiario/)]);
     expect(conPreferencia('200', partida('EG'))).toEqual([expect.stringContaining('EG no es país beneficiario')]);
     expect(conPreferencia('300', partida('EG', {}))).toEqual([]);
   });
@@ -179,4 +180,39 @@ test('unidades suplementarias que exige la AEAT (medida 109): se piden aunque el
   expect(faltan(con({}))).toEqual([expect.stringContaining('unidades suplementarias de la partida 1')]);
   expect(faltan(con({ supplementaryUnits: 25 }))).toEqual([]);
   expect(faltan(con({ taricCode: '6302210089' }))).toEqual([]);
+});
+
+describe('contingente y derecho adicional en la partida (NI 30/2026)', () => {
+  const exigencia = {
+    candidatos: [CONTINGENTE, { ...CONTINGENTE, numeroOrden: '090255', medida: '143', preferencia: '320' }], obligatorio: false, alDia: true, fusion: null,
+    adicionales: [{ medida: '696', norma: 'Reglamento (UE) 2026/1384', porcentaje: 50 }]
+  };
+  const con = (contingente, declaration) => {
+    const exp = expediente({ declaration, goods: [{ ...PARTIDA, dutyRate: 0, contingente }] });
+    return expeditionToH1CauData(exp, {
+      declarante: { ...AGENTE, representationType: 'indirect' }, cambio: { divisa: 'EUR', tipo: 1 }, mensajeId: 'LUCI-1', contingentes: [exigencia]
+    });
+  };
+
+  test('con contingente: número de orden, preferencia de su medida y sin adicional', () => {
+    const [p] = con({ numeroOrden: '099801', medida: '122' }).envio.partidas;
+    expect([p.numeroContingente, p.preferencia, p.origenPreferencial, p.tributos.map((t) => t.tipo)]).toEqual(['099801', '120', undefined, ['A00', 'B00']]);
+  });
+
+  test('un contingente de acuerdo declara también el país de origen preferencial', () => {
+    const [p] = con({ numeroOrden: '090255', medida: '143' }).envio.partidas;
+    expect([p.preferencia, p.origenPreferencial]).toEqual(['320', 'CN']);
+  });
+
+  test('fuera de contingente: el 50 % va en otro A00 y entra en la base del IVA', () => {
+    const [p] = con({ fueraDeContingente: true }).envio.partidas;
+    expect(p.tributos.map((t) => [t.tipo, t.bases[0].tipoImpositivo, t.bases[0].cuota])).toEqual([['A00', 0, 0], ['A00', 50, 5000], ['B00', 21, 3150]]);
+    expect(p.numeroContingente).toBeUndefined();
+  });
+
+  test('sin elegir no se presenta', () => expect(() => con(undefined)).toThrow(/elige el contingente o confirma/));
+
+  test('9CO en solitario no pide la autorización de declaración simplificada', () => {
+    expect(() => con({ numeroOrden: '099801', medida: '122' }, { additionalProcedure: '9CO' })).not.toThrow();
+  });
 });
