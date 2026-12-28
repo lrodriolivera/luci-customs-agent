@@ -84,6 +84,19 @@ function interpretarCondiciones(texto) {
   return [...grupos.values()].filter((g) => g.certificados.length > 0);
 }
 
+// Medidas de un reglamento sin fecha de fin (CBAM, Reglamento (UE) 2023/956) que el
+// TARIC renueva cada año: la fecha del fichero es la de un certificado (Y238), no la suya.
+const TIPOS_PERMANENTES = new Set(['775']);
+
+/**
+ * Si una medida sigue rigiendo aunque su fecha de fin haya pasado: caduca el
+ * ultimo mes que conocemos (`mes`, «AAAA-MM») y la renovacion aun no se ha cargado.
+ */
+function sigueRigiendo({ tipo, hasta }, mes, hoy) {
+  const cargado = String(mes || '').replace('-', '');
+  return TIPOS_PERMANENTES.has(tipo) && !!hasta && hasta < hoy && cargado < hoy.slice(0, 6) && hasta.slice(0, 6) === cargado;
+}
+
 /**
  * Medidas de control vigentes en una fecha o que empezaran despues, a partir de
  * las filas del fichero (la primera es la cabecera). Las futuras se guardan con
@@ -110,7 +123,7 @@ function leerMedidasControl(filas, { fecha = new Date(), flujo = 'import', tipos
     if (!esMedidaDeControl(tipo) || (tipos && !tipos.includes(tipo))) continue;
     const desde = fechaOrdenable(valor(fila, c.desde));
     const hasta = fechaOrdenable(valor(fila, c.hasta));
-    if (hasta && hasta < hoy) continue;
+    if (hasta && hasta < hoy && !TIPOS_PERMANENTES.has(tipo)) continue;
     const codigo = valor(fila, c.codigo);
     medidas.push({
       codigo,
@@ -208,5 +221,5 @@ function medidasPara(codigo, pais, medidas, { areas = {}, exclusiones = {} } = {
 
 module.exports = {
   esMedidaDeControl, interpretarCondiciones, leerMedidasControl, leerExclusiones, leerAreas, leerDescripciones,
-  medidasPara, prefijoDe, prefijosDe, gruposDe, claveDeMedida, fechaOrdenable, hoyOrdenable
+  sigueRigiendo, medidasPara, prefijoDe, prefijosDe, gruposDe, claveDeMedida, fechaOrdenable, hoyOrdenable
 };
