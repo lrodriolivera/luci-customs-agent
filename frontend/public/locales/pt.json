@@ -810,6 +810,55 @@
       "addAnother": "Adicionar outro certificado (por exemplo, outra declaração de diligência devida)",
       "placeholder": "Escolha uma opção…",
       "add": "Adicionar {{tipo}} à adição"
+    },
+    "specialRegime": {
+      "title": "Dados do regime",
+      "choose": "Escolha",
+      "autorizacionModo": "Autorização do regime",
+      "autorizacionNumero": "Número da autorização",
+      "modos": {
+        "simplificada": "Simplificada, com esta declaração",
+        "simplificadaFiscal": "Simplificada fiscal (Canárias)",
+        "numero": "Concedida, com número"
+      },
+      "destinoFinalAyuda": "Se for a nacional por medida TARIC, deixe vazio e junte o documento 1501, 1502 ou 1503 na casa 44.",
+      "tipoDestinoFinal": "Tipo de destino especial",
+      "destinos": {
+        "N990": "destino especial",
+        "C990": "navios e plataformas",
+        "D019": "antidumping"
+      },
+      "ultimacionModo": "Autorização do regime que termina",
+      "ultimacionNumero": "Número da autorização que termina",
+      "unidadRegimen": "A autorização é controlada por",
+      "unidades": {
+        "KGM": "Quilogramas",
+        "NAR": "Unidades"
+      },
+      "aduanaSupervision": "Estância aduaneira de controlo",
+      "aduanaSupervisionAyuda": "Vazio: a estância de importação.",
+      "garantiaGRN": "Garantia do regime (GRN)",
+      "garantiaGRNAyuda": "Vazio: a garantia da agência. Tem de cobrir este regime.",
+      "previoClase": "Declaração anterior",
+      "clases": {
+        "DUA": "importação",
+        "DVD": "entreposto",
+        "IDA": "colocação em entreposto aduaneiro",
+        "RUN": "entreposto, sistema anterior",
+        "TRS": "transferência entre entrepostos"
+      },
+      "previoMrn": "MRN da declaração anterior",
+      "previoMrnExportacion": "MRN da exportação",
+      "previoFechaFin": "Fim do prazo do regime anterior",
+      "previoFechaFinAyuda": "A data fixada na autorização.",
+      "partida": {
+        "referenciaMercancia": "Referência da mercadoria",
+        "previoPartida": "Adição da declaração anterior",
+        "previoMrn": "MRN, se for outra declaração"
+      },
+      "item": "Adição {{numero}}: {{descripcion}}",
+      "documentos": "Este regime exige na casa 44: {{lista}}.",
+      "unoDeDocumentos": "Este regime exige na casa 44 um destes documentos: {{lista}}."
     }
   },
   "classification": {

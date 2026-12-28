@@ -810,6 +810,55 @@
       "addAnother": "Add another certificate (for example, another due diligence statement)",
       "placeholder": "Choose an option…",
       "add": "Add {{tipo}} to the item"
+    },
+    "specialRegime": {
+      "title": "Procedure details",
+      "choose": "Choose",
+      "autorizacionModo": "Procedure authorisation",
+      "autorizacionNumero": "Authorisation number",
+      "modos": {
+        "simplificada": "Simplified, with this declaration",
+        "simplificadaFiscal": "Simplified, tax only (Canary Islands)",
+        "numero": "Granted, with a number"
+      },
+      "destinoFinalAyuda": "For the national authorisation by TARIC measure, leave this empty and add document 1501, 1502 or 1503 in box 44.",
+      "tipoDestinoFinal": "End-use type",
+      "destinos": {
+        "N990": "end use",
+        "C990": "ships and platforms",
+        "D019": "anti-dumping"
+      },
+      "ultimacionModo": "Authorisation of the procedure being discharged",
+      "ultimacionNumero": "Number of the authorisation being discharged",
+      "unidadRegimen": "The authorisation is controlled by",
+      "unidades": {
+        "KGM": "Kilograms",
+        "NAR": "Units"
+      },
+      "aduanaSupervision": "Supervising customs office",
+      "aduanaSupervisionAyuda": "Empty: the customs office of import.",
+      "garantiaGRN": "Procedure guarantee (GRN)",
+      "garantiaGRNAyuda": "Empty: the agency's guarantee. It must cover this procedure.",
+      "previoClase": "Previous declaration",
+      "clases": {
+        "DUA": "import",
+        "DVD": "warehouse",
+        "IDA": "entry into customs warehouse",
+        "RUN": "warehouse, former system",
+        "TRS": "transfer between warehouses"
+      },
+      "previoMrn": "MRN of the previous declaration",
+      "previoMrnExportacion": "Export MRN",
+      "previoFechaFin": "End of the previous procedure's period",
+      "previoFechaFinAyuda": "The date set in the authorisation.",
+      "partida": {
+        "referenciaMercancia": "Goods reference",
+        "previoPartida": "Item in the previous declaration",
+        "previoMrn": "MRN, if it is another declaration"
+      },
+      "item": "Item {{numero}}: {{descripcion}}",
+      "documentos": "This procedure requires in box 44: {{lista}}.",
+      "unoDeDocumentos": "This procedure requires one of these documents in box 44: {{lista}}."
     }
   },
   "classification": {

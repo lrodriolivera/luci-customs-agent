@@ -8,15 +8,23 @@ const {
 } = require('../../src/config/regimenesH1');
 
 describe('combinaciones de régimen solicitado + precedente', () => {
-  test('incluye todos los códigos de la columna H1 del anexo B con precedente 00', () => {
+  test('con precedente 00, los que la AEAT admite: ni 43, 45, 61, 63 ni 68 (error 50317)', () => {
     const conCero = COMBINACIONES.filter((c) => c.precedente === '00').map((c) => c.solicitado);
-    expect(conCero).toEqual(expect.arrayContaining(['01', '07', '40', '42', '43', '44', '45', '46', '48', '61', '63', '68']));
+    expect([...conCero].sort()).toEqual(['01', '07', '40', '42', '44', '46', '48', '51', '53', '71']);
   });
 
   test('40.00 lleva la descripción oficial y su fuente', () => {
     const c = combinacionH1('4000');
     expect(c).toMatchObject({ solicitado: '40', precedente: '00', descripcion: 'Despacho a libre práctica con despacho simultáneo a consumo de mercancías' });
-    expect(c.fuente).toMatch(/2015\/2447/);
+    expect(c.fuente).toMatch(/H1REG371/);
+  });
+
+  test('cada combinación dice qué hay que pedir', () => {
+    expect(combinacionH1('5100')).toMatchObject({ vincula: 'IPO', desvincula: '', previo: null });
+    expect(combinacionH1('4051')).toMatchObject({ vincula: '', desvincula: 'IPO', previo: 'fecha' });
+    expect(combinacionH1('4071')).toMatchObject({ previo: 'mrn' });
+    expect(combinacionH1('6110')).toMatchObject({ previo: 'exportacion', unoDeDocumentos: expect.arrayContaining(['1220']) });
+    expect(COMBINACIONES.every((x) => x.descripcion)).toBe(true);
   });
 
   test('admite combinaciones con precedente respaldadas por la AEAT (40.71, 40.51, 40.53)', () => {

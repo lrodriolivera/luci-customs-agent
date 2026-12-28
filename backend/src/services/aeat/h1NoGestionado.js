@@ -13,11 +13,10 @@
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
 const VENTA_A_DISTANCIA = ['F48', 'F49', 'F53'];
-const REGIMENES_ESPECIALES = { 51: 'perfeccionamiento activo', 53: 'importación temporal', 71: 'depósito aduanero' };
 const FUERA_DE_LUCI = 'presenta este H1 fuera de LUCI';
 
 /** Importacion temporal: el adicional que dice en que supuesto se ampara (D01-D29 o D51). */
-const ampliaImportacionTemporal = (adicional) => /^D(0[1-9]|1\d|2\d|51)$/.test(adicional);
+const diceElSupuesto = (adicional) => /^D(0[1-9]|1\d|2\d|51)$/.test(adicional);
 
 function comprobarLoQueLuciNoDeclara(expedition, faltan) {
   const declaracion = expedition.declaration || {};
@@ -27,11 +26,10 @@ function comprobarLoQueLuciNoDeclara(expedition, faltan) {
   if (VENTA_A_DISTANCIA.includes(adicional)) {
     faltan.push(`datos de la venta a distancia (${adicional}): LUCI todavía no puede presentarla en un H1, porque faltan la preferencia 500, la referencia Y126 y la tasa de la Unión (F00); si el envío no supera 150 EUR, usa el H7`);
   }
-  if (REGIMENES_ESPECIALES[solicitado]) {
-    const sinSupuesto = solicitado === '53' && !ampliaImportacionTemporal(adicional)
-      ? ', y el régimen adicional que dice el supuesto (D01 a D29, o D51)' : '';
-    faltan.push(`autorización y garantía del régimen ${solicitado} (${REGIMENES_ESPECIALES[solicitado]})${sinSupuesto}: LUCI aún no las declara; ${FUERA_DE_LUCI}`);
+  if (solicitado === '53' && !diceElSupuesto(adicional)) {
+    faltan.push('régimen adicional que dice el supuesto de la importación temporal (D01 a D29, o D51)');
   }
+  if (solicitado === '71') faltan.push(`depósito aduanero (71): en el H1 la AEAT solo lo admite con destino Gibraltar, y LUCI aún no lo declara; ${FUERA_DE_LUCI}`);
   if (/^5G[ISPTAD]$/.test(adicional)) {
     faltan.push(`datos del tráfico con Gibraltar (adicional ${adicional}): LUCI aún no los declara; ${FUERA_DE_LUCI}`);
   }

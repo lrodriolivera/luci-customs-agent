@@ -10,7 +10,7 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
-const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos } = require('../services/aeat/datosRegimenH1');
+const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos, regimenDePartidas, regimenDePartidasRecibido } = require('../services/aeat/datosRegimenH1');
 const { ESTADOS_DE_DESTINO, REGIONES_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
 const { anulablePorServicio } = require('../services/aeat/h1CauAnulacion');
@@ -275,6 +275,7 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     // Lo que pide el regimen elegido (42 y 63: numeros de IVA y Estado de destino).
     datosRegimen: datosRegimenDe(expedition.declaration),
     clientesIva: Object.fromEntries((expedition.goods || []).map((g) => [String(g._id), g.ivaCliente || ''])),
+    regimenPartidas: regimenDePartidas(expedition.goods),
     partidas: (expedition.goods || []).map((g, i) => ({ id: String(g._id), numero: g.itemNumber || i + 1, descripcion: g.descriptionEs || g.description || '' })),
     estadosDeDestino: ESTADOS_DE_DESTINO,
     regionesDeDestino: REGIONES_DE_DESTINO
@@ -551,7 +552,8 @@ const updateH1Data = async (req, res) => {
     errores.push(...regimen.errores);
     const propios = datosRegimenRecibidos(req.body?.datosRegimen);
     const clientes = clientesPorPartidaRecibidos(req.body?.clientesIva, expedition.goods);
-    errores.push(...propios.errores, ...clientes.errores);
+    const porPartida = regimenDePartidasRecibido(req.body?.regimenPartidas, expedition.goods);
+    errores.push(...propios.errores, ...clientes.errores, ...porPartida.errores);
     // Hasta cinco decimales, como el tipo de cambio del mensaje (n..12,5).
     const cambio = importeRecibido(req.body?.appliedExchangeRate, 5);
     if (!cambio.ok || cambio.valor === 0) errores.push('El cambio aplicado es un número mayor que 0 (unidades de la divisa por 1 EUR)');
@@ -566,6 +568,7 @@ const updateH1Data = async (req, res) => {
     for (const [ruta, valor] of Object.entries(gastos.cambios)) expedition.set(ruta, valor);
     for (const [ruta, valor] of Object.entries({ ...regimen.cambios, ...destino.cambios, ...propios.cambios })) expedition.set(ruta, valor);
     clientes.cambios.forEach(({ good, iva }) => { good.ivaCliente = iva; });
+    porPartida.cambios.forEach(({ good, campo, valor }) => { good.set(`regimen.${campo}`, valor); });
     const factura = await divisaDeLaFactura(expedition);
     if (cambio.valor === null) expedition.set('appliedExchangeRate', null);
     else if (cambio.valor !== undefined) expedition.set('appliedExchangeRate', { currency: factura.divisa, rate: cambio.valor });

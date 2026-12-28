@@ -810,6 +810,55 @@
       "addAnother": "Afegir un altre certificat (per exemple, una altra declaració de diligència deguda)",
       "placeholder": "Tria una opció…",
       "add": "Afegir {{tipo}} a la partida"
+    },
+    "specialRegime": {
+      "title": "Dades del règim",
+      "choose": "Tria",
+      "autorizacionModo": "Autorització del règim",
+      "autorizacionNumero": "Número de l'autorització",
+      "modos": {
+        "simplificada": "Simplificada, amb aquesta declaració",
+        "simplificadaFiscal": "Simplificada fiscal (Canàries)",
+        "numero": "Concedida, amb número"
+      },
+      "destinoFinalAyuda": "Si és la nacional per mesura TARIC, deixa-ho buit i afegeix el document 1501, 1502 o 1503 a la casella 44.",
+      "tipoDestinoFinal": "Tipus de destinació final",
+      "destinos": {
+        "N990": "destinació final",
+        "C990": "vaixells i plataformes",
+        "D019": "antidúmping"
+      },
+      "ultimacionModo": "Autorització del règim que acaba",
+      "ultimacionNumero": "Número de l'autorització que acaba",
+      "unidadRegimen": "L'autorització es controla per",
+      "unidades": {
+        "KGM": "Quilos",
+        "NAR": "Unitats"
+      },
+      "aduanaSupervision": "Duana de supervisió",
+      "aduanaSupervisionAyuda": "Buit: la duana de despatx.",
+      "garantiaGRN": "Garantia del règim (GRN)",
+      "garantiaGRNAyuda": "Buit: la garantia de l'agència. Ha de cobrir aquest règim.",
+      "previoClase": "Declaració anterior",
+      "clases": {
+        "DUA": "importació",
+        "DVD": "dipòsit",
+        "IDA": "inclusió en dipòsit duaner",
+        "RUN": "dipòsit, sistema anterior",
+        "TRS": "trasllat entre dipòsits"
+      },
+      "previoMrn": "MRN de la declaració anterior",
+      "previoMrnExportacion": "MRN de l'exportació",
+      "previoFechaFin": "Fi del termini del règim anterior",
+      "previoFechaFinAyuda": "La data que fixa l'autorització.",
+      "partida": {
+        "referenciaMercancia": "Referència de la mercaderia",
+        "previoPartida": "Partida de la declaració anterior",
+        "previoMrn": "MRN, si és una altra declaració"
+      },
+      "item": "Partida {{numero}}: {{descripcion}}",
+      "documentos": "Aquest règim exigeix a la casella 44: {{lista}}.",
+      "unoDeDocumentos": "Aquest règim exigeix a la casella 44 un d'aquests documents: {{lista}}."
     }
   },
   "classification": {

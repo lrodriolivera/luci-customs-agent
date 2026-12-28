@@ -1,0 +1,2812 @@
+{
+ "fuente": "AEAT, tablas H1REG371 y H1REG372 del H1-CCI (preproducción), leídas el 28/12/2026; regímenes del tipo de declaración IM",
+ "regimenes": {
+  "0100": [
+   {
+    "descripcion": "Despacho a libre práctica de mercancías con reexpedición simultánea a TAU no IVA o viceversa",
+    "adicionales": [
+     "C**",
+     "E0*",
+     "F21",
+     "F22",
+     "F47",
+     "9**",
+     "1P*",
+     "1F*"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0121": [
+   {
+    "descripcion": "Reimportación RPP mercancías con reexpedición simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "F01",
+     "F46",
+     "1P*"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "simplificada": true
+   }
+  ],
+  "0151": [
+   {
+    "descripcion": "Libre práctica prod compensador RPA con reexpedición simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "F44",
+     "F46",
+     "507",
+     "9**",
+     "1P*"
+    ],
+    "documentos": [
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "0153": [
+   {
+    "descripcion": "Libre práctica mercancía en Importación Temporal con reexpedición simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "1P*"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "0154": [
+   {
+    "descripcion": "Libre práctica prod compensador RPA con reexpedición simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "F44",
+     "F46",
+     "507",
+     "9**",
+     "1P*"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "simplificada": true
+   }
+  ],
+  "0171": [
+   {
+    "descripcion": "Despacho a libre práctica de mercancías con reexpedición simultánea, previo en depósito aduanero",
+    "adicionales": [
+     "C**",
+     "E0*",
+     "F21",
+     "F22",
+     "F46",
+     "F47",
+     "9**",
+     "1P*",
+     "1F*"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0178": [
+   {
+    "descripcion": "Despacho a libre práctica de mercancías con reexpedición simultánea, previo en Zona Franca",
+    "adicionales": [
+     "C**",
+     "E0*",
+     "F21",
+     "F22",
+     "F46",
+     "F47",
+     "9**",
+     "1P*",
+     "1F*"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0700": [
+   {
+    "descripcion": "Despacho a libre práctica de mercancías y vinculación simultanea a DDA/DREF/DFISCAL",
+    "adicionales": [
+     "C**",
+     "E0*",
+     "F06",
+     "F21",
+     "F22",
+     "327",
+     "328",
+     "402",
+     "9**",
+     "F16",
+     "322",
+     "1P*",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "5004",
+     "8001",
+     "1500"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0710": [
+   {
+    "descripcion": "Retorno con vinculación a DDA/DREF/Depósito fiscal",
+    "adicionales": [
+     "F0*",
+     "327",
+     "328",
+     "9V*",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "gruposDeDocumentos": [
+     "RET"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0721": [
+   {
+    "descripcion": "Reimportación RPP mercancías con vinculación simultánea a DDA",
+    "adicionales": [
+     "B02",
+     "B03",
+     "B06",
+     "F01",
+     "F05",
+     "F06",
+     "F46",
+     "326",
+     "327",
+     "328",
+     "322",
+     "1P*",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "simplificada": true
+   }
+  ],
+  "0723": [
+   {
+    "descripcion": "Reintroducción de exportación temporal con despacho a libre práctica de mercancías y vinculación simultanea a DDA/DREF/DFISCAL",
+    "arancel": "NN",
+    "iva": "NN",
+    "soloGibraltar": true
+   }
+  ],
+  "0751": [
+   {
+    "descripcion": "Libre práctica prod compensador RPA con vinculación simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "F04",
+     "F44",
+     "F46",
+     "507",
+     "327",
+     "328",
+     "9**",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "documentos": [
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "0753": [
+   {
+    "descripcion": "Libre práctica mercancía en Importación Temporal con vinculación simultánea a DDA",
+    "adicionales": [
+     "C**",
+     "327",
+     "328",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "0754": [
+   {
+    "descripcion": "Libre práctica prod compensador RPA con vinculación simultánea a TAU no IVA o viceversa,",
+    "adicionales": [
+     "F04",
+     "F44",
+     "F46",
+     "507",
+     "327",
+     "9**",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0771": [
+   {
+    "descripcion": "Libre práctica desvincula DA y con vinculación simultánea a DDA",
+    "adicionales": [
+     "E**",
+     "F21",
+     "F22",
+     "F46",
+     "327",
+     "328",
+     "9**",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "0778": [
+   {
+    "descripcion": "Libre práctica desvincula ZF y con vinculación simultánea a DDA",
+    "adicionales": [
+     "E**",
+     "F21",
+     "F22",
+     "F46",
+     "327",
+     "328",
+     "9**",
+     "1P*",
+     "F16",
+     "322",
+     "404"
+    ],
+    "unoDeDocumentos": [
+     "1500",
+     "5004",
+     "8001"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "4000": [
+   {
+    "descripcion": "Despacho a Consumo y Libre Práctica simultanea",
+    "adicionales": [
+     "C**",
+     "E**",
+     "F1*",
+     "F2*",
+     "F47",
+     "F48",
+     "100",
+     "101",
+     "102",
+     "F53",
+     "103",
+     "105",
+     "107",
+     "108",
+     "109",
+     "110",
+     "11*",
+     "125",
+     "126",
+     "5GI",
+     "505",
+     "506",
+     "511",
+     "512",
+     "1F*",
+     "1P*",
+     "30*",
+     "31*",
+     "33*",
+     "34*",
+     "320",
+     "321",
+     "322",
+     "326",
+     "328",
+     "329",
+     "39*",
+     "350",
+     "39*",
+     "40*",
+     "9CR",
+     "9CO",
+     "9DU",
+     "9OR",
+     "9AR",
+     "9IV",
+     "9AI",
+     "9V*",
+     "327"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "4010": [
+   {
+    "descripcion": "Reintroducción de exportación definitiva con despacho a Consumo y Libre Práctica simultanea",
+    "arancel": "SS",
+    "iva": "SS",
+    "soloGibraltar": true
+   }
+  ],
+  "4051": [
+   {
+    "descripcion": "Despacho libre práctica y consumo mercancía previamente en RPA",
+    "adicionales": [
+     "C1*",
+     "C2*",
+     "C40",
+     "C58",
+     "C59",
+     "F01",
+     "F06",
+     "F44",
+     "F46",
+     "103",
+     "104",
+     "3**",
+     "506",
+     "507",
+     "9**",
+     "F15"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "desvincula": "IPO"
+   }
+  ],
+  "4053": [
+   {
+    "descripcion": "Libre práctica y consumo de mercancía previamente vinculada a IT",
+    "adicionales": [
+     "C**",
+     "F15",
+     "F16",
+     "F45",
+     "101",
+     "102",
+     "107",
+     "504",
+     "506",
+     "511",
+     "512",
+     "30*",
+     "31*",
+     "320",
+     "321",
+     "322",
+     "350",
+     "9**",
+     "338",
+     "5GI"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "4054": [
+   {
+    "descripcion": "Despacho libre práctica y consumo mercancía previamente en RPA",
+    "adicionales": [
+     "C1*",
+     "C2*",
+     "C40",
+     "C58",
+     "C59",
+     "F01",
+     "F06",
+     "F44",
+     "F46",
+     "103",
+     "104",
+     "3**",
+     "506",
+     "507",
+     "9**"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "4071": [
+   {
+    "descripcion": "Despacho a Consumo y Libre Práctica simultanea salida DA",
+    "adicionales": [
+     "C**",
+     "E**",
+     "F16",
+     "F2*",
+     "F47",
+     "F48",
+     "100",
+     "101",
+     "102",
+     "105",
+     "107",
+     "108",
+     "109",
+     "110",
+     "11*",
+     "125",
+     "126",
+     "505",
+     "506",
+     "511",
+     "512",
+     "1F*",
+     "1P*",
+     "30*",
+     "31*",
+     "33*",
+     "34*",
+     "320",
+     "321",
+     "322",
+     "326",
+     "328",
+     "329",
+     "39*",
+     "350",
+     "39*",
+     "40*",
+     "9CR",
+     "9CO",
+     "9DU",
+     "9OR",
+     "9AR",
+     "9IV",
+     "9AI",
+     "9V*"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "4078": [
+   {
+    "descripcion": "Despacho a Consumo y Libre Práctica simultanea salida ZF",
+    "adicionales": [
+     "C**",
+     "E**",
+     "F15",
+     "F16",
+     "F2*",
+     "F47",
+     "F48",
+     "100",
+     "101",
+     "102",
+     "105",
+     "107",
+     "108",
+     "109",
+     "110",
+     "11*",
+     "125",
+     "126",
+     "505",
+     "506",
+     "511",
+     "512",
+     "1F*",
+     "1P*",
+     "30*",
+     "31*",
+     "33*",
+     "34*",
+     "320",
+     "321",
+     "322",
+     "326",
+     "328",
+     "329",
+     "39*",
+     "350",
+     "39*",
+     "40*",
+     "9CR",
+     "9CO",
+     "9DU",
+     "9OR",
+     "9AR",
+     "9IV",
+     "9AI",
+     "9V*"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "4200": [
+   {
+    "descripcion": "D.Cons y LP exenta IVA envio otro EM",
+    "adicionales": [
+     "E0*",
+     "F06",
+     "F15",
+     "F16",
+     "505",
+     "9**",
+     "1P*",
+     "1F*",
+     "C11",
+     "C16",
+     "C19",
+     "C3*",
+     "C56",
+     "C57",
+     "C57",
+     "C58",
+     "C59"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "4251": [
+   {
+    "descripcion": "Importación a consumo RPA y envio a otro EM",
+    "adicionales": [
+     "F06",
+     "F44",
+     "F46",
+     "C11",
+     "C16",
+     "C19",
+     "C3*",
+     "C58",
+     "C59",
+     "507"
+    ],
+    "documentos": [
+     "7017"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "4253": [
+   {
+    "descripcion": "Despacho a LP/consumo ImportaciónTemporal con envío simultaneo a otro EM",
+    "adicionales": [
+     "F06",
+     "C11",
+     "C16",
+     "C19",
+     "C30",
+     "C31",
+     "C56",
+     "C58",
+     "C59",
+     "F15"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "TEA"
+   }
+  ],
+  "4254": [
+   {
+    "descripcion": "Importación a consumo RPA y envio a otro EM",
+    "adicionales": [
+     "F06",
+     "F44",
+     "F46",
+     "C11",
+     "C16",
+     "C19",
+     "C3*",
+     "C58",
+     "C59",
+     "507"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "4271": [
+   {
+    "descripcion": "Despacho a libre práctica y consumo mercancía en DA y envío simultaneo a otro EM",
+    "adicionales": [
+     "E0*",
+     "F06",
+     "F15",
+     "F16",
+     "505",
+     "9**",
+     "1P*",
+     "1F*",
+     "C11",
+     "C16",
+     "C19",
+     "C3*",
+     "C56",
+     "C57",
+     "C57",
+     "C58",
+     "C59"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "4278": [
+   {
+    "descripcion": "LP y consumo de mercancía en Z.Franca con envío simultaneo a otro EM",
+    "adicionales": [
+     "E0*",
+     "F06",
+     "F15",
+     "F16",
+     "505",
+     "9**",
+     "1P*",
+     "1F*",
+     "C11",
+     "C16",
+     "C19",
+     "C3*",
+     "C56",
+     "C57",
+     "C57",
+     "C58",
+     "C59"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "4400": [
+   {
+    "descripcion": "Régimen de Destino Final",
+    "adicionales": [
+     "E**",
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107",
+     "131",
+     "132",
+     "F06",
+     "328",
+     "9**"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "simplificada": true
+   }
+  ],
+  "4421": [
+   {
+    "descripcion": "Vinculación a Destino Final y ultimación RPP",
+    "adicionales": [
+     "E**",
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107",
+     "131",
+     "132",
+     "F06",
+     "9**"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "desvincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "4422": [
+   {
+    "descripcion": "Vinculación a Destino Final y ultimación RPP gratuito",
+    "adicionales": [
+     "B02",
+     "B03",
+     "3**",
+     "103",
+     "104",
+     "9**",
+     "1C*",
+     "1P*"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "desvincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "4451": [
+   {
+    "descripcion": "Régimen especial de destino final",
+    "adicionales": [
+     "F46",
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107",
+     "131",
+     "132"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "4453": [
+   {
+    "descripcion": "Régimen especial de destino final",
+    "adicionales": [
+     "F46",
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "desvincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "4454": [
+   {
+    "descripcion": "Régimen especial de destino final",
+    "adicionales": [
+     "F46",
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "simplificada": true
+   }
+  ],
+  "4471": [
+   {
+    "descripcion": "Régimen especial de destino final",
+    "adicionales": [
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107",
+     "131",
+     "132",
+     "9**"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "simplificada": true
+   }
+  ],
+  "4478": [
+   {
+    "descripcion": "Régimen especial de destino final",
+    "adicionales": [
+     "1C*",
+     "1P*",
+     "3**",
+     "103",
+     "107",
+     "131",
+     "132",
+     "9**"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "vincula": "EUS ESDE ESDS",
+    "simplificada": true
+   }
+  ],
+  "4600": [
+   {
+    "descripcion": "Importación de productos transformados obtenidos a partir de mercancías equivalentes en el marco del régimen de perfeccionamiento pasivo antes de la exportación",
+    "adicionales": [
+     "1P*"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "SS",
+    "vincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "4671": [
+   {
+    "descripcion": "Importación de productos transformados obtenidos a partir de mercancías equivalentes en el marco del RPP previamente en DA",
+    "adicionales": [
+     "1P*"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "SS",
+    "vincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "4678": [
+   {
+    "descripcion": "Importación de productos transformados obtenidos a partir de mercancías equivalentes en el marco del RPP previamente en ZF",
+    "adicionales": [
+     "1P*"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "SS",
+    "vincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "4800": [
+   {
+    "descripcion": "Entrada para consumo con despacho a libre práctica simultáneo de productos de sustitución en el marco del régimen de perfeccionamiento pasivo con anterioridad a",
+    "adicionales": [
+     "1P*"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "SS",
+    "vincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "5100": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo",
+    "adicionales": [
+     "A**",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9OR",
+     "9V*",
+     "F15",
+     "336",
+     "5GS",
+     "5GP"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5111": [
+   {
+    "descripcion": "Ultimación RPA modalidad exportación anticipada",
+    "adicionales": [
+     "A04",
+     "F15",
+     "320",
+     "350",
+     "107",
+     "9EA",
+     "9V*",
+     "9IV",
+     "112",
+     "5GP"
+    ],
+    "documentos": [
+     "7017"
+    ],
+    "arancel": "NN",
+    "iva": "SS",
+    "desvincula": "IPO"
+   }
+  ],
+  "5121": [
+   {
+    "descripcion": "Inclusión de mercancías en régimen perfeccionamiento activo y ultimación régimen perfeccionamiento pasivo",
+    "adicionales": [
+     "A10",
+     "324",
+     "501",
+     "506",
+     "9V*",
+     "5GP"
+    ],
+    "arancel": "NS",
+    "iva": "NS"
+   }
+  ],
+  "5151": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo",
+    "adicionales": [
+     "A10",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9V*",
+     "5GP"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5153": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo y desvinculación Importación Temporal",
+    "adicionales": [
+     "A**",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9V*",
+     "F15",
+     "5GP"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "desvincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "5154": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo",
+    "adicionales": [
+     "A10",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9V*",
+     "5GP"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5171": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo y desvinculación DA",
+    "adicionales": [
+     "A**",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9OR",
+     "9V*",
+     "5GP"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5178": [
+   {
+    "descripcion": "Inclusión de mercancías en el Régimen de Perfeccionamiento Activo, salida ZF",
+    "adicionales": [
+     "A**",
+     "324",
+     "103",
+     "501",
+     "506",
+     "9OR",
+     "9V*",
+     "5GP"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5300": [
+   {
+    "descripcion": "Importación Temporal",
+    "adicionales": [
+     "D**",
+     "120",
+     "320",
+     "323",
+     "33*",
+     "35*",
+     "36*",
+     "37*",
+     "508",
+     "106",
+     "F15",
+     "322",
+     "5GT"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "5351": [
+   {
+    "descripcion": "Importación Temporal",
+    "adicionales": [
+     "D**",
+     "106",
+     "323",
+     "35*",
+     "36*",
+     "37*",
+     "320",
+     "322"
+    ],
+    "adicionalObligatorio": [
+     "D**"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "TEA",
+    "desvincula": "IPO",
+    "simplificada": true
+   }
+  ],
+  "5353": [
+   {
+    "descripcion": "Importación Temporal",
+    "adicionales": [
+     "D**",
+     "106",
+     "3**",
+     "F15"
+    ],
+    "adicionalObligatorio": [
+     "D**"
+    ],
+    "documentos": [
+     "7016",
+     "7017"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "TEA",
+    "desvincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "5371": [
+   {
+    "descripcion": "Importación Temporal y desvinculación Depósito Aduanero",
+    "adicionales": [
+     "D**",
+     "120",
+     "320",
+     "323",
+     "33*",
+     "35*",
+     "36*",
+     "37*",
+     "508",
+     "106",
+     "322"
+    ],
+    "adicionalObligatorio": [
+     "D**",
+     "3**"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "5378": [
+   {
+    "descripcion": "Importación Temporal y salida Zona Franca",
+    "adicionales": [
+     "D**",
+     "120",
+     "320",
+     "323",
+     "33*",
+     "35*",
+     "36*",
+     "37*",
+     "508",
+     "106",
+     "F15",
+     "322"
+    ],
+    "adicionalObligatorio": [
+     "D**",
+     "3**"
+    ],
+    "documentos": [
+     "7016"
+    ],
+    "arancel": "NS",
+    "iva": "NS",
+    "vincula": "TEA",
+    "simplificada": true
+   }
+  ],
+  "6110": [
+   {
+    "descripcion": "Retorno exportación definitiva",
+    "adicionales": [
+     "F01",
+     "F02",
+     "F03",
+     "F05",
+     "F06",
+     "103",
+     "104",
+     "116",
+     "315",
+     "1P*",
+     "9IV",
+     "9V*",
+     "F15",
+     "112"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605",
+     "N955",
+     "1999",
+     "1035",
+     "1121",
+     "1122",
+     "1220"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "6111": [
+   {
+    "descripcion": "Retorno RPA exportación anticipada",
+    "adicionales": [
+     "F01",
+     "104",
+     "315",
+     "9EA",
+     "112"
+    ],
+    "documentos": [
+     "N830",
+     "1223"
+    ],
+    "arancel": "NN",
+    "iva": "SS",
+    "simplificada": true
+   }
+  ],
+  "6121": [
+   {
+    "descripcion": "Reimportación de mercancía en RPP",
+    "adicionales": [
+     "B02",
+     "B03",
+     "103",
+     "104",
+     "116",
+     "502",
+     "509",
+     "9V*",
+     "9OR",
+     "91V",
+     "315",
+     "320",
+     "322",
+     "332",
+     "350",
+     "1C*",
+     "1P*",
+     "F15",
+     "F01",
+     "112"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "desvincula": "OPO"
+   }
+  ],
+  "6122": [
+   {
+    "descripcion": "Reimportación RPP económico textil o fiscal.",
+    "adicionales": [
+     "B06",
+     "104",
+     "315",
+     "9**",
+     "F15",
+     "112"
+    ],
+    "arancel": "SS",
+    "iva": "SS",
+    "desvincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "6123": [
+   {
+    "descripcion": "Reimportación tras Exportación Temporal",
+    "adicionales": [
+     "104",
+     "9**",
+     "315",
+     "327",
+     "F15",
+     "F01",
+     "112"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605",
+     "N955",
+     "1035",
+     "1122",
+     "1121",
+     "9016",
+     "1220"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "6131": [
+   {
+    "descripcion": "Retorno producto compensador de RPA",
+    "adicionales": [
+     "F04",
+     "F07",
+     "315",
+     "104",
+     "9**",
+     "F15",
+     "112"
+    ],
+    "documentos": [
+     "N830",
+     "1223"
+    ],
+    "arancel": "SS",
+    "iva": "SS"
+   }
+  ],
+  "6171": [
+   {
+    "descripcion": "Retorno, mercan prev. en DA",
+    "adicionales": [
+     "F0*",
+     "104",
+     "103",
+     "9**",
+     "116",
+     "F15",
+     "112"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "6178": [
+   {
+    "descripcion": "Retorno, mercan prev. en ZF",
+    "adicionales": [
+     "F0*",
+     "104",
+     "103",
+     "9**",
+     "315",
+     "327",
+     "F15",
+     "112"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "6310": [
+   {
+    "descripcion": "Retorno y envío simultaneo a otro EM",
+    "adicionales": [
+     "F0*",
+     "9**"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605",
+     "N955",
+     "1999",
+     "1035",
+     "1121",
+     "1122",
+     "1220"
+    ],
+    "gruposDeDocumentos": [
+     "T42",
+     "RET"
+    ],
+    "arancel": "NN",
+    "iva": "NN"
+   }
+  ],
+  "6311": [
+   {
+    "descripcion": "Reimportación producto compensador RPA y reenvío a otro EM",
+    "adicionales": [
+     "F01",
+     "F06"
+    ],
+    "documentos": [
+     "N830",
+     "1223"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "NN",
+    "iva": "NN",
+    "simplificada": true
+   }
+  ],
+  "6321": [
+   {
+    "descripcion": "Reimportación RPP y envío simultáneo a otro EM",
+    "adicionales": [
+     "B**",
+     "F0*"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "6322": [
+   {
+    "descripcion": "Reimportación RPP y envío simultáneo a otro EM",
+    "adicionales": [
+     "B**",
+     "F15"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN",
+    "desvincula": "OPO",
+    "simplificada": true
+   }
+  ],
+  "6323": [
+   {
+    "descripcion": "Retorno y envío simultaneo a otro EM",
+    "adicionales": [
+     "F06",
+     "9**"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605",
+     "N955",
+     "1035",
+     "1122",
+     "1121",
+     "9016",
+     "1220"
+    ],
+    "gruposDeDocumentos": [
+     "T42",
+     "RET"
+    ],
+    "arancel": "NN",
+    "iva": "NN"
+   }
+  ],
+  "6331": [
+   {
+    "descripcion": "Reimportación producto compensador RPA y reenvío a otro EM",
+    "adicionales": [
+     "F04",
+     "F07",
+     "9EA"
+    ],
+    "documentos": [
+     "N830",
+     "1223"
+    ],
+    "gruposDeDocumentos": [
+     "T42"
+    ],
+    "arancel": "SS",
+    "iva": "NN"
+   }
+  ],
+  "6371": [
+   {
+    "descripcion": "Retorno, mercan prev. en DA y reenvio a EM.",
+    "adicionales": [
+     "F0*",
+     "104",
+     "103",
+     "9**",
+     "116",
+     "F15"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "6378": [
+   {
+    "descripcion": "Retorno, mercan prev. en ZF",
+    "adicionales": [
+     "F0*",
+     "104",
+     "103",
+     "9**",
+     "315",
+     "327",
+     "F15"
+    ],
+    "unoDeDocumentos": [
+     "N830",
+     "C605"
+    ],
+    "arancel": "NN",
+    "iva": "SS"
+   }
+  ],
+  "7100": [
+   {
+    "descripcion": "Gibraltar 71",
+    "adicionales": [
+     "5GA",
+     "5GD",
+     "5GS"
+    ],
+    "arancel": "NS",
+    "iva": "NN"
+   }
+  ],
+  "7171": [
+   {
+    "descripcion": "Gibraltar 7171",
+    "adicionales": [
+     "5GA",
+     "5GD"
+    ],
+    "arancel": "NS",
+    "iva": "NN"
+   }
+  ]
+ },
+ "adicionales": {
+  "100": {
+   "descripcion": "Recargo equivalencia",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "101": {
+   "descripcion": "Exención del IVA",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "102": {
+   "descripcion": "Exención del IVA",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "103": {
+   "descripcion": "Exención del IVA Art.27 2-6 y 11",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "104": {
+   "descripcion": "Exención del IVA. Artículo 63.",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "105": {
+   "descripcion": "Exención del IVA. Artículo 66.1",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "106": {
+   "descripcion": "Ex.IVA Imp. Temp. parcial",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "107": {
+   "descripcion": "Otras Exenciones del IVA",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "108": {
+   "descripcion": "Franq. Arancel Iva II.EE. Diplomaticos",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "109": {
+   "descripcion": "Franquicia Arancel IVA II.EE OTAN",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "112": {
+   "descripcion": "Entrada en DDA, supuestos especiales",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "113": {
+   "descripcion": "Exención IVA previa a vinculación reg. suspensivo II.EE",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "114": {
+   "descripcion": "Franquicia de arancel e IVA acuerdo NATA-INTA",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "115": {
+   "descripcion": "Franquicia de arancel acuerdo internacional Asuntos Exteriores",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "116": {
+   "descripcion": "No sujección IVA, II.EE. e I. Medioambientales despacho centralizado",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "117": {
+   "descripcion": "Aplicacion automatica franquicia arancel e IVA formulario web (pequeños envíos",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "118": {
+   "descripcion": "Aplicación automática franquicia arancel en formulario web (pequeños envíos >22",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "119": {
+   "descripcion": "Aplicacion automatica franquicia arancel e IVA formulario web (entre particulares",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "120": {
+   "descripcion": "Bienes artísiticos importados con motivo de exposición",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "131": {
+   "descripcion": "Destino final con exención IVA por envío simultáneo a otro Estado miembro (régimen 44 + 42)",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "132": {
+   "descripcion": "Destino final simultaneo con régimen suspensivo de II.EE",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "177": {
+   "descripcion": "Agrupación partidas conforme artículo 177 CAU",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "1F1": {
+   "descripcion": "IGF Importación por Almacenista Autorizado. art. 5 nueve, nº 4, Ley 16/2013",
+   "arancel": "**",
+   "iva": "SS"
+  },
+  "1F2": {
+   "descripcion": "IGF Solicitud exención prevista en el Art. 5 ocho, letras a, b, c o f, Ley 16/2013",
+   "arancel": "**",
+   "iva": "SS"
+  },
+  "1F3": {
+   "descripcion": "IGF Importación en Ceuta y Melilla productos procedentes de otra parte del territorio de aplicación del Impuesto",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "1P1": {
+   "descripcion": "IPNR exención prevista en el art 75 apartado a",
+   "arancel": "SS",
+   "iva": "SS"
+  },
+  "1P2": {
+   "descripcion": "IPNR exención prevista en el art 75 apartado b",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "1P3": {
+   "descripcion": "IPNR exención prevista en el art 75 apartado c",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "1P4": {
+   "descripcion": "IPNR exención prevista en el art 75 apartado f",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "1P5": {
+   "descripcion": "IPNR exención prevista en el art 75 apartado g",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "301": {
+   "descripcion": "REF exención artículos 14.1 y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "302": {
+   "descripcion": "REF exención artículo 14.2",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "303": {
+   "descripcion": "REF exención artículo 14.3.1º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "304": {
+   "descripcion": "REF exención artículo 14.3.2º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "305": {
+   "descripcion": "REF exención artículo 14.3.3º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "306": {
+   "descripcion": "REF exención artículo 14.3.4º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "307": {
+   "descripcion": "REF exención artículo 14.3.5º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "308": {
+   "descripcion": "REF exención art. 14.3.6º,8º,28º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "309": {
+   "descripcion": "REF exención art. 14.3.11º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "310": {
+   "descripcion": "REF exención art. 14.3.12º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "311": {
+   "descripcion": "REF exención art. 14.3.16ºa19º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "312": {
+   "descripcion": "REF exención art. 14.3.20º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "313": {
+   "descripcion": "REF exención artículo 14.32º",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "314": {
+   "descripcion": "REF exención 14.3.34º,35º,36º y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "315": {
+   "descripcion": "REF exención 14.4, 14.5 y 73",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "316": {
+   "descripcion": "REF exención 14.8 y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "317": {
+   "descripcion": "REF exención art. 14.10 y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "318": {
+   "descripcion": "REF exención art. 14.11 y 73",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "319": {
+   "descripcion": "REF exención artículo 14.12",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "320": {
+   "descripcion": "Mercancía no destinada a la actividad de comerciante minorista, REF exención artículo 14.2",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "321": {
+   "descripcion": "REF exención art 14.25 B Inversion",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "322": {
+   "descripcion": "REF exención art 47 Ley 19/94",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "323": {
+   "descripcion": "Bienes artísiticos importados con motivo de exposición",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "324": {
+   "descripcion": "REF perfeccionamiento activo",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "325": {
+   "descripcion": "REF transformación bajo control",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "326": {
+   "descripcion": "REF entrada en Zona Franca o DF",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "327": {
+   "descripcion": "REF entrada Depósito REF",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "328": {
+   "descripcion": "REF vinculación a Dep.Fiscal II.EE",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "329": {
+   "descripcion": "REF exención art 73.3 AIEM",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "330": {
+   "descripcion": "REF otras exenciones artículo 14",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "331": {
+   "descripcion": "REF exención oro inversion art 58 ter",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "332": {
+   "descripcion": "Sector diferenciado comerciante minorista, artículo 90.Uno.b) Ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "333": {
+   "descripcion": "Exención AIEM productos específicos para celiacos Art. 73.3 Ley 20/91",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "334": {
+   "descripcion": "Exención AIEM combustible Art. 73.3 Ley 20/91",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "336": {
+   "descripcion": "Vinculación RPA o IT Fiscal con mercancía IM",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "338": {
+   "descripcion": "Desvinculación de RPA o IT Fiscal con mercancía IM",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "340": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.l ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "341": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.m ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "342": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.a ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "343": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.ñ ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "344": {
+   "descripcion": "Vehículos tipo 0. Art. 59. Uno Ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "345": {
+   "descripcion": "Bienes necesarios para combatir los efectos del COVID-19.",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "346": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.s ley 4/2012",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "347": {
+   "descripcion": "Importación de bienes tipo 0%, La Palma, erupción volcánica.",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "348": {
+   "descripcion": "Disp.final séptima Ley 7/2022 (Ley Presupuestos CC), tipo 0% IGIC para la importación y entrega de determinados bienes destinados a la actividad ganadera.",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "349": {
+   "descripcion": "REF tipo 0 IGIC artículo 52.p ley 4/2012",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "350": {
+   "descripcion": "REF No sujección AIEM,Anexo I Ley 4/2014",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "351": {
+   "descripcion": "REF: Impor temporal paleta contenedor",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "352": {
+   "descripcion": "REF: Impor temporal medios transporte",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "353": {
+   "descripcion": "REF: IT viajeros y fines deportivos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "354": {
+   "descripcion": "REF: IT mat medico quirurgico y laborat",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "355": {
+   "descripcion": "REF: Impor temporal animales",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "356": {
+   "descripcion": "REF: IT mat sonido imagenes publicida",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "357": {
+   "descripcion": "REF: Impor temp material promocional",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "358": {
+   "descripcion": "REF Impor temp material profesional",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "359": {
+   "descripcion": "REF Impor temp mat pedagogico cientifico",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "360": {
+   "descripcion": "REF Impor temporal envases llenos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "361": {
+   "descripcion": "REF Impor temporal envases vacios",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "362": {
+   "descripcion": "REF Impor tem moldes matrices cliches",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "363": {
+   "descripcion": "REF Imp temp utensilios e instrumentos e",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "364": {
+   "descripcion": "REF Impor temp mercancias ensayos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "365": {
+   "descripcion": "REF ITemp merc. condicionadas a ensayo",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "366": {
+   "descripcion": "REF Impor temp mercancias para ensayos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "367": {
+   "descripcion": "REF Impor temporal muestras",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "368": {
+   "descripcion": "REF Impor temp muestras medios produc",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "369": {
+   "descripcion": "REF Impor temp mercan.exposicion publica",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "370": {
+   "descripcion": "REF Impor temp envios a prueba dos meses",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "371": {
+   "descripcion": "REF I.temp objs arte coleccion antigüeda",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "372": {
+   "descripcion": "Impor temp merc nuevas para subasta",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "373": {
+   "descripcion": "REF I temp recambios acces y equipos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "374": {
+   "descripcion": "REF I temp mercs situaciones especiales",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "375": {
+   "descripcion": "REF Import.Temp. Exención Parcial",
+   "arancel": "**",
+   "iva": "S*"
+  },
+  "397": {
+   "descripcion": "Aplicación automatica exención IGIC en formulario web (pequeños envíos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "398": {
+   "descripcion": "Aplicación automatica exención IGIC en formulario web (entre particulares",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "399": {
+   "descripcion": "Aplicación automatica exención IGIC en formulario web (entre particulares",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "401": {
+   "descripcion": "Importación cigarrillos que no contengan tabaco y función exclusivamente medicinal.",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "402": {
+   "descripcion": "Importación cigarrillos negros: exención año 2011",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "403": {
+   "descripcion": "Importación de Tabaco no sujeto a ILT",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "404": {
+   "descripcion": "REF vinculación simultánea depósito REF y depósito ILT o depósito IIEE",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "501": {
+   "descripcion": "RPA IM/EX: casos especiales de ultimación art. 324.3 RECAU",
+   "arancel": "*N",
+   "iva": "*N"
+  },
+  "502": {
+   "descripcion": "Reimportación PPF",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "505": {
+   "descripcion": "se acoge a valor a tanto alzado",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "506": {
+   "descripcion": "Import en Destino Final o RPA de aeronaves civiles ya registrados",
+   "arancel": "*N",
+   "iva": "**"
+  },
+  "507": {
+   "descripcion": "Solicitud aplicación tipo arancel destino final en régimen 4051",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "508": {
+   "descripcion": "Importación Temporal de acuerdo al artículo 81 del RDelegado del CAU",
+   "arancel": "*N",
+   "iva": "*N"
+  },
+  "509": {
+   "descripcion": "Productos transformados tras reparación en Reino Unido en perfeccionamiento pasivo",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "511": {
+   "descripcion": "Solicitud Contingente Medidas Específicas Arancelarias Canarias (R UE 2020/1785)",
+   "arancel": "SS",
+   "iva": "SS"
+  },
+  "512": {
+   "descripcion": "Solicitud Régimen Especial de Abastecimiento de Canarias (REA)",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "5GA": {
+   "descripcion": "Gibraltar, 5GA, avituallamiento",
+   "arancel": "NS",
+   "iva": "NN"
+  },
+  "5GD": {
+   "descripcion": "Gibraltar, 5GD, depósito aduanero, (71)",
+   "arancel": "NS",
+   "iva": "NN"
+  },
+  "5GI": {
+   "descripcion": "LP a Gibraltar",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "5GP": {
+   "descripcion": "Gibraltar, 5GP, perfeccionamiento (51)",
+   "arancel": "NS",
+   "iva": "NN"
+  },
+  "5GS": {
+   "descripcion": "Gibraltar, 5GS, perfeccionamiento reparación, lavandería",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "5GT": {
+   "descripcion": "Gibraltar, 5GT, IT (53)",
+   "arancel": "NS",
+   "iva": "NN"
+  },
+  "9AI": {
+   "descripcion": "Pdte. Conce. Franq.Arancelaria+Exenc.IVA",
+   "arancel": "*S",
+   "iva": "*S"
+  },
+  "9AR": {
+   "descripcion": "Pdte. Concesión Franquicia Arancelaria",
+   "arancel": "*S",
+   "iva": "**"
+  },
+  "9CO": {
+   "descripcion": "Pdte. Levante sin Espera Conc. Conti",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "9CR": {
+   "descripcion": "Cambio residencia con compromiso de establecerse",
+   "arancel": "*S",
+   "iva": "*S"
+  },
+  "9DU": {
+   "descripcion": "Pdte.Presenta Justificante Antidumping reducido",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "9EA": {
+   "descripcion": "Pdte.Est.LIquid. PA Expor. Anticipada",
+   "arancel": "*S",
+   "iva": "**"
+  },
+  "9IV": {
+   "descripcion": "Pdte. Concesión Exención del IVA",
+   "arancel": "**",
+   "iva": "*S"
+  },
+  "9LF": {
+   "descripcion": "Pendiente de presentar T2LF",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "9OR": {
+   "descripcion": "Desp.Provis. Pdte.Presenta.Certif.Origen",
+   "arancel": "*S",
+   "iva": "**"
+  },
+  "9VG": {
+   "descripcion": "Pdte. presentar Factura.",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "9VI": {
+   "descripcion": "Pdte. presentar Factura.",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "A04": {
+   "descripcion": "Mercancías incluidas en un régimen de perfeccionamiento activo (solo IVA).",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "A10": {
+   "descripcion": "Destrucción de mercancías en régimen de perfeccionamiento activo.",
+   "arancel": "SS",
+   "iva": "**"
+  },
+  "B02": {
+   "descripcion": "Productos transformados de retorno tras su reparación bajo garantía de conformidad con el artículo 260 del Código (mercancías reparadas de forma gratuita).",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "B03": {
+   "descripcion": "Productos transformados de retorno tras su sustitución bajo garantía de conformidad con el artículo 261 del Código (sistema de intercambios estándar)",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "B06": {
+   "descripcion": "Productos transformados de retorno –, solo IVA",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "C01": {
+   "descripcion": "Franquicia traslado residencia",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C02": {
+   "descripcion": "Franquicia ajuar matrimonio",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C03": {
+   "descripcion": "Franquicia ajuar y regalos matrimonio",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C04": {
+   "descripcion": "Franquicia bienes personales en herencia",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C06": {
+   "descripcion": "Franquicia mobiliario estudiantes",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C07": {
+   "descripcion": "Envíos sin valor estimable.",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C08": {
+   "descripcion": "Franquicia envíos de particular a particular.",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C09": {
+   "descripcion": "Franquicia traslado empr 3º a Comunidad",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C10": {
+   "descripcion": "Franquicia bienes profesionales liberale",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C11": {
+   "descripcion": "Franq objetos educativo cientificos AI",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C12": {
+   "descripcion": "Franq objetos educativo cientificos AII",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C13": {
+   "descripcion": "Franq piezas y reps aparatos cientificos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C14": {
+   "descripcion": "Franq equips cientificos fines no comerc",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C15": {
+   "descripcion": "Franq animales y sustancias investigacio",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C16": {
+   "descripcion": "Franq sustancias terapeuticas y reactivo",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C17": {
+   "descripcion": "Franq instrumentos investigacion medica",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C18": {
+   "descripcion": "Franq sustancias para control medicament",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C19": {
+   "descripcion": "Franq productos farmaceuticos deportivos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C20": {
+   "descripcion": "Franq mercancias beneficas y filantropic",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C21": {
+   "descripcion": "Franq objetos para ciegos Anexo III",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C22": {
+   "descripcion": "Franq objetos para ciegos Anexo IV",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C23": {
+   "descripcion": "Franq objetos ciegos import instituc IV",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C24": {
+   "descripcion": "Franq objs imp por y para disminuidos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C25": {
+   "descripcion": "Franq objs imp por orgs para disminuidos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C26": {
+   "descripcion": "Franq mercancias víctimas catástrofes",
+   "arancel": "NN",
+   "iva": "NN"
+  },
+  "C27": {
+   "descripcion": "Franq recompensas honorificas",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C28": {
+   "descripcion": "Franq regalos relaciones internacionales",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C29": {
+   "descripcion": "Franq mercancias uso Jefes de Estado",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C30": {
+   "descripcion": "Franq mercancias promocion comercial",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C31": {
+   "descripcion": "Franq objetos publicitarios",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C32": {
+   "descripcion": "Franq productos exposición",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C33": {
+   "descripcion": "Franq mercancias para examenes",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C34": {
+   "descripcion": "Franq envios proteccion derechos propied",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C35": {
+   "descripcion": "Franq documentacion turistica",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C36": {
+   "descripcion": "Franq documentos y arts diversos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C37": {
+   "descripcion": "Franq materiales proteccion transp merc",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C38": {
+   "descripcion": "Franq camas y alimentos transp animales",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C39": {
+   "descripcion": "Franq carburantes lubricantes vehiculos",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C40": {
+   "descripcion": "Franq materiales cementerios",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "C41": {
+   "descripcion": "Franq ataudes y objetos funerarios",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "D01": {
+   "descripcion": "Impor temporal paletas",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D02": {
+   "descripcion": "Impor temporal contenedores",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D03": {
+   "descripcion": "Impor temporal medios transporte",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D04": {
+   "descripcion": "Impor temp efects personales fines depor",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D05": {
+   "descripcion": "Impor temp material bienes gente del mar",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D06": {
+   "descripcion": "Impor temp material ayuda catastrofes",
+   "arancel": "*N",
+   "iva": "*N"
+  },
+  "D07": {
+   "descripcion": "Material médico-quirúrgico y de laboratorio.",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D08": {
+   "descripcion": "Animales (doce meses o más).",
+   "arancel": "*N",
+   "iva": "**"
+  },
+  "D09": {
+   "descripcion": "Impor temp mercancias zona fronteriza",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D10": {
+   "descripcion": "Impor temp mat sonido imagenes publicida",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D11": {
+   "descripcion": "Impor temp material promocional",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D12": {
+   "descripcion": "Impor temp material profesional",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D13": {
+   "descripcion": "Impor temp mat pedagogico cientifico",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D14": {
+   "descripcion": "Impor temporal envases llenos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D15": {
+   "descripcion": "Impor temporal envases vacios",
+   "arancel": "**",
+   "iva": "*N"
+  },
+  "D16": {
+   "descripcion": "Impor tem moldes matrices cliches etc",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D17": {
+   "descripcion": "Impor tem utensilios e instrumentos esp",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D18": {
+   "descripcion": "Impor temp mercancias ensayos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D19": {
+   "descripcion": "Impor temp mercancias al amparo de contr",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D20": {
+   "descripcion": "Impor temp mercancias para ensayos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D21": {
+   "descripcion": "Impor temporal muestras",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D22": {
+   "descripcion": "Impor temp muestras medios produc",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D23": {
+   "descripcion": "Impor temp mercancias exposicion publica",
+   "arancel": "**",
+   "iva": "*N"
+  },
+  "D24": {
+   "descripcion": "Impor temp envios a prueba dos meses",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D25": {
+   "descripcion": "Impor temp objs arte coleccion antigüeda",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D26": {
+   "descripcion": "Impor temp merc nuevas para subasta",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D27": {
+   "descripcion": "Impor temp recambios acces y equipos",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D28": {
+   "descripcion": "Impor temp mercs situaciones especiales",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D29": {
+   "descripcion": "Impor temp mercs menos de tres meses",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "D51": {
+   "descripcion": "Importa.Temp. Exención Parcial Derechos",
+   "arancel": "**",
+   "iva": "S*"
+  },
+  "E01": {
+   "descripcion": "Uso del precio unitario para determinar el valor en aduana de ciertas mercancías perecederas [art 74.2. letra c), del Código y art 142.6 RECAU]",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "E02": {
+   "descripcion": "Valores de importación estándar [Reglamento (UE) nº 1308/2013 art. 181].",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F01": {
+   "descripcion": "Exención de los derechos de importación para las mercancías de retorno (artículo 203 del Código).",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "F02": {
+   "descripcion": "Exención derechos de importación para las mercancías de retorno [circunstancias especiales previstas art.159 del R. Delegado (UE) 2015/2446, prod. agricolas",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "F03": {
+   "descripcion": "Exención derechos importación para mercancías de retorno [circunstancias especiales previstas art 158, apart 3 RD 2015/2446, reparación o restauración",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "F04": {
+   "descripcion": "Productos transformados que retornen a la UE tras haber sido reexportados previamente después de haber sido incluidos en RPA (art. 205 CAU)",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F05": {
+   "descripcion": "Exención derechos importación e IVA y/o los impuestos especiales para las mercancías de retorno [art 203 CAU y art. 143, apar.1 e), Directiva 2006/112/CE]",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F06": {
+   "descripcion": "Circulación de mercancías sujetas a IIEE en régimen suspensivo desde el lugar de importación, según art 17 apt 1 b), de la Directiva 2008/118/CE.",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "F07": {
+   "descripcion": "Productos transformados que retornen a la UE reexportados tras RPA (art. 205 CAU) y que los derechos se determinen por el art.86.3 del CAU",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F15": {
+   "descripcion": "Mercancías introducidas en el marco del comercio de mercancías con territorios fiscales especiales (artículo 1, apartado 3, del Código).",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "F16": {
+   "descripcion": "Mercancías introducidas en el marco del comercio de mercancías entre la Unión y los países con los que esta ha establecido una unión aduanera.",
+   "arancel": "SS",
+   "iva": "SS"
+  },
+  "F21": {
+   "descripcion": "Exención derechos importación productos de la pesca marítima y otros extraídos de las aguas territoriales país o territorio 3 por buques matriculados en un EM",
+   "arancel": "NN",
+   "iva": "SS"
+  },
+  "F22": {
+   "descripcion": "Exención derechos importación productos pesca y otros productos extraídos en aguas territoriales de un país o territorio 3º por buques factoria de un EM",
+   "arancel": "NN",
+   "iva": "**"
+  },
+  "F44": {
+   "descripcion": "Despacho a libre práctica de productos transformados cuando sea aplicable el artículo 86, apartado 3, del Código",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F45": {
+   "descripcion": "Exención del IVA sobre la importación final de determinadas mercancías [Directiva 2009/132/CE del Consejo (*5)].",
+   "arancel": "**",
+   "iva": "NN"
+  },
+  "F46": {
+   "descripcion": "Utilización de la clasificación arancelaria original de las mercancías en los casos previstos en el artículo 86, apartado 2, del Código",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F47": {
+   "descripcion": "Simplificación del establecimiento de la declaración en aduana de mercancías incluidas en diferentes subpartidas arancelarias previstas en el artículo 177 del C",
+   "arancel": "**",
+   "iva": "**"
+  },
+  "F48": {
+   "descripcion": "Esquema IOSS",
+   "arancel": "SS",
+   "iva": "NN"
+  },
+  "F53": {
+   "descripcion": "Envíos de hasta 150 euros objeto de una venta a distancia de bienes importados del art. 14.4.2 de la Directiva 2006/112/EC, distintos de F48 y F49",
+   "arancel": "SS",
+   "iva": "SS"
+  }
+ }
+}

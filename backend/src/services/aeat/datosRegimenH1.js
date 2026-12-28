@@ -3,6 +3,7 @@
  * lo que manda la pantalla. Aqui solo se comprueba el formato; lo que exige cada
  * regimen se comprueba al preparar la declaracion.
  */
+const { CLASES_DE_PREVIO, TIPOS_DESTINO_FINAL, MODOS_AUTORIZACION, UNIDADES, MRN } = require('./regimenEspecial');
 const { limpiarIva, esIvaValido, esIvaDeOtroEstado, ESTADOS_DE_DESTINO } = require('./ivaIntracomunitario');
 
 const ivaEspanol = (nombre) => (v) => {
@@ -16,7 +17,36 @@ const ivaDeCliente = (v) => {
     ? { error: 'El número de IVA del cliente es de otro Estado miembro y lleva el prefijo de su país (p. ej. FR12345678901; en Grecia, EL)' } : { valor: iva };
 };
 
+const NUMERO_DE_AUTORIZACION = /^[A-Z]{2}[A-Z0-9/.-]{3,48}$/;
+const compacto = (v) => String(v || '').toUpperCase().replace(/\s/g, '');
+const conForma = (forma, error) => (v) => {
+  const valor = compacto(v);
+  return valor && !forma.test(valor) ? { error } : { valor };
+};
+const unoDe = (lista, error) => (v) => {
+  const valor = String(v || '').trim();
+  return valor && !lista.includes(valor) ? { error } : { valor };
+};
+const autorizacion = conForma(NUMERO_DE_AUTORIZACION, 'El número de autorización empieza por el código del país (p. ej. ESIPO02026000001)');
+const mrn = conForma(MRN, 'El MRN de la declaración anterior tiene 18 caracteres (p. ej. 26ES002801I0000017)');
+const fechaFin = (v) => {
+  const valor = String(v || '').trim();
+  const esFecha = /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(valor)) && new Date(valor).toISOString().startsWith(valor);
+  return valor && !esFecha ? { error: 'La fecha en que termina el plazo del régimen anterior no es válida' } : { valor };
+};
+
 const LECTORES = {
+  autorizacionModo: unoDe(MODOS_AUTORIZACION, 'El tipo de autorización no es válido'),
+  autorizacionNumero: autorizacion,
+  tipoDestinoFinal: unoDe(TIPOS_DESTINO_FINAL, 'El tipo de destino final es N990, C990 o D019'),
+  ultimacionModo: unoDe(MODOS_AUTORIZACION, 'El tipo de autorización del régimen que se ultima no es válido'),
+  ultimacionNumero: autorizacion,
+  unidadRegimen: unoDe(UNIDADES, 'La unidad de control del régimen es KGM o NAR'),
+  aduanaSupervision: conForma(/^[A-Z]{2}[A-Z0-9]{6}$/, 'La aduana de supervisión tiene 8 caracteres (p. ej. ES002801)'),
+  garantiaGRN: conForma(/^\d{2}[A-Z]{2}[A-Z0-9]{13}([A-Z]\d{6})?$/, 'El número de garantía (GRN) tiene 17 o 24 caracteres (p. ej. 26ESAGL2800000054)'),
+  previoClase: unoDe(CLASES_DE_PREVIO, 'La declaración anterior es DUA, DVD, IDA, RUN o TRS'),
+  previoMrn: mrn,
+  previoFechaFin: fechaFin,
   ivaImportador: ivaEspanol('del importador'),
   ivaRepresentanteFiscal: ivaEspanol('del representante fiscal'),
   ivaCliente: ivaDeCliente,
@@ -65,4 +95,41 @@ function clientesPorPartidaRecibidos(porPartida, goods) {
   return { errores, cambios };
 }
 
-module.exports = { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos, CAMPOS };
+const LECTORES_DE_PARTIDA = {
+  referenciaMercancia: (v) => {
+    const valor = String(v || '').trim();
+    return valor && !/^[\w./ -]{1,19}$/.test(valor) ? { error: 'la referencia de la mercancía admite 19 letras, cifras, puntos, barras o guiones' } : { valor };
+  },
+  previoMrn: mrn,
+  previoPartida: (v) => {
+    const valor = String(v ?? '').trim();
+    return valor && !/^[1-9]\d{0,2}$/.test(valor) ? { error: 'la partida de la declaración anterior es un número del 1 al 999' } : { valor };
+  }
+};
+
+/** Datos del regimen guardados en cada partida, para el formulario. */
+const regimenDePartidas = (goods) => Object.fromEntries((goods || []).map((g) => [
+  String(g._id), Object.fromEntries(Object.keys(LECTORES_DE_PARTIDA).map((c) => [c, String(g.regimen?.[c] ?? '')]))
+]));
+
+/** @returns {{ errores: string[], cambios: { good: object, campo: string, valor: string|undefined }[] }} */
+function regimenDePartidasRecibido(porPartida, goods) {
+  if (porPartida === undefined) return { errores: [], cambios: [] };
+  if (!esObjeto(porPartida)) return { errores: ['Los datos del régimen por partida no son válidos'], cambios: [] };
+  const errores = [];
+  const cambios = [];
+  for (const good of goods || []) {
+    const recibido = Object.hasOwn(porPartida, String(good._id)) ? porPartida[String(good._id)] : undefined;
+    if (!esObjeto(recibido)) continue;
+    for (const campo of Object.keys(LECTORES_DE_PARTIDA).filter((c) => recibido[c] !== undefined)) {
+      const { error, valor } = LECTORES_DE_PARTIDA[campo](['string', 'number'].includes(typeof recibido[campo]) ? recibido[campo] : '');
+      if (error) errores.push(`Partida ${good.itemNumber || ''}: ${error}`);
+      else cambios.push({ good, campo, valor: valor || undefined });
+    }
+  }
+  return { errores, cambios };
+}
+
+module.exports = {
+  regimenDePartidas, regimenDePartidasRecibido, datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos, CAMPOS
+};

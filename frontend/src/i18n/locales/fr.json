@@ -810,6 +810,55 @@
       "addAnother": "Ajouter un autre certificat (par exemple, une autre déclaration de diligence raisonnée)",
       "placeholder": "Choisissez une option…",
       "add": "Ajouter {{tipo}} à l’article"
+    },
+    "specialRegime": {
+      "title": "Données du régime",
+      "choose": "Choisir",
+      "autorizacionModo": "Autorisation du régime",
+      "autorizacionNumero": "Numéro de l'autorisation",
+      "modos": {
+        "simplificada": "Simplifiée, avec cette déclaration",
+        "simplificadaFiscal": "Simplifiée fiscale (Canaries)",
+        "numero": "Accordée, avec numéro"
+      },
+      "destinoFinalAyuda": "Pour l'autorisation nationale par mesure TARIC, laissez ce champ vide et ajoutez le document 1501, 1502 ou 1503 en case 44.",
+      "tipoDestinoFinal": "Type de destination particulière",
+      "destinos": {
+        "N990": "destination particulière",
+        "C990": "navires et plateformes",
+        "D019": "antidumping"
+      },
+      "ultimacionModo": "Autorisation du régime à apurer",
+      "ultimacionNumero": "Numéro de l'autorisation à apurer",
+      "unidadRegimen": "L'autorisation est contrôlée par",
+      "unidades": {
+        "KGM": "Kilogrammes",
+        "NAR": "Unités"
+      },
+      "aduanaSupervision": "Bureau de douane de contrôle",
+      "aduanaSupervisionAyuda": "Vide : le bureau d'importation.",
+      "garantiaGRN": "Garantie du régime (GRN)",
+      "garantiaGRNAyuda": "Vide : la garantie de l'agence. Elle doit couvrir ce régime.",
+      "previoClase": "Déclaration précédente",
+      "clases": {
+        "DUA": "importation",
+        "DVD": "entrepôt",
+        "IDA": "placement en entrepôt douanier",
+        "RUN": "entrepôt, ancien système",
+        "TRS": "transfert entre entrepôts"
+      },
+      "previoMrn": "MRN de la déclaration précédente",
+      "previoMrnExportacion": "MRN de l'exportation",
+      "previoFechaFin": "Fin du délai du régime précédent",
+      "previoFechaFinAyuda": "La date fixée par l'autorisation.",
+      "partida": {
+        "referenciaMercancia": "Référence de la marchandise",
+        "previoPartida": "Article de la déclaration précédente",
+        "previoMrn": "MRN, si c'est une autre déclaration"
+      },
+      "item": "Article {{numero}} : {{descripcion}}",
+      "documentos": "Ce régime exige en case 44 : {{lista}}.",
+      "unoDeDocumentos": "Ce régime exige en case 44 l'un de ces documents : {{lista}}."
     }
   },
   "classification": {

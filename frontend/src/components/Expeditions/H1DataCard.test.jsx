@@ -86,6 +86,27 @@ describe('<H1DataCard />', () => {
     }))
   })
 
+  test('régimen 51: pide su autorización, limita los adicionales y guarda lo de cada partida', async () => {
+    const combinaciones = [...CATALOGO.combinaciones, { codigo: '5100', solicitado: '51', precedente: '00', grupo: 'Regímenes especiales', descripcion: 'Perfeccionamiento activo', vincula: 'IPO', supervision: true, adicionales: ['9**'] }]
+    getH1RegimeCatalog.mockResolvedValue({ data: { data: { ...CATALOGO, combinaciones } } })
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '', datosRegimen: { autorizacionModo: '' }, clientesIva: {},
+      regimenPartidas: { a: { referenciaMercancia: '' }, b: { referenciaMercancia: 'P2' } }, partidas: [{ id: 'a', numero: 1, descripcion: 'Sábanas' }, { id: 'b', numero: 2, descripcion: 'Toallas' }]
+    } }))
+    updateH1Data.mockResolvedValue({})
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1', declaration: {} }} />)
+    const escribir = (id, value) => fireEvent.change(container.querySelector(id), { target: { value } })
+    await screen.findByLabelText('Régimen solicitado y precedente (casilla 37.1)')
+    escribir('#h1-procedure', '5100')
+    expect([...container.querySelectorAll('#h1-additional-procedure option')].map((o) => o.value)).toEqual(['', '9OR'])
+    escribir('#h1-autorizacionModo', 'simplificada')
+    escribir('#h1-referenciaMercancia-a', 'P1')
+    fireEvent.submit(container.querySelector('form'))
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', {
+      procedure: '5100', datosRegimen: { autorizacionModo: 'simplificada' }, regimenPartidas: { a: { referenciaMercancia: 'P1' } }
+    }))
+  })
+
   test('documento de transporte: propone el tipo del modo, lo confirma la agente y se guarda', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: {
       invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global',

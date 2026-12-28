@@ -50,6 +50,13 @@ function agrupar(lista) {
 
 const normalizar = (texto) => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+/** «D**» o «F15» frente a un codigo de tres caracteres. */
+const encaja = (patron, codigo) => patron.length === codigo.length && [...patron].every((c, i) => c === '*' || c === codigo[i])
+
+/** Adicionales que la AEAT admite con el regimen elegido; todos si el catalogo no lo dice. */
+const compatibles = (adicionales, combinacion) => (combinacion?.adicionales
+  ? adicionales.filter((a) => combinacion.adicionales.some((p) => encaja(p, a.codigo))) : adicionales)
+
 /**
  * Regimen solicitado + precedente (casilla 37.1) y regimen adicional (37.2)
  * con la lista oficial. Un valor guardado fuera del catalogo se muestra tal
@@ -65,10 +72,11 @@ export default function RegimenH1Campos({ catalogo, procedure, additionalProcedu
 
   const adicionalesVisibles = useMemo(() => {
     const q = normalizar(busqueda.trim())
-    if (!q) return catalogo.adicionales
-    // El elegido sigue en la lista aunque no case con la busqueda.
-    return catalogo.adicionales.filter((a) => a.codigo === additionalProcedure || normalizar(`${a.codigo} ${a.descripcion}`).includes(q))
-  }, [busqueda, catalogo.adicionales, additionalProcedure])
+    const delRegimen = new Set(compatibles(catalogo.adicionales, combinacion).map((a) => a.codigo))
+    // El elegido sigue en la lista aunque no case con la busqueda o con el regimen.
+    return catalogo.adicionales.filter((a) => a.codigo === additionalProcedure
+      || (delRegimen.has(a.codigo) && normalizar(`${a.codigo} ${a.descripcion}`).includes(q)))
+  }, [busqueda, catalogo.adicionales, additionalProcedure, combinacion])
 
   return (
     <fieldset className="sm:col-span-2 grid gap-3 rounded-lg border border-gray-200 p-3">
