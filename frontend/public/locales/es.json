@@ -1115,7 +1115,9 @@
     "fillRequired": "Complete todos los campos obligatorios",
     "errorCalculating": "Error al calcular derechos",
     "confidence": "confianza",
-    "deliveryPoint": "Punto de entrega"
+    "deliveryPoint": "Punto de entrega",
+    "aeatPreferenceAvailable": "Según la AEAT, el origen {{origin}} tiene preferencia arancelaria para este código: {{preferential}} % en lugar de {{general}} % (medida {{measure}}). Requiere la prueba de origen del acuerdo.",
+    "applyAeatPreference": "Aplicar la preferencia"
   },
   "chat": {
     "fallbackRunning": "La IA principal no responde. Contesta el modelo de respaldo: puede tardar unos minutos.",

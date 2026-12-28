@@ -10,6 +10,9 @@
  * preferencia arancelaria del cliente.
  */
 
+// Tipos de la AEAT: por defecto no disponibles (tipos estimados de siempre);
+// los tests de la AEAT los fijan.
+jest.mock('../../src/services/aeat/preferenciaCalculadora', () => ({ consultarTipos: jest.fn().mockResolvedValue(null) }));
 jest.mock('../../src/services/exciseDutiesService', () => ({
   calculateTotalExciseDuties: jest.fn(),
   detectExciseProduct: jest.fn()
@@ -804,3 +807,66 @@ test('el acuerdo con Mercosur se aplica y pide declaracion de origen, no EUR.1',
   expect(mercosur).toMatchObject({ proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen' });
   expect(mercosur.note).toMatch(/provisionalmente desde el 1 de mayo de 2026/);
 });
+
+describe('aranceles e IVA con los tipos de la AEAT (UAT 17/11/2026: cerezas de Chile)', () => {
+  const { consultarTipos } = require('../../src/services/aeat/preferenciaCalculadora');
+  const exciseMock = require('../../src/services/exciseDutiesService');
+  const operacion = { type: 'import', originCountry: 'CL', goods: [{ taricCode: '0809290000', customsValue: 1000 }] };
+
+  beforeEach(() => {
+    exciseMock.calculateTotalExciseDuties.mockReturnValue({ total: 0, byCategory: {}, items: [] });
+  });
+
+  test('aplica el 12 % general con IVA 4 % y ofrece la preferencia al 0 %', async () => {
+    consultarTipos.mockResolvedValueOnce({ general: 12, derechoTexto: null, preferencial: 0, medida: '142-PREF', iva: 4, adicionales: [] });
+    const tariff = await rulesEngine.calculateTariff(operacion);
+    expect(tariff).toMatchObject({ standard: 120, preferential: 0, savings: 120, applied: 120, fuente: 'AEAT' });
+    const taxes = await rulesEngine.calculateTaxes(operacion, tariff);
+    expect(taxes.vat).toEqual({ rate: 0.04, amount: 44.8 });
+    expect(taxes.total).toBe(164.8);
+    expect(taxes.conPreferencia).toMatchObject({ tariff: 0, vat: 40, total: 40, medidas: ['142-PREF'] });
+  });
+
+  test('un derecho por peso queda pendiente: no se inventa un porcentaje', async () => {
+    consultarTipos.mockResolvedValueOnce({ general: null, derechoTexto: '41,900 EUR / QN', preferencial: null, medida: null, iva: 10, adicionales: [] });
+    const azucar = { type: 'import', originCountry: 'CN', goods: [{ taricCode: '1701991000', customsValue: 1000 }] };
+    const tariff = await rulesEngine.calculateTariff(azucar);
+    expect(tariff).toMatchObject({ applied: 0, pendientes: [{ taricCode: '1701991000', derecho: '41,900 EUR / QN' }] });
+    const taxes = await rulesEngine.calculateTaxes(azucar, tariff);
+    expect(taxes).toMatchObject({ total: 100, pendientes: [{ taricCode: '1701991000' }] });
+    expect(taxes.conPreferencia).toBeUndefined();
+  });
+
+  test('cada partida lleva su origen y su IVA, y solo baja la que tiene preferencia', async () => {
+    consultarTipos
+      .mockResolvedValueOnce({ general: 12, derechoTexto: null, preferencial: 0, medida: '142-PREF', iva: 4, adicionales: [] })
+      .mockResolvedValueOnce({ general: 0, derechoTexto: null, preferencial: null, medida: null, iva: 21, adicionales: [] });
+    const dos = { type: 'import', originCountry: 'CL', goods: [operacion.goods[0], { taricCode: '8471300000', originCountry: 'CN', customsValue: 1000 }] };
+    const tariff = await rulesEngine.calculateTariff(dos);
+    expect(consultarTipos).toHaveBeenLastCalledWith('8471300000', 'CN');
+    const taxes = await rulesEngine.calculateTaxes(dos, tariff);
+    expect(taxes.vat).toEqual({ rate: null, amount: 254.8 });
+    expect(taxes.conPreferencia).toMatchObject({ tariff: 0, vat: 250, total: 250 });
+  });
+
+  test('avisa del antidumping, que no entra en el total', async () => {
+    armarFronterasNeutras();
+    consultarTipos.mockResolvedValue({ general: 12, derechoTexto: null, preferencial: null, medida: null, iva: 21, adicionales: [{ codigo: '552-DUMPD', derecho: '79,000%' }] });
+    const r = await rulesEngine.analyzeOperation({ type: 'import', originCountry: 'CN', goods: [{ taricCode: '6911100090', customsValue: 1000 }] });
+    expect(r.summary.warnings.find((w) => w.code === 'ADDITIONAL_DUTY_NOT_INCLUDED').message).toMatch(/552-DUMPD: 79,000%/);
+  });
+
+  test('si la AEAT no responde usa el tipo estimado, lo dice y no insiste con cada partida', async () => {
+    consultarTipos.mockReset();
+    consultarTipos.mockRejectedValueOnce(new Error('timeout'));
+    await rulesEngine.calculateTariff({ ...operacion, goods: [operacion.goods[0], operacion.goods[0]] });
+    expect(consultarTipos).toHaveBeenCalledTimes(1);
+    consultarTipos.mockResolvedValueOnce(null);
+    const tariff = await rulesEngine.calculateTariff(operacion);
+    expect(tariff.fuente).toBe('estimado');
+    const taxes = await rulesEngine.calculateTaxes(operacion, tariff);
+    expect(taxes.vat.rate).toBe(0.21);
+    expect(taxes.conPreferencia).toBeUndefined();
+  });
+});
+
