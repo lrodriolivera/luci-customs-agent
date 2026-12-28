@@ -3,7 +3,7 @@
  * Medicion real del 11/Nov/2026: faltaban 529 codigos, sobraban 102 y 52
  * tenian mal la marca de declarable.
  */
-const { planificar, desglose, palabrasClave, MINIMO_CODIGOS_OFICIALES } = require('../../../src/services/taric/planSincronizacion');
+const { planificar, vigentesEn, desglose, palabrasClave, MINIMO_CODIGOS_OFICIALES } = require('../../../src/services/taric/planSincronizacion');
 
 // Nomenclatura oficial de relleno, suficiente para superar el minimo de seguridad.
 const relleno = () => {
@@ -123,5 +123,20 @@ describe('desglose y palabras clave', () => {
     expect(palabrasClave('Cable de transmisión de datos<br>- para cable, con conectores')).toEqual(['cable', 'transmisión', 'datos', 'conectores']);
     expect(palabrasClave('Los demás')).toEqual(['demás']);
     expect(palabrasClave(undefined)).toEqual([]);
+  });
+});
+
+describe('cambio de año', () => {
+  const enPlan = (ahora) => {
+    const { oficial, declarables, catalogo } = escenario();
+    oficial.set('8505111020', { nivel: 10, validoDesde: null, validoHasta: new Date('2026-12-31T12:00:00Z') });
+    declarables.add('8505111020');
+    catalogo.push({ code: '8505111020', level: 10, isLeaf: true, isActive: true });
+    return planificar(vigentesEn(oficial, new Date(ahora)), declarables, catalogo);
+  };
+
+  test('un código que termina el 31/12 sigue ese día y se da de baja el 1/1 en hora de España', () => {
+    expect(enPlan('2026-12-31T22:59:00Z').bajas).toEqual([]);
+    expect(enPlan('2026-12-31T23:01:00Z').bajas).toEqual([{ code: '8505111020', level: 10 }]);
   });
 });

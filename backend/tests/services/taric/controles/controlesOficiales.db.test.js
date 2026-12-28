@@ -91,6 +91,21 @@ describe('medidas de control: carga y consulta', () => {
     expect(anterior.preparar).not.toHaveBeenCalled();
   });
 
+  test('el CBAM se sigue exigiendo en enero aunque el fichero cargado sea el de diciembre', async () => {
+    const hasta = (m) => ({ ...m, hasta: '20261231' });
+    const cbam = hasta(medida('7208000000', '1008', '775', ['Y128', 'Y238']));
+    const veterinaria = hasta(medida('7208000000', '1008', '410', ['N853']));
+    await sincronizarControles({ ...modelos, ...fuente('2026-12', [cbam, veterinaria]), ahora: new Date('2026-12-28T10:00:00Z') });
+    const tipos = async (dia) => (await controlesPara('7208100000', 'CN', modelos, { fecha: new Date(`${dia}T10:00:00Z`) })).medidas.map((m) => [m.tipo, m.hasta]);
+    expect(await tipos('2026-12-31')).toEqual([['410', '20261231'], ['775', '20261231']]);
+    // Lo que de verdad caduca deja de exigirse; el CBAM no tiene fecha de fin.
+    expect(await tipos('2027-01-02')).toEqual([['775', null]]);
+
+    // Con el fichero de enero manda lo que publique la Comisión.
+    await sincronizarControles({ ...modelos, ...fuente('2027-01', [cbam]), ahora: new Date('2027-01-04T10:00:00Z') });
+    expect(await tipos('2027-01-05')).toEqual([]);
+  });
+
   test('sin datos cargados la consulta responde vacía y sin fuente', async () => {
     const vacio = await controlesPara('0201100000', 'BR', modelos);
     expect(vacio).toEqual({ codigo: '0201100000', origen: 'BR', fuente: null, medidas: [], proximas: [], dobleUso: [], fuenteDobleUso: null });

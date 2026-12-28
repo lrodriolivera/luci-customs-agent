@@ -12,11 +12,22 @@
  *
  * Las descripciones de los codigos que ya existen no se tocan aqui.
  */
+const { hoyOrdenable } = require('./controles/medidasControl');
 
 /** Minimo de codigos oficiales por debajo del cual el fichero se da por incompleto. */
 const MINIMO_CODIGOS_OFICIALES = 15000;
 /** Proporcion maxima del catalogo que una sincronizacion puede dar de baja. */
 const MAXIMO_BAJAS_RELATIVO = 0.05;
+
+/**
+ * Nomenclatura sin las lineas cuya vigencia ya termino. El fichero de diciembre
+ * trae la fecha de fin de los codigos que desaparecen el 31: asi dejan de poder
+ * declararse el 1 de enero aunque la Comision tarde en subir el fichero nuevo.
+ */
+function vigentesEn(oficial, ahora = new Date()) {
+  const hoy = hoyOrdenable(ahora);
+  return new Map([...oficial].filter(([, linea]) => !linea.validoHasta || hoyOrdenable(linea.validoHasta) >= hoy));
+}
 
 /**
  * @param {Map<string, { nivel: number, validoDesde?: Date|null }>} oficial lineas declarables oficiales
@@ -85,4 +96,4 @@ function palabrasClave(descripcion, maximo = 10) {
   return [...new Set(palabras)].slice(0, maximo);
 }
 
-module.exports = { planificar, desglose, palabrasClave, MINIMO_CODIGOS_OFICIALES, MAXIMO_BAJAS_RELATIVO };
+module.exports = { planificar, vigentesEn, desglose, palabrasClave, MINIMO_CODIGOS_OFICIALES, MAXIMO_BAJAS_RELATIVO };

@@ -2,7 +2,7 @@
  * Consulta de las medidas de control de importacion que el TARIC aplica a un
  * codigo y a un pais de origen, con los certificados que exige cada una.
  */
-const { prefijosDe, hoyOrdenable } = require('./medidasControl');
+const { prefijosDe, hoyOrdenable, sigueRigiendo } = require('./medidasControl');
 const { nombreDeTipo, esProhibicion } = require('./tiposDeMedida');
 const { regimenDeSanciones } = require('./sanciones');
 const { descripcionDeCategoria, articuloDeCategoria, nombreDeOrigen, textosDobleUso } = require('./textosOficialesEs');
@@ -56,7 +56,9 @@ async function controlesPara(codigo, pais, modelos = modelosPorDefecto(), { fech
     origen: { $in: [origen, ...grupos.map((g) => g.codigo)] },
     excluidos: { $ne: origen },
     flujo: flujo === 'export' ? 'export' : { $ne: 'export' }
-  }).lean()).filter((m) => !m.hasta || m.hasta >= hoy);
+  }).lean())
+    .map((m) => (sigueRigiendo(m, meta?.datos?.mes, hoy) ? { ...m, hasta: null } : m))
+    .filter((m) => !m.hasta || m.hasta >= hoy);
 
   const citados = [...new Set(filas.flatMap((m) => (m.condiciones || []).flatMap((g) => g.certificados || [])))];
   const descripciones = citados.length

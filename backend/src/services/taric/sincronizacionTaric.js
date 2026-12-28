@@ -8,7 +8,7 @@
  */
 const { leerPrimeraHoja } = require('./xlsxSimple');
 const { leerNomenclatura, leerDeclarables, leerRutas } = require('./nomenclaturaOficial');
-const { planificar, desglose, palabrasClave } = require('./planSincronizacion');
+const { planificar, vigentesEn, desglose, palabrasClave } = require('./planSincronizacion');
 const circabc = require('./circabcTaric');
 const { descripcionOficial } = require('./descripcionOficial');
 const { leerDerechosTercerosPaises, arancelDe, compararAranceles, camposDeDerecho } = require('./arancelesOficiales');
@@ -25,12 +25,12 @@ const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
 
 /**
  * @param {Array<{ code, level, isLeaf, isActive }>} catalogo estado actual del catalogo
- * @param {{ ficheros?: object, describir?: Function, log?: Function }} [deps]
+ * @param {{ ficheros?: object, describir?: Function, log?: Function, ahora?: Date }} [deps]
  * @returns {Promise<object>} plan con `altas` ya descritas y `resumen`
  */
-async function prepararSincronizacion(catalogo, { ficheros, describir = descripcionOficial, log = () => {} } = {}) {
+async function prepararSincronizacion(catalogo, { ficheros, describir = descripcionOficial, log = () => {}, ahora = new Date() } = {}) {
   const f = ficheros || await circabc.ficherosDeNomenclatura();
-  const oficial = leerNomenclatura(leerPrimeraHoja(f.nomenclaturaEn));
+  const oficial = vigentesEn(leerNomenclatura(leerPrimeraHoja(f.nomenclaturaEn)), ahora);
   const declarables = leerDeclarables(leerPrimeraHoja(f.declarables));
   const hojaEs = f.nomenclaturaEs ? leerPrimeraHoja(f.nomenclaturaEs) : null;
   const enEspanol = hojaEs ? leerNomenclatura(hojaEs) : new Map();
