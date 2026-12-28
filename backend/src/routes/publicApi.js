@@ -303,9 +303,20 @@ router.get(
   }
 );
 
+const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
+const claveDe = (req) => `clave:${req.apiKey._id}`;
+const datosPublicos = (result) => ({
+  suggestions: result.suggestions || [],
+  warnings: result.warnings || [],
+  additionalInfoNeeded: result.additionalInfoNeeded || [],
+  ...(result.respaldoLocal ? { respaldoLocal: true } : {})
+});
+
 /**
  * @route POST /api/v1/classify
- * @desc Classify a product description using AI
+ * @desc Classify a product description using AI. If the main AI is down and there
+ *   is a fallback model, answers 202 with `trabajo`: poll GET /api/v1/classify/:trabajo
+ *   every 10 s (it is dropped after 3 min without polling)
  * @access API Key (classification:write)
  */
 router.post(
@@ -319,25 +330,35 @@ router.post(
         return res.status(400).json({ success: false, error: 'description is required' });
       }
 
-      const result = await aiService.classifyProduct({
-        description,
-        additionalInfo: { material, use, origin },
-        // Sin esto classifyProduct devuelve solo la lista y la respuesta salia vacia.
-        conAvisos: true
-      });
-
-      res.json({
-        success: true,
-        data: {
-          suggestions: result.suggestions || [],
-          warnings: result.warnings || [],
-          additionalInfoNeeded: result.additionalInfoNeeded || []
-        }
-      });
+      const peticion = { description, additionalInfo: { material, use, origin } };
+      try {
+        // Sin conAvisos classifyProduct devuelve solo la lista y la respuesta salia vacia.
+        const principal = aiService.classifyProduct({ ...peticion, conAvisos: true });
+        const result = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
+        return res.json({ success: true, data: datosPublicos(result) });
+      } catch (error) {
+        if (!aiService.modeloRespaldo) throw error;
+        logger.warn(`API publica: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
+      }
+      const trabajo = iniciarTrabajo(claveDe(req), async () => datosPublicos(await aiService.clasificarConRespaldo(peticion)));
+      if (!trabajo) return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
+      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      logger.error('API publica: error al clasificar:', error);
+      return res.status(500).json({ success: false, error: 'No se pudo clasificar el producto' });
     }
   }
+);
+
+/**
+ * @route GET /api/v1/classify/:trabajo
+ * @desc Result of a fallback classification (202 while it works)
+ * @access API Key (classification:write)
+ */
+router.get(
+  '/classify/:trabajo',
+  requirePermission('classification:write'),
+  responderTrabajo('El modelo de respaldo no pudo clasificar el producto', claveDe)
 );
 
 // ==================== Duty Calculation ====================

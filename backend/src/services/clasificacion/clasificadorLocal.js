@@ -30,6 +30,24 @@ const DICE_PARA_QUIEN = /\b(hombres?|mujer(es)?|niñ[oa]s?|caballeros?|señoras?
 const esPrendaDeHombre = (catalogo, code) => /^6[12]/.test(code)
   && DE_HOMBRE.test(catalogo.partidas.get(code.slice(0, 4))?.find((h) => h.code === code)?.niveles.join(' > ') || '');
 
+// Un articulo con dos funciones de partidas distintas y ninguna principal va en la
+// ultima partida por numeracion (RGI 3 c). El modelo se queda con la primera funcion
+// (silla que se abate en mesa: 9401 en vez de 9403). La regla en la peticion general
+// no lo mejoro, asi que se le pregunta aparte y la aplica LUCI.
+const DOS_FUNCIONES = /\b(doble|dos|2) (funci[oó]n(es)?|usos?)\b|\b(convertible|transformable|se (convierte|transforma) en|(2|dos) en (1|uno))\b/i;
+
+/** @returns {Promise<string|null>} la partida que toca por la RGI 3 c), o null si no es el caso */
+async function partidaPorTresC(modelo, catalogo, producto) {
+  const r = await preguntarJson(modelo, SISTEMA, `PRODUCTO: ${producto}
+
+Da cada funcion del articulo con su partida de 4 cifras. En "accesoria" pon true solo si es un añadido menor que nadie compraria por si mismo en ese articulo (el reloj de un horno, la luz de un espejo); pon false si se puede usar el articulo entero para esa funcion.
+En "partida_que_lo_nombra" pon la partida cuyo texto ya comprende el articulo con todas sus funciones (los asientos transformables en cama, 9401; las maquinas que imprimen, copian y escanean, 8443), o null. Una partida que solo nombra una de las funciones no vale.
+JSON: {"funciones":[{"funcion":"...","partida":"dddd","accesoria":true}],"partida_que_lo_nombra":"dddd o null"}`, { razonamiento: 1000, maxTokens: 3000 });
+  if (catalogo.partidas.has(String(r.partida_que_lo_nombra))) return null;
+  const partidas = [...new Set((Array.isArray(r.funciones) ? r.funciones : []).filter((f) => f?.accesoria === false).map((f) => String(f.partida)))].filter((p) => catalogo.partidas.has(p)).sort();
+  return partidas.length > 1 ? partidas[partidas.length - 1] : null;
+}
+
 async function proponerPartidas(modelo, catalogo, producto) {
   const r = await preguntarJson(modelo, `${SISTEMA}\n\nPARTIDAS DEL ARANCEL:\n${listaDePartidas(catalogo)}`, `PRODUCTO: ${producto}
 
@@ -54,7 +72,13 @@ const textoDelProducto = (descripcion, datos = {}) => [
 async function clasificarConModeloLocal(modelo, { description, additionalInfo }) {
   const catalogo = await catalogoVigente();
   const producto = textoDelProducto(description, additionalInfo);
-  const partidas = await proponerPartidas(modelo, catalogo, producto);
+  const ultima = DOS_FUNCIONES.test(producto)
+    ? await partidaPorTresC(modelo, catalogo, producto).catch((error) => {
+      logger.warn(`[clasificador local] sin comprobar la RGI 3 c): ${error.message}`);
+      return null;
+    })
+    : null;
+  const partidas = [...new Set([...(ultima ? [ultima] : []), ...await proponerPartidas(modelo, catalogo, producto)])].slice(0, MAX_PARTIDAS);
   const textos = textosLegales(catalogo, partidas);
   const elegir = (extra = '') => preguntarJson(modelo, `${SISTEMA}\n${bloqueCriteriosOficiales()}`, `PRODUCTO: ${producto}
 
@@ -69,8 +93,9 @@ Metodo:
 ${extra}
 JSON: {"code":"10 cifras","alternativa":"10 cifras o null","confidence":0-100,"nota_aplicada":"nota o RGI en que te apoyas","reasoning":"breve, en espanol","falta":"dato que haria cambiar el codigo o null"}`, { razonamiento: TOKENS_RAZONAMIENTO, maxTokens: MAX_TOKENS });
 
-  let r = await elegir();
-  if (!catalogo.codigos.has(String(r.code))) r = await elegir(`Tu respuesta anterior, ${r.code}, no existe en la lista. Copia uno de los codigos entre corchetes.`);
+  const reglaTresC = ultima ? `5. Es un articulo con dos funciones de partidas distintas y ninguna es la principal: por la RGI 3 c) se clasifica en la ultima por numeracion, la ${ultima}. Elige el codigo dentro de esa partida.` : '';
+  let r = await elegir(reglaTresC);
+  if (!catalogo.codigos.has(String(r.code))) r = await elegir(`${reglaTresC}\nTu respuesta anterior, ${r.code}, no existe en la lista. Copia uno de los codigos entre corchetes.`);
   if (!DICE_PARA_QUIEN.test(producto) && esPrendaDeHombre(catalogo, String(r.code))) {
     const otra = await elegir(`Tu respuesta anterior, ${r.code}, es de prendas para hombres o niños, y la descripcion no dice para quien es. La nota 9 del capitulo manda clasificarla con las de mujeres o niñas: elige el codigo equivalente de esas prendas.`).catch((error) => {
       logger.warn(`[clasificador local] sin segunda respuesta para la nota 9: ${error.message}`);
