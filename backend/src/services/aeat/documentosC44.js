@@ -44,6 +44,7 @@ const SOLO_V_Z = new Set(['1230', '1235']);
 // https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/adu_electronica/info/guias_tecnicas/InfCAUGENERAL.pdf
 const CAMBIO_DE_DIVISA = new Set(['7008', '7010']);
 const GARANTIA_GRN = '9018';
+const IVA_EN_REFERENCIA_FISCAL = new Set(['Y040', 'Y041', 'Y042']); // separata 22
 
 /** Los codigos Y son declaraciones sin numero: van como referencia adicional. */
 const esReferenciaAdicional = (tipo) => /^Y/.test(tipo);
@@ -67,6 +68,7 @@ function normalizarDocumentosC44(documentos) {
     if (SOLO_V_Z.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): la AEAT solo lo admite en declaraciones complementarias V o Z (error 14206)`);
     if (CAMBIO_DE_DIVISA.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): la AEAT ya no lo admite; el tipo de cambio no se declara con un documento, se aplica el de la fecha de admisión`);
     if (tipo === GARANTIA_GRN) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número de garantía no va en la partida; en una declaración normal se declara en su apartado (forma de pago del H1 y GRN de Ajustes)`);
+    if (IVA_EN_REFERENCIA_FISCAL.has(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): la AEAT ya no lo admite en la casilla 44; el número de IVA se declara como referencia fiscal (FR1, FR2, FR3), que LUCI aún no declara`);
     if (referencia.length > MAX_REFERENCIA) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): el número no puede superar ${MAX_REFERENCIA} caracteres`);
     if (!referencia && !esReferenciaAdicional(tipo)) throw new ErrorDocumentosC44(`Documento ${i + 1} (${tipo}): falta el número del documento`);
     const numeroEudr = problemaDelNumero({ tipo, referencia });

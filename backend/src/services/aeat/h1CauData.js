@@ -18,6 +18,7 @@ const { CODIGO_AJUSTE } = require('../forms/gastosHastaLaFrontera');
 const { sinCodigoPostal } = require('./paisesSinCodigoPostal');
 const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
+const { comprobarLoQueLuciNoDeclara } = require('./h1NoGestionado');
 const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
 const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
@@ -427,6 +428,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   const paisExpedicion = (texto(expedition.exporter?.country) || texto(goods[0]?.originCountry) || '').toUpperCase() || null;
   if (!paisExpedicion) faltan.push('país de expedición');
   comprobarComercioEspecial(expedition, paisExpedicion, faltan);
+  comprobarLoQueLuciNoDeclara(expedition, faltan);
   comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
   // La provincia de destino puede no ser la del importador (o no tener este una en España).
   const region = texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
