@@ -55,7 +55,7 @@ ${textos}
 
 Metodo:
 1. RGI 1: decide la partida por su texto y por las notas de seccion y capitulo. Comprueba las exclusiones («no comprende»).
-2. Si es un articulo compuesto o un surtido, RGI 3 b): el caracter esencial. Si sus funciones o componentes pesan lo mismo y ninguno lo da, RGI 3 c): la ultima por orden de numeracion de las partidas que podrian aplicarse.
+2. Si es un articulo compuesto o un surtido, RGI 3 b): el caracter esencial.
 3. RGI 6: baja nivel a nivel. Compara solo lineas del mismo nivel (misma sangria): entra en «los demas» si el producto no cumple el texto de ninguna de sus hermanas, aunque dentro de «los demas» haya una linea que lo nombre. Si una nota explicativa cita la variedad o el modelo, siguela. Una linea reservada a caracteristicas concretas (hecho a mano, para un uso, con un peso) solo vale si la descripcion las acredita; si no, la residual «los demas».
 4. Solo valen los codigos entre corchetes.
 ${extra}
