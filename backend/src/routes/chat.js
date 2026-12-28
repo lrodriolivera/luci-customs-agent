@@ -90,6 +90,7 @@ router.get('/:expeditionId', async (req, res) => {
  *
  * Si la IA principal falla y hay modelo de respaldo, responde 202 con un
  * `trabajo` que se consulta en GET /api/chat/ask-luci/:trabajo.
+ * Con LLM_LOCAL_ANTES_DE_BEDROCK=1 el orden es Anthropic, modelo local y Bedrock.
  */
 router.post('/ask-luci', async (req, res) => {
   try {
@@ -104,21 +105,28 @@ router.post('/ask-luci', async (req, res) => {
 
     const startTime = Date.now();
     const peticion = [question, language || 'es', Array.isArray(history) ? history : []];
+    const localPrimero = Boolean(aiService.localAntesDeBedrock);
     let response;
     try {
-      const principal = aiService.askLuci(...peticion);
+      const principal = localPrimero ? aiService.askLuci(...peticion, { sinBedrock: true }) : aiService.askLuci(...peticion);
       response = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
     } catch (error) {
       if (!aiService.modeloRespaldo) throw error;
       logger.warn(`LUCI: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
       const trabajo = iniciarTrabajo(req.user._id, async () => {
-        const { message, sources, model } = await aiService.askLuciConRespaldo(...peticion);
+        const { message, sources, model } = await aiService.askLuciConRespaldo(...peticion).catch((fallo) => {
+          if (!localPrimero) throw fallo;
+          logger.warn(`LUCI: el modelo local fallo (${fallo.message}); se usa Bedrock`);
+          return aiService.askLuci(...peticion);
+        });
         return { question, answer: message, sources, model, processingTime: Date.now() - startTime };
       });
-      if (!trabajo) {
+      if (trabajo) return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
+      if (!localPrimero) {
         return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
       }
-      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
+      logger.warn('LUCI: el modelo local esta ocupado; se usa Bedrock');
+      response = await conPlazo(aiService.askLuci(...peticion));
     }
     const processingTime = Date.now() - startTime;
 

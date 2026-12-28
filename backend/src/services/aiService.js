@@ -362,6 +362,8 @@ class AIService {
     if (this.lectorLocal) logger.info(`IA: lector local de documentos de respaldo (${this.lectorLocal.modelo})`);
     // El mismo modelo clasifica y responde consultas en segundo plano si Claude falla.
     this.modeloRespaldo = process.env.LLM_LOCAL_RESPALDO === '1' ? this.lectorLocal : null;
+    // Consultas del asistente: el modelo local, que cita la norma, va antes que Bedrock.
+    this.localAntesDeBedrock = Boolean(this.modeloRespaldo) && process.env.LLM_LOCAL_ANTES_DE_BEDROCK === '1';
 
     // Cache compartida (Redis en produccion, memoria como respaldo) para no
     // reclasificar el mismo articulo en cada expediente.
@@ -620,7 +622,7 @@ class AIService {
       }
     });
 
-    return this._enviarConverse(command, model);
+    return this._enviarConverse(command, model, { sinBedrock: options.sinBedrock });
   }
 
   /**
@@ -661,13 +663,14 @@ class AIService {
    * Compartido por callClaude y callClaudeWithDocument para no duplicar la
    * logica de reintentos.
    */
-  async _enviarConverse(command, model) {
+  async _enviarConverse(command, model, { sinBedrock = false } = {}) {
     // 1) API de Anthropic. Si falla (o el formato no lo admite, p. ej. Word o
     //    Excel), se sigue con Bedrock con la misma peticion.
     if (this.anthropic) {
       try {
         return await enviarConAnthropic(this.anthropic, command.input);
       } catch (error) {
+        if (sinBedrock) throw error;
         logger.warn(`IA: la API de Anthropic falló (${error.name || 'Error'}: ${error.message}); se usa Bedrock`);
         if (!this.client) {
           logger.error('Error llamando a la API de Anthropic sin Bedrock de respaldo:', error.message);
@@ -675,6 +678,7 @@ class AIService {
         }
       }
     }
+    if (sinBedrock) throw new Error('la API de Anthropic no está configurada');
     try {
       // Un intento = probar la cuenta principal y, si falla a nivel de cuenta,
       // la de fallback. Devuelve la respuesta o lanza el error mas relevante.
@@ -811,9 +815,10 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
   }
 
   /**
-   * Preguntar a LUCI sin contexto de expediente
+   * Preguntar a LUCI sin contexto de expediente. Con `sinBedrock`, si falla la
+   * API de Anthropic lanza el error en vez de seguir con Bedrock.
    */
-  async askLuci(question, language = 'es', historial = []) {
+  async askLuci(question, language = 'es', historial = [], { sinBedrock = false } = {}) {
     const selectedModel = this._selectModel(question, 'chat');
     const result = await this.callClaude(
       selectedModel,
@@ -821,7 +826,7 @@ ${(expedition.goods || []).slice(0, MAX_PARTIDAS_CHAT).map((g, i) => `  ${i + 1}
       question,
       // La memoria viaja en cada peticion y no se guarda: no puede mezclarse
       // entre usuarios ni empresas.
-      ...(historial.length > 0 ? [{ historial }] : [])
+      ...(historial.length > 0 || sinBedrock ? [{ historial, sinBedrock }] : [])
     );
 
     return {
