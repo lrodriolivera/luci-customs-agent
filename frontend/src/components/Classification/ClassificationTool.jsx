@@ -871,6 +871,8 @@ export default function ClassificationTool() {
                         <div className="space-y-2">
                           {Object.entries(taricLookupResult.duties)
                             .filter(([, value]) => typeof value === 'number' || typeof value === 'string')
+                            // Ese 0 no es el arancel: la evidencia de debajo da el derecho oficial.
+                            .filter(([key, value]) => !(key === 'thirdCountry' && value === 0 && taricLookupResult.duties.origen?.fuente === 'no_calculable'))
                             .map(([key, value]) => (
                               <div key={key} className="flex justify-between text-sm">
                                 <span className="text-gray-600">{key === 'thirdCountry' ? t('classification.thirdCountryDuty') : `${key}:`}</span>

@@ -342,6 +342,7 @@
     "nifValidation": "Il NIF deve avere 8-10 caratteri alfanumerici",
     "enterDescription": "Inserisca una descrizione del prodotto per la classificazione",
     "validTaric": "Codice TARIC valido",
+    "tariffNotPercentage": "Dazio: non è una percentuale fissa; verificalo presso l’AEAT",
     "tariff": "Tariffa",
     "aiSuggestions": "Suggerimenti IA",
     "warnings": "Avvertenze",

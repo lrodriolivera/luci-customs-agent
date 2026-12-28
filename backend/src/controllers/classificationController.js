@@ -1,4 +1,5 @@
 const { TaricCode, Expedition, TaricSearchHistory, TaricAICache } = require('../models');
+const { arancelPorcentual } = require('../services/taric/arancelPorcentual');
 const { descripcionCompleta, rutaDe } = require('../services/taric/descripcionCompleta');
 const logger = require('../config/logger');
 const { textoDescripcion } = require('../utils/descripcionTaric');
@@ -186,7 +187,7 @@ const getTaricInfo = async (req, res) => {
         resultSummary: {
           chapter: taricCode.breakdown?.chapter,
           heading: taricCode.breakdown?.heading,
-          dutyRate: taricCode.duties?.thirdCountry ? `${taricCode.duties.thirdCountry}%` : '0%',
+          dutyRate: arancelPorcentual(taricCode.duties) === undefined ? null : `${taricCode.duties.thirdCountry}%`,
           hasSpecialMeasures: taricCode.measures?.length > 0
         }
       });
@@ -576,10 +577,11 @@ const validateClassification = async (req, res) => {
     // Calcular aranceles si es valido
     let dutyCalculation = null;
     if (validationResult.isValid && taricInfo) {
+      const arancel = arancelPorcentual(taricInfo.duties);
       dutyCalculation = {
-        dutyRate: taricInfo.duties?.thirdCountry || 0,
+        dutyRate: arancel ?? null,
         vatRate: taricInfo.vat?.applicable || 21,
-        estimatedDuty: value * (taricInfo.duties?.thirdCountry || 0) / 100,
+        estimatedDuty: arancel === undefined ? null : value * arancel / 100,
         estimatedVat: value * (taricInfo.vat?.applicable || 21) / 100
       };
     }
@@ -675,8 +677,8 @@ const applyClassification = async (req, res) => {
     const taricInfo = await TaricCode.findOne({ code: taricCode });
     if (taricInfo) {
       // Sin arancel en el catalogo se deja sin tipo: un 0 seria inventarlo.
-      const arancel = taricInfo.duties?.thirdCountry;
-      expedition.goods[itemIndex].dutyRate = typeof arancel === 'number' ? arancel : undefined;
+      const arancel = arancelPorcentual(taricInfo.duties);
+      expedition.goods[itemIndex].dutyRate = arancel;
       expedition.goods[itemIndex].vatRate = taricInfo.vat?.applicable || 21;
 
       // Calcular montos si hay valor
