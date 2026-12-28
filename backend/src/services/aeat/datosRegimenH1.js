@@ -50,6 +50,9 @@ const LECTORES = {
   previoClase: unoDe(CLASES_DE_PREVIO, 'La declaración anterior es DUA, DVD, IDA, RUN o TRS'),
   previoMrn: mrn,
   previoFechaFin: fecha('La fecha en que termina el plazo del régimen anterior no es válida'),
+  // Deposito aduanero en España (H2).
+  depositoTitular: conForma(/^[A-Z]{2}[A-Z0-9]{1,15}$/, 'El EORI del titular del depósito empieza por el código del país (p. ej. ESB12345674)'),
+  depositoUbicacion: conForma(/^[A-Z0-9]{10}$/, 'La ubicación del depósito tiene 10 caracteres: recinto y almacén (p. ej. 2801AAAAAA)'),
   // Gibraltar.
   ubicacionGibraltar: unoDe(Object.keys(UBICACIONES), 'La ubicación en Gibraltar no es de la lista de la AEAT'),
   fechaEntradaGibraltar: fecha('La fecha de entrada en Gibraltar no es válida'),

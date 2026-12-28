@@ -898,6 +898,19 @@
         "1242": "importación temporal fiscal",
         "1243": "perfeccionamiento activo fiscal"
       }
+    },
+    "warehouse": {
+      "title": "Depósito aduanero (H2)",
+      "intro": "Se presenta a la AEAT como declaración H2. No se paga arancel ni IVA mientras la mercancía esté en el depósito.",
+      "autorizacionNumero": "Número de autorización del depósito",
+      "autorizacionNumeroAyuda": "Incluye CW1, CW2 (público) o CWP (privado).",
+      "depositoTitular": "EORI del titular del depósito",
+      "depositoTitularAyuda": "En un depósito privado se puede dejar vacío: es el declarante.",
+      "depositoUbicacion": "Ubicación del depósito",
+      "depositoUbicacionAyuda": "Recinto y almacén. Si se deja vacía, se usa la de las mercancías.",
+      "garantiaGRN": "Garantía (GRN)",
+      "garantiaGRNAyuda": "Opcional: solo si no responde la garantía del titular.",
+      "preview": "Se presenta como H2 (vinculación a depósito). El arancel y el IVA que se muestran quedan en suspenso: no se pagan."
     }
   },
   "classification": {

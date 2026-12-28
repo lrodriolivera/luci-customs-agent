@@ -553,4 +553,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   return datos;
 }
 
-module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA };
+module.exports = {
+  ajustesPorPartida, valorEnEuros, exigenciaDeLaAeat, MODO_FRONTERA, AMBITOS_AUTORIZACION, // los reutiliza el H2 (depositoH2.js)
+  expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA
+};

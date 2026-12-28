@@ -898,6 +898,19 @@
         "1242": "importació temporal fiscal",
         "1243": "perfeccionament actiu fiscal"
       }
+    },
+    "warehouse": {
+      "title": "Dipòsit duaner (H2)",
+      "intro": "Es presenta a l'AEAT com a declaració H2. No es paga dret de duana ni IVA mentre la mercaderia siga al dipòsit.",
+      "autorizacionNumero": "Número d'autorització del dipòsit",
+      "autorizacionNumeroAyuda": "Inclou CW1, CW2 (públic) o CWP (privat).",
+      "depositoTitular": "EORI del titular del dipòsit",
+      "depositoTitularAyuda": "En un dipòsit privat es pot deixar buit: és el declarant.",
+      "depositoUbicacion": "Ubicació del dipòsit",
+      "depositoUbicacionAyuda": "Recinte i magatzem. Si es deixa buida, s'utilitza la de les mercaderies.",
+      "garantiaGRN": "Garantia (GRN)",
+      "garantiaGRNAyuda": "Opcional: només si no respon la garantia del titular.",
+      "preview": "Es presenta com a H2 (vinculació a dipòsit). L'aranzel i l'IVA que es mostren queden en suspens: no es paguen."
     }
   },
   "classification": {

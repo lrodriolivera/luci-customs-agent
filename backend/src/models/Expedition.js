@@ -268,6 +268,9 @@ const DeclarationSchema = new mongoose.Schema({
     previoClase: String,
     previoMrn: String,
     previoFechaFin: String,
+    // Deposito aduanero en España (ver services/aeat/depositoH2.js).
+    depositoTitular: String,
+    depositoUbicacion: String,
     // Acuerdo de Gibraltar (ver services/aeat/gibraltarH1.js).
     ubicacionGibraltar: String,
     fechaEntradaGibraltar: String,

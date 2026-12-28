@@ -31,6 +31,9 @@ const { expeditionToAesData } = require('./aesData');
 const { buildNCTSTransitXML, buildCC013AmendmentXML } = require('./nctsXmlBuilder');
 const { buildCC014InvalidationXML } = require('./cc014XmlBuilder');
 const { buildCC170PresentationXML } = require('./cc170XmlBuilder');
+const { esDepositoH2, expeditionToH2Data } = require('./depositoH2');
+const { buildH2XML, esMensajeH2, ENDPOINT_H2 } = require('./h2XmlBuilder');
+const { interpretarRespuestaH2 } = require('./h2Response');
 const { interpretarRespuestaNcts, ENDPOINTS_NCTS } = require('./nctsRespuesta');
 const { buildENSDeclarationXML } = require('./ensXmlBuilder');
 const { buildSOIVREAltaXML } = require('./soivreXmlBuilder');
@@ -340,6 +343,8 @@ function _referenciaCau(ahora = new Date()) {
  * devuelto antes de enviar, para poder reenviar el mismo mensaje si la
  * respuesta no llega.
  *
+ * El regimen 71 en España se prepara como H2 (vinculacion a deposito, DVDH2V1).
+ *
  * @returns {Promise<{ messageId: string, lrn: string, requestXML: string, preparedAt: Date }>}
  * @throws ErrorValidacion (422) si faltan datos obligatorios
  */
@@ -356,6 +361,7 @@ async function prepararH1Cau(expedition, ctx = {}) {
     phone: declarante.contact?.phone || deLaAgencia.phone,
     email: declarante.contact?.email || deLaAgencia.email
   };
+  if (esDepositoH2(expedition.declaration)) return prepararH2(expedition, { declarante: { ...declarante, contact: contacto }, referencia, ahora, predeclaracion: ctx.predeclaracion });
   const datos = expeditionToH1CauData(expedition, {
     declarante: { ...declarante, contact: contacto },
     // Rige el tipo de cambio del mes en que se presenta; la AEAT aplica el de la admision.
@@ -382,8 +388,28 @@ async function prepararH1Cau(expedition, ctx = {}) {
   return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH1CauXML(datos), preparedAt: ahora, datos };
 }
 
-/** Envia un H1 CAU ya preparado y devuelve la respuesta interpretada. */
+/** Vinculacion a deposito aduanero: lo mismo que el H1, con el mensaje DVDH2V1. */
+async function prepararH2(expedition, { declarante, referencia, ahora, predeclaracion }) {
+  if (predeclaracion) {
+    throw new ErrorValidacion('En el depósito aduanero no se elige la predeclaración: si la sumaria aún no está activa, la AEAT la registra como predeclaración y la activa ella. Usa «Presentar».', { code: 'PREDECLARACION_NO_ADMITIDA' });
+  }
+  const datos = expeditionToH2Data(expedition, {
+    declarante,
+    cambio: await cambioDelExpediente(expedition),
+    cambiosGastos: await cambiosDeLosGastos(expedition),
+    mensajeId: `${referencia}${Math.floor(Math.random() * 9000 + 1000)}`,
+    lrn: referencia,
+    unidadesExigidas: await exigenciasDeUnidades(expedition.goods)
+  });
+  return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH2XML(datos), preparedAt: ahora, datos };
+}
+
+/** Envia un H1 CAU (o el H2 de un deposito) ya preparado y devuelve la respuesta interpretada. */
 async function enviarH1Cau(requestXML) {
+  if (esMensajeH2(requestXML)) {
+    const respuesta = await aeatTransport.sendSoap(requestXML, ENDPOINT_H2);
+    return { ...interpretarRespuestaH2(respuesta.data), requestXML };
+  }
   const response = await aeatTransport.sendSoap(requestXML, ENDPOINT_CC415A);
   return { ...interpretarRespuestaH1Cau(response.data), requestXML };
 }

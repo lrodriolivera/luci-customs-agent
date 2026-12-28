@@ -10,6 +10,7 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
+const { esDepositoH2, aplicarH2AVistaPrevia, SERVICIO_H2 } = require('../services/aeat/depositoH2');
 const { catalogoGibraltar } = require('../services/aeat/gibraltarH1');
 const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos, regimenDePartidas, regimenDePartidasRecibido } = require('../services/aeat/datosRegimenH1');
 const { ESTADOS_DE_DESTINO, REGIONES_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
@@ -100,8 +101,9 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   if (aeatSubmitService.servicioH1(tenant) !== 'cau' || !expedition.declaration?.h1Data) return;
   try {
     const preparado = await aeatSubmitService.prepararH1Cau(expedition, { tenant });
-    expedition.declaration.h1Data = aplicarCauAVistaPrevia(expedition.declaration.h1Data, preparado.datos);
-    expedition.declaration.customsOffice = preparado.datos.aduanaImportacion;
+    const esH2 = esDepositoH2(expedition.declaration);
+    expedition.declaration.h1Data = (esH2 ? aplicarH2AVistaPrevia : aplicarCauAVistaPrevia)(expedition.declaration.h1Data, preparado.datos);
+    expedition.declaration.customsOffice = esH2 ? preparado.datos.aduana : preparado.datos.aduanaImportacion;
     // El XML es el del mensaje CAU; al presentar se prepara de nuevo con su propio identificador.
     expedition.declaration.xmlContent = preparado.requestXML;
   } catch (error) {
@@ -606,6 +608,9 @@ const getH1Status = async (req, res) => {
     if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
     const mrn = expedition.declaration?.mrn;
     if (!mrn) return res.status(400).json({ success: false, error: 'La declaración todavía no tiene MRN: no se ha presentado' });
+    if (expedition.declaration?.aeatResponse?.servicio === SERVICIO_H2) {
+      return res.status(400).json({ success: false, error: 'El estado de una vinculación a depósito (H2) se consulta en la sede de la AEAT, con su MRN' });
+    }
     if (expedition.declaration?.aeatResponse?.servicio !== 'CC415AV1') {
       return res.status(400).json({ success: false, error: 'Esta declaración no se presentó por el servicio CAU: su estado no se puede consultar aquí' });
     }
@@ -1349,7 +1354,7 @@ const submitDeclaration = async (req, res) => {
       csv: aeatResult.csv,
       simulated: simulada,
       // Lo que liquida la AEAT y los certificados que exige cada organismo (H1 CAU).
-      ...(usaCau ? { servicio: 'CC415AV1', circuito: aeatResult.circuito, liquidacion: aeatResult.liquidacion, certificados: aeatResult.certificados } : {})
+      ...(usaCau ? { servicio: aeatResult.servicio || 'CC415AV1', circuito: aeatResult.circuito, liquidacion: aeatResult.liquidacion, certificados: aeatResult.certificados } : {})
     };
 
     // Actualizar status del expediente segun canal
@@ -2441,6 +2446,12 @@ const cancelDeclaration = async (req, res) => {
     // no le sirve. El servicio CAU solo anula lo que aun no esta activado; una
     // declaracion activada la anula la aduana a peticion del operador.
     const respuestaAeat = expedition.declaration.aeatResponse || {};
+    if (respuestaAeat.servicio === SERVICIO_H2) {
+      return res.status(409).json({
+        success: false, code: 'ANULACION_POR_LA_ADUANA',
+        error: 'La anulación de una vinculación a depósito (H2) se pide a la aduana o en la sede de la AEAT. Cuando esté anulada, márcala aquí como anulada por la aduana.'
+      });
+    }
     if (respuestaAeat.servicio === 'CC415AV1') {
       if (!anulacionDe(expedition).anulable) {
         return res.status(409).json({

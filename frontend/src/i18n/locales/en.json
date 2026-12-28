@@ -898,6 +898,19 @@
         "1242": "tax temporary admission",
         "1243": "tax inward processing"
       }
+    },
+    "warehouse": {
+      "title": "Customs warehouse (H2)",
+      "intro": "It is lodged with the AEAT as an H2 declaration. No duty or VAT is paid while the goods are in the warehouse.",
+      "autorizacionNumero": "Warehouse authorisation number",
+      "autorizacionNumeroAyuda": "Includes CW1, CW2 (public) or CWP (private).",
+      "depositoTitular": "EORI of the warehouse holder",
+      "depositoTitularAyuda": "For a private warehouse it can be left empty: it is the declarant.",
+      "depositoUbicacion": "Warehouse location",
+      "depositoUbicacionAyuda": "Premises and warehouse. If empty, the location of the goods is used.",
+      "garantiaGRN": "Guarantee (GRN)",
+      "garantiaGRNAyuda": "Optional: only if the holder's guarantee does not cover it.",
+      "preview": "Lodged as an H2 (customs warehousing). The duty and VAT shown are suspended: they are not paid."
     }
   },
   "classification": {

@@ -898,6 +898,19 @@
         "1242": "importação temporária fiscal",
         "1243": "aperfeiçoamento ativo fiscal"
       }
+    },
+    "warehouse": {
+      "title": "Entreposto aduaneiro (H2)",
+      "intro": "Apresenta-se à AEAT como declaração H2. Não se paga direito aduaneiro nem IVA enquanto a mercadoria estiver no entreposto.",
+      "autorizacionNumero": "Número de autorização do entreposto",
+      "autorizacionNumeroAyuda": "Inclui CW1, CW2 (público) ou CWP (privado).",
+      "depositoTitular": "EORI do titular do entreposto",
+      "depositoTitularAyuda": "Num entreposto privado pode ficar vazio: é o declarante.",
+      "depositoUbicacion": "Localização do entreposto",
+      "depositoUbicacionAyuda": "Recinto e armazém. Se ficar vazia, usa-se a das mercadorias.",
+      "garantiaGRN": "Garantia (GRN)",
+      "garantiaGRNAyuda": "Opcional: só se a garantia do titular não responder.",
+      "preview": "Apresenta-se como H2 (sujeição a entreposto). O direito e o IVA mostrados ficam suspensos: não se pagam."
     }
   },
   "classification": {

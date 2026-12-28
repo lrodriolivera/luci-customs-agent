@@ -898,6 +898,19 @@
         "1242": "ammissione temporanea fiscale",
         "1243": "perfezionamento attivo fiscale"
       }
+    },
+    "warehouse": {
+      "title": "Deposito doganale (H2)",
+      "intro": "Si presenta all'AEAT come dichiarazione H2. Non si pagano dazio né IVA finché la merce è nel deposito.",
+      "autorizacionNumero": "Numero di autorizzazione del deposito",
+      "autorizacionNumeroAyuda": "Contiene CW1, CW2 (pubblico) o CWP (privato).",
+      "depositoTitular": "EORI del titolare del deposito",
+      "depositoTitularAyuda": "Per un deposito privato si può lasciare vuoto: è il dichiarante.",
+      "depositoUbicacion": "Ubicazione del deposito",
+      "depositoUbicacionAyuda": "Area e magazzino. Se vuota, si usa quella della merce.",
+      "garantiaGRN": "Garanzia (GRN)",
+      "garantiaGRNAyuda": "Facoltativa: solo se non risponde la garanzia del titolare.",
+      "preview": "Si presenta come H2 (vincolo al deposito). Il dazio e l'IVA mostrati restano sospesi: non si pagano."
     }
   },
   "classification": {
