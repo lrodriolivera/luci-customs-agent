@@ -303,7 +303,7 @@ router.get(
   }
 );
 
-const { iniciarTrabajo, responderTrabajo, conPlazo } = require('../services/trabajosRespaldo');
+const { principalOLocal, respondeEspera, responderTrabajo } = require('../services/trabajosRespaldo');
 const claveDe = (req) => `clave:${req.apiKey._id}`;
 const datosPublicos = (result) => ({
   suggestions: result.suggestions || [],
@@ -331,18 +331,18 @@ router.post(
       }
 
       const peticion = { description, additionalInfo: { material, use, origin } };
-      try {
+      const intento = await principalOLocal({
+        que: 'API publica',
+        propietario: claveDe(req),
+        hayLocal: Boolean(aiService.modeloRespaldo),
+        localPrimero: Boolean(aiService.localAntesDeBedrock),
         // Sin conAvisos classifyProduct devuelve solo la lista y la respuesta salia vacia.
-        const principal = aiService.classifyProduct({ ...peticion, conAvisos: true });
-        const result = await (aiService.modeloRespaldo ? conPlazo(principal) : principal);
-        return res.json({ success: true, data: datosPublicos(result) });
-      } catch (error) {
-        if (!aiService.modeloRespaldo) throw error;
-        logger.warn(`API publica: la IA principal fallo (${error.message}); se encola el modelo de respaldo`);
-      }
-      const trabajo = iniciarTrabajo(claveDe(req), async () => datosPublicos(await aiService.clasificarConRespaldo(peticion)));
-      if (!trabajo) return res.status(503).json({ success: false, error: 'El modelo de respaldo está ocupado. Inténtalo dentro de unos minutos.' });
-      return res.status(202).json({ success: true, data: { pendiente: true, trabajo } });
+        principal: (opciones) => aiService.classifyProduct({ ...peticion, conAvisos: true, ...opciones }),
+        local: () => aiService.clasificarConRespaldo(peticion),
+        alTerminar: datosPublicos
+      });
+      if (respondeEspera(res, intento)) return undefined;
+      return res.json({ success: true, data: datosPublicos(intento.resultado) });
     } catch (error) {
       logger.error('API publica: error al clasificar:', error);
       return res.status(500).json({ success: false, error: 'No se pudo clasificar el producto' });
