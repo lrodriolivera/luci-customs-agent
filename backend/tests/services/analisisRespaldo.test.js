@@ -1,4 +1,6 @@
 /** Analisis del expediente con el modelo de respaldo. */
+// La consulta de preferencias a la AEAT tiene sus propias pruebas.
+jest.mock('../../src/services/aeat/preferenciasExpediente', () => ({ preferenciasDelExpediente: async () => '' }));
 const { depurarAnalisis } = require('../../src/services/expediente/analisisRespaldo');
 
 const expedition = { documents: [{ type: 'commercial_invoice' }] };

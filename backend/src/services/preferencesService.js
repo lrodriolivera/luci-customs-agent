@@ -7,7 +7,7 @@
 
 const logger = require('../config/logger');
 const { consultarArancelIntegrado } = require('./aeat/arancelIntegrado');
-const { tiposAeat } = require('./aeat/contrasteArancel');
+const { tiposAeat, esPreferenciaDirecta } = require('./aeat/contrasteArancel');
 
 // Avisos cuando no hay tipos de la AEAT para calcular el ahorro, segun el motivo.
 const MENSAJES_AEAT = {
@@ -351,9 +351,10 @@ class PreferencesService {
   /**
    * Determinar si una operación califica para preferencias
    * @param {Object} operation - Datos de la operación
+   * @param {{ aeatCaida?: boolean }} [opciones] - aeatCaida: quien llama ya ha visto que la AEAT no responde
    * @returns {Object} Análisis de elegibilidad preferencial
    */
-  async checkEligibility(operation) {
+  async checkEligibility(operation, { aeatCaida = false } = {}) {
     logger.info(`[PreferencesService] Checking eligibility for origin: ${operation.originCountry}`);
 
     const result = {
@@ -387,7 +388,7 @@ class PreferencesService {
       // Tipo general y preferencial reales de la AEAT. Antes cada acuerdo llevaba
       // `preferentialRate: 0` fijo, asi que la pantalla anunciaba 0 % y un ahorro
       // del 100 % del arancel para cualquier codigo, tuviera o no preferencia.
-      const tarifa = await this.getAeatRates(operation);
+      const tarifa = await this.getAeatRates(operation, { aeatCaida });
       result.standardRate = tarifa.standardRate;
       result.preferentialRate = tarifa.preferentialRate;
       result.preferenceMeasure = tarifa.preferenceMeasure;
@@ -455,13 +456,17 @@ class PreferencesService {
    *   preferenceMeasure: string|null, aeatAvailable: boolean, noPreference: boolean,
    *   savings: number|null, rates: object[], warnings: object[]}>}
    */
-  async getAeatRates(operation) {
+  async getAeatRates(operation, { aeatCaida = false } = {}) {
     const origen = String(operation.originCountry || '').toUpperCase();
     const goods = (operation.goods || []).filter(g => g && g.taricCode);
     const rates = [];
 
+    // Cada intento con la AEAT caida tarda 20 s: tras el primer fallo no se insiste.
+    let caida = aeatCaida;
     for (const good of goods) {
-      rates.push(await this.getAeatRateForGood(good, origen));
+      const rate = await this.getAeatRateForGood(good, origen, caida);
+      caida = caida || rate.motivo === 'consulta';
+      rates.push(rate);
     }
 
     const warnings = rates
@@ -475,7 +480,9 @@ class PreferencesService {
         }
         : {
           code: 'SIN_PREFERENCIA_AEAT',
-          message: `La AEAT no recoge preferencia arancelaria para ${r.taricCode} con origen ${origen}: se aplica el derecho de terceros países (${r.standardRate} %).`
+          message: r.soloContingente
+            ? `Para ${r.taricCode} con origen ${origen} la AEAT solo recoge preferencia dentro de un contingente o con un destino especial: sin saldo o autorización se aplica el derecho de terceros países (${r.standardRate} %).`
+            : `La AEAT no recoge preferencia arancelaria para ${r.taricCode} con origen ${origen}: se aplica el derecho de terceros países (${r.standardRate} %).`
         }));
 
     const aeatAvailable = rates.length > 0 && rates.every(r => !r.error);
@@ -496,7 +503,7 @@ class PreferencesService {
   }
 
   /** Consulta la AEAT para una mercancia y calcula su ahorro. */
-  async getAeatRateForGood(good, origen) {
+  async getAeatRateForGood(good, origen, aeatCaida = false) {
     const base = {
       taricCode: good.taricCode,
       standardRate: null,
@@ -505,6 +512,7 @@ class PreferencesService {
       savings: null,
       noPreference: false
     };
+    if (aeatCaida) return { ...base, error: 'la AEAT no responde', motivo: 'consulta' };
     let resultado;
     try {
       resultado = await consultarArancelIntegrado({ codigo: good.taricCode, origen });
@@ -522,9 +530,10 @@ class PreferencesService {
     }
     // Si hay varias preferencias para el origen, la mas favorable (la agente
     // decide cual aplicar con su prueba de origen).
-    const mejor = preferencias.reduce((min, p) => (min === null || p.tipo < min.tipo ? p : min), null);
+    // Un contingente no cuenta como ahorro: depende de que quede saldo.
+    const mejor = preferencias.filter(esPreferenciaDirecta).reduce((min, p) => (min === null || p.tipo < min.tipo ? p : min), null);
     if (!mejor) {
-      return { ...base, standardRate: general, savings: 0, noPreference: general > 0 };
+      return { ...base, standardRate: general, savings: 0, noPreference: general > 0, ...(preferencias.length > 0 ? { soloContingente: true } : {}) };
     }
     const value = Number(good.customsValue) || 0;
     return {

@@ -1114,7 +1114,9 @@
     "fillRequired": "Complete todos los campos obbligatori",
     "errorCalculating": "Errore durante calcular derechos",
     "confidence": "fiducia",
-    "deliveryPoint": "Punto de entrega"
+    "deliveryPoint": "Punto de entrega",
+    "aeatPreferenceAvailable": "Secondo l'AEAT, l'origine {{origin}} ha una preferenza tariffaria per questo codice: {{preferential}} % invece di {{general}} % (misura {{measure}}). Richiede la prova dell'origine dell'accordo.",
+    "applyAeatPreference": "Applica la preferenza"
   },
   "chat": {
     "fallbackRunning": "L'IA principale non risponde. Risponde il modello di riserva: può richiedere alcuni minuti.",
@@ -4050,6 +4052,10 @@
     "exportDescription": "Se un'esportazione non si avvia perché il container non risulta al terminal, verifica qui la sua situazione."
   },
   "docReading": {
+    "dangerous": {
+      "cmr": "Questo CMR non riporta {{numbers}}, che figura in «{{document}}». Il documento di trasporto ADR deve indicare numero ONU, designazione ufficiale, classe, gruppo di imballaggio e codice galleria (ADR 5.4.1). Verifica se è in un altro documento o se si applica un’esenzione.",
+      "bill_of_lading": "Questa polizza di carico non menziona {{numbers}}, che figura in «{{document}}». Il Codice IMDG richiede di dichiararlo, anche in quantità limitate (5.4.1 e 3.4.6). Verifica che sia nella dichiarazione di merci pericolose e che la compagnia marittima lo sappia."
+    },
     "readOnUpload": "Leggi il documento con l'IA al caricamento",
     "open": "Apri",
     "read": "Leggi con l'IA",

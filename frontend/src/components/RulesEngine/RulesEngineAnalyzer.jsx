@@ -13,6 +13,23 @@ import {
   DocumentTextIcon
 } from '@heroicons/react/24/outline'
 
+// La AEAT puede tardar 20 s en fallar, y después se calcula con tipos estimados.
+const TIEMPO_ANALISIS = 90000
+
+const etiquetaTotal = ({ conPreferencia, pendientes, estimados }) => {
+  if (pendientes?.length > 0) return 'TOTAL provisional:'
+  if (estimados?.length > 0) return 'TOTAL estimado:'
+  return conPreferencia ? 'TOTAL sin preferencia:' : 'TOTAL:'
+}
+
+const textoEstimados = (estimados = []) => {
+  const codigos = estimados.filter((e) => e.motivo === 'codigo').map((e) => e.taricCode || 'sin código')
+  if (codigos.length > 0) {
+    return `Arancel estimado e IVA del 21 % en ${codigos.join(', ')}: no figura en el Arancel Integrado de la AEAT. Compruebe que el código tiene 10 dígitos y el origen es correcto.`
+  }
+  return 'Tipos estimados: no se pudo consultar el Arancel Integrado de la AEAT.'
+}
+
 export default function RulesEngineAnalyzer() {
   const { t } = useTranslation()
   const [analyzing, setAnalyzing] = useState(false)
@@ -76,7 +93,7 @@ export default function RulesEngineAnalyzer() {
           quantity: parseFloat(g.quantity) || 0,
           customsValue: parseFloat(g.customsValue) || 0
         }))
-      })
+      }, { timeout: TIEMPO_ANALISIS })
 
       const data = response.data
 
@@ -333,7 +350,7 @@ export default function RulesEngineAnalyzer() {
                     )}
                     {analysis.taxes.vat && (
                       <div className="flex justify-between py-2 border-b">
-                        <span className="text-gray-600">IVA ({(analysis.taxes.vat.rate * 100).toFixed(0)}%):</span>
+                        <span className="text-gray-600">{analysis.taxes.vat.rate === null || analysis.taxes.vat.rate === undefined ? 'IVA:' : `IVA (${(analysis.taxes.vat.rate * 100).toFixed(0)}%):`}</span>
                         <span className="font-semibold">{analysis.taxes.vat.amount.toFixed(2)} EUR</span>
                       </div>
                     )}
@@ -344,9 +361,36 @@ export default function RulesEngineAnalyzer() {
                       </div>
                     )}
                     <div className="flex justify-between py-3 bg-gray-50 rounded-md px-3 mt-2">
-                      <span className="font-semibold text-gray-900">TOTAL:</span>
+                      <span className="font-semibold text-gray-900">{etiquetaTotal(analysis.taxes)}</span>
                       <span className="font-bold text-xl text-indigo-600">{analysis.taxes.total.toFixed(2)} EUR</span>
                     </div>
+                    {/* Las dos opciones (Patricia, UAT 17/11/2026): con la prueba de origen
+                        del acuerdo se paga la preferencia; sin ella, el arancel general. */}
+                    {analysis.taxes.conPreferencia && (
+                      <div data-testid="con-preferencia" className="mt-3 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+                        <p className="font-semibold">Con preferencia arancelaria (exige la prueba de origen del acuerdo{analysis.taxes.conPreferencia.medidas?.length ? `, medida ${analysis.taxes.conPreferencia.medidas.join(', ')}` : ''}):</p>
+                        <p className="mt-1">Arancel {analysis.taxes.conPreferencia.tariff.toFixed(2)} EUR · IVA {analysis.taxes.conPreferencia.vat.toFixed(2)} EUR · <strong>Total {analysis.taxes.conPreferencia.total.toFixed(2)} EUR</strong></p>
+                        {analysis.taxes.pendientes?.length > 0 && (
+                          <p className="mt-1">No lo compare con el total provisional, que no lleva el arancel pendiente.</p>
+                        )}
+                      </div>
+                    )}
+                    {analysis.taxes.pendientes?.length > 0 && (
+                      <div role="status" data-testid="arancel-pendiente" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                        <p className="font-semibold">El total no incluye el arancel de estos códigos ni su IVA, porque no es un porcentaje:</p>
+                        <ul className="mt-1 list-disc pl-5">
+                          {analysis.taxes.pendientes.map((p, i) => (
+                            <li key={`${p.taricCode}-${i}`}>{p.taricCode}: {p.derecho || 'la AEAT no publica aquí un tipo único (temporada o precio de entrada)'}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-1">Calcúlelo en «Calculadora de derechos» con el peso o la cantidad, o compruébelo en el TARIC.</p>
+                      </div>
+                    )}
+                    <p className="mt-2 text-xs text-gray-500" data-testid="fuente-tipos">
+                      {analysis.taxes.fuente === 'estimado'
+                        ? textoEstimados(analysis.taxes.estimados)
+                        : 'Arancel, preferencia e IVA del Arancel Integrado de la AEAT para cada código y origen.'}
+                    </p>
                   </div>
                 </div>
               )}

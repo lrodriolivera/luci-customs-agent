@@ -175,6 +175,51 @@ describe('RulesEngineAnalyzer', () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
+  // Jenifer (UAT 17/11/2026): cerezas de Chile con arancel 12 % e IVA 21 % fijos.
+  it('muestra el IVA de la AEAT, la opción con preferencia y la fuente de los tipos', async () => {
+    api.post.mockResolvedValue({ data: { success: true, data: {
+      summary: { eligible: true, alerts: [], warnings: [], recommendations: [] },
+      taxes: { tariff: 120, vat: { rate: 0.04, amount: 44.8 }, total: 164.8, fuente: 'AEAT',
+        conPreferencia: { tariff: 0, vat: 40, total: 40, medidas: ['142-PREF'] } },
+      quotas: [], documentation: []
+    } } })
+    const { container } = render(<RulesEngineAnalyzer />)
+    fireEvent.change(container.querySelector('input[placeholder="Código TARIC"]'), { target: { value: '0809290000' } })
+    fireEvent.submit(container.querySelector('form'))
+
+    expect(await screen.findByText('IVA (4%):')).toBeInTheDocument()
+    expect(screen.getByTestId('con-preferencia')).toHaveTextContent('Total 40.00 EUR')
+    expect(screen.getByTestId('con-preferencia')).toHaveTextContent('142-PREF')
+    expect(screen.getByTestId('fuente-tipos')).toHaveTextContent('Arancel Integrado de la AEAT')
+  })
+
+  it('un código que no está en la AEAT da un total estimado y dice el motivo', async () => {
+    api.post.mockResolvedValue({ data: { success: true, data: {
+      summary: { eligible: true, alerts: [], warnings: [], recommendations: [] },
+      taxes: { tariff: 120, vat: { rate: 0.21, amount: 235.2 }, total: 355.2, fuente: 'estimado', estimados: [{ taricCode: '08092900', motivo: 'codigo' }] },
+      quotas: [], documentation: []
+    } } })
+    const { container } = render(<RulesEngineAnalyzer />)
+    fireEvent.change(container.querySelector('input[placeholder="Código TARIC"]'), { target: { value: '08092900' } })
+    fireEvent.submit(container.querySelector('form'))
+    expect(await screen.findByText('TOTAL estimado:')).toBeInTheDocument()
+    expect(screen.getByTestId('fuente-tipos')).toHaveTextContent('08092900: no figura en el Arancel Integrado')
+  })
+
+  it('un arancel que no es un porcentaje se enseña como pendiente y el total como provisional', async () => {
+    api.post.mockResolvedValue({ data: { success: true, data: {
+      summary: { eligible: true, alerts: [], warnings: [], recommendations: [] },
+      taxes: { tariff: 0, vat: { rate: 0.1, amount: 100 }, total: 100, fuente: 'AEAT', pendientes: [{ taricCode: '1701991000', derecho: '41,900 EUR / QN' }] },
+      quotas: [], documentation: []
+    } } })
+    const { container } = render(<RulesEngineAnalyzer />)
+    fireEvent.change(container.querySelector('input[placeholder="Código TARIC"]'), { target: { value: '1701991000' } })
+    fireEvent.submit(container.querySelector('form'))
+
+    expect(await screen.findByText('TOTAL provisional:')).toBeInTheDocument()
+    expect(screen.getByTestId('arancel-pendiente')).toHaveTextContent('1701991000: 41,900 EUR / QN')
+  })
+
   it('realiza el análisis exitosamente con respuesta success:true', async () => {
     const mockResponse = {
       data: {
@@ -217,7 +262,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 0
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
 
     await waitFor(() => {
@@ -971,7 +1016,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 2500.75
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
   })
 
@@ -1007,7 +1052,7 @@ describe('RulesEngineAnalyzer', () => {
             customsValue: 0
           })
         ])
-      }))
+      }), { timeout: 90000 })
     })
   })
 
@@ -1053,7 +1098,7 @@ describe('RulesEngineAnalyzer', () => {
             quantity: 20
           })
         ]
-      }))
+      }), { timeout: 90000 })
     })
   })
 

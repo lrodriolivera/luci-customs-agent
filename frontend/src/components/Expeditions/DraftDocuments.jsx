@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { CloudArrowUpIcon, DocumentTextIcon, SparklesIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { documentsAPI } from '../../services/api'
 import { DOCUMENT_TYPES } from './DocumentUploader'
+import { avisosMercanciaPeligrosa } from '../../utils/avisosMercanciaPeligrosa'
 
 // Mismos limites que el backend (middleware/upload.js y borradoresDocumento.js).
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
@@ -87,9 +88,11 @@ export default function DraftDocuments({ drafts, onRead, onRemove, onTypeChange,
     return t('draftDocs.warn.differs', { field: etiqueta(aviso), value: aviso.valor, current: aviso.actual })
   }
 
+  const peligrosas = avisosMercanciaPeligrosa(drafts.map((d) => ({ id: d.id, type: d.type, name: d.originalName, extraction: d.extraction })))
+
   if (compact) {
     if (drafts.length === 0) return null
-    const avisos = drafts.reduce((total, d) => total + d.avisos.length, 0)
+    const avisos = drafts.reduce((total, d) => total + d.avisos.length, 0) + Object.keys(peligrosas).length
     return (
       <p className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-luci/30 bg-luci-light/40 px-3 py-2 text-sm text-gray-800">
         <SparklesIcon className="w-4 h-4 text-luci" />
@@ -175,6 +178,12 @@ export default function DraftDocuments({ drafts, onRead, onRemove, onTypeChange,
                   <ul className="mt-1 list-disc list-inside text-amber-800">
                     {draft.extraction.notas.map((nota, i) => <li key={i}>{nota}</li>)}
                   </ul>
+                )}
+
+                {peligrosas[draft.id] && (
+                  <p className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 font-medium text-amber-900">
+                    {t(`docReading.dangerous.${peligrosas[draft.id].clave}`, { numbers: peligrosas[draft.id].numeros, document: peligrosas[draft.id].documento })}
+                  </p>
                 )}
 
                 {draft.rellenados.length > 0 && (

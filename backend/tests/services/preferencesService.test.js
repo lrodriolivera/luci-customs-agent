@@ -247,7 +247,7 @@ describe('Preferences Service', () => {
       expect(result).toMatchObject({ eligible: true, standardRate: 12, preferentialRate: 0, savings: 732, recommended: { key: acuerdo } });
     });
 
-    test('con varias preferencias del origen se toma la mas favorable', async () => {
+    test('un contingente no cuenta como ahorro: se toma la preferencia que no depende del saldo', async () => {
       consultarArancelIntegrado.mockResolvedValue({
         existe: true,
         areaGeografica: 'MA',
@@ -263,9 +263,33 @@ describe('Preferences Service', () => {
         goods: [{ taricCode: '0702000007', customsValue: 1000 }]
       });
 
-      expect(result.preferentialRate).toBe(0);
-      expect(result.preferenceMeasure).toBe('143-PRFQ');
-      expect(result.savings).toBe(80);
+      expect(result.preferentialRate).toBe(2);
+      expect(result.preferenceMeasure).toBe('142-PREF');
+      expect(result.savings).toBe(60);
+    });
+
+    test('si la AEAT solo da un contingente, lo dice y no promete ahorro', async () => {
+      consultarArancelIntegrado.mockResolvedValue({
+        existe: true,
+        areaGeografica: 'MA',
+        medidas: [
+          { codigo: '103-APPL', areaGeografica: '1011 ERGA OMNES', derecho: '8,000%' },
+          { codigo: '143-PRFQ', areaGeografica: 'MA Marruecos', derecho: '0,000%' }
+        ]
+      });
+      const result = await preferencesService.checkEligibility({ originCountry: 'MA', goods: [{ taricCode: '0702000007', customsValue: 1000 }] });
+      expect(result.savings).toBe(0);
+      expect(result.warnings[0].message).toMatch(/solo recoge preferencia dentro de un contingente/);
+    });
+
+    test('tras un fallo de la AEAT no se vuelve a esperar por cada mercancía', async () => {
+      consultarArancelIntegrado.mockReset();
+      consultarArancelIntegrado.mockRejectedValue(new Error('timeout'));
+      const good = { taricCode: '0702000007', customsValue: 1000 };
+      await preferencesService.checkEligibility({ originCountry: 'MA', goods: [good, good] });
+      expect(consultarArancelIntegrado).toHaveBeenCalledTimes(1);
+      await preferencesService.checkEligibility({ originCountry: 'MA', goods: [good] }, { aeatCaida: true });
+      expect(consultarArancelIntegrado).toHaveBeenCalledTimes(1);
     });
 
     // Si la AEAT no responde no se inventa un 0 %: el ahorro queda desconocido (null).

@@ -48,6 +48,10 @@ function preferenciasDe(medidas, origen) {
   return [...delPais, ...deGrupos].filter((p) => p.tipo !== null);
 }
 
+// Union aduanera y preferencias sin contingente ni destino especial: las demas
+// (143, 145…) dependen de un saldo o de una autorizacion que hay que comprobar.
+const esPreferenciaDirecta = (p) => /^(106|142)/.test(p.codigo);
+
 /** "12,000%" -> 12; un derecho que no es un porcentaje (EUR, unidades) -> null. */
 function porcentaje(derecho) {
   const m = String(derecho || '').match(/^\s*([\d.,]+)\s*%\s*$/);
@@ -124,4 +128,4 @@ function tiposParaAplicar(resultado, medida, grupo) {
   return { dutyRate: general, vatRate: iva, medidaArancel: codigoGeneral };
 }
 
-module.exports = { porcentaje, tiposAeat, diferencias, tiposParaAplicar };
+module.exports = { esPreferenciaDirecta, porcentaje, tiposAeat, diferencias, tiposParaAplicar };

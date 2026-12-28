@@ -1115,7 +1115,9 @@
     "fillRequired": "Complete all required fields",
     "errorCalculating": "Error calculating duties",
     "confidence": "confidence",
-    "deliveryPoint": "Delivery point"
+    "deliveryPoint": "Delivery point",
+    "aeatPreferenceAvailable": "According to the AEAT, origin {{origin}} has a tariff preference for this code: {{preferential}}% instead of {{general}}% (measure {{measure}}). It requires the agreement's proof of origin.",
+    "applyAeatPreference": "Apply the preference"
   },
   "chat": {
     "fallbackRunning": "The main AI is not responding. The backup model is answering: this can take a few minutes.",
@@ -4066,6 +4068,10 @@
     "exportDescription": "If an export cannot be launched because the container does not show as being at the terminal, check its status here."
   },
   "docReading": {
+    "dangerous": {
+      "cmr": "This CMR does not show {{numbers}}, which appears in “{{document}}”. The ADR transport document must state the UN number, proper shipping name, class, packing group and tunnel code (ADR 5.4.1). Check whether another document carries it or an exemption applies.",
+      "bill_of_lading": "This B/L does not mention {{numbers}}, which appears in “{{document}}”. The IMDG Code requires it to be declared, even in limited quantities (5.4.1 and 3.4.6). Check that it is in the dangerous goods declaration and that the carrier knows."
+    },
     "readOnUpload": "Read the document with AI when uploading",
     "open": "Open",
     "read": "Read with AI",

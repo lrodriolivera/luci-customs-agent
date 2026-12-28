@@ -43,6 +43,7 @@ const FUENTES = {
 export default function DutyCalculator() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
+  const [preferenciaDelAviso, setPreferenciaDelAviso] = useState(false)
   const [formData, setFormData] = useState({
     taricCode: '',
     value: '',
@@ -104,7 +105,10 @@ export default function DutyCalculator() {
   }, [formData.incoterm])
 
   const handleChange = (field, value) => {
-    setFormData({ ...formData, [field]: value })
+    // Una preferencia aplicada desde el aviso de la AEAT vale para ese código y origen.
+    const caduca = preferenciaDelAviso && ['taricCode', 'origin'].includes(field)
+    if (caduca || field === 'preference') setPreferenciaDelAviso(false)
+    setFormData({ ...formData, ...(caduca ? { preference: '100' } : {}), [field]: value })
     setResult(null)
   }
 
@@ -116,6 +120,12 @@ export default function DutyCalculator() {
       return
     }
 
+    await calcular(formData.preference)
+  }
+
+  // Calcula con la preferencia indicada (la del formulario o la que se aplica
+  // desde el aviso de la AEAT).
+  const calcular = async (preference) => {
     setCalculating(true)
     setResult(null)
 
@@ -126,7 +136,7 @@ export default function DutyCalculator() {
         ...(formData.netWeight && { weight: parseFloat(formData.netWeight) }),
         ...(formData.quantity && { quantity: parseFloat(formData.quantity) }),
         origin: formData.origin,
-        preference: formData.preference,
+        preference,
         importDate: formData.importDate || null
       })
 
@@ -136,6 +146,19 @@ export default function DutyCalculator() {
     } finally {
       setCalculating(false)
     }
+  }
+
+  // Preferencia del origen segun la AEAT, disponible y aun no aplicada (UAT 17/11/2026).
+  const prefAeat = result?.data?.preferenciaAeat
+  const ofrecerPreferencia = Boolean(prefAeat && prefAeat.preferencial !== null && prefAeat.general !== null &&
+    prefAeat.preferencial < prefAeat.general && prefAeat.preferencial < result.data.dutyRate &&
+    !result?.data?.preferenceApplied && !result?.data?.totalPending && formData.preference === '100')
+  const aplicarPreferencia = async () => {
+    // 200 si la preferencia es del SPG, 300 si es de un acuerdo.
+    const preference = prefAeat.codigoPreferencia || '300'
+    setPreferenciaDelAviso(true)
+    setFormData((prev) => ({ ...prev, preference }))
+    await calcular(preference)
   }
 
   const incoterms = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP']
@@ -340,6 +363,15 @@ export default function DutyCalculator() {
                   )}
                 </div>
               </div>
+
+              {ofrecerPreferencia && (
+                <div role="status" className="mb-4 p-3 rounded-lg border border-green-200 bg-green-50 text-sm text-green-900">
+                  <p>{t('calculator.aeatPreferenceAvailable', { origin: formData.origin, general: prefAeat.general, preferential: prefAeat.preferencial, measure: prefAeat.medida })}</p>
+                  <button type="button" onClick={aplicarPreferencia} disabled={calculating} className="btn-primary mt-2">
+                    {t('calculator.applyAeatPreference')}
+                  </button>
+                </div>
+              )}
 
               {/* Description */}
               {result.data.description && (

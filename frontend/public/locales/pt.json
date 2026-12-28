@@ -1114,7 +1114,9 @@
     "fillRequired": "Complete todos los campos obrigatorios",
     "errorCalculating": "Erro ao calcular direitos",
     "confidence": "confianca",
-    "deliveryPoint": "Ponto de entrega"
+    "deliveryPoint": "Ponto de entrega",
+    "aeatPreferenceAvailable": "Segundo a AEAT, a origem {{origin}} tem preferência pautal para este código: {{preferential}} % em vez de {{general}} % (medida {{measure}}). Exige a prova de origem do acordo.",
+    "applyAeatPreference": "Aplicar a preferência"
   },
   "chat": {
     "fallbackRunning": "A IA principal não responde. Está a responder o modelo de reserva: pode demorar alguns minutos.",
@@ -4050,6 +4052,10 @@
     "exportDescription": "Se uma exportação não avança porque o contentor não aparece no terminal, consulte aqui a sua situação."
   },
   "docReading": {
+    "dangerous": {
+      "cmr": "Este CMR não indica {{numbers}}, que consta em «{{document}}». O documento de transporte ADR deve indicar número ONU, designação oficial, classe, grupo de embalagem e código de túnel (ADR 5.4.1). Verifique se consta noutro documento ou se se aplica uma isenção.",
+      "bill_of_lading": "Este BL não menciona {{numbers}}, que consta em «{{document}}». O Código IMDG exige declará-lo, também em quantidades limitadas (5.4.1 e 3.4.6). Verifique que consta na declaração de mercadorias perigosas e que o armador o sabe."
+    },
     "readOnUpload": "Ler o documento com IA ao carregar",
     "open": "Abrir",
     "read": "Ler com IA",
