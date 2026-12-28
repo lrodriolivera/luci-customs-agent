@@ -499,10 +499,9 @@ describe('TRACES Service - Branch Coverage', () => {
     });
 
     test('should return NOT_FOUND status for invalid certificate', async () => {
-      let foundInvalid = false;
-
-      // Intentar hasta encontrar un caso inválido
-      for (let i = 0; i < 50 && !foundInvalid; i++) {
+      // La simulacion decide con Math.random: se fija para que no dependa del azar.
+      const azar = jest.spyOn(Math, 'random').mockReturnValue(0);
+      try {
         const result = await tracesService.verifyCertificate({
           certificateNumber: 'US-2024-999999',
           issuingCountry: 'US',
@@ -511,14 +510,12 @@ describe('TRACES Service - Branch Coverage', () => {
           commodityCode: '0102210000'
         });
 
-        if (!result.verified) {
-          expect(result.status).toBe('NOT_FOUND');
-          expect(result.message).toBe('Certificado no encontrado en el sistema del país de origen');
-          foundInvalid = true;
-        }
+        expect(result.verified).toBe(false);
+        expect(result.status).toBe('NOT_FOUND');
+        expect(result.message).toBe('Certificado no encontrado en el sistema del país de origen');
+      } finally {
+        azar.mockRestore();
       }
-
-      expect(foundInvalid).toBe(true);
     });
   });
 

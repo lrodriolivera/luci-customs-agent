@@ -761,7 +761,7 @@ describe('submitH7', () => {
         recipientTaxId: 'B22477020', vatPrepaid: true, iossNumber: 'IM1234567890', iossAuthorizationRef: 'ESIOSS2026000001'
       }), TENANT_STRIX);
       expect(soapEnviado()).toMatch(/<status>2<\/status>/);
-      expect(soapEnviado()).not.toMatch(/1014/);
+      expect(soapEnviado()).not.toMatch(/>\s*1014\s*</);
     });
 
     test('F48 indirecta sin 1014 se envia igual (puede haber autorizacion global H7DEIO)', async () => {
@@ -772,7 +772,7 @@ describe('submitH7', () => {
 
     test('F53 no envia 1014 aunque haya referencia', async () => {
       await submitService.submitH7(h7({ iossAuthorizationRef: 'ESIOSS2026000001' }), TENANT_STRIX);
-      expect(soapEnviado()).not.toMatch(/1014/);
+      expect(soapEnviado()).not.toMatch(/>\s*1014\s*</);
     });
 
     test('F53 no lleva AdditionalFiscalRef', async () => {

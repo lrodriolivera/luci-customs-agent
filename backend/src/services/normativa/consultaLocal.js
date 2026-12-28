@@ -53,7 +53,7 @@ const conSusTramites = (ids) => ids.flatMap((id) => [id, ...vanJuntos(id)]);
 const esCitado = (respuesta) => ({ id, norma, texto }) => new RegExp(`(?<![\\p{L}\\d])${escapeRegex(id)}(?!\\d| (?:bis|ter|qu[aá]ter|quinquies|\\(\\d\\)))`, 'u').test(respuesta)
   || (norma === 'OACI' && respuesta.toLowerCase().includes(id.slice(norma.length + 1).toLowerCase()))
   || (/, punto \d+$/.test(id) && new RegExp(`(?<![\\p{L}\\d])${escapeRegex(id.replace(', punto ', ', apartado '))}(?!\\d)`, 'u').test(respuesta))
-  || (id.startsWith('ADR ONU ') && new RegExp(`ficha de(?:l)? UN ?${id.slice('ADR ONU '.length)}(?!\\d)`, 'i').test(respuesta))
+  || (id.startsWith('ADR ONU ') && new RegExp(`ficha de(?:l)? UN ?${escapeRegex(id.slice('ADR ONU '.length))}(?!\\d)`, 'i').test(respuesta))
   || (id.startsWith('SVE anexo VII, partida') && [...respuesta.matchAll(/SVE anexo VII, punto (\d+(?:\.\d+)?)/g)].some(([, n]) => texto.includes(`\nPunto ${n}. `)));
 
 const lista = (x) => (Array.isArray(x) ? x.map(String) : []);

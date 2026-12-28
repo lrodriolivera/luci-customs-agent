@@ -379,9 +379,10 @@ ROAD;ES002801;2025-01-25;08:00;ESA12345678;Carrier;1234ABC;ES;BLEXAMPLE001;MSKU1
 
       await waitFor(() => {
         // Error, no aviso: la fila no debe poder seleccionarse para procesar.
+        // El catalogo puede llegar despues del fichero: se espera a la revalidacion.
         expect(screen.getAllByText('ens.batchErrors').length).toBeGreaterThan(0)
+        expect(document.querySelector('tbody tr input[type="checkbox"]')).toBeDisabled()
       })
-      expect(document.querySelector('tbody tr input[type="checkbox"]')).toBeDisabled()
     })
 
     it('no marca error cuando la aduana si esta en el catalogo', async () => {
