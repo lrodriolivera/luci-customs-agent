@@ -125,3 +125,11 @@ test('respuesta: vacía, ilegible, fallo del servidor y de otro servicio', () =>
   expect(interpretarRespuestaH2('<a xmlns="x"><Fault><faultcode>env:Server</faultcode><faultstring>Caído</faultstring></Fault></a>')).toMatchObject({ tipo: 'fault', reintentable: true, error: 'Caído' });
   expect(interpretarRespuestaH2('<a xmlns="x"><b/></a>').error).toMatch(/DVDH2V1/);
 });
+
+test('el portal no pide pagar el 031 de una mercancía en depósito', () => {
+  const { pagoTributosDe, admiteJustificante031 } = require('../../../src/services/portal/pagoTributos');
+  const con = (servicio) => ({ declaration: { mrn: '26ES002801D00001R0', paymentMethod: 'A', aeatResponse: { servicio, liquidacion: { totalAPagar: 0, partidas: [] } } } });
+  expect(pagoTributosDe(con('DVDH2V1'))).toMatchObject({ pendientePago: false, modelo031: null, h1Definitivo: false });
+  expect(admiteJustificante031(con('DVDH2V1'))).toBe(false);
+  expect(pagoTributosDe(con('CC415AV1')).pendientePago).toBe(true);
+});

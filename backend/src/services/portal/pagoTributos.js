@@ -47,6 +47,9 @@ function conLevante(expedition) {
   return Boolean(decl.levanteDate);
 }
 
+/** Vinculacion a deposito aduanero (H2): los tributos quedan en suspenso y no hay 031 que pagar. */
+const enDeposito = (decl) => decl.aeatResponse?.servicio === 'DVDH2V1';
+
 /** Ultimo justificante de pago del 031 subido al expediente, o null. */
 function justificanteDe(expedition) {
   const docs = (expedition.documents || []).filter((d) => d.type === TIPO_JUSTIFICANTE_031);
@@ -67,7 +70,7 @@ function pagoTributosDe(expedition) {
   const presentado = Boolean(decl.mrn);
   const liquidacion = liquidacionVigente(decl);
   const totalAPagar = presentado ? numeroONull(liquidacion?.totalAPagar) : null;
-  const pendientePago = presentado && metodo === 'A' && !conLevante(expedition);
+  const pendientePago = presentado && metodo === 'A' && !enDeposito(decl) && !conLevante(expedition);
   const estadoAeat = decl.aeatResponse?.consulta?.estado || {};
   return {
     paymentMethod: metodo,
@@ -76,7 +79,7 @@ function pagoTributosDe(expedition) {
     totalAPagar,
     pendientePago,
     urlPago: URL_PAGO_AEAT,
-    h1Definitivo: presentado && totalAPagar !== null,
+    h1Definitivo: presentado && totalAPagar !== null && !enDeposito(decl),
     // En el modelo 031 la deuda de una declaracion aduanera se identifica por su MRN.
     modelo031: pendientePago && totalAPagar !== null ? {
       referencia: decl.mrn,
@@ -92,7 +95,7 @@ function pagoTributosDe(expedition) {
 /** El cliente puede subir el justificante del 031: pago previo y H1 presentado. */
 function admiteJustificante031(expedition) {
   const decl = expedition.declaration || {};
-  return expedition.operationType !== 'export' && decl.paymentMethod === 'A' && Boolean(decl.mrn);
+  return expedition.operationType !== 'export' && decl.paymentMethod === 'A' && Boolean(decl.mrn) && !enDeposito(decl);
 }
 
 const descripcionDe = (val) => {
