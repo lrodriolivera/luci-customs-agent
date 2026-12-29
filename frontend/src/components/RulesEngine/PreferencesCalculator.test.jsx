@@ -335,7 +335,12 @@ describe('<PreferencesCalculator />', () => {
 
   test('Mauricio: lo que dice el acuerdo no se atribuye a la aduana de origen', async () => {
     preferencesAPI.checkEligibility.mockResolvedValue(respuestaJapon({
-      proofKind: 'certificate', certificate: 'Compruebe en el acuerdo si se admite el EUR.1 o la declaración en factura'
+      recommended: {
+        name: 'Acuerdo interino UE-África Oriental y Meridional',
+        certificate: 'Compruebe en el acuerdo si se admite el EUR.1 o la declaración en factura',
+        proofKind: 'certificate',
+        conditions: []
+      }
     }))
 
     render(<PreferencesCalculator />)
