@@ -6297,6 +6297,35 @@ Responde en JSON:
   }
 
   /**
+   * Resumen corto de los KPI para el panel: solo lo que se enseña. El informe completo
+   * (analyzeKPIDeviations) tardo 52 s en una demostracion y el panel tiraba casi todo.
+   * @param {Array} kpis  KPI fuera de objetivo
+   * @returns {Promise<{ summary: string, recommendations: string[], risks: string[] }>}
+   */
+  async resumirKPIs(kpis, resumen = {}) {
+    const datos = kpis.map(({ name, value, unit, target, status, trend }) => ({
+      name, value, unit, target, status, trend: trend?.direction ?? null
+    }));
+    const prompt = `Eres experto en operaciones aduaneras. Interpreta para el responsable de la agencia estos indicadores fuera de objetivo.
+
+INDICADORES: ${JSON.stringify(datos)}
+RECUENTO: ${JSON.stringify(resumen)}
+
+${REGLA_SIN_INVENTAR}
+Las causas son hipótesis: preséntalas como posibles.
+
+Responde solo con este JSON, con frases de menos de 25 palabras:
+{"summary": "2 frases como máximo", "recommendations": ["3 acciones concretas como máximo, la más urgente primero"], "risks": ["3 posibles causas o riesgos como máximo"]}`;
+
+    const { content } = await this.callClaude(SONNET_MODEL, SYSTEM_PROMPTS.chatAgent('es'), prompt, {
+      maxTokens: 1024, effort: 'low'
+    });
+    const { summary, recommendations, risks } = JSON.parse(this._extraerJsonString(content));
+    const lista = (v) => (Array.isArray(v) ? v : []);
+    return { summary, recommendations: lista(recommendations), risks: lista(risks) };
+  }
+
+  /**
    * Analizar desviaciones de KPIs y sugerir acciones
    */
   async analyzeKPIDeviations(kpiData, targets = {}) {

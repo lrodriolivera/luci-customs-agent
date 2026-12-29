@@ -596,8 +596,10 @@ async function getKPIDashboard(tenantId, data = {}) {
   };
 }
 
-// Analisis de LUCI cacheado por tenant: un Bedrock por tenant cada 10 minutos, no uno por recarga.
+// Analisis de LUCI cacheado por tenant. Mientras los indicadores no cambien, el analisis
+// sigue valiendo (hasta 12 h); si cambian, se rehace como mucho cada 10 minutos.
 const TTL_ANALISIS_MS = 10 * 60 * 1000;
+const TTL_SIN_CAMBIOS_MS = 12 * 60 * 60 * 1000;
 // Clave interna: la ventana en dias (`data.days`), porque el analisis depende de ella.
 const cacheAnalisis = crearEstadoPorTenant(() => ({ entradas: new Map(), pendientes: new Map() }));
 
@@ -609,25 +611,24 @@ function limpiarCacheAnalisis() {
   }
 }
 
-async function _calcularAnalisis(data, tenantId) {
-  // Evaluacion pura: el dashboard ya registro historico y alertas al cargar.
-  const all = Object.keys(KPI_DEFINITIONS).map(id => _evaluarKPI(id, data, tenantId).result);
-  if (!all.some(k => k.value !== null)) return null;   // nada que analizar
-  return _getLuciKPIAnalysis({ all, summary: _generateKPISummary(all) });
-}
+// Evaluacion pura: el dashboard ya registro historico y alertas al cargar.
+const _evaluarTodos = (data, tenantId) => Object.keys(KPI_DEFINITIONS).map(id => _evaluarKPI(id, data, tenantId).result);
+const _huella = (all) => JSON.stringify(all.map(k => [k.kpiId, k.value, k.status]));
 
 /**
  * Analisis de LUCI de los KPI del ambito, aparte del dashboard (que no lo espera).
- * Cache en memoria por tenant (10 min); los fallos (null) no se cachean y las
- * peticiones simultaneas comparten una sola llamada a Bedrock.
+ * Cache en memoria por tenant; los fallos (null) no se cachean y las peticiones
+ * simultaneas comparten una sola llamada a la IA.
  */
 async function getKPIAnalysis(tenantId, data = {}) {
   const cubo = cacheAnalisis.escribir(tenantId);
   const clave = data.periodo ?? data.days ?? 'sin-ventana';
-  const ahora = Date.now();
+  const all = _evaluarTodos(data, tenantId);
+  const huella = _huella(all);
 
   const entrada = cubo.entradas.get(clave);
-  if (entrada && ahora < entrada.expira) {
+  const antiguedad = entrada ? Date.now() - entrada.creado : Infinity;
+  if (antiguedad < (entrada?.huella === huella ? TTL_SIN_CAMBIOS_MS : TTL_ANALISIS_MS)) {
     return {
       success: true,
       data: { luciAnalysis: entrada.luciAnalysis, generatedAt: entrada.generatedAt, fromCache: true }
@@ -635,12 +636,13 @@ async function getKPIAnalysis(tenantId, data = {}) {
   }
 
   if (!cubo.pendientes.has(clave)) {
-    cubo.pendientes.set(clave, _calcularAnalisis(data, tenantId)
+    const hayDatos = all.some(k => k.value !== null);
+    const calculo = hayDatos ? _getLuciKPIAnalysis({ all, summary: _generateKPISummary(all) }) : Promise.resolve(null);
+    cubo.pendientes.set(clave, calculo
       .then((luciAnalysis) => {
-        const generatedAt = new Date(Date.now()).toISOString();
-        if (luciAnalysis) {
-          cubo.entradas.set(clave, { luciAnalysis, generatedAt, expira: Date.now() + TTL_ANALISIS_MS });
-        }
+        const creado = Date.now();
+        const generatedAt = new Date(creado).toISOString();
+        if (luciAnalysis) cubo.entradas.set(clave, { luciAnalysis, generatedAt, creado, huella });
         return { luciAnalysis, generatedAt };
       })
       .finally(() => { cubo.pendientes.delete(clave); }));
@@ -940,20 +942,9 @@ async function _getLuciKPIAnalysis(kpiData) {
     const criticalKPIs = kpiData.all.filter(k => k.status === 'critical');
     const warningKPIs = kpiData.all.filter(k => k.status === 'warning');
 
-    // Construir kpiData + targets para analyzeKPIDeviations
-    const kpiPayload = {
-      summary: kpiData.summary,
-      criticalKPIs,
-      warningKPIs
-    };
-    const targets = {};
-    [...criticalKPIs, ...warningKPIs].forEach(k => {
-      if (k.target !== undefined) targets[k.name || k.kpiId] = k.target;
-    });
+    const analysis = await aiService.resumirKPIs([...criticalKPIs, ...warningKPIs], kpiData.summary);
 
-    const analysis = await aiService.analyzeKPIDeviations(kpiPayload, targets);
-
-    // Normalizar shapes (analyzeKPIDeviations devuelve overallPerformance/deviations/quickWins/strategicInitiatives)
+    // Normalizar formas: resumirKPIs da summary/recommendations/risks, pero un modelo puede devolver otras
     const norm = (v) => {
       if (typeof v === 'string') return v;
       if (v && typeof v === 'object') {

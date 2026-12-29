@@ -6,7 +6,7 @@
  *  aeatStatus         <- null (no hay comprobación real de conectividad)
  */
 jest.mock('../../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
-jest.mock('../../../src/services/aiService', () => ({ analyzeWithLuci: jest.fn(), analyzeKPIDeviations: jest.fn() }));
+jest.mock('../../../src/services/aiService', () => ({ analyzeWithLuci: jest.fn(), resumirKPIs: jest.fn() }));
 
 const mockMetricas = { expedientesActivos: jest.fn(), volumenDeclaraciones: jest.fn() };
 jest.mock('../../../src/services/analytics/realMetricsService', () => mockMetricas);

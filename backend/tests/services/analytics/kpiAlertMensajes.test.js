@@ -3,7 +3,7 @@
  * no "0declaraciones"), formatea EUR como "50.000 EUR" y deja el % pegado a la cifra.
  */
 jest.mock('../../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
-jest.mock('../../../src/services/aiService', () => ({ analyzeWithLuci: jest.fn(), analyzeKPIDeviations: jest.fn() }));
+jest.mock('../../../src/services/aiService', () => ({ analyzeWithLuci: jest.fn(), resumirKPIs: jest.fn() }));
 
 const kpiService = require('../../../src/services/analytics/kpiService');
 
