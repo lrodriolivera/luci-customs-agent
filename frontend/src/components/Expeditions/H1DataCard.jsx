@@ -7,6 +7,7 @@ import { MONEDAS_ALTA } from '../../utils/prerrellenoAlta'
 import LiquidacionAeat from './LiquidacionAeat'
 import DocumentoTransporteCampos from './DocumentoTransporteCampos'
 import EntregaExentaCampos, { conEntregaExenta } from './EntregaExentaCampos'
+import VentaDistanciaCampos, { conVentaADistancia } from './VentaDistanciaCampos'
 import RegimenEspecialCampos, { conDatosPropios } from './RegimenEspecialCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
 
@@ -141,6 +142,10 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
   const cambiar = (campo) => (e) => setForm((previo) => ({ ...previo, [campo]: e.target.value }))
 
   const cambiarEn = (grupo) => (campo, valor) => setForm((previo) => ({ ...previo, [grupo]: { ...previo[grupo], [campo]: valor } }))
+
+  const cambiarEnPartida = (id, campo, valor) => setForm((previo) => ({
+    ...previo, regimenPartidas: { ...previo.regimenPartidas, [id]: { ...previo.regimenPartidas?.[id], [campo]: valor } }
+  }))
 
   const guardar = async (e) => {
     e.preventDefault()
@@ -327,10 +332,13 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
         {conDatosPropios(combinacion) && (
           <RegimenEspecialCampos
             combinacion={combinacion} datos={form.datosRegimen} partidas={estado?.datos?.partidas} porPartida={form.regimenPartidas}
-            onDato={cambiarEn('datosRegimen')}
-            onPartida={(id, campo, valor) => setForm((previo) => ({
-              ...previo, regimenPartidas: { ...previo.regimenPartidas, [id]: { ...previo.regimenPartidas?.[id], [campo]: valor } }
-            }))}
+            onDato={cambiarEn('datosRegimen')} onPartida={cambiarEnPartida}
+          />
+        )}
+        {conVentaADistancia(form.additionalProcedure) && (
+          <VentaDistanciaCampos
+            adicional={form.additionalProcedure} datos={form.datosRegimen} partidas={estado?.datos?.partidas} porPartida={form.regimenPartidas}
+            onDato={cambiarEn('datosRegimen')} onPartida={cambiarEnPartida}
           />
         )}
         {regimenes.error && <p role="status" className="sm:col-span-2 text-xs text-amber-800">No se pudo cargar la lista oficial de regímenes.</p>}

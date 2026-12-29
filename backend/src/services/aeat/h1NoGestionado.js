@@ -12,7 +12,6 @@
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
 
-const VENTA_A_DISTANCIA = ['F48', 'F49', 'F53'];
 const FUERA_DE_LUCI = 'presenta este H1 fuera de LUCI';
 
 /** Importacion temporal: el adicional que dice en que supuesto se ampara (D01-D29 o D51). */
@@ -23,9 +22,6 @@ function comprobarLoQueLuciNoDeclara(expedition, faltan) {
   const solicitado = regimenDelExpediente(declaracion).slice(0, 2);
   const adicional = String(declaracion.additionalProcedure || '').trim().toUpperCase();
 
-  if (VENTA_A_DISTANCIA.includes(adicional)) {
-    faltan.push(`datos de la venta a distancia (${adicional}): LUCI todavía no puede presentarla en un H1, porque faltan la preferencia 500, la referencia Y126 y la tasa de la Unión (F00); si el envío no supera 150 EUR, usa el H7`);
-  }
   if (solicitado === '53' && !diceElSupuesto(adicional)) {
     faltan.push('régimen adicional que dice el supuesto de la importación temporal (D01 a D29, o D51)');
   }

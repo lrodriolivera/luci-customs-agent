@@ -106,7 +106,11 @@ const GoodsItemSchema = new mongoose.Schema({
   ivaCliente: String,
   // Regimenes especiales y precedentes: referencia de la mercancia en la contabilidad
   // del regimen y declaracion anterior, si no es la del expediente.
-  regimen: { referenciaMercancia: String, previoMrn: String, previoPartida: String },
+  regimen: {
+    referenciaMercancia: String, previoMrn: String, previoPartida: String,
+    // Ventas a distancia (F48, F53): identificadores del producto y valor sin transporte, en euros.
+    idComercial: String, refFabricante: String, gtin: String, valorIntrinseco: String
+  },
   aeatTariff: {
     fechaConsulta: String,
     areaGeografica: String,
@@ -259,6 +263,7 @@ const DeclarationSchema = new mongoose.Schema({
     unidadRegimen: String,
     aduanaSupervision: String,
     garantiaGRN: String,
+    ioss: String,
     // Regimen precedente: declaracion que incluyo la mercancia en el.
     previoClase: String,
     previoMrn: String,

@@ -12,8 +12,8 @@ describe('lo que LUCI aún no declara en el H1', () => {
     expect(faltaCon(r, a)).toEqual([]);
   });
 
-  test.each(['F48', 'F49', 'F53'])('venta a distancia %s: remite al H7', (a) => {
-    expect(faltaCon('4000', a)).toEqual([expect.stringMatching(/usa el H7/)]);
+  test.each(['F48', 'F53'])('venta a distancia %s: ya se declara', (a) => {
+    expect(faltaCon('4000', a)).toEqual([]);
   });
 
   test.each(['4200', '6300'])('%s ya se declara', (r) => {

@@ -859,6 +859,16 @@
       "item": "Partida {{numero}}: {{descripcion}}",
       "documentos": "Este régimen exige en la casilla 44: {{lista}}.",
       "unoDeDocumentos": "Este régimen exige en la casilla 44 uno de estos documentos: {{lista}}."
+    },
+    "distanceSale": {
+      "title": "Venta a distancia de hasta 150 EUR",
+      "help": "Cada línea paga 3 EUR de derecho y 2 EUR de tasa de la Unión. Si pides un origen preferencial con F53, se aplica su tipo en vez de los 3 EUR.",
+      "ioss": "Número IOSS del vendedor",
+      "idComercial": "Identificador comercial o SKU (C127)",
+      "refFabricante": "Referencia del fabricante (C128)",
+      "gtin": "Código EAN o GTIN, si lo tiene (C129)",
+      "valorIntrinseco": "Valor sin transporte en EUR (vacío: el de factura)",
+      "item": "Partida {{numero}}: {{descripcion}}"
     }
   },
   "classification": {

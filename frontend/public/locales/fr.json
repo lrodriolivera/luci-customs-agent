@@ -859,6 +859,16 @@
       "item": "Article {{numero}} : {{descripcion}}",
       "documentos": "Ce régime exige en case 44 : {{lista}}.",
       "unoDeDocumentos": "Ce régime exige en case 44 l'un de ces documents : {{lista}}."
+    },
+    "distanceSale": {
+      "title": "Vente à distance jusqu'à 150 EUR",
+      "help": "Chaque ligne paie 3 EUR de droit et 2 EUR de redevance de l'Union. Si vous demandez une origine préférentielle avec F53, son taux remplace les 3 EUR.",
+      "ioss": "Numéro IOSS du vendeur",
+      "idComercial": "Identifiant commercial ou SKU (C127)",
+      "refFabricante": "Référence du fabricant (C128)",
+      "gtin": "Code EAN ou GTIN, le cas échéant (C129)",
+      "valorIntrinseco": "Valeur hors transport en EUR (vide : celle de la facture)",
+      "item": "Article {{numero}} : {{descripcion}}"
     }
   },
   "classification": {
