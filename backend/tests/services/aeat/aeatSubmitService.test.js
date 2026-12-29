@@ -668,6 +668,30 @@ describe('submitH7', () => {
     });
   });
 
+  // AEAT PRE, 29/12/2026: con el numero de factura en el 1003, error 1101.
+  describe('entre particulares (C08): el documento 1003 lleva el importe', () => {
+    const regalo = (cambios = {}) => h7({ operationType: 'C2C', additionalProcedureCode: 'C08', invoiceRef: undefined, ...cambios });
+
+    test('la referencia es la suma de las partidas, y no hay factura', async () => {
+      const [item] = h7().items;
+      await submitService.submitH7(regalo({ items: [{ ...item, totalValue: 30 }, { ...item, totalValue: 10.1 }] }), TENANT_STRIX);
+      expect(soapEnviado()).toMatch(/1003<[\s\S]{0,120}>40\.10</);
+      expect(soapEnviado()).not.toMatch(/N380|FACTURA-001/);
+    });
+
+    test('en produccion no se exige el numero de factura', async () => {
+      const anterior = process.env.AEAT_ENVIRONMENT;
+      process.env.AEAT_ENVIRONMENT = 'production';
+      try {
+        const err = await submitService.submitH7(regalo({ documentoPrevio: undefined }), TENANT_STRIX).catch(e => e);
+        expect(err.faltan.join(' ')).toMatch(/documento previo/);
+        expect(err.faltan.join(' ')).not.toMatch(/factura/);
+      } finally {
+        if (anterior === undefined) delete process.env.AEAT_ENVIRONMENT; else process.env.AEAT_ENVIRONMENT = anterior;
+      }
+    });
+  });
+
   describe('declarante: cadena de fallbacks', () => {
     test('cae al nif del h7Declaration cuando no hay tenant', async () => {
       await submitService.submitH7(h7({ declarantNIF: 'B77777777' }), null);

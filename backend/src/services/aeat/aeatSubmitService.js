@@ -506,7 +506,7 @@ async function consultarH1Cau(mrn) {
  * 422 con la lista. Los valores de prueba («FACTURA-001», «PR000000000ES»,
  * «MANDATO-001»…) solo se usan en la preproduccion de la AEAT.
  */
-function _referenciasH7(h7Declaration, tenant, { conMandato }) {
+function _referenciasH7(h7Declaration, tenant, { conMandato, conFactura = true }) {
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
   const faltan = [];
   const dato = (valor, nombre, dePrueba) => {
@@ -520,7 +520,7 @@ function _referenciasH7(h7Declaration, tenant, { conMandato }) {
   const previoTipo = h7Declaration.documentoPrevio?.tipo || h7Declaration.documentoPrevioTipo || '';
   const previoRef = h7Declaration.documentoPrevio?.referencia || h7Declaration.documentoPrevioRef;
   const referencias = {
-    factura: dato(h7Declaration.invoiceRef, 'número de factura (H7 › Referencias)', 'FACTURA-001'),
+    factura: conFactura ? dato(h7Declaration.invoiceRef, 'número de factura (H7 › Referencias)', 'FACTURA-001') : null,
     mandato: conMandato ? dato(h7Declaration.mandatoRef, 'autorización de despacho, documento 1018 (H7 › Referencias)', previoRef || 'MANDATO-001') : null,
     // Documento previo G4 (5025/N337) con el que se activa el (Pre)H7.
     previo: { tipo: !previoTipo || previoTipo === 'N337' ? '5025' : previoTipo, referencia: dato(previoRef, 'documento previo G4 (H7 › Referencias)', 'PR000000000ES') },
@@ -539,6 +539,9 @@ function _referenciasH7(h7Declaration, tenant, { conMandato }) {
   }
   return referencias;
 }
+
+/** Valor en factura de una linea, tal como se declara en la partida. */
+const _valorPartidaH7 = (it) => Number(it.totalValue || it.unitValue) || 0;
 
 /**
  * Enviar declaracion H7 bajo valor
@@ -576,9 +579,13 @@ async function submitH7(h7Declaration, tenant) {
   // NOTA: el documento previo G4 (N337/5025) va en TransportDocument, NO en
   // SupportingDocument (AEAT errorCode 1107 si se declara N337 aqui).
   const conMandato = additionalProcedureCode === 'F48' && representanteStatus !== '1';
-  const referencias = _referenciasH7(h7Declaration, tenant, { conMandato });
-  // Entre particulares no hay factura: la guia pide la declaracion de valor (1003).
-  const documentos = [{ tipo: additionalProcedureCode === 'C08' ? '1003' : 'N380', referencia: referencias.factura }];
+  const entreParticulares = additionalProcedureCode === 'C08';
+  const referencias = _referenciasH7(h7Declaration, tenant, { conMandato, conFactura: !entreParticulares });
+  // Entre particulares no hay factura: la guia pide la declaracion de valor (1003), y su
+  // referencia es el importe, con 2 decimales como mucho (AEAT PRE, error 1101, 29/12/2026).
+  const documentos = [entreParticulares
+    ? { tipo: '1003', referencia: (h7Declaration.items || []).reduce((s, it) => s + _valorPartidaH7(it), 0).toFixed(2) }
+    : { tipo: 'N380', referencia: referencias.factura }];
   // Regla AEAT 3377/R111: con F48 y representacion indirecta es obligatorio el codigo
   // 1018 (autorizacion del declarante) en supportingDocuments. En F53 se comprueba a posteriori.
   if (conMandato) {
@@ -634,7 +641,7 @@ async function submitH7(h7Declaration, tenant) {
       taricCode: it.taricCode,
       pesobruto: it.netWeight || 0.1,
       bultos: 1,
-      valorFactura: it.totalValue || it.unitValue || 0,
+      valorFactura: _valorPartidaH7(it),
       identificadorComercial: it.commercialId,
       referenciaFabricante: it.manufacturerRef,
       codigoNormalizado: it.gtin
