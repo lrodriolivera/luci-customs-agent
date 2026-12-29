@@ -42,7 +42,7 @@ descarta esos cambios antes de seguir.
 | `ai-service/.env` | Credenciales de Bedrock |
 | `certs/strixai_fnmt.p12` | Certificado FNMT de firma AEAT |
 | `data/` | Uploads, registros y la base anterior sin cifrar (`data/mongo`) |
-| `~/homelab-claves/luci/` | Claves de cifrado de la base y de las copias |
+| `~/luis/Documentos/Logistic/claves-luci/` | Claves de cifrado de la base y de las copias |
 
 Estan en `.gitignore`, asi que `git pull` y `git reset --hard` no los tocan.
 Aun asi, **no hay copia de estos ficheros fuera de esta maquina**: si el disco
@@ -51,7 +51,7 @@ reemitir; el `.env` habria que reconstruirlo a mano.
 
 ## Claves
 
-| Fichero (`~/homelab-claves/luci/`, permisos 600) | Que abre |
+| Fichero (`~/luis/Documentos/Logistic/claves-luci/`, permisos 600) | Que abre |
 |---|---|
 | `mongo.key` | La base de datos (volumen `luci-mongo-cifrado`) |
 | `copias.key` | Las copias `luci-*.archive.gz.enc` |
@@ -76,7 +76,7 @@ Restaurar una copia:
 
 ```bash
 /usr/bin/openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -pass file:$HOME/homelab-claves/luci/copias.key -in COPIA.archive.gz.enc \
+  -pass file:$HOME/luis/Documentos/Logistic/claves-luci/copias.key -in COPIA.archive.gz.enc \
   | docker exec -i luci-mongo mongorestore --archive --gzip --drop
 ```
 
