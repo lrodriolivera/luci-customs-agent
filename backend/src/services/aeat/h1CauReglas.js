@@ -11,6 +11,7 @@
  *   https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:02013R0952-20221212
  */
 const { regimenDelExpediente } = require('../../config/regimenesH1');
+const { avisoRpet } = require('../paraduanero/rpetContactoAlimentario');
 const { grupoSpgDelPais, esAreaSpg, datosSpg } = require('../taric/gruposSpg');
 
 const DOCUMENTO_TRANSPORTE = { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' };
@@ -202,7 +203,7 @@ function avisosDeLaPreferencia(expedition) {
 
 /** Avisos que no impiden presentar el H1. */
 function avisosDelH1(expedition) {
-  const avisos = [avisoNumeroDeTransporte(expedition), ...avisosDeLaPreferencia(expedition)].filter(Boolean);
+  const avisos = [avisoNumeroDeTransporte(expedition), ...avisosDeLaPreferencia(expedition), avisoRpet(expedition)].filter(Boolean);
   if (!String(expedition.transport?.vehicleId || '').trim()) {
     avisos.push({ codigo: 'SIN_MEDIO_DE_TRANSPORTE', texto: 'El expediente no dice el buque, vuelo, tren o matrícula en que llegó la mercancía. El mensaje a la AEAT no lo lleva, pero conviene completarlo en Transporte.' });
   }
