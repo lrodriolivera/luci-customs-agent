@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import TenantSettings from './TenantSettings'
 import api, { tenantEoriAPI } from '../../services/api'
 
@@ -173,7 +174,7 @@ describe('<TenantSettings />', () => {
   })
 
   test('cambia a tab integrations', async () => {
-    render(<TenantSettings />)
+    render(<MemoryRouter><TenantSettings /></MemoryRouter>)
     await waitFor(() => expect(api.get).toHaveBeenCalled())
 
     fireEvent.click(await screen.findByRole('button', { name: /settings\.integrations/i }))
@@ -401,7 +402,7 @@ describe('<TenantSettings />', () => {
 
   // ================== TAB ROLES ==================
   // Roles y recuentos reales: TenantSettingsRoles.test.jsx
-  test('tab roles muestra los 4 roles de LUCI con su botón de permisos', async () => {
+  test('tab roles muestra los 4 roles de LUCI, sin botones que no hacen nada', async () => {
     render(<TenantSettings />)
     await waitFor(() => expect(api.get).toHaveBeenCalled())
 
@@ -411,19 +412,20 @@ describe('<TenantSettings />', () => {
     expect(screen.getByText('settings.roleSupervisor')).toBeInTheDocument()
     expect(screen.getByText('settings.roleAgent')).toBeInTheDocument()
     expect(screen.getByText('settings.roleViewer')).toBeInTheDocument()
-    expect(screen.getAllByText('settings.viewPermissions')).toHaveLength(4)
+    expect(screen.queryByText('settings.viewPermissions')).not.toBeInTheDocument()
+    expect(screen.queryByText('settings.createCustomRole')).not.toBeInTheDocument()
   })
 
   // ================== TAB INTEGRATIONS ==================
-  test('tab integrations muestra las 3 integraciones', async () => {
-    render(<TenantSettings />)
+  test('tab integrations enlaza a las pantallas con el estado real, sin «Configurado» fijo', async () => {
+    render(<MemoryRouter><TenantSettings /></MemoryRouter>)
     await waitFor(() => expect(api.get).toHaveBeenCalled())
 
     fireEvent.click(await screen.findByRole('button', { name: /settings\.integrations/i }))
 
-    expect(screen.getByText('settings.aeatCertificate')).toBeInTheDocument()
-    expect(screen.getByText('settings.apiKey')).toBeInTheDocument()
-    expect(screen.getByText('settings.webhooks')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /settings\.aeatCertificate/ })).toHaveAttribute('href', '/aeat/certificates')
+    expect(screen.getByRole('link', { name: /integrations\.title/ })).toHaveAttribute('href', '/integrations')
+    expect(screen.queryByText('settings.configured')).not.toBeInTheDocument()
   })
 
   // ================== GUARDAR ==================
