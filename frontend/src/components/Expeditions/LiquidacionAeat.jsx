@@ -2,7 +2,10 @@ import React from 'react'
 import { formatearImporte } from '../../utils/importe'
 
 // Tributos más frecuentes del H1; el resto se muestra con su código.
-const TRIBUTOS = { A00: 'Arancel', B00: 'IVA' }
+const TRIBUTOS = {
+  A00: 'Arancel', B00: 'IVA', A30: 'Antidumping', A35: 'Antidumping provisional, garantizado',
+  A40: 'Antisubvención', A45: 'Antisubvención provisional, garantizado'
+}
 const nombreTributo = (tipo) => (TRIBUTOS[tipo] ? `${TRIBUTOS[tipo]} (${tipo})` : tipo)
 const conSigno = (n) => (n > 0 ? `+${formatearImporte(n)}` : formatearImporte(n))
 const FUENTES = { presentacion: 'respuesta al presentar', consulta: 'última consulta de estado' }

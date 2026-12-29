@@ -17,6 +17,7 @@ const { exigenciasDeUnidades, exigenciasDeUnidadesAes } = require('./unidadesSup
 const { derechosNoPorcentuales } = require('./derechoPorPesoH1');
 const { exigenciasDeforestacion } = require('../taric/deforestacion/exigencia');
 const { exigenciasContingente } = require('../taric/contingentes/exigencia');
+const { exigenciasCodigoAdicional } = require('../taric/codigosAdicionales/exigencia');
 const { buildAnulacionH1CauXML, interpretarAnulacionH1Cau, ENDPOINT_CC414A } = require('./h1CauAnulacion');
 const { buildActivacionH1CauXML, datosDeActivacion, ENDPOINT_CC432A } = require('./h1CauActivacion');
 const { buildH1CauXML, ENDPOINT_CC415A } = require('./h1CauXmlBuilder');
@@ -383,7 +384,9 @@ async function prepararH1Cau(expedition, ctx = {}) {
     // Certificado de deforestacion (medida 776 del TARIC): sin el, la AEAT no admite la declaracion.
     deforestacion: await exigenciasDeforestacion(expedition, { fecha: ahora }),
     // Contingentes, derechos adicionales de salvaguardia y pais de fusion del acero.
-    contingentes: await exigenciasContingente(expedition, { fecha: ahora })
+    contingentes: await exigenciasContingente(expedition, { fecha: ahora }),
+    // Codigo adicional TARIC, antidumping y antisubvencion.
+    codigosAdicionales: await exigenciasCodigoAdicional(expedition, { fecha: ahora })
   });
   return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH1CauXML(datos), preparedAt: ahora, datos };
 }

@@ -666,6 +666,11 @@ const applyClassification = async (req, res) => {
 
     if (await rechazarNoDeclarable(taricCode, res)) return;
 
+    // Lo que se eligio para el codigo anterior no vale para el nuevo.
+    if (expedition.goods[itemIndex].taricCode !== taricCode) {
+      for (const campo of ['aeatTariff', 'contingente', 'codigosAdicionalesTaric', 'contenidoBiodiesel']) expedition.goods[itemIndex][campo] = undefined;
+    }
+
     // Actualizar clasificacion
     expedition.goods[itemIndex].taricCode = taricCode;
     expedition.goods[itemIndex].hsCode = hsCode || taricCode.substring(0, 6);

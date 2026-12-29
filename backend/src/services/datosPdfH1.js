@@ -18,6 +18,7 @@ function tributosDe(expedition, goods, valorFactura) {
   if (h1?.pendiente) return { pendiente: true };
   if (h1?.importDuty && h1?.vat) {
     return {
+      defensa: h1.tradeDefenceDuties || [],
       base: h1.importDuty.baseAmount, arancel: h1.importDuty.payableAmount,
       baseIva: h1.vat.baseAmount, iva: h1.vat.payableAmount, total: h1.totalDuty, medioDePago: h1.paymentMethod || ''
     };

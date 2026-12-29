@@ -182,6 +182,9 @@ export const expeditionsAPI = {
   // Contingentes, derechos adicionales y pais de fusion del acero por partida.
   getContingentes: (id) => api.get(`/api/expeditions/${seg(id)}/contingentes`),
   setContingente: (id, goodId, eleccion) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/contingente`, eleccion),
+  // Codigos adicionales TARIC (antidumping, antisubvencion, arancel, control) por partida.
+  getCodigosAdicionales: (id) => api.get(`/api/expeditions/${seg(id)}/codigos-adicionales`),
+  setCodigosAdicionales: (id, goodId, eleccion) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/codigos-adicionales`, eleccion),
   getDeforestacion: (id) => api.get(`/api/expeditions/${seg(id)}/deforestacion`),
   applyAeatRates: (id, goodId, medida, grupo) => api.post(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/aeat-rates`, medida ? { medida, ...(grupo ? { grupo } : {}) } : {}),
   delete: (id) => api.delete(`/api/expeditions/${seg(id)}`),

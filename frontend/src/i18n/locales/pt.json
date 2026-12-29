@@ -911,6 +911,25 @@
       "garantiaGRN": "Garantia (GRN)",
       "garantiaGRNAyuda": "Opcional: só se a garantia do titular não responder.",
       "preview": "Apresenta-se como H2 (sujeição a entreposto). O direito e o IVA mostrados ficam suspensos: não se pagam."
+    },
+    "additionalCode": {
+      "title": "Código adicional TARIC e antidumping",
+      "search": "Procurar por código ou nome",
+      "placeholder": "Por escolher",
+      "required": "Escolha o código (obrigatório)",
+      "results": "{{visibles}} de {{total}} opções",
+      "none": "Nenhuma opção corresponde",
+      "biodiesel": "Teor de biodiesel (% do peso)",
+      "error": "Não foi possível guardar o código adicional",
+      "familia": {
+        "defensa": "Fabricante (antidumping e compensação)",
+        "arancel": "Código de que depende o direito aduaneiro",
+        "fitosanitario": "Controlo fitossanitário",
+        "restriccion": "Restrição à entrada",
+        "especies": "Espécies protegidas (CITES)",
+        "cantidad": "Limitação de quantidade",
+        "destino": "Declaração de destino"
+      }
     }
   },
   "classification": {
@@ -4145,7 +4164,10 @@
     "modeInlandWater": "navegação interior",
     "modeOwn": "propulsão própria",
     "provisional": "Pré-visualização provisória: faltam dados e não é o que seria apresentado à AEAT.",
-    "notCalculated": "Não calculado"
+    "notCalculated": "Não calculado",
+    "tradeDefence": "Antidumping e compensação",
+    "tradeDefenceItem": "adição {{n}}",
+    "tradeDefenceSecured": "garantido, não se paga"
   },
   "groupage": {
     "title": "Carga marítima e declaração sumária",

@@ -102,6 +102,10 @@ const GoodsItemSchema = new mongoose.Schema({
     medida: { type: String, match: /^\d{3}$/ },
     fueraDeContingente: Boolean
   },
+  // Codigos adicionales TARIC (casilla 33) que elige la agente: fabricante del antidumping, arancel, control.
+  codigosAdicionalesTaric: { type: [{ type: String, match: /^[A-Z0-9]{4}$/ }], default: undefined },
+  // % del peso que es biodiesel: base del antidumping que se paga por tonelada de contenido.
+  contenidoBiodiesel: { type: Number, min: 0, max: 100 },
   // Regimenes 42 y 63: IVA del cliente de esta partida (FR2) si no es el del expediente.
   ivaCliente: String,
   // Regimenes especiales y precedentes: referencia de la mercancia en la contabilidad

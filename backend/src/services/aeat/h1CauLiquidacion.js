@@ -7,6 +7,7 @@
  * Funciones puras; la comparacion se calcula al leer, no se guarda.
  */
 const { DOMParser } = require('@xmldom/xmldom');
+const { TRIBUTOS_PROVISIONALES } = require('../taric/codigosAdicionales/exigencia');
 
 const redondear = (n) => Math.round(n * 100) / 100;
 const CENTIMO = 0.005;
@@ -37,6 +38,18 @@ const sumaBases = (bases, base, cuota) => ({
 });
 
 /**
+ * Bases de la AEAT comparables con las declaradas. Con derechos provisionales
+ * (A35, A45) la AEAT da su cuota solo como garantia y repite el IVA en otra base
+ * que tampoco se paga (MRN 26ES002801I01D5BR0, 29/12/2026).
+ */
+function basesDeLaAeat({ tipo, bases = [] }) {
+  if (TRIBUTOS_PROVISIONALES.has(tipo)) return bases.map((b) => ({ ...b, cuota: b.cuota ?? b.aGarantizar }));
+  const seGarantiza = (b) => (b.cuota ?? null) === null && b.aGarantizar > 0;
+  return bases.some((b) => !seGarantiza(b)) ? bases.filter((b) => !seGarantiza(b)) : bases;
+}
+const sePaga = (t) => !TRIBUTOS_PROVISIONALES.has(t.tipo);
+
+/**
  * @param {string} requestXML  mensaje CC415A enviado
  * @returns {{ total: number, partidas: Array<{ numero: number, tributos: Array<{ tipo, base, cuota }> }> } | null}
  */
@@ -57,7 +70,7 @@ function liquidacionDeclarada(requestXML) {
       return { tipo: hijo(t, 'taxType')?.textContent?.trim() || null, ...sumaBases(bases, 'importe', 'cuota') };
     })
   }));
-  const total = redondear(partidas.reduce((s, p) => s + p.tributos.reduce((t, x) => t + x.cuota, 0), 0));
+  const total = redondear(partidas.reduce((s, p) => s + p.tributos.filter(sePaga).reduce((t, x) => t + x.cuota, 0), 0));
   return { total, partidas };
 }
 
@@ -74,7 +87,7 @@ function compararLiquidacion(declarada, aeat) {
   const partidas = numeros.map((numero) => {
     const deLuci = declarada.partidas.find((p) => p.numero === numero)?.tributos || [];
     const deAeat = (aeat.partidas.find((p) => p.numero === numero)?.tributos || [])
-      .map((t) => ({ tipo: t.tipo, ...sumaBases(t.bases || [], 'importe', 'cuota') }));
+      .map((t) => ({ tipo: t.tipo, ...sumaBases(basesDeLaAeat(t), 'importe', 'cuota') }));
     const tipos = [...new Set([...deLuci.map((t) => t.tipo), ...deAeat.map((t) => t.tipo)])];
     return {
       numero,
@@ -91,7 +104,7 @@ function compararLiquidacion(declarada, aeat) {
     };
   });
 
-  const totalAeat = aeat.totalAPagar ?? redondear(partidas.reduce((s, p) => s + p.tributos.reduce((t, x) => t + (x.aeat?.cuota || 0), 0), 0));
+  const totalAeat = aeat.totalAPagar ?? redondear(partidas.reduce((s, p) => s + p.tributos.filter(sePaga).reduce((t, x) => t + (x.aeat?.cuota || 0), 0), 0));
   const diferencia = redondear(totalAeat - declarada.total);
   // Un tributo a 0 que solo esta en un lado no es una diferencia: la AEAT no
   // devuelve el arancel al 0 % (MRN 26ES002801I01CXNR2, H1-06).

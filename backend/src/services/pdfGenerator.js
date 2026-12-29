@@ -354,6 +354,20 @@ class PDFGenerator {
     });
     y += 14;
 
+    // A30, A40 (se pagan) y A35, A45 (se garantizan): antidumping y antisubvencion
+    (tributos.defensa || []).forEach((d) => {
+      doc.rect(mx, y, pw, 14).fill(COLORS.white);
+      tx = mx;
+      const base = d.unit ? `${d.quantity} ${d.unit}` : importe(d.baseAmount);
+      const tipo = d.unit ? `${d.rate} EUR/${d.unit}` : `${d.rate}%`;
+      [d.type, base, tipo, importe(d.payableAmount), tributos.medioDePago || '-', `Partida ${d.item}${d.guaranteed ? ' (garantizado)' : ''}`].forEach((val, ci) => {
+        doc.font('Helvetica').fontSize(7).fillColor(COLORS.dark)
+           .text(val, tx + 3, y + 3, { width: tCols2[ci].w - 6, lineBreak: false });
+        tx += tCols2[ci].w;
+      });
+      y += 14;
+    });
+
     // B00 - IVA
     doc.rect(mx, y, pw, 14).fill(COLORS.white);
     tx = mx;

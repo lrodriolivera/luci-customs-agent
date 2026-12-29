@@ -92,6 +92,14 @@ function previoDe(expedition, good, n, precedente, faltan) {
   return { tipo: 'MRN', referencia: `${clase}${mrn}`, partida: Number(good.regimen?.previoPartida) || n, unidad: 'KGMG', cantidad: good.grossWeight };
 }
 
+// ED 6/16: el mensaje del H2 admite dos codigos adicionales TARIC.
+const MAX_ADICIONALES_TARIC = 2;
+function adicionalesTaricDe(good, n, faltan) {
+  const codigos = Array.from(good.codigosAdicionalesTaric || []);
+  if (codigos.length > MAX_ADICIONALES_TARIC) faltan.push(`como mucho ${MAX_ADICIONALES_TARIC} códigos adicionales TARIC en la partida ${n}: el H2 no admite más`);
+  return codigos;
+}
+
 function bultosDe(good, n, faltan) {
   const tipo = String(good.packages?.type || '').toUpperCase();
   if (!/^[A-Z0-9]{2}$/.test(tipo)) faltan.push(`tipo de bulto (código de dos letras) de la partida ${n}`);
@@ -117,6 +125,7 @@ function partidaDe(expedition, good, indice, { regimen, cambio, ajustes, unidade
     numero: n, codigo, descripcion: descripcion?.slice(0, 512), baseImponible,
     masaBruta: good.grossWeight, masaNeta: good.netWeight > 0 ? good.netWeight : null,
     unidadesSuplementarias: unidadesDeLaPartida(good, unidadesExigidas[codigo] || exigenciaDeLaAeat(good, codigo), n, faltan),
+    adicionalesTaric: adicionalesTaricDe(good, n, faltan),
     adicionalesNacionales: impuestoEspecialEnH1(good).adicionalesNacionales,
     regimen: { solicitado: regimen.slice(0, 2), previo: regimen.slice(2, 4) },
     origen: texto(good.originCountry)?.toUpperCase(),

@@ -248,3 +248,23 @@ describe('H1Preview', () => {
     expect(screen.getByText('1.08 · h1Preview.exchangeRateBce:{"dia":"18/11/2026","mes":"12/2026"}')).toBeInTheDocument()
   })
 })
+
+describe('H1Preview: antidumping y antisubvención', () => {
+  const conDefensa = (tradeDefenceDuties, extra = {}) => ({ ...h1Data, dutyTaxFee: { ...h1Data.dutyTaxFee, tradeDefenceDuties, ...extra } })
+
+  test('enseña cada derecho con su base, y avisa del que solo se garantiza', () => {
+    render(<H1Preview h1Data={conDefensa([
+      { item: 1, type: 'A30', rate: 79, baseAmount: 10000, unit: null, payableAmount: 7900, guaranteed: false },
+      { item: 2, type: 'A35', rate: 38.98, quantity: 100, unit: 'NAR', payableAmount: 3898, guaranteed: true }
+    ])} />)
+    const valor = screen.getByText('h1Preview.tradeDefence').parentElement
+    expect(valor).toHaveTextContent('A30 (h1Preview.tradeDefenceItem:{"n":1}): 79 %')
+    expect(valor).toHaveTextContent('38.98 EUR × 100 NAR')
+    expect(valor).toHaveTextContent('h1Preview.tradeDefenceSecured')
+  })
+
+  test('sin ninguno no aparece', () => {
+    render(<H1Preview h1Data={conDefensa([])} />)
+    expect(screen.queryByText('h1Preview.tradeDefence')).toBeNull()
+  })
+})

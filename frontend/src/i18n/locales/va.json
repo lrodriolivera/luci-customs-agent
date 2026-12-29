@@ -911,6 +911,25 @@
       "garantiaGRN": "Garantia (GRN)",
       "garantiaGRNAyuda": "Opcional: només si no respon la garantia del titular.",
       "preview": "Es presenta com a H2 (vinculació a dipòsit). L'aranzel i l'IVA que es mostren queden en suspens: no es paguen."
+    },
+    "additionalCode": {
+      "title": "Codi addicional TARIC i antidúmping",
+      "search": "Cerca per codi o nom",
+      "placeholder": "Sense triar",
+      "required": "Tria el codi (obligatori)",
+      "results": "{{visibles}} de {{total}} opcions",
+      "none": "Cap opció coincideix",
+      "biodiesel": "Contingut de biodièsel (% del pes)",
+      "error": "No s'ha pogut guardar el codi addicional",
+      "familia": {
+        "defensa": "Fabricant (antidúmping i antisubvenció)",
+        "arancel": "Codi del qual depèn l'aranzel",
+        "fitosanitario": "Control fitosanitari",
+        "restriccion": "Restricció d'entrada",
+        "especies": "Espècies protegides (CITES)",
+        "cantidad": "Limitació de quantitat",
+        "destino": "Declaració de destí"
+      }
     }
   },
   "classification": {
@@ -4145,7 +4164,10 @@
     "modeInlandWater": "navegació interior",
     "modeOwn": "propulsió pròpia",
     "provisional": "Vista prèvia provisional: falten dades i no és el que es presentaria a l'AEAT.",
-    "notCalculated": "Sense calcular"
+    "notCalculated": "Sense calcular",
+    "tradeDefence": "Antidúmping i antisubvenció",
+    "tradeDefenceItem": "partida {{n}}",
+    "tradeDefenceSecured": "garantit, no es paga"
   },
   "groupage": {
     "title": "Càrrega marítima i declaració sumària",

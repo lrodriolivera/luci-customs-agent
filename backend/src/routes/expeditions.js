@@ -58,6 +58,9 @@ router.get('/:id/deforestacion', expeditionValidators.getById, expeditionControl
 // Contingentes y derechos adicionales de cada partida, y el que elige la agente.
 router.get('/:id/contingentes', expeditionValidators.getById, expeditionController.getContingentes);
 router.put('/:id/goods/:goodId/contingente', expeditionValidators.getById, expeditionController.setContingente);
+// Codigos adicionales TARIC (antidumping, antisubvencion, arancel, control) y los que elige la agente.
+router.get('/:id/codigos-adicionales', expeditionValidators.getById, expeditionController.getCodigosAdicionales);
+router.put('/:id/goods/:goodId/codigos-adicionales', expeditionValidators.getById, expeditionController.setCodigosAdicionales);
 // Impuesto especial de la partida segun el Arancel Integrado de la AEAT.
 router.post('/:id/goods/:goodId/impuesto-especial', expeditionValidators.getById, expeditionController.setImpuestoEspecial);
 router.delete('/:id/goods/:goodId/impuesto-especial', expeditionValidators.getById, expeditionController.setImpuestoEspecial);
