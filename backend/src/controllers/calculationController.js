@@ -6,6 +6,7 @@ const { ensureSameTenant } = require('../utils/tenantGuard');
 const { tipoOficial, divisasOficiales, aEuros } = require('../services/divisas/tiposCambioOficiales');
 const { cambioAplicado } = require('../services/divisas/cambioDelExpediente');
 const { preferenciaAeatPara, aplicarPreferenciaAeat, avisosAeat } = require('../services/aeat/preferenciaCalculadora');
+const { aplicarIvaAeat } = require('../services/aeat/ivaCalculadora');
 
 // Cache para tipos de cambio (se actualiza cada hora)
 let exchangeRatesCache = {
@@ -126,7 +127,7 @@ const calculateDuties = async (req, res) => {
         preferenciaAeat
     };
     const elegida = preference || '100';
-    const resultado = aplicarPreferenciaAeat(datos, preferenciaAeat, elegida);
+    const resultado = aplicarPreferenciaAeat(aplicarIvaAeat(datos, preferenciaAeat), preferenciaAeat, elegida);
     const warnings = [...resultado.warnings, ...avisosAeat(resultado, preferenciaAeat, elegida)];
     res.json({ success: true, data: { ...resultado, notes: warnings, warnings } });
 

@@ -795,7 +795,6 @@ function getVATRateByChapter(taricCode) {
       '11', // Productos de molineria (lo no cubierto por 4%)
       '12', // Semillas oleaginosas, frutos diversos, plantas industriales
       '13', // Gomas, resinas y demas jugos
-      '14', // Materias trenzables
       '15', // Grasas y aceites (incluido aceite de oliva)
       '16', // Preparaciones de carne, pescado, crustaceos
       '17', // Azucares y articulos de confiteria

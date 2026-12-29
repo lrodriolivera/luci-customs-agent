@@ -58,6 +58,19 @@ describe('<DutyCalculator />', () => {
     expect(calculationsAPI.calculateDuties).not.toHaveBeenCalled()
   })
 
+  test('un código mal escrito enseña el motivo que da el servidor', async () => {
+    const motivo = 'El código TARIC debe tener 10 cifras.'
+    calculationsAPI.calculateDuties.mockRejectedValue({
+      response: { status: 400, data: { error: 'Datos', details: [{ field: 'taricCode', message: motivo }] } }
+    })
+    render(<DutyCalculator />)
+    fireEvent.change(screen.getByTestId('calc-taric'), { target: { value: '1401' } })
+    fireEvent.change(screen.getByTestId('calc-value'), { target: { value: '10000' } })
+    fireEvent.change(screen.getByTestId('calc-origin'), { target: { value: 'CL' } })
+    fireEvent.submit(document.querySelector('form'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(motivo, { duration: 8000 }))
+  })
+
   test('cálculo correcto: rellena campos, envía y muestra el resultado', async () => {
     calculationsAPI.calculateDuties.mockResolvedValue({
       data: { dutyAmount: 120.5, vatAmount: 80, total: 200.5 }

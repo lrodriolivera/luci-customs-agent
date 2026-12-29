@@ -142,7 +142,11 @@ export default function DutyCalculator() {
 
       setResult(response.data)
     } catch (error) {
-      toast.error(t('calculator.errorCalculating'))
+      // Un dato mal escrito (400) trae el motivo: sin él no se sabe qué corregir.
+      const { status, data } = error.response || {}
+      const motivo = status === 400 ? data?.details?.[0]?.message || data?.error : null
+      if (motivo) toast.error(motivo, { duration: 8000 })
+      else toast.error(t('calculator.errorCalculating'))
     } finally {
       setCalculating(false)
     }
@@ -199,7 +203,7 @@ export default function DutyCalculator() {
                   onChange={(e) => handleChange('taricCode', e.target.value)}
                   className="input font-mono"
                   placeholder="0000000000"
-                  maxLength={10}
+                  maxLength={14}
                   required
                 />
                 <p className="text-xs text-gray-500 mt-1">{t('calculator.tenDigits')}</p>
