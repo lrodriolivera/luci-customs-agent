@@ -11,6 +11,7 @@
 const { MEDIOS_DE_PAGO } = require('./h1CauCodigos');
 const { partes, ubicacionDe, provinciaDe, garantiaDeclarada } = require('./h1CauData');
 const { hayDerechoSinLiquidar } = require('./derechoPorPesoH1');
+const { TRIBUTOS_PROVISIONALES } = require('../taric/codigosAdicionales/exigencia');
 const documentosDe = (partida, envio) => [
   ...(partida.documentosPrevios || []),
   ...(partida.documentosJustificativos || []),
@@ -49,6 +50,14 @@ function tributoDeclarado(partidas, tipo) {
   return { base: redondear(bases.reduce((s, b) => s + (b.importe || 0), 0)), cuota: redondear(bases.reduce((s, b) => s + (b.cuota || 0), 0)) };
 }
 
+const DE_DEFENSA = ['A30', 'A35', 'A40', 'A45'];
+/** Derechos antidumping y antisubvencion declarados, por partida; `guaranteed`: provisional, no se paga. */
+const derechosDeDefensa = (partidas) => partidas.flatMap((p) => (p.tributos || []).filter((t) => DE_DEFENSA.includes(t.tipo))
+  .flatMap((t) => t.bases.map((b) => ({
+    item: p.numero, type: t.tipo, rate: b.tipoImpositivo, baseAmount: b.importe ?? null, quantity: b.cantidad ?? null, unit: b.unidad || null,
+    payableAmount: b.cuota, guaranteed: TRIBUTOS_PROVISIONALES.has(t.tipo)
+  }))));
+
 /** Base del arancel (A00) de una partida: su valor en aduana. */
 const valorAduanaDe = (partida) => tributoDeclarado([partida], 'A00')?.base ?? null;
 
@@ -63,12 +72,16 @@ function valoracionDelMensaje(h1Data, partidas) {
   const iva = tributoDeclarado(partidas, 'B00');
   if (!arancel) return h1Data;
   const tributos = h1Data.dutyTaxFee || {};
-  const otros = ['antidumpingDuty', 'exciseDuty'].reduce((s, k) => s + (tributos[k]?.payableAmount || 0), 0);
+  const defensa = derechosDeDefensa(partidas);
+  const otros = (tributos.exciseDuty?.payableAmount || 0) + defensa.filter((d) => !d.guaranteed).reduce((s, d) => s + d.payableAmount, 0);
   return {
     ...h1Data,
     valuation: { ...h1Data.valuation, customsValue: arancel.base },
     dutyTaxFee: {
       ...tributos,
+      // El del mensaje: el generador no conoce el codigo adicional ni los tributos A30 a A45.
+      antidumpingDuty: null,
+      tradeDefenceDuties: defensa,
       importDuty: { ...tributos.importDuty, baseAmount: arancel.base, payableAmount: arancel.cuota },
       // Sin B00 en el mensaje (42 y 63) la importacion va exenta: no se enseña la cuota del generador.
       vat: iva ? { ...tributos.vat, baseAmount: iva.base, payableAmount: iva.cuota } : { ...tributos.vat, exento: true, rate: 0, baseAmount: 0, payableAmount: 0 },
@@ -168,7 +181,7 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
  * @param {object} h1Data
  * @param {{ expedition: object, declarante: object, faltan: string[], tenant?: object }} contexto
  */
-function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant }) {
+function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant, conCodigoAdicional = false }) {
   const cabecera = h1Data.declarationHeader || {};
   const shipment = h1Data.goodsShipment || {};
   const ubicacion = ubicacionDe(expedition);
@@ -176,7 +189,7 @@ function vistaPreviaProvisional(h1Data, { expedition, declarante, faltan, tenant
   const personas = partes(expedition, declarante, []);
   const agencia = cabecera.declarant || {};
   const directa = Boolean(personas.representante);
-  const arancelPendiente = (expedition.goods || []).some((g) => typeof g.dutyRate !== 'number') || hayDerechoSinLiquidar(faltan);
+  const arancelPendiente = (expedition.goods || []).some((g) => typeof g.dutyRate !== 'number') || hayDerechoSinLiquidar(faltan) || conCodigoAdicional;
   return {
     ...h1Data,
     provisional: true,

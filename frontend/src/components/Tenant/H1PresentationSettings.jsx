@@ -75,7 +75,7 @@ export default function H1PresentationSettings() {
             id="h1-grn" className="w-full px-3 py-2 border rounded-lg font-mono uppercase" maxLength={24} required={aplazado}
             placeholder="p. ej. 26ESAGL2800000054" value={datos.garantiaGRN} onChange={cambiar('garantiaGRN')}
           />
-          <p className="mt-1 text-xs text-gray-500">Obligatorio con pago aplazado. Con pago previo al levante no hace falta.</p>
+          <p className="mt-1 text-xs text-gray-500">Obligatorio con pago aplazado. Con pago previo al levante solo hace falta si la mercancía lleva derechos antidumping o antisubvención provisionales, que se garantizan.</p>
         </div>
       </div>
 

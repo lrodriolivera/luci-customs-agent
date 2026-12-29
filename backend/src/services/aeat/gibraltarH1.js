@@ -142,7 +142,7 @@ function documentosDeGibraltar(gibraltar, good, { n, arancel }, faltan) {
 function partidaDeGibraltar(gibraltar, partida) {
   if (gibraltar?.sentido !== 'hacia') return partida;
   const regimen = { ...partida.regimen, adicionales: partida.regimen.adicionales.slice(0, 1) };
-  if (!gibraltar.esDeposito) return { ...partida, regimen, tributos: partida.tributos.filter((t) => t.tipo === 'A00') };
+  if (!gibraltar.esDeposito) return { ...partida, regimen, tributos: partida.tributos.filter((t) => t.tipo.startsWith('A')) };
   const { importeFactura, valoracion, indicadoresValoracion, ...resto } = partida;
   return { ...resto, regimen, tributos: [] };
 }

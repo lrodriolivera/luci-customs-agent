@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 /**
  * Medida del TARIC que decide si una partida puede (o debe) pedir un contingente
  * y que paga fuera de el: contingentes (122, 123, 143, 146, 147), derechos
- * adicionales (695, 696) y derecho de terceros paises (103, solo para saber si lo hay).
+ * adicionales (695, 696), derecho de terceros paises (103), antidumping y
+ * antisubvencion (551-555) y las demas medidas que llevan codigo adicional.
  * Copia del fichero oficial de la Comision Europea: se sustituye entera en cada
  * carga. El saldo de cada contingente esta en `TariffQuota`.
  */

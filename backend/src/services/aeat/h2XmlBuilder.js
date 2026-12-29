@@ -39,7 +39,7 @@ const partida = (p, contenedores) => xml`<e:Partida>
 <e:ED_1_6_NumeroPartida>${p.numero}</e:ED_1_6_NumeroPartida>
 ${p.documentos.map((x) => documento(x, true))}<e:ED_6_8_DescripcionMercancias>${p.descripcion}</e:ED_6_8_DescripcionMercancias>
 <e:ED_6_14_15_CodigoMercancia><d:CodigoMercancia>${p.codigo.slice(0, 8)}</d:CodigoMercancia><d:CodigoTaricMercancia>${p.codigo.slice(8)}</d:CodigoTaricMercancia></e:ED_6_14_15_CodigoMercancia>
-${p.adicionalesNacionales.map((a) => xml`<e:ED_6_17_CodigoAdicionalNacionalMercancia>${a}</e:ED_6_17_CodigoAdicionalNacionalMercancia>`)}<e:ED_4_4_BaseImponible><c:Importe>${p.baseImponible.toFixed(2)}</c:Importe></e:ED_4_4_BaseImponible>
+${(p.adicionalesTaric || []).map((a) => xml`<e:ED_6_16_CodigoAdicionalMercancia>${a}</e:ED_6_16_CodigoAdicionalMercancia>`)}${p.adicionalesNacionales.map((a) => xml`<e:ED_6_17_CodigoAdicionalNacionalMercancia>${a}</e:ED_6_17_CodigoAdicionalNacionalMercancia>`)}<e:ED_4_4_BaseImponible><c:Importe>${p.baseImponible.toFixed(2)}</c:Importe></e:ED_4_4_BaseImponible>
 ${siHay(p.masaNeta, (v) => xml`<e:ED_6_1_MasaNeta>${v}</e:ED_6_1_MasaNeta>`)}<e:ED_6_5_MasaBruta>${p.masaBruta}</e:ED_6_5_MasaBruta>
 ${siHay(p.unidadesSuplementarias, (v) => xml`<e:ED_6_2_UnidadesSuplementarias>${v}</e:ED_6_2_UnidadesSuplementarias>`)}${contenedores.map((c) => xml`<e:ED_7_10_Contenedores>${c}</e:ED_7_10_Contenedores>`)}<e:ED_1_10_Regimen><c:RegimenSolicitado>${p.regimen.solicitado}</c:RegimenSolicitado><c:RegimenPrevio>${p.regimen.previo}</c:RegimenPrevio></e:ED_1_10_Regimen>
 <e:ED_5_15_PaisOrigen>${p.origen}</e:ED_5_15_PaisOrigen>

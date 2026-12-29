@@ -10,7 +10,8 @@ const {
   leerMedidasControl, leerExclusiones, leerAreas, leerDescripciones, claveDeMedida
 } = require('./medidasControl');
 const { leerDobleUso } = require('./dobleUso');
-const { leerMedidasContingente, leerExclusionesDeContingente, leerCertificadosDeContingente } = require('../contingentes/medidasContingente');
+const { leerDescripcionesCodigosAdicionales } = require('../codigosAdicionales');
+const { DEFENSA, leerMedidasContingente, leerExclusionesDeContingente, leerCertificadosDeContingente } = require('../contingentes/medidasContingente');
 
 const FICHEROS = {
   medidas: 'duties import 01-99.xlsx',
@@ -18,17 +19,20 @@ const FICHEROS = {
   exclusiones: 'measure exclusions.xlsx',
   condiciones: 'measure conditions.xlsx',
   areas: 'geographical areas composition.xlsx',
-  certificados: 'box 44 codes of the sad.xlsx'
+  certificados: 'box 44 codes of the sad.xlsx',
+  codigosAdicionales: 'additional codes descriptions.xlsx'
 };
 // Menos medidas que estas indica un fichero incompleto: no se sustituye nada.
 const MINIMO_DE_MEDIDAS = 5000;
 const MINIMO_DE_CONTINGENTES = 5000;
+// En diciembre de 2026 hay unas 22.600 medidas antidumping y antisubvencion.
+const MINIMO_DE_DEFENSA = 5000;
 const TAMANO_DE_LOTE = 2000;
 // De exportacion solo se cargan las que LUCI comprueba al presentar el AES; las
 // demas (licencias, sanciones de salida) se consultan en el Arancel Integrado.
 const TIPOS_DE_EXPORTACION = ['777'];
 // Sube cuando cambia lo que se guarda: obliga a recargar aunque el mes sea el mismo.
-const FORMATO = 3;
+const FORMATO = 4;
 
 const etiquetaDeMes = (mes) => `${mes.anio}-${String(mes.mes).padStart(2, '0')}`;
 
@@ -69,7 +73,10 @@ function prepararControles(ficheros, { fecha = new Date() } = {}) {
   const todos = leerDescripciones(leerPrimeraHoja(ficheros.certificados), 'ES');
   const citados = new Set(medidas.flatMap((m) => m.condiciones.flatMap((g) => g.certificados)));
   const certificados = Object.fromEntries([...citados].filter((c) => todos[c]).map((c) => [c, todos[c]]));
-  return { medidas, contingentes, areas, certificados, certificadosSinDescripcion: [...citados].filter((c) => !todos[c]).sort() };
+  const usados = new Set(contingentes.map((m) => m.codigoAdicional).filter(Boolean));
+  const nombres = leerDescripcionesCodigosAdicionales(leerPrimeraHoja(ficheros.codigosAdicionales), { fecha });
+  const codigosAdicionales = Object.fromEntries([...usados].filter((c) => nombres.has(c)).map((c) => [c, nombres.get(c)]));
+  return { medidas, contingentes, areas, certificados, codigosAdicionales, certificadosSinDescripcion: [...citados].filter((c) => !todos[c]).sort() };
 }
 
 /** Carga el lote nuevo y despues quita el anterior: la coleccion nunca queda vacia. */
@@ -96,13 +103,18 @@ async function sincronizarControles({
   // Si al mes nuevo le falta algun fichero se ofrece el anterior: no se vuelve atras.
   if (!forzar && meta?.datos?.mes > mes) return { omitido: true, mes: meta.datos.mes };
 
-  const { medidas, contingentes, areas, certificados, certificadosSinDescripcion = [] } = preparar(ficheros, { fecha: ahora });
+  const { medidas, contingentes, areas, certificados, codigosAdicionales = {}, certificadosSinDescripcion = [] } = preparar(ficheros, { fecha: ahora });
   if (medidas.length < MINIMO_DE_MEDIDAS) {
     throw new Error(`Solo ${medidas.length} medidas de control en el fichero de ${mes}: no se sustituye lo cargado`);
   }
 
   if (contingentes && contingentes.length < MINIMO_DE_CONTINGENTES) {
     throw new Error(`Solo ${contingentes.length} medidas de contingente en el fichero de ${mes}: no se sustituye lo cargado`);
+  }
+
+  const defensa = contingentes?.filter((m) => DEFENSA.has(m.tipo)).length;
+  if (contingentes && defensa < MINIMO_DE_DEFENSA) {
+    throw new Error(`Solo ${defensa} medidas antidumping y antisubvención en el fichero de ${mes}: no se sustituye lo cargado`);
   }
 
   if (!medidas.some((m) => m.flujo === 'export')) {
@@ -113,14 +125,15 @@ async function sincronizarControles({
   await sustituir(TaricControlMeasure, medidas, lote);
   if (contingentes) await sustituir(TaricQuotaMeasure, contingentes, lote);
 
-  await TaricReference.deleteMany({ clase: { $in: ['area', 'certificado'] } });
+  await TaricReference.deleteMany({ clase: { $in: ['area', 'certificado', 'codigoAdicional'] } });
   await TaricReference.insertMany([
     ...Object.entries(areas).map(([codigo, miembros]) => ({ clase: 'area', codigo, miembros })),
-    ...Object.entries(certificados).map(([codigo, descripcion]) => ({ clase: 'certificado', codigo, descripcion }))
+    ...Object.entries(certificados).map(([codigo, descripcion]) => ({ clase: 'certificado', codigo, descripcion })),
+    ...Object.entries(codigosAdicionales).map(([codigo, descripcion]) => ({ clase: 'codigoAdicional', codigo, descripcion }))
   ], { ordered: false });
 
   const datos = {
-    mes, formato: FORMATO, lote, actualizado: ahora, medidas: medidas.length, contingentes: contingentes?.length, areas: Object.keys(areas).length,
+    mes, formato: FORMATO, lote, actualizado: ahora, medidas: medidas.length, contingentes: contingentes?.length, defensa, codigosAdicionales: Object.keys(codigosAdicionales).length, areas: Object.keys(areas).length,
     certificados: Object.keys(certificados).length, certificadosSinDescripcion
   };
   await TaricReference.updateOne({ clase: 'meta', codigo: 'controles' }, { $set: { datos } }, { upsert: true });

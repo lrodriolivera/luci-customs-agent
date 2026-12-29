@@ -911,6 +911,25 @@
       "garantiaGRN": "Garantie (GRN)",
       "garantiaGRNAyuda": "Facultative : seulement si la garantie du titulaire ne couvre pas.",
       "preview": "Présentée comme H2 (placement en entrepôt). Les droits et la TVA affichés sont suspendus : ils ne sont pas payés."
+    },
+    "additionalCode": {
+      "title": "Code additionnel TARIC et antidumping",
+      "search": "Rechercher par code ou nom",
+      "placeholder": "Non choisi",
+      "required": "Choisissez le code (obligatoire)",
+      "results": "{{visibles}} options sur {{total}}",
+      "none": "Aucune option ne correspond",
+      "biodiesel": "Teneur en biodiesel (% du poids)",
+      "error": "Impossible d'enregistrer le code additionnel",
+      "familia": {
+        "defensa": "Fabricant (antidumping et compensateur)",
+        "arancel": "Code dont dépend le droit de douane",
+        "fitosanitario": "Contrôle phytosanitaire",
+        "restriccion": "Restriction à l'entrée",
+        "especies": "Espèces protégées (CITES)",
+        "cantidad": "Limitation de quantité",
+        "destino": "Déclaration de destination"
+      }
     }
   },
   "classification": {
@@ -4145,7 +4164,10 @@
     "modeInlandWater": "navigation intérieure",
     "modeOwn": "propulsion propre",
     "provisional": "Aperçu provisoire : des données manquent et ce n'est pas ce qui serait présenté à l'AEAT.",
-    "notCalculated": "Non calculé"
+    "notCalculated": "Non calculé",
+    "tradeDefence": "Antidumping et compensateur",
+    "tradeDefenceItem": "article {{n}}",
+    "tradeDefenceSecured": "garanti, non payé"
   },
   "groupage": {
     "title": "Fret maritime et déclaration sommaire",

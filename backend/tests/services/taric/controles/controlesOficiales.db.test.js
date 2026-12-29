@@ -84,6 +84,21 @@ describe('medidas de control: carga y consulta', () => {
     expect(await TaricControlMeasure.countDocuments()).toBe(antes);
   });
 
+  test('sin las medidas antidumping no sustituye; con ellas guarda los nombres de los códigos adicionales', async () => {
+    const TaricQuotaMeasure = require('../../../../src/models/TaricQuotaMeasure');
+    const contingente = (i, tipo) => ({ codigo: `98${String(i).padStart(6, '0')}00`, prefijo: '98', origen: 'CN', tipo, codigoAdicional: tipo === '552' ? 'C912' : '', desde: '20200101', hasta: '' });
+    const lote = (tipo) => Array.from({ length: 5000 }, (_, i) => contingente(i, tipo));
+    const con = (contingentes) => {
+      const f = fuente('2026-12', []);
+      return { ...f, preparar: () => ({ ...f.preparar(), contingentes, codigosAdicionales: { C912: 'Far Eastern Industries' } }) };
+    };
+    await expect(sincronizarControles({ ...modelos, ...con(lote('122')), ahora: AHORA })).rejects.toThrow('0 medidas antidumping');
+    expect(await TaricQuotaMeasure.countDocuments()).toBe(0);
+    await sincronizarControles({ ...modelos, ...con([...lote('122'), ...lote('552')]), ahora: AHORA });
+    expect(await TaricQuotaMeasure.countDocuments()).toBe(10000);
+    expect((await TaricReference.findOne({ clase: 'codigoAdicional', codigo: 'C912' })).descripcion).toBe('Far Eastern Industries');
+  });
+
   test('no se sustituye un mes por otro anterior', async () => {
     await sincronizarControles({ ...modelos, ...fuente('2026-12', [medida('0201000000', '1008', '410', ['N853'])]), ahora: AHORA });
     const anterior = fuente('2026-11', []);

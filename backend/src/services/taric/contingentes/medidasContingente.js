@@ -8,7 +8,11 @@ const { fechaOrdenable, hoyOrdenable, prefijoDe } = require('../controles/medida
 const CONTINGENTES = new Set(['122', '123', '143', '146', '147']);
 const ADICIONALES = new Set(['695', '696']);
 const TERCEROS_PAISES = '103';
-const TIPOS = new Set([...CONTINGENTES, ...ADICIONALES, TERCEROS_PAISES]);
+// Derechos antidumping y antisubvencion (551-555): se liquidan con o sin codigo adicional.
+const DEFENSA = new Set(['551', '552', '553', '554', '555']);
+// Medidas que solo interesan aqui si llevan codigo adicional (casilla 33): ver `codigosAdicionales/exigencia.js`.
+const SOLO_CON_CODIGO = new Set(['105', '415', '464', '465', '474', '475', '566', '707', '714', '762']);
+const TIPOS = new Set([...CONTINGENTES, ...ADICIONALES, TERCEROS_PAISES, ...DEFENSA, ...SOLO_CON_CODIGO]);
 // Acciones de una condicion: la medida se aplica (27) o no se aplica (07, 08).
 const SE_APLICA = new Set(['01', '27']);
 const NO_SE_APLICA = new Set(['07', '08']);
@@ -72,7 +76,7 @@ function leerMedidasContingente(filas, { fecha = new Date(), exclusiones = {}, c
   const leer = lector(filas, { ...CLAVE, desde: 'Start date', hasta: 'End date', origenNombre: 'Origin', baseLegal: 'Legal base', derecho: 'Duty' }, 'de derechos');
   const hoy = hoyOrdenable(fecha);
   return filas.slice(1).map(leer)
-    .filter((f) => TIPOS.has(f.tipo) && (!CONTINGENTES.has(f.tipo) || f.orden))
+    .filter((f) => TIPOS.has(f.tipo) && (!CONTINGENTES.has(f.tipo) || f.orden) && (!SOLO_CON_CODIGO.has(f.tipo) || f.codigoAdicional))
     .map((f) => ({
       ...f, desde: fechaOrdenable(f.desde), hasta: fechaOrdenable(f.hasta), prefijo: prefijoDe(f.codigo), porcentaje: porcentajeDe(f.derecho),
       excluidos: exclusiones[claveDe(f)] || [], certificados: certificados[claveDe(f)] || []
@@ -81,6 +85,6 @@ function leerMedidasContingente(filas, { fecha = new Date(), exclusiones = {}, c
 }
 
 module.exports = {
-  CONTINGENTES, ADICIONALES, TERCEROS_PAISES, porcentajeDe,
+  CONTINGENTES, ADICIONALES, TERCEROS_PAISES, DEFENSA, porcentajeDe,
   leerMedidasContingente, leerExclusionesDeContingente, leerCertificadosDeContingente
 };

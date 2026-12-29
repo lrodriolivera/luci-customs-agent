@@ -911,6 +911,25 @@
       "garantiaGRN": "Guarantee (GRN)",
       "garantiaGRNAyuda": "Optional: only if the holder's guarantee does not cover it.",
       "preview": "Lodged as an H2 (customs warehousing). The duty and VAT shown are suspended: they are not paid."
+    },
+    "additionalCode": {
+      "title": "TARIC additional code and anti-dumping",
+      "search": "Search by code or name",
+      "placeholder": "Not chosen",
+      "required": "Choose the code (required)",
+      "results": "{{visibles}} of {{total}} options",
+      "none": "No option matches",
+      "biodiesel": "Biodiesel content (% of weight)",
+      "error": "The additional code could not be saved",
+      "familia": {
+        "defensa": "Manufacturer (anti-dumping and countervailing)",
+        "arancel": "Code the customs duty depends on",
+        "fitosanitario": "Plant health control",
+        "restriccion": "Entry restriction",
+        "especies": "Protected species (CITES)",
+        "cantidad": "Quantity limitation",
+        "destino": "Destination declaration"
+      }
     }
   },
   "classification": {
@@ -4161,7 +4180,10 @@
     "modeInlandWater": "inland waterway",
     "modeOwn": "own propulsion",
     "provisional": "Provisional preview: data is missing and this is not what would be submitted to the AEAT.",
-    "notCalculated": "Not calculated"
+    "notCalculated": "Not calculated",
+    "tradeDefence": "Anti-dumping and countervailing duty",
+    "tradeDefenceItem": "item {{n}}",
+    "tradeDefenceSecured": "secured, not paid"
   },
   "groupage": {
     "title": "Sea cargo and summary declaration",

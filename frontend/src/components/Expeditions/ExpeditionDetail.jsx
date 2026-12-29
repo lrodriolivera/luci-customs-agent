@@ -39,6 +39,8 @@ import CertificadoDeforestacion from './CertificadoDeforestacion'
 import { useDeforestacion } from './useDeforestacion'
 import ContingentePartida from './ContingentePartida'
 import { useContingentes } from './useContingentes'
+import CodigoAdicionalPartida from './CodigoAdicionalPartida'
+import { useCodigosAdicionales } from './useCodigosAdicionales'
 import ImpuestoEspecial, { opcionesImpuestoEspecial } from './ImpuestoEspecial'
 import { propuestasC44, esDeOtraOperacion, DEFORESTACION } from './propuestasC44'
 import H1Preview from './H1Preview'
@@ -635,6 +637,8 @@ export default function ExpeditionDetail() {
   const deforestacion = useDeforestacion(id, expedition)
   const contingentes = useContingentes(id, expedition)
   const [savingContingente, setSavingContingente] = useState(null)
+  const codigosAdicionales = useCodigosAdicionales(id, expedition)
+  const [savingCodigoAdicional, setSavingCodigoAdicional] = useState(null)
   const [savingTransport, setSavingTransport] = useState(false)
   // Documento recien subido que LUCI debe leer en cuanto aparezca en la lista.
   const [documentToRead, setDocumentToRead] = useState(null)
@@ -732,6 +736,18 @@ export default function ExpeditionDetail() {
       toast.error(error.response?.data?.error || t('expeditions.quota.error'))
     } finally {
       setSavingContingente(null)
+    }
+  }
+
+  const handleSaveCodigosAdicionales = async (goodId, eleccion) => {
+    setSavingCodigoAdicional(goodId)
+    try {
+      const response = await expeditionsAPI.setCodigosAdicionales(id, goodId, eleccion)
+      setExpedition(response.data?.data || response.data)
+    } catch (error) {
+      toast.error(error.response?.data?.error || t('expeditions.additionalCode.error'))
+    } finally {
+      setSavingCodigoAdicional(null)
     }
   }
 
@@ -1192,6 +1208,13 @@ export default function ExpeditionDetail() {
                       estado={contingentes[item._id]}
                       onSave={(eleccion) => handleSaveContingente(item._id, eleccion)}
                       saving={savingContingente === item._id}
+                    />
+                  )}
+                  {canEditGoods && codigosAdicionales[item._id] && (
+                    <CodigoAdicionalPartida
+                      estado={codigosAdicionales[item._id]}
+                      onSave={(eleccion) => handleSaveCodigosAdicionales(item._id, eleccion)}
+                      saving={savingCodigoAdicional === item._id}
                     />
                   )}
                   {canEditGoods && deforestacion[item._id] && (

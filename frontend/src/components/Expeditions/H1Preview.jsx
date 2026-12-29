@@ -219,6 +219,11 @@ export default function H1Preview({ h1Data }) {
               {field('valuationMethod', joinParts(valuation.valuationMethod, valuation.valuationMethodDescription))}
               {field('totalCustomsValue', formatearImporte(valuation.customsValue, 'EUR'))}
               {field('importDuty', duty(duties.importDuty))}
+              {!sinCalcular && duties.tradeDefenceDuties?.length > 0 && field('tradeDefence', duties.tradeDefenceDuties.map((d) => [
+                `${d.type} (${t('h1Preview.tradeDefenceItem', { n: d.item })}): `,
+                d.unit ? `${d.rate} EUR × ${d.quantity} ${d.unit}` : `${d.rate} % × ${formatearImporte(d.baseAmount, 'EUR')}`,
+                ` = ${formatearImporte(d.payableAmount, 'EUR')}`, d.guaranteed ? ` (${t('h1Preview.tradeDefenceSecured')})` : ''
+              ].join('')).join(' · '))}
               {field('vat', duties.vat?.exento ? t('h1Preview.vatExempt') : duty(duties.vat))}
               {field('totalDuty', sinCalcular || formatearImporte(duties.totalDuty, duties.totalDutyCurrency || 'EUR'))}
               {field('paymentMethod', joinParts(duties.paymentMethod, duties.paymentMethodDescription))}

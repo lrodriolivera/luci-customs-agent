@@ -18,6 +18,7 @@ const { tiposParaAplicar } = require('../services/aeat/contrasteArancel');
 const { normalizarDocumentosC44, ErrorDocumentosC44 } = require('../services/aeat/documentosC44');
 const { deforestacionDelExpediente } = require('../services/taric/deforestacion/exigencia');
 const { contingentesDelExpediente, exigenciasContingente } = require('../services/taric/contingentes/exigencia');
+const { codigosAdicionalesDelExpediente, exigenciasCodigoAdicional, arancelDelCodigo, SIN_COMPROBAR } = require('../services/taric/codigosAdicionales/exigencia');
 const { impuestoEspecialPara, ErrorImpuestoEspecial } = require('../services/aeat/impuestoEspecial');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { soloCampos } = require('../utils/soloCampos');
@@ -65,7 +66,7 @@ async function recalcularArancelSiCambiaTaric(anteriores, nuevas) {
     const cambiaOrigen = anterior && String(nueva?.originCountry || '') !== String(anterior.originCountry || '');
     if (!cambiaTaric && !cambiaOrigen) return nueva;
     // El impuesto especial depende del codigo: si cambia el TARIC, se quita.
-    const resto = { ...nueva, aeatTariff: undefined, contingente: undefined, ...(cambiaTaric ? { impuestoEspecial: undefined } : {}) };
+    const resto = { ...nueva, aeatTariff: undefined, contingente: undefined, codigosAdicionalesTaric: undefined, contenidoBiodiesel: undefined, ...(cambiaTaric ? { impuestoEspecial: undefined } : {}) };
     return cambiaTaric ? { ...resto, dutyRate: await arancelDelCatalogo(codigo) } : resto;
   }));
 }
@@ -1086,6 +1087,8 @@ const applyTaricSuggestion = async (req, res) => {
       expedition.goods[index].dutyRate = await arancelDelCatalogo(taricCode);
       expedition.goods[index].aeatTariff = undefined;
       expedition.goods[index].contingente = undefined;
+      expedition.goods[index].codigosAdicionalesTaric = undefined;
+      expedition.goods[index].contenidoBiodiesel = undefined;
     }
     expedition.goods[index].taricCode = taricCode;
     if (hsCode) {
@@ -1179,6 +1182,14 @@ const applyAeatRates = async (req, res) => {
       return res.status(422).json({ success: false, error: error.message, code: error.codigo });
     }
 
+    // La AEAT da el tipo general sin mirar el codigo adicional: si el arancel
+    // depende del codigo elegido (2500/2501), manda el suyo.
+    if (!medida && !partida.contingente?.numeroOrden && partida.codigosAdicionalesTaric?.length > 0) {
+      const exigencia = (await exigenciasCodigoAdicional(expedition))[expedition.goods.indexOf(partida)];
+      const delCodigo = arancelDelCodigo(exigencia, [...partida.codigosAdicionalesTaric]);
+      if (delCodigo !== undefined) tipos = { ...tipos, dutyRate: delCodigo };
+    }
+
     const antes = { dutyRate: partida.dutyRate, vatRate: partida.vatRate };
     partida.dutyRate = tipos.dutyRate;
     if (tipos.vatRate !== null) partida.vatRate = tipos.vatRate;
@@ -1240,6 +1251,84 @@ const getContingentes = async (req, res) => {
   } catch (error) {
     logger.error('Error consultando los contingentes:', error);
     res.status(500).json({ success: false, error: 'Error al consultar los contingentes' });
+  }
+};
+
+/**
+ * Codigos adicionales TARIC que se pueden elegir en cada partida, con el derecho
+ * antidumping o antisubvencion de cada uno y lo que falta.
+ * GET /api/expeditions/:id/codigos-adicionales
+ */
+const getCodigosAdicionales = async (req, res) => {
+  try {
+    const expedition = await Expedition.findById(req.params.id);
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    res.json({ success: true, data: await codigosAdicionalesDelExpediente(expedition) });
+  } catch (error) {
+    logger.error('Error consultando los códigos adicionales TARIC:', error);
+    res.status(500).json({ success: false, error: 'Error al consultar los códigos adicionales TARIC' });
+  }
+};
+
+const MAX_CODIGOS_ADICIONALES = 9;
+
+/** Lo que esta mal en la eleccion de codigos adicionales, o null. */
+function errorDeCodigosAdicionales(codigos, contenidoBiodiesel) {
+  if (!Array.isArray(codigos) || codigos.length > MAX_CODIGOS_ADICIONALES || !codigos.every((c) => typeof c === 'string' && /^[A-Z0-9]{4}$/.test(c))) {
+    return 'Los códigos adicionales TARIC tienen cuatro letras o cifras';
+  }
+  if (contenidoBiodiesel !== null && !(typeof contenidoBiodiesel === 'number' && contenidoBiodiesel >= 0 && contenidoBiodiesel <= 100)) {
+    return 'El contenido de biodiésel es un porcentaje entre 0 y 100';
+  }
+  return null;
+}
+
+/**
+ * Codigos adicionales TARIC de una partida: sustituye los que hubiera. El que
+ * fija el arancel (2500, 2501…) cambia tambien el tipo guardado.
+ * PUT /api/expeditions/:id/goods/:goodId/codigos-adicionales
+ * body: { codigos: string[], contenidoBiodiesel?: number|null }
+ */
+const setCodigosAdicionales = async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.params.goodId || ''))) {
+      return res.status(400).json({ success: false, error: 'Identificador de partida no válido' });
+    }
+    const { codigos, contenidoBiodiesel = null } = req.body || {};
+    const mal = errorDeCodigosAdicionales(codigos, contenidoBiodiesel);
+    if (mal) return res.status(400).json({ success: false, error: mal });
+    const expedition = await Expedition.findById(req.params.id);
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
+    const partida = expedition.goods.id(req.params.goodId);
+    if (!partida) return res.status(404).json({ success: false, error: 'Partida no encontrada' });
+
+    const exigencia = (await exigenciasCodigoAdicional(expedition))[expedition.goods.indexOf(partida)];
+    if (exigencia === SIN_COMPROBAR) return res.status(503).json({ success: false, error: 'No se han podido consultar las medidas del TARIC: inténtalo de nuevo en unos minutos' });
+    const unicos = [...new Set(codigos)];
+    const disponibles = new Set((exigencia || []).flatMap((f) => f.opciones.map((o) => o.codigo)));
+    const ajenos = unicos.filter((c) => !disponibles.has(c));
+    if (ajenos.length > 0) return res.status(422).json({ success: false, error: `El código adicional ${ajenos.join(', ')} no corresponde al código y al origen de la partida según el TARIC` });
+
+    const arancel = arancelDelCodigo(exigencia, unicos);
+    const conPreferencia = String(expedition.declaration?.preference || '100') !== '100';
+    if (arancel !== undefined && !conPreferencia && !partida.contingente?.numeroOrden && partida.dutyRate !== arancel) {
+      partida.dutyRate = arancel;
+      partida.aeatTariff = undefined;
+    }
+    partida.codigosAdicionalesTaric = unicos.length > 0 ? unicos : undefined;
+    partida.contenidoBiodiesel = contenidoBiodiesel ?? undefined;
+    expedition.timeline.push({
+      action: 'additional_code_updated',
+      description: `Partida ${partida.itemNumber}: ${unicos.length > 0 ? `código adicional TARIC ${unicos.join(', ')}` : 'sin código adicional TARIC'}`,
+      userId: req.user?._id, performedBy: req.user?.name,
+      metadata: { goodId: String(partida._id), codigos: unicos, contenidoBiodiesel }
+    });
+    await expedition.save();
+    res.json({ success: true, data: expedition });
+  } catch (error) {
+    logger.error('Error guardando los códigos adicionales TARIC:', error);
+    res.status(500).json({ success: false, error: 'Error al guardar los códigos adicionales TARIC' });
   }
 };
 
@@ -1402,6 +1491,8 @@ module.exports = {
   getDeforestacion,
   getContingentes,
   setContingente,
+  getCodigosAdicionales,
+  setCodigosAdicionales,
   setImpuestoEspecial,
   setDocumentosC44,
   applyAeatRates,

@@ -109,7 +109,7 @@ async function ajustarVistaPreviaAlServicio(expedition, tenant, aduanaElegida) {
   } catch (error) {
     if (!(error instanceof ErrorValidacion)) throw error;
     expedition.declaration.h1Data = vistaPreviaProvisional(expedition.declaration.h1Data, {
-      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message], tenant
+      expedition, declarante: declarantePara(expedition, tenant), faltan: error.faltan || [error.message], tenant, conCodigoAdicional: error.conCodigoAdicional
     });
     // La aduana que deduce el generador no la ha elegido nadie: se deja la del expediente.
     expedition.declaration.customsOffice = expedition.declaration.h1Data.declarationHeader.customsOfficePresentation || aduanaElegida || undefined;

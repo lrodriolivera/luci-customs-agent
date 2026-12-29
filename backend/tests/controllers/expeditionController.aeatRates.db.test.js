@@ -424,3 +424,76 @@ describe('setContingente', () => {
     expect((await Expedition.findById(exp._id)).goods[0].contingente?.numeroOrden).toBeUndefined();
   });
 });
+
+describe('códigos adicionales TARIC', () => {
+  const llamar = async (accion, user, exp, body, goodId = String(exp.goods[0]._id)) => {
+    const res = crearRes();
+    await ctrl[accion]({ params: { id: String(exp._id), goodId }, body, user, tenantId: user.tenantId }, res);
+    return res;
+  };
+  const elegir = (user, exp, body, goodId) => llamar('setCodigosAdicionales', user, exp, body, goodId);
+  const preparar = async () => {
+    const user = usuario();
+    const exp = await crearExpediente(user);
+    const { taricCode, originCountry } = exp.goods[0];
+    const base = { codigo: taricCode, prefijo: taricCode, origen: originCountry, baseLegal: 'Regulation 1198/25', desde: '20200101', hasta: '', certificados: [], excluidos: [], lote: 'x' };
+    await TaricQuotaMeasure.insertMany([
+      { ...base, codigoAdicional: '2500', tipo: '103', derecho: '0.000 %', porcentaje: 0 }, { ...base, codigoAdicional: '2501', tipo: '103', derecho: '5.500 %', porcentaje: 5.5 },
+      // Los hay con letras al final (899V, 88AX).
+      { ...base, codigoAdicional: '899V', tipo: '552', derecho: '6.600 %', porcentaje: 6.6 },
+      { ...base, codigoAdicional: 'C999', tipo: '552', derecho: '24.200 %', porcentaje: 24.2 }
+    ]);
+    return { user, exp };
+  };
+
+  test('guarda los elegidos, pone el arancel del código y lo deja en el historial', async () => {
+    const { user, exp } = await preparar();
+    expect((await elegir(user, exp, { codigos: ['2501', 'C999', 'C999'], contenidoBiodiesel: 20 })).statusCode).toBe(200);
+    const guardado = await Expedition.findById(exp._id);
+    expect([...guardado.goods[0].codigosAdicionalesTaric]).toEqual(['2501', 'C999']);
+    expect(guardado.goods[0]).toMatchObject({ dutyRate: 5.5, contenidoBiodiesel: 20 });
+    expect(guardado.timeline.find((t) => t.action === 'additional_code_updated').description).toBe('Partida 1: código adicional TARIC 2501, C999');
+    const vista = await llamar('getCodigosAdicionales', user, exp);
+    expect(vista.body.data[0]).toMatchObject({ elegidos: ['2501', 'C999'], problemas: [] });
+
+    expect((await elegir(user, exp, { codigos: ['899V'] })).statusCode).toBe(200);
+    expect([...(await Expedition.findById(exp._id)).goods[0].codigosAdicionalesTaric]).toEqual(['899V']);
+    await elegir(user, exp, { codigos: [] });
+    expect([...((await Expedition.findById(exp._id)).goods[0].codigosAdicionalesTaric || [])]).toEqual([]);
+  });
+
+  test('«Usar los datos de la AEAT» no pisa el arancel del código elegido', async () => {
+    const { user, exp } = await preparar();
+    mockConsultar.mockResolvedValue(AEAT_CN); // general: 12 %
+    await elegir(user, exp, { codigos: ['2501'] });
+    expect((await aplicar(user, exp)).statusCode).toBe(200);
+    const { goods } = await Expedition.findById(exp._id);
+    expect(goods[0].dutyRate).toBe(5.5);
+    expect(goods[0].aeatTariff.dutyRate).toBe(5.5);
+  });
+
+  test('al cambiar el origen se quitan', async () => {
+    const { user, exp } = await preparar();
+    await elegir(user, exp, { codigos: ['C999'] });
+    const actual = await Expedition.findById(exp._id);
+    const res = crearRes();
+    await ctrl.update({ params: { id: String(exp._id) }, body: { goods: [{ ...actual.goods[0].toObject(), originCountry: 'VN' }] }, user, tenantId: user.tenantId }, res);
+    expect([...((await Expedition.findById(exp._id)).goods[0].codigosAdicionalesTaric || [])]).toEqual([]);
+  });
+
+  test.each([
+    [{ codigos: 'C999' }, 400], [{ codigos: ['c99'] }, 400], [{ codigos: [{ $ne: 1 }] }, 400], [{}, 400],
+    [{ codigos: [], contenidoBiodiesel: 120 }, 400], [{ codigos: [], contenidoBiodiesel: '20' }, 400], [{ codigos: ['Z999'] }, 422]
+  ])('rechaza %j', async (body, estado) => {
+    const { user, exp } = await preparar();
+    expect((await elegir(user, exp, body)).statusCode).toBe(estado);
+  });
+
+  test('ni otra empresa ni una partida que no existe', async () => {
+    const { user, exp } = await preparar();
+    expect([403, 404]).toContain((await elegir(usuario(), exp, { codigos: [] })).statusCode);
+    expect([403, 404]).toContain((await llamar('getCodigosAdicionales', usuario(), exp)).statusCode);
+    expect((await elegir(user, exp, { codigos: [] }, 'x')).statusCode).toBe(400);
+    expect((await elegir(user, exp, { codigos: [] }, String(new mongoose.Types.ObjectId()))).statusCode).toBe(404);
+  });
+});
