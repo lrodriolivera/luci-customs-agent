@@ -78,7 +78,7 @@ describe('<PreferencesCalculator />', () => {
     render(<PreferencesCalculator />)
     const form = screen.getByText('Datos del Producto').closest('form')
     fireEvent.submit(form)
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Complete pais de origen y codigo TARIC'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Complete el país de origen y el código TARIC'))
     expect(preferencesAPI.checkEligibility).not.toHaveBeenCalled()
   })
 
@@ -421,7 +421,7 @@ describe('<PreferencesCalculator />', () => {
     render(<PreferencesCalculator />)
     fireEvent.change(getTaricInput(), { target: { value: '6109100010' } })
     fireEvent.change(getValueInput(), { target: { value: valor } })
-    if (tipo) fireEvent.change(screen.getByDisplayValue('Normal (sin acreditacion)'), { target: { value: tipo } })
+    if (tipo) fireEvent.change(screen.getByDisplayValue('Normal (sin acreditación)'), { target: { value: tipo } })
     if (numero) fireEvent.change(screen.getByPlaceholderText('ej. REREG/2026/12345'), { target: { value: numero } })
     fireEvent.submit(screen.getByText('Datos del Producto').closest('form'))
     await waitFor(() => expect(screen.getByText('preferencesCalc.noEur1')).toBeInTheDocument())
@@ -466,59 +466,48 @@ describe('<PreferencesCalculator />', () => {
     expect(screen.queryByText(/máximo 10 meses/)).not.toBeInTheDocument()
   })
 
-  test('reglas de origen con RVC', async () => {
+  const consultar = async (acuerdo) => {
     preferencesAPI.checkEligibility.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          eligible: true,
-          recommended: { name: 'CETA', certificate: 'EUR.1', conditions: [] },
-          agreements: [{
-            name: 'CETA',
-            certificate: 'EUR.1',
-            conditions: [{ type: 'rvc', value: 0.50 }]
-          }]
-        }
-      }
+      data: { success: true, data: { eligible: true, recommended: acuerdo, agreements: [acuerdo] } }
     })
-
     render(<PreferencesCalculator />)
     fireEvent.change(getTaricInput(), { target: { value: '1234567890' } })
-    const form = screen.getByText('Datos del Producto').closest('form')
-    fireEvent.submit(form)
+    fireEvent.submit(screen.getByText('Datos del Producto').closest('form'))
+    await screen.findByText('Preferencia Disponible')
+  }
 
-    await waitFor(() => expect(preferencesAPI.checkEligibility).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByText(/Contenido de Valor Regional/i)).toBeInTheDocument())
-    expect(screen.getByText(/Mínimo 45% de valor agregado/i)).toBeInTheDocument()
-    expect(screen.getByText(/10% de materiales no originarios permitido/i)).toBeInTheDocument()
+  test('reglas de origen: no da un porcentaje igual para todo, remite a la regla del producto', async () => {
+    await consultar({ name: 'CETA', certificate: 'Declaración', conditions: [{ type: 'rvc', value: 0.50 }] })
+    expect(screen.getByText('Reglas de Origen')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Access2Markets' })).toBeInTheDocument()
+    expect(screen.queryByText(/45%/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/10% de materiales/)).not.toBeInTheDocument()
   })
 
-  test('reglas de origen sin RVC: regla general', async () => {
-    preferencesAPI.checkEligibility.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          eligible: true,
-          recommended: { name: 'GSP', certificate: 'Form A', conditions: [] },
-          agreements: [{ name: 'GSP', certificate: 'Form A', conditions: [] }]
-        }
-      }
-    })
+  test('unión aduanera (Andorra): pide el T2L, no un EUR.1 de la aduana ni reglas de origen', async () => {
+    await consultar({ name: 'Unión Aduanera UE-Andorra', type: 'CU', certificate: 'T2L (industriales)', proofKind: 'certificate', conditions: [] })
+    expect(screen.getAllByText(/T2L \(industriales\)/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/emitido por autoridad aduanera/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Reglas de Origen')).not.toBeInTheDocument()
+  })
 
+  test('la nota del acuerdo sale también donde la prueba es un certificado (Ucrania)', async () => {
+    await consultar({ name: 'UE-Ucrania', certificate: 'EUR.1', proofKind: 'certificate', exporterNote: 'No cubre Crimea', conditions: [] })
+    expect(screen.getByText('No cubre Crimea')).toBeInTheDocument()
+  })
+
+  test('no ofrece controles que no hacen nada ni el Form A, que ya no se admite', () => {
     render(<PreferencesCalculator />)
-    fireEvent.change(getTaricInput(), { target: { value: '0000000000' } })
-    const form = screen.getByText('Datos del Producto').closest('form')
-    fireEvent.submit(form)
-
-    await waitFor(() => expect(preferencesAPI.checkEligibility).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByText(/Regla General/i)).toBeInTheDocument())
-    expect(screen.getByText('Product-specific rules')).toBeInTheDocument()
+    expect(screen.queryByText('Certificado de Origen Disponible')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Incluye declaración de origen/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Validar Certificado/i }))
+    expect(screen.queryByRole('option', { name: /Form A/ })).not.toBeInTheDocument()
   })
 
   test('exporterType=normal + customsValue>6000 muestra advertencia', async () => {
     render(<PreferencesCalculator />)
     fireEvent.change(getValueInput(), { target: { value: '7000' } })
-    expect(screen.getByText(/Para envios superiores a 6.000 EUR/i)).toBeInTheDocument()
+    expect(screen.getByText(/Para envíos superiores a 6.000 EUR/i)).toBeInTheDocument()
   })
 
   test('exporterType=rex muestra campo REX e info', async () => {
@@ -527,7 +516,7 @@ describe('<PreferencesCalculator />', () => {
     const exporterTypeSelect = selects.find(s => s.value === 'normal')
     fireEvent.change(exporterTypeSelect, { target: { value: 'rex' } })
     expect(getRexNumberInput()).toBeInTheDocument()
-    expect(screen.getByText(/Certificado valido: Declaracion de origen en factura/i)).toBeInTheDocument()
+    expect(screen.getByText(/Certificado válido: Declaración de origen en factura/i)).toBeInTheDocument()
   })
 
   test('exporterType=authorized muestra campo auth e info', async () => {
@@ -536,7 +525,7 @@ describe('<PreferencesCalculator />', () => {
     const exporterTypeSelect = selects.find(s => s.value === 'normal')
     fireEvent.change(exporterTypeSelect, { target: { value: 'authorized' } })
     expect(getAuthNumberInput()).toBeInTheDocument()
-    expect(screen.getAllByText(/sin limite de valor/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/sin límite de valor/i).length).toBeGreaterThan(0)
   })
 
   test('documentación necesaria para exporterType=rex con rexNumber', async () => {
@@ -587,7 +576,7 @@ describe('<PreferencesCalculator />', () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(preferencesAPI.checkEligibility).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getAllByText(/Declaracion de origen/i).length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText(/Declaración de origen/i).length).toBeGreaterThan(0))
     expect(screen.getByText(/ES\/001\/2026/i)).toBeInTheDocument()
   })
 
@@ -641,7 +630,7 @@ describe('<PreferencesCalculator />', () => {
     fireEvent.click(screen.getByRole('button', { name: /Validar Certificado/i }))
     const form = screen.getByText(/Validar Certificado de Origen/i).closest('form')
     fireEvent.submit(form)
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Complete tipo y fecha de emision'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Complete el tipo y la fecha de emisión'))
     expect(preferencesAPI.validateCertificate).not.toHaveBeenCalled()
   })
 
@@ -676,8 +665,8 @@ describe('<PreferencesCalculator />', () => {
       consigneeName: '',
       originCountry: ''
     }))
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Certificado valido'))
-    expect(screen.getByText('Certificado Valido')).toBeInTheDocument()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Certificado válido'))
+    expect(screen.getByText('Certificado Válido')).toBeInTheDocument()
   })
 
   test('validación de certificado: certificado inválido con issues', async () => {
@@ -704,7 +693,7 @@ describe('<PreferencesCalculator />', () => {
 
     await waitFor(() => expect(preferencesAPI.validateCertificate).toHaveBeenCalled())
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Certificado con problemas'))
-    expect(screen.getByText('Certificado Invalido')).toBeInTheDocument()
+    expect(screen.getByText('Certificado no Válido')).toBeInTheDocument()
     expect(screen.getByText('Certificado expirado')).toBeInTheDocument()
   })
 
@@ -875,7 +864,7 @@ describe('<PreferencesCalculator />', () => {
     await waitFor(() => expect(preferencesAPI.getRecommendations).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: /Recomendaciones/i }))
     expect(screen.getByText('Revisar formato de declaración de origen')).toBeInTheDocument()
-    expect(screen.getByText(/Documentacion/i)).toBeInTheDocument()
+    expect(screen.getByText(/Documentación/i)).toBeInTheDocument()
   })
 
   test('muestra spinner durante checkEligibility', async () => {
