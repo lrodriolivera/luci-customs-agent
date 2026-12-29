@@ -289,7 +289,7 @@ export default function PreferencesCalculator() {
                 <option value="rex">Exportador Registrado (REX)</option>
               </select>
               <p className="text-xs text-gray-500 mt-1">
-                {formData.exporterType === 'authorized' && 'Habilitado para emitir declaraciónes en factura sin límite de valor'}
+                {formData.exporterType === 'authorized' && 'Habilitado para emitir declaraciones en factura sin límite de valor'}
                 {formData.exporterType === 'rex' && 'Registrado en sistema REX para certificar origen en SPG/acuerdos modernos'}
                 {formData.exporterType === 'normal' && 'Puede usar declaración en factura solo hasta 6.000 EUR'}
               </p>

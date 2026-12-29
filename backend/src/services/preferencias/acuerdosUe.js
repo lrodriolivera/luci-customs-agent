@@ -13,6 +13,9 @@ const EUR1_O_DECLARACION = 'Certificado EUR.1 o declaración de origen en factur
 const REGISTRADO_O_6000 = 'Declaración de origen de un exportador registrado, o de cualquier exportador si el envío no supera 6.000 EUR';
 const VALIDEZ_POR_COMPROBAR = 'el plazo que fije el protocolo de origen del acuerdo; compruébelo';
 
+const NOMBRE_ESA = 'Acuerdo interino de Asociación Económica UE-África Oriental y Meridional';
+const BASE_ESA = 'Decisión 2012/196/CE (DOUE L 111 de 24-4-2012), protocolo 1, modificado por la Decisión 1/2020 (DOUE L 93 de 27-3-2020)';
+
 const acuerdo = (datos) => ({
   type: 'FTA',
   proofValidity: VALIDEZ_POR_COMPROBAR,
@@ -82,12 +85,20 @@ const ACUERDOS_UE = {
     legalBasis: 'Decisión 2009/152/CE (DOUE L 57 de 28-2-2009); normas de origen del Reglamento (UE) 2016/1076, anexo II',
     effectiveDate: '2014-08-04'
   }),
+  // Madagascar y Seychelles ya solo usan exportador registrado: no se les admite el EUR.1.
   'EU-ESA': acuerdo({
-    name: 'Acuerdo interino de Asociación Económica UE-África Oriental y Meridional',
-    countries: ['MG', 'MU', 'SC', 'ZW', 'KM'],
-    certificate: `Madagascar y Seychelles: ${REGISTRADO_O_6000.toLowerCase().replace(' eur', ' EUR')}. Mauricio, Zimbabue y Comoras: compruebe en el acuerdo si se admite el EUR.1 o la declaración en factura`,
+    name: NOMBRE_ESA,
+    countries: ['MU', 'ZW', 'KM'],
+    certificate: 'Compruebe en el acuerdo si se admite el EUR.1 o la declaración en factura',
     proofKind: 'certificate',
-    legalBasis: 'Decisión 2012/196/CE (DOUE L 111 de 24-4-2012), protocolo 1, modificado por la Decisión 1/2020 (DOUE L 93 de 27-3-2020)',
+    legalBasis: BASE_ESA,
+    effectiveDate: '2012-05-14'
+  }),
+  'EU-ESA-REX': conDeclaracion({
+    name: NOMBRE_ESA,
+    countries: ['MG', 'SC'],
+    certificate: REGISTRADO_O_6000,
+    legalBasis: BASE_ESA,
     effectiveDate: '2012-05-14'
   }),
   'EU-PACIFIC': conCertificado({
@@ -137,7 +148,7 @@ const ACUERDOS_UE = {
     name: 'Acuerdo de Libre Comercio UE-Nueva Zelanda',
     countries: ['NZ'],
     certificate: 'Declaración de origen del exportador en factura u otro documento comercial, o conocimiento del importador',
-    legalBasis: 'Acuerdo de Libre Comercio UE-Nueva Zelanda (DOUE L 2024/886), capítulo de normas de origen',
+    legalBasis: 'Acuerdo de Libre Comercio UE-Nueva Zelanda (DOUE de 25-3-2024), capítulo de normas de origen',
     effectiveDate: '2024-05-01'
   }),
   'EU-SINGAPORE': conDeclaracion({

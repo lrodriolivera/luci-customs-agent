@@ -74,7 +74,8 @@ const FTA_AGREEMENTS = {
   // Centroamerica
   'EU-CentralAmerica': { countries: ['GT', 'HN', 'NI', 'SV', 'CR', 'PA'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-CARIFORUM':     { countries: ACUERDOS_UE['EU-CARIFORUM'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
-  'EU-ESA':           { countries: ACUERDOS_UE['EU-ESA'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific', note: 'Madagascar y Seychelles: declaración de un exportador registrado, no EUR.1' },
+  'EU-ESA':           { countries: ACUERDOS_UE['EU-ESA'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific' },
+  'EU-ESA-REX':       { countries: ACUERDOS_UE['EU-ESA-REX'].countries, type: 'bilateral', proofImport: 'REX', proofExport: 'REX', origin_rules: 'product_specific' },
   'EU-Pacific':       { countries: ACUERDOS_UE['EU-PACIFIC'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Faroe':         { countries: ['FO'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   // San Marino
@@ -830,30 +831,12 @@ class RulesEngine {
         agreements.push({
           name,
           type: agreement.type,
-          certificate: this.getCertificateType(agreement.type)
+          certificate: agreement.proofImport
         });
       }
     }
 
     return agreements;
-  }
-
-  /**
-   * Certificado de origen caracteristico segun el tipo de acuerdo.
-   * Coherente con los proofImport de FTA_AGREEMENTS: bilateral usa EUR.1,
-   * las FTA modernas declaracion de origen, GSP/EBA el sistema REX y las
-   * uniones aduaneras ATR (o T2L para libre circulacion).
-   */
-  getCertificateType(type) {
-    const certByType = {
-      bilateral: 'EUR.1',
-      fta: 'DeclaracionOrigen',
-      gsp: 'REX',
-      gsp_plus: 'REX',
-      eba: 'REX',
-      customs_union: 'ATR'
-    };
-    return certByType[type] || 'EUR.1';
   }
 
   /**

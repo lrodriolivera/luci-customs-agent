@@ -50,3 +50,28 @@ test('cada país está en un solo acuerdo de esta lista', () => {
   const paises = Object.values(ACUERDOS_UE).flatMap(a => a.countries);
   expect(new Set(paises).size).toBe(paises.length);
 });
+
+describe('África Oriental y Meridional: la prueba depende del país', () => {
+    const preferencias = require('../../../src/services/preferencesService');
+    const reglas = require('../../../src/services/rulesEngine');
+    const motivos = async (originCountry) => JSON.stringify(await preferencias.validateCertificate({
+      type: 'EUR.1', certificateNumber: 'A1', originCountry, issuedDate: new Date().toISOString(), exporterName: 'x', consigneeName: 'y'
+    }));
+
+    test.each(['MG', 'SC'])('%s: el EUR.1 no vale', async (pais) => {
+      const r = JSON.parse(await motivos(pais));
+      expect(r.valid).toBe(false);
+      expect(r.issues).toHaveLength(1);
+      expect(r.issues[0].message).toMatch(/EUR\.1/);
+      const [acuerdo] = reglas.getApplicableAgreements(pais).filter(a => a.name.startsWith('EU-ESA'));
+      expect(acuerdo.certificate).toBe('REX');
+    });
+
+    test('MU: el EUR.1 no se rechaza', async () => {
+      expect(JSON.parse(await motivos('MU')).valid).toBe(true);
+    });
+
+    test('Ghana: el Motor de Reglas dice exportador registrado en todas sus respuestas', () => {
+      expect(reglas.getApplicableAgreements('GH')[0].certificate).toBe('REX');
+    });
+});

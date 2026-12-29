@@ -19,6 +19,16 @@ describe('partidasDelProducto', () => {
     expect(partidasDelProducto(texto)).toContain(partida);
   });
 
+  // El nombre completo significa otra cosa que su primera palabra.
+  test.each([
+    ['silla de ruedas plegable', '8713'], ['Sillas de montar', '4201'], ['batería de cocina', '7323'], ['cochecito de bebé', '8715'],
+    ['coche de juguete', '9503'], ['cable de acero', '7312'], ['reloj inteligente', '8517'], ['libro electrónico', '8543'],
+    ['impresora 3D', '8485'], ['vino sin alcohol', '2202'], ['collar para perro', '4201'], ['mesa de billar', '9504']
+  ])('%s → solo %s', (texto, partida) => {
+    expect(partidasDelProducto(texto)[0]).toBe(partida);
+    expect(partidasDelProducto(texto)).not.toEqual(expect.arrayContaining(['9401']));
+  });
+
   test.each(['suela de zapato', 'crema para zapatos', 'partes de bicicleta', 'cuero bovino', '', null, 'constructor'])(
     '«%s» no empieza por un producto conocido', (texto) => {
       expect(partidasDelProducto(texto)).toEqual([]);

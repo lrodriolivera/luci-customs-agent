@@ -60,6 +60,17 @@ const PARTIDAS = new Map(VOCABULARIO.flatMap(([nombres, partidas]) => nombres
   .split(' ')
   .map(nombre => [normalizar(nombre), Object.freeze(partidas.split(' '))])));
 
+// Nombres completos que significan otra cosa que su primera palabra. Van antes que el vocabulario.
+const EXCEPCIONES = [
+  [/^\S+ de juguete\b/, '9503'], [/^sillas? de ruedas\b/, '8713'], [/^sillas? de montar\b/, '4201'],
+  [/^(cochecitos?|coches?|carritos?|sillas?) de (bebe|paseo)\b/, '8715'], [/^baterias? de cocina\b/, '7323 7615'],
+  [/^cables? de acero\b/, '7312'], [/^relojes inteligentes\b|^reloj inteligente\b/, '8517'],
+  [/^libros? electronicos?\b/, '8543'], [/^impresoras? 3d\b/, '8485'], [/^(vinos?|cervezas?) sin alcohol\b/, '2202'],
+  [/^collar(es)? (de|para) (perros?|gatos?|mascotas?)\b/, '4201'], [/^mesas? de billar\b/, '9504'],
+  [/^(guitarras?|pianos?) (electric[oa]s?|digital(es)?)\b/, '9207'], [/^platos? de ducha\b/, '3922 6910'],
+  [/^mascarillas? (facial(es)?|capilar(es)?)\b/, '3304 3305']
+].map(([patron, partidas]) => [patron, Object.freeze(partidas.split(' '))]);
+
 /** Formas en singular posibles: «zapatos», «relojes», «calcetines». */
 const singulares = (palabra) => [palabra, palabra.replace(/s$/, ''), palabra.replace(/es$/, '')];
 
@@ -68,7 +79,11 @@ const singulares = (palabra) => [palabra, palabra.replace(/s$/, ''), palabra.rep
  * @returns {readonly string[]} partidas (4 digitos) del producto con que empieza, o vacio
  */
 function partidasDelProducto(descripcion) {
-  const [primera = '', segunda = ''] = normalizar(descripcion).split(' ');
+  const texto = normalizar(descripcion);
+  const excepcion = EXCEPCIONES.find(([patron]) => patron.test(texto));
+  if (excepcion) return excepcion[1];
+
+  const [primera = '', segunda = ''] = texto.split(' ');
   const claves = [
     ...singulares(primera).flatMap(a => singulares(segunda).map(b => `${a} ${b}`)),
     ...singulares(primera)
