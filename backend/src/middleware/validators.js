@@ -1,6 +1,7 @@
 const { body, param, query, validationResult } = require('express-validator');
 const { TODOS: ROLES_VALIDOS } = require('../constants/roles');
 const { esPasswordValida, MENSAJE_POLITICA } = require('../utils/passwordPolicy');
+const { completarCodigoTaric } = require('../services/taric/completarCodigo');
 
 /**
  * Chain reutilizable para "poner una contrasena nueva" (BAJO-C de la 2a
@@ -351,15 +352,25 @@ const normalizeCalculationFields = (req, res, next) => {
   next();
 };
 
+/** Completa el código TARIC escrito con 8 cifras, puntos o espacios; 400 con el motivo si no se puede. */
+const completarTaric = async (req, res, next) => {
+  try {
+    const { codigo, error } = await completarCodigoTaric(req.body?.taricCode);
+    if (error) return res.status(400).json({ success: false, error, details: [{ field: 'taricCode', message: error }] });
+    req.body.taricCode = codigo;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
 /**
  * Validadores para calculos
  */
 const calculationValidators = {
   calculate: [
     normalizeCalculationFields,
-    body('taricCode')
-      .matches(/^\d{10,14}$/)
-      .withMessage('Codigo TARIC debe tener 10-14 digitos'),
+    completarTaric,
     body('value')
       .isFloat({ min: 0 })
       .withMessage('El valor debe ser un numero positivo'),

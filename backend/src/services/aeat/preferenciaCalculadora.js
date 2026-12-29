@@ -40,10 +40,11 @@ async function consultarTipos(codigo, origen, fecha) {
   if (!resultado?.existe) return null;
   const { general, generalNoPorcentual, preferencias, sinPorcentaje, iva } = tiposAeat(resultado);
   const directas = preferencias.filter(esPreferenciaDirecta);
+  const ivaVarios = new Set((resultado.medidas || []).filter((m) => m.tipo === 'iva').map((m) => m.derecho)).size > 1;
   const adicionales = (resultado.medidas || [])
     .filter((m) => DERECHO_ADICIONAL.test(m.codigo))
     .map((m) => ({ codigo: m.codigo, derecho: m.derecho || null }));
-  return { general, derechoTexto: generalNoPorcentual || null, ...resumenDe(mejorDe(directas)), preferencias: directas, ...(sinPorcentaje ? { sinPorcentaje } : {}), iva, adicionales };
+  return { general, derechoTexto: generalNoPorcentual || null, ...resumenDe(mejorDe(directas)), preferencias: directas, ...(sinPorcentaje ? { sinPorcentaje } : {}), iva, ...(ivaVarios ? { ivaVarios } : {}), adicionales };
 }
 
 /** Lo que usa la calculadora, en la fecha de importacion; null si no se puede saber. */
