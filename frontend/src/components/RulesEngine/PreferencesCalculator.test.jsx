@@ -333,6 +333,25 @@ describe('<PreferencesCalculator />', () => {
     }
   })
 
+  test('Mauricio: lo que dice el acuerdo no se atribuye a la aduana de origen', async () => {
+    preferencesAPI.checkEligibility.mockResolvedValue(respuestaJapon({
+      recommended: {
+        name: 'Acuerdo interino UE-África Oriental y Meridional',
+        certificate: 'Compruebe en el acuerdo si se admite el EUR.1 o la declaración en factura',
+        proofKind: 'certificate',
+        conditions: []
+      }
+    }))
+
+    render(<PreferencesCalculator />)
+    fireEvent.change(getTaricInput(), { target: { value: '0905100000' } })
+    fireEvent.change(getValueInput(), { target: { value: '20000' } })
+    fireEvent.submit(screen.getByText('Datos del Producto').closest('form'))
+
+    await waitFor(() => expect(screen.getAllByText(/Compruebe en el acuerdo/).length).toBeGreaterThan(0))
+    expect(screen.queryByText(/emitido por autoridad aduanera/)).not.toBeInTheDocument()
+  })
+
   test('Japon: prueba de origen sin EUR.1 y tipos reales de la AEAT', async () => {
     preferencesAPI.checkEligibility.mockResolvedValue(respuestaJapon())
 
@@ -346,7 +365,7 @@ describe('<PreferencesCalculator />', () => {
     expect(screen.getAllByText(/conocimiento del importador/).length).toBeGreaterThan(0)
     expect(screen.getByText('preferencesCalc.noEur1')).toBeInTheDocument()
     // Ni el aviso de "EUR.1 emitido por aduanas" de mas de 6.000 EUR ni el de validez
-    expect(screen.queryByText(/necesita EUR\.1 emitido por aduanas/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/no basta la declaración de un exportador sin acreditar/)).not.toBeInTheDocument()
     expect(screen.queryByText(/emitido por autoridad aduanera/)).not.toBeInTheDocument()
     expect(screen.queryByText(/máximo 10 meses/)).not.toBeInTheDocument()
     expect(screen.getByText('6.5%')).toBeInTheDocument()
@@ -409,7 +428,7 @@ describe('<PreferencesCalculator />', () => {
 
     await waitFor(() => expect(screen.getByText('Preferencia Disponible')).toBeInTheDocument())
     expect(screen.getByText('preferencesCalc.noEur1')).toBeInTheDocument()
-    expect(screen.queryByText(/necesita EUR\.1 emitido por aduanas/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/no basta la declaración de un exportador sin acreditar/)).not.toBeInTheDocument()
     expect(screen.getByText(/Verificar validez de la prueba de origen \(12 meses desde su extensión\)/)).toBeInTheDocument()
     expect(screen.queryByText(/máximo 10 meses/)).not.toBeInTheDocument()
   })
@@ -507,7 +526,7 @@ describe('<PreferencesCalculator />', () => {
   test('exporterType=normal + customsValue>6000 muestra advertencia', async () => {
     render(<PreferencesCalculator />)
     fireEvent.change(getValueInput(), { target: { value: '7000' } })
-    expect(screen.getByText(/Para envíos superiores a 6.000 EUR/i)).toBeInTheDocument()
+    expect(screen.getByText(/Por encima de 6.000 EUR no basta/i)).toBeInTheDocument()
   })
 
   test('exporterType=rex muestra campo REX e info', async () => {
