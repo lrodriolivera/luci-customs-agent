@@ -36,11 +36,15 @@ const conEntregaExenta = (declaration) => REGIMENES.has(regimenDelExpediente(dec
 
 /**
  * Referencias fiscales y destino de un 42 o 63; null con otro regimen.
- * Lo que falte o no cuadre se anota en `faltan`.
+ * Lo que falte o no cuadre se anota en `faltan`. El FR1 tiene que ser el del
+ * propio importador (AEAT, error 14009, visto en PRE el 29/12/2026).
  *
+ * @param {object} declaration
+ * @param {string[]} faltan
+ * @param {string|null} [idImportador] EORI o NIF del importador, con su pais
  * @returns {{ paisDestino: string|null, region: string|null, cabecera: object[], cliente: string }|null}
  */
-function entregaExentaDe(declaration, faltan) {
+function entregaExentaDe(declaration, faltan, idImportador = null) {
   if (!conEntregaExenta(declaration)) return null;
   const solicitado = regimenDelExpediente(declaration).slice(0, 2);
   const datos = declaration.datosRegimen || {};
@@ -53,6 +57,9 @@ function entregaExentaDe(declaration, faltan) {
   if (importador && representante) faltan.push('un solo número de IVA español: el del importador (FR1) o el de su representante fiscal (FR3), no los dos');
   for (const [iva, quien] of [[importador, 'del importador (FR1)'], [representante, 'del representante fiscal (FR3)']]) {
     if (iva && !FORMATOS.ES.test(iva)) faltan.push(`número de IVA ${quien} español, con el prefijo ES: ${iva} no lo es`);
+  }
+  if (FORMATOS.ES.test(importador) && String(idImportador || '').startsWith('ES') && importador !== limpiarIva(idImportador)) {
+    faltan.push(`número de IVA del importador (FR1): ${importador} no es el del importador del expediente (${idImportador}); si es de su representante fiscal, va como FR3`);
   }
   if (!ESTADOS_DE_DESTINO.includes(paisDestino)) faltan.push(`país de destino en otro Estado miembro: con el régimen ${solicitado} la mercancía no se queda en España`);
   const regiones = REGIONES_DE_DESTINO[paisDestino];
