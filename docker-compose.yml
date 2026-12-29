@@ -21,12 +21,18 @@ x-logging: &logging
 
 services:
   luci-mongo:
-    image: mongo:7
+    # Percona Server for MongoDB: compatible con mongo:7 y cifra en disco datos,
+    # indices y diario (AES-256-GCM). MongoDB Community no ofrece ese cifrado.
+    # SIN mongo.key LOS DATOS NO SE PUEDEN RECUPERAR: ver «Claves» en DEPLOY.md.
+    # data/mongo es la base anterior, sin cifrar.
+    image: percona/percona-server-mongodb:7.0.50-26
     container_name: luci-mongo
     restart: unless-stopped
     logging: *logging
+    command: ["mongod", "--bind_ip_all", "--enableEncryption", "--encryptionCipherMode", "AES256-GCM", "--encryptionKeyFile", "/clave/mongo.key"]
     volumes:
-      - ./data/mongo:/data/db
+      - luci-mongo-cifrado:/data/db
+      - ${HOME}/homelab-claves/luci/mongo.key:/clave/mongo.key:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 30s
@@ -94,3 +100,7 @@ services:
 networks:
   homelab:
     external: true
+
+volumes:
+  luci-mongo-cifrado:
+    name: luci-mongo-cifrado

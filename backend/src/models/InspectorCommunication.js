@@ -12,6 +12,7 @@
 
 const mongoose = require('mongoose');
 const { tenantListGuard } = require('../utils/tenantListGuard');
+const { cifradoDeCampos } = require('../utils/cifradoDeCampos');
 // Contador atomico: el patron countDocuments()+1 reutilizaba referencias vivas
 // tras un borrado (E11000) y repartia el mismo numero en altas concurrentes.
 const { nextReference } = require('../utils/sequence');
@@ -597,5 +598,8 @@ InspectorCommunicationSchema.statics.getStats = async function(filters = {}) {
 
 // Listados sin tenantId fallan: ver utils/tenantListGuard.
 InspectorCommunicationSchema.plugin(tenantListGuard, { modelo: 'InspectorCommunication' });
+
+// El texto de los mensajes se guarda cifrado.
+InspectorCommunicationSchema.plugin(cifradoDeCampos, { lista: 'messages', campos: ['content'] });
 
 module.exports = mongoose.model('InspectorCommunication', InspectorCommunicationSchema);
