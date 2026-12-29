@@ -71,9 +71,12 @@ if (( SIZE < 1024 )); then
   exit 1
 fi
 
-# Verificar que el archivo es restaurable de verdad, no solo que existe.
-# --dryRun lee el archivo entero sin escribir en la BD.
-descifrar < "$ARCHIVE" | docker exec -i "$CONTAINER" mongorestore --archive --gzip --dryRun >/dev/null 2>&1
+# Verificar la copia cifrada: gzip -t la descifra y lee entera (detecta clave
+# equivocada, corte o corrupcion). El --dryRun comprueba ademas que Mongo reconoce
+# el volcado, pero deja de leer tras la cabecera: el corte de tuberia que eso
+# provoca en openssl no es un fallo.
+descifrar < "$ARCHIVE" | gzip -t
+{ descifrar < "$ARCHIVE" 2>/dev/null || true; } | docker exec -i "$CONTAINER" mongorestore --archive --gzip --dryRun >/dev/null 2>&1
 log "Backup OK: ${ARCHIVE} ($(human "$SIZE")) - integridad verificada"
 
 # Retencion: borrar copias mas viejas que RETENTION_DAYS.
