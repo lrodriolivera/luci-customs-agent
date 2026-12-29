@@ -32,7 +32,7 @@ services:
     command: ["mongod", "--bind_ip_all", "--enableEncryption", "--encryptionCipherMode", "AES256-GCM", "--encryptionKeyFile", "/clave/mongo.key"]
     volumes:
       - luci-mongo-cifrado:/data/db
-      - ${HOME}/homelab-claves/luci/mongo.key:/clave/mongo.key:ro
+      - ${HOME}/luis/Documentos/Logistic/claves-luci/mongo.key:/clave/mongo.key:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 30s

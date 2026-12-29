@@ -26,7 +26,7 @@ readonly DEST="${HOME}/homelab-backups/luci"
 readonly RETENTION_DAYS=30
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly ARCHIVE="${DEST}/luci-${STAMP}.archive.gz.enc"
-readonly CLAVE="${HOME}/homelab-claves/luci/copias.key"
+readonly CLAVE="${HOME}/luis/Documentos/Logistic/claves-luci/copias.key"
 readonly LOG="${DEST}/backup.log"
 
 human() { awk -v b="$1" 'BEGIN{split("B K M G T",u);i=1;while(b>=1024&&i<5){b/=1024;i++}printf("%.1f%s",b,u[i])}'; }
