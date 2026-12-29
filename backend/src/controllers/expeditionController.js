@@ -17,6 +17,7 @@ const { consultarArancelIntegrado } = require('../services/aeat/arancelIntegrado
 const { tiposParaAplicar } = require('../services/aeat/contrasteArancel');
 const { normalizarDocumentosC44, ErrorDocumentosC44 } = require('../services/aeat/documentosC44');
 const { deforestacionDelExpediente } = require('../services/taric/deforestacion/exigencia');
+const { contingentesDelExpediente, exigenciasContingente } = require('../services/taric/contingentes/exigencia');
 const { impuestoEspecialPara, ErrorImpuestoEspecial } = require('../services/aeat/impuestoEspecial');
 const { rechazarNoDeclarable } = require('../services/taric/declarable');
 const { soloCampos } = require('../utils/soloCampos');
@@ -64,7 +65,7 @@ async function recalcularArancelSiCambiaTaric(anteriores, nuevas) {
     const cambiaOrigen = anterior && String(nueva?.originCountry || '') !== String(anterior.originCountry || '');
     if (!cambiaTaric && !cambiaOrigen) return nueva;
     // El impuesto especial depende del codigo: si cambia el TARIC, se quita.
-    const resto = { ...nueva, aeatTariff: undefined, ...(cambiaTaric ? { impuestoEspecial: undefined } : {}) };
+    const resto = { ...nueva, aeatTariff: undefined, contingente: undefined, ...(cambiaTaric ? { impuestoEspecial: undefined } : {}) };
     return cambiaTaric ? { ...resto, dutyRate: await arancelDelCatalogo(codigo) } : resto;
   }));
 }
@@ -1084,6 +1085,7 @@ const applyTaricSuggestion = async (req, res) => {
     if (expedition.goods[index].taricCode !== taricCode) {
       expedition.goods[index].dutyRate = await arancelDelCatalogo(taricCode);
       expedition.goods[index].aeatTariff = undefined;
+      expedition.goods[index].contingente = undefined;
     }
     expedition.goods[index].taricCode = taricCode;
     if (hsCode) {
@@ -1226,6 +1228,72 @@ const getDeforestacion = async (req, res) => {
 };
 
 /**
+ * Partidas con contingente, derecho adicional de salvaguardia o exigencia del
+ * pais de fusion del acero, con lo que se puede elegir y lo que falta.
+ * GET /api/expeditions/:id/contingentes
+ */
+const getContingentes = async (req, res) => {
+  try {
+    const expedition = await Expedition.findById(req.params.id);
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    res.json({ success: true, data: await contingentesDelExpediente(expedition) });
+  } catch (error) {
+    logger.error('Error consultando los contingentes:', error);
+    res.status(500).json({ success: false, error: 'Error al consultar los contingentes' });
+  }
+};
+
+/**
+ * Contingente que pide la agente para una partida, o confirmacion de que declara
+ * fuera de el. Sin nada, se quita y el arancel queda por calcular.
+ * PUT /api/expeditions/:id/goods/:goodId/contingente
+ * body: { numeroOrden, medida } | { fueraDeContingente: true } | {}
+ */
+const setContingente = async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.params.goodId || ''))) {
+      return res.status(400).json({ success: false, error: 'Identificador de partida no válido' });
+    }
+    const numeroOrden = String(req.body?.numeroOrden || '');
+    const medida = String(req.body?.medida || '');
+    const fuera = req.body?.fueraDeContingente === true;
+    if (numeroOrden && (!/^\d{6}$/.test(numeroOrden) || !/^\d{3}$/.test(medida))) {
+      return res.status(400).json({ success: false, error: 'El número de orden del contingente tiene seis cifras' });
+    }
+    const expedition = await Expedition.findById(req.params.id);
+    if (!ensureSameTenant(expedition, req, res, { resource: 'Expediente' })) return;
+    if (responderSiYaPresentada(res, expedition, NO_MODIFICAR)) return;
+    const partida = expedition.goods.id(req.params.goodId);
+    if (!partida) return res.status(404).json({ success: false, error: 'Partida no encontrada' });
+
+    if (numeroOrden) {
+      const exigencias = await exigenciasContingente(expedition);
+      const candidato = exigencias[expedition.goods.indexOf(partida)]?.candidatos
+        .find((c) => c.numeroOrden === numeroOrden && c.medida === medida);
+      if (!candidato) return res.status(422).json({ success: false, error: `El contingente ${numeroOrden} no corresponde al código y al origen de la partida según el TARIC` });
+      partida.contingente = { numeroOrden, medida };
+      if (candidato.porcentaje !== null) partida.dutyRate = candidato.porcentaje;
+      partida.aeatTariff = undefined;
+    } else {
+      // El tipo guardado era el del contingente: hay que volver a tomar el que corresponda.
+      if (partida.contingente?.numeroOrden) partida.dutyRate = await arancelDelCatalogo(partida.taricCode);
+      partida.contingente = fuera ? { fueraDeContingente: true } : undefined;
+    }
+    const eleccion = numeroOrden ? `contingente ${numeroOrden}` : fuera ? 'declara fuera de contingente' : 'sin contingente elegido';
+    expedition.timeline.push({
+      action: 'quota_updated', description: `Partida ${partida.itemNumber}: ${eleccion}`,
+      userId: req.user?._id, performedBy: req.user?.name,
+      metadata: { goodId: String(partida._id), numeroOrden: numeroOrden || null, medida: medida || null, fueraDeContingente: fuera }
+    });
+    await expedition.save();
+    res.json({ success: true, data: expedition });
+  } catch (error) {
+    logger.error('Error guardando el contingente:', error);
+    res.status(500).json({ success: false, error: 'Error al guardar el contingente' });
+  }
+};
+
+/**
  * Documentos de la casilla 44 de una partida (certificados, licencias,
  * declaraciones Y) que exige el Arancel Integrado de la AEAT y elige la agente.
  * Sustituye la lista entera. Van en el H1 de esa partida.
@@ -1332,6 +1400,8 @@ const setImpuestoEspecial = async (req, res) => {
 
 module.exports = {
   getDeforestacion,
+  getContingentes,
+  setContingente,
   setImpuestoEspecial,
   setDocumentosC44,
   applyAeatRates,

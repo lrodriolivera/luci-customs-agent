@@ -777,6 +777,16 @@
       "CIM": "Lettre de voiture ferroviaire (CIM)"
     },
     "h1Guarantee": "Garantie déclarée : {{grn}}",
+    "quota": {
+      "title": "Contingent et sauvegarde",
+      "choose": "Numéro d'ordre du contingent",
+      "placeholder": "Non choisi",
+      "placeholderRequired": "Choisissez le contingent (obligatoire)",
+      "option": "{{orden}} · {{derecho}} · préférence {{preferencia}} · {{origen}}",
+      "outside": "Déclarer hors contingent et payer le droit additionnel",
+      "balance": "Solde publié : {{cantidad}} {{unidad}} (consulté le {{fecha}}). Il ne garantit pas l'attribution.",
+      "error": "Impossible d'enregistrer le contingent"
+    },
     "deforestation": {
       "title": "Certificat de déforestation (EUDR)",
       "required": "La douane n’accepte pas la déclaration de cet article sans un certificat du règlement (UE) 2023/1115. Choisissez la situation de la marchandise.",

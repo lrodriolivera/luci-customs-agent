@@ -96,6 +96,12 @@ const GoodsItemSchema = new mongoose.Schema({
     referencia: { type: String, maxlength: 70 },
     medida: String
   }],
+  // Contingente que pide la agente para la partida, o que confirma que declara fuera de el.
+  contingente: {
+    numeroOrden: { type: String, match: /^\d{6}$/ },
+    medida: { type: String, match: /^\d{3}$/ },
+    fueraDeContingente: Boolean
+  },
   aeatTariff: {
     fechaConsulta: String,
     areaGeografica: String,

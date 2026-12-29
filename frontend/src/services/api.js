@@ -179,6 +179,9 @@ export const expeditionsAPI = {
   // Documentos de la casilla 44 de una partida (sustituye la lista entera).
   setDocumentosC44: (id, goodId, documentos) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/documentos-c44`, { documentos }),
   // Partidas que exigen certificado de deforestacion (EUDR) y opciones para cumplirlo.
+  // Contingentes, derechos adicionales y pais de fusion del acero por partida.
+  getContingentes: (id) => api.get(`/api/expeditions/${seg(id)}/contingentes`),
+  setContingente: (id, goodId, eleccion) => api.put(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/contingente`, eleccion),
   getDeforestacion: (id) => api.get(`/api/expeditions/${seg(id)}/deforestacion`),
   applyAeatRates: (id, goodId, medida, grupo) => api.post(`/api/expeditions/${seg(id)}/goods/${seg(goodId)}/aeat-rates`, medida ? { medida, ...(grupo ? { grupo } : {}) } : {}),
   delete: (id) => api.delete(`/api/expeditions/${seg(id)}`),

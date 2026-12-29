@@ -777,6 +777,16 @@
       "CIM": "Declaração de expedição ferroviária (CIM)"
     },
     "h1Guarantee": "Garantia declarada: {{grn}}",
+    "quota": {
+      "title": "Contingente e salvaguarda",
+      "choose": "Número de ordem do contingente",
+      "placeholder": "Por escolher",
+      "placeholderRequired": "Escolha o contingente (obrigatório)",
+      "option": "{{orden}} · {{derecho}} · preferência {{preferencia}} · {{origen}}",
+      "outside": "Declarar fora do contingente e pagar o direito adicional",
+      "balance": "Saldo publicado: {{cantidad}} {{unidad}} (consultado em {{fecha}}). Não garante a atribuição.",
+      "error": "Não foi possível guardar o contingente"
+    },
     "deforestation": {
       "title": "Certificado de desflorestação (EUDR)",
       "required": "A alfândega não aceita a declaração desta adição sem um certificado do Regulamento (UE) 2023/1115. Escolha a situação da mercadoria.",

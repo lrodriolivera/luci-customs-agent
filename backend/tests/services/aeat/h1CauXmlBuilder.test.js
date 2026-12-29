@@ -101,6 +101,19 @@ describe('buildH1CauXML: esquema oficial', () => {
     expect(validar(xml)).toBeNull();
   });
 
+  siHayXmllint('contingente, origen preferencial y dos derechos A00 validan, con el contingente antes del código', () => {
+    const base = declaracion();
+    const [partida] = base.envio.partidas;
+    const a00 = (tipoImpositivo) => ({ tipo: 'A00', medioDePago: 'E', bases: [{ tipoImpositivo, importe: 1000, cuota: 10 * tipoImpositivo }] });
+    const xml = buildH1CauXML(declaracion({
+      envio: { ...base.envio, partidas: [{ ...partida, numeroContingente: '090255', preferencia: '320', origenPreferencial: 'JP', tributos: [a00(0), a00(50)] }] }
+    }));
+    expect(validar(xml)).toBeNull();
+    expect(xml.indexOf('<quotaOrderNumber>090255')).toBeGreaterThan(0);
+    expect(xml.indexOf('<quotaOrderNumber>090255')).toBeLessThan(xml.indexOf('<CommodityCode>'));
+    expect(xml.match(/<taxType>A00</g)).toHaveLength(2);
+  });
+
   siHayXmllint('el esquema detecta un dato mal formado (la prueba no es complaciente)', () => {
     const xml = buildH1CauXML(declaracion({ aduanaImportacion: '002801' }));
     expect(validar(xml)).toMatch(/referenceNumber/);

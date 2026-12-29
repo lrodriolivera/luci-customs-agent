@@ -20,6 +20,7 @@ const { MODOS_ACTIVACION } = require('./h1CauActivacion');
 const { separarDocumentosC44 } = require('./documentosC44');
 const { comprobarLoQueLuciNoDeclara } = require('./h1NoGestionado');
 const { comprobarDeforestacion } = require('../taric/deforestacion/exigencia');
+const { evaluarContingente } = require('../taric/contingentes/exigencia');
 const { comprobarDerechoPorPeso } = require('./derechoPorPesoH1');
 const { impuestoEspecialEnH1 } = require('./impuestoEspecial');
 const { plasticoEnH1, comprobarLimite5kg } = require('./plasticoEnH1');
@@ -30,6 +31,11 @@ const {
 } = require('./h1CauReglas');
 
 // Medios de pago que obligan a declarar garantia con regimen 40 (regla C0616).
+// C0616 (Reglas de importacion CAU v4.11): garantia obligatoria con estos regimenes, sea cual sea el pago.
+const REGIMENES_CON_GARANTIA = new Set(['44', '46', '48']);
+const REGIMENES_ESPECIALES = new Set(['44', '46', '48', '51', '53']);
+// C0699: la v4.11, que la exige tambien con las preferencias 4xx, rige en produccion desde el 13/1/2027; en PRE, ya.
+const ORIGEN_PREFERENCIAL_4XX_DESDE = new Date('2027-01-12T23:00:00Z');
 const PAGOS_CON_GARANTIA = new Set(['O', 'R', 'S', 'T', 'U', 'V', 'G']);
 // Tipos de garantia que llevan GRN (regla C0648).
 const GARANTIAS_CON_GRN = new Set(['0', '1', '2', '4']);
@@ -167,6 +173,10 @@ function partes(expedition, declarante, faltan) {
       representante: { id: idAgente, estado: '2', contacto: contactoDe(declarante?.contact, faltan, 'del representante') }
     };
   }
+  const solicitado = regimenDelExpediente(expedition.declaration).slice(0, 2);
+  if (forma !== '1' && idAgente !== idImportador && REGIMENES_ESPECIALES.has(solicitado)) {
+    faltan.push(`forma de representación: con el régimen ${solicitado} la AEAT no admite la indirecta (regla ESR0521); usa la directa`);
+  }
   return {
     forma,
     importador: { id: idImportador },
@@ -175,14 +185,15 @@ function partes(expedition, declarante, faltan) {
   };
 }
 
-/** Garantia segun el medio de pago: solo es obligatoria con pago aplazado (C0616). */
+/** Garantia segun el medio de pago (aplazado) y el regimen solicitado (C0616). */
 function garantiasDe(pago, faltan) {
-  const { medio, grn, tipoGarantia = '1' } = pago;
+  const { medio, grn, tipoGarantia = '1', solicitado } = pago;
+  const porRegimen = REGIMENES_CON_GARANTIA.has(solicitado);
   // Con pago previo al levante (A) no se declara garantia aunque la agencia
   // tenga una configurada: se mostraba «A» junto a una garantia (UAT 16/Nov/2026).
-  if (!PAGOS_CON_GARANTIA.has(medio)) return [];
+  if (!porRegimen && !PAGOS_CON_GARANTIA.has(medio)) return [];
   if (GARANTIAS_CON_GRN.has(String(tipoGarantia)) && !texto(grn)) {
-    faltan.push(`número de garantía (GRN): es obligatorio con el medio de pago «${medio}»`);
+    faltan.push(`número de garantía (GRN): es obligatorio con ${porRegimen ? `el régimen ${solicitado}` : `el medio de pago «${medio}»`}`);
     return [];
   }
   return [{ tipo: String(tipoGarantia), referencias: [{ grn: texto(grn) }] }];
@@ -263,7 +274,8 @@ const sinPrecedente = (p) => !p || p === '00';
  *    (21155, 21104).
  */
 function avisosDelRegimen(regimen, adicional, n, faltan) {
-  if (/^9/.test(String(adicional || ''))) {
+  // 9CO en solitario no lleva esa autorizacion (separata 37, regla 5545).
+  if (/^9/.test(String(adicional || '')) && String(adicional).toUpperCase() !== '9CO') {
     faltan.push(`autorización de declaración simplificada (C512) para el régimen adicional ${String(adicional).toUpperCase()} de la partida ${n}: LUCI aún no la declara; usa otro adicional o presenta este H1 fuera de LUCI`);
   }
   const precedente = String(regimen || '').slice(2, 4);
@@ -294,11 +306,17 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   // Valor estadistico: el de la frontera de la UE (factura + flete y seguro hasta
   // la UE − transporte posterior), sin los demas ajustes (canones, comisiones…).
   const valorFrontera = redondear(valorEuros + importeDe(CODIGO_AJUSTE) - importeDe(CODIGO_TRANSPORTE_TRAS_LA_ENTRADA));
+  // Con contingente, el derecho y la preferencia son los de su medida; fuera de el
+  // puede haber derechos adicionales (50 % del acero), que van en otro tributo A00.
+  const { contingente, adicionales: derechosAdicionales, problemas: delContingente } = evaluarContingente(expedition, good, contexto.contingentes?.[indice], { valorEuros: valorAduana });
+  delContingente.forEach((p) => faltan.push(`partida ${n}: ${p}`));
   // El aviso del derecho por peso ya explica por que no hay tipo: no se piden las dos cosas.
-  const porPeso = comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
-  const tipoArancel = porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
+  const porPeso = !contingente && comprobarDerechoPorPeso(good, contexto.derechosNoPorcentuales?.[codigo], { n, valorAduana, preferencia: expedition.declaration?.preference }, faltan);
+  const tipoArancel = contingente ? contingente.porcentaje || 0 : porPeso ? good.dutyRate || 0 : tipoArancelDe(good, n, faltan);
   const tipoIva = good.vatRate ?? 21;
-  const arancel = redondear(valorAduana * tipoArancel / 100);
+  const lineasDeArancel = [tipoArancel, ...derechosAdicionales.map((a) => a.porcentaje)]
+    .map((tipoImpositivo) => ({ tipoImpositivo, importe: valorAduana, cuota: redondear(valorAduana * tipoImpositivo / 100) }));
+  const arancel = redondear(lineasDeArancel.reduce((s, l) => s + l.cuota, 0));
   // Base del IVA = valor en aduana (ya sin el BA) + arancel. El transporte
   // deducido NO se vuelve a sumar: asi liquida la AEAT. Comprobado en PRE el
   // 16/11/2026 (DAP 10.000 EUR, BA 1.000: B00 10.080 / 2.116,80; MRN
@@ -323,6 +341,7 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
   const adicional = String(expedition.declaration?.additionalProcedure || '');
   avisosDelRegimen(regimenDelExpediente(expedition.declaration), adicional, n, faltan);
   comprobarDestinoFinal(expedition.declaration, good, n, faltan);
+  const preferencia = contingente ? contingente.preferencia : preferenciaDeLaPartida(expedition.declaration, good, n, faltan);
   const descripcion = texto(good.descriptionEs) || texto(good.description);
   comprobarDescripcion(descripcion, n, faltan);
   comprobarDeforestacion(expedition, good, indice, contexto.deforestacion, contexto.fecha, faltan);
@@ -344,6 +363,8 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
       ]
     },
     origen: texto(good.originCountry)?.toUpperCase(),
+    ...(/^[23]/.test(preferencia) || (/^4/.test(preferencia) && contexto.admiteOrigen4xx) ? { origenPreferencial: texto(good.originCountry)?.toUpperCase() } : {}),
+    ...(contingente ? { numeroContingente: contingente.numeroOrden } : {}),
     descripcion,
     codigo: {
       sa6: codigo.slice(0, 6), nc2: codigo.slice(6, 8), taric2: codigo.slice(8, 10),
@@ -354,9 +375,9 @@ function partidaDe(expedition, good, indice, contexto, faltan) {
     // El importe de factura va en la divisa de la factura; las bases, en euros.
     // Una divisa sin tipo del BCE se declara en euros (el contravalor).
     importeFactura: contexto.cambio.sinTipoBce ? valorEuros : valor,
-    preferencia: preferenciaDeLaPartida(expedition.declaration, good, n, faltan),
+    preferencia,
     tributos: [
-      { tipo: 'A00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoArancel, importe: valorAduana, cuota: arancel }] },
+      ...lineasDeArancel.map((linea) => ({ tipo: 'A00', medioDePago: contexto.medioDePago, bases: [linea] })),
       ...(ie.tributo ? [ie.tributo] : []),
       ...(plastico.tributo ? [plastico.tributo] : []),
       { tipo: 'B00', medioDePago: contexto.medioDePago, bases: [{ tipoImpositivo: tipoIva, importe: baseIva, cuota: redondear(baseIva * tipoIva / 100) }] }
@@ -385,7 +406,7 @@ function garantiasDelH1(expedition, tenant, faltan = []) {
   const decl = expedition.declaration || {};
   const config = tenant?.customsConfig || {};
   const medio = String(decl.paymentMethod || config.medioDePago || 'A').toUpperCase();
-  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia }, faltan) };
+  return { medio, garantias: garantiasDe({ medio, grn: decl.guaranteeGRN || config.garantiaGRN, tipoGarantia: config.tipoGarantia, solicitado: regimenDelExpediente(decl).slice(0, 2) }, faltan) };
 }
 
 /** Garantia que se declara, para enseñarla: null si no se declara o falta. */
@@ -401,7 +422,7 @@ function garantiaDeclarada(expedition, tenant) {
  * @returns {object} datos para `buildH1CauXML`
  * @throws {ErrorValidacion} 422 con `faltan`: lo que hay que completar
  */
-function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {}, deforestacion = [] } = {}) {
+function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos = {}, tenant, mensajeId, lrn, fecha = new Date(), test = true, predeclaracion = null, unidadesExigidas = {}, derechosNoPorcentuales = {}, deforestacion = [], contingentes = [] } = {}) {
   // Predeclaracion (tipo D): la activa la aduana cuando la sumaria este activa, o el operador con CC432A.
   if (predeclaracion && !MODOS_ACTIVACION.includes(predeclaracion)) {
     throw new ErrorValidacion(`El modo de activación de la predeclaración debe ser ${MODOS_ACTIVACION.join(' u ')}`, { code: 'MODO_ACTIVACION_NO_VALIDO' });
@@ -446,7 +467,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   if (personas.forma !== '1' && !(ambito in AMBITOS_AUTORIZACION)) faltan.push('tipo de autorización de despacho (global, OCRE u OSRE)');
 
   const numeros = goods.map((_, i) => i + 1);
-  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, fecha };
+  const contexto = { cambio: tipoCambio, medioDePago, factura, ajustes: ajustesPorPartida(expedition, tipoCambio, cambiosGastos, faltan), unidadesExigidas, derechosNoPorcentuales, deforestacion, contingentes, fecha, admiteOrigen4xx: test || fecha >= ORIGEN_PREFERENCIAL_4XX_DESDE };
   const datos = {
     mensaje: { id: mensajeId, fecha, test },
     operacion: 'A',

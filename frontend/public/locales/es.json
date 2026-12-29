@@ -777,6 +777,16 @@
       "CIM": "Carta de porte ferroviaria (CIM)"
     },
     "h1Guarantee": "Garantía que se declara: {{grn}}",
+    "quota": {
+      "title": "Contingente y salvaguardia",
+      "choose": "Número de orden del contingente",
+      "placeholder": "Sin elegir",
+      "placeholderRequired": "Elige el contingente (obligatorio)",
+      "option": "{{orden}} · {{derecho}} · preferencia {{preferencia}} · {{origen}}",
+      "outside": "Declarar fuera de contingente y pagar el derecho adicional",
+      "balance": "Saldo publicado: {{cantidad}} {{unidad}} (consultado el {{fecha}}). No garantiza la asignación.",
+      "error": "No se pudo guardar el contingente"
+    },
     "deforestation": {
       "title": "Certificado de deforestación (EUDR)",
       "required": "La AEAT no admite la declaración de esta partida sin un certificado del Reglamento (UE) 2023/1115. Elige la situación de tu mercancía.",
