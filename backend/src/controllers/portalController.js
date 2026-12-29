@@ -594,8 +594,28 @@ const aiEnhancedChat = async (req, res) => {
       });
     }
 
-    // Obtener historial de conversación
-    const conversationHistory = await ChatMessage.getConversation(expedition._id, 10);
+    // getConversation devuelve lo mas reciente primero; la IA necesita el orden en que
+    // se hablo. Se lee antes de guardar el mensaje actual, que va aparte en el prompt.
+    const conversationHistory = [...await ChatMessage.getConversation(expedition._id, 10)].reverse();
+
+    // El mensaje del cliente se guarda antes de llamar a la IA: si esta falla, el agente lo ve igual.
+    const clientMessage = new ChatMessage({
+      expedition: expedition._id,
+      sender: 'client',
+      senderInfo: {
+        name: expedition.client?.companyName,
+        email: expedition.client?.contact?.email
+      },
+      content: message,
+      messageType: 'text'
+    });
+    await clientMessage.save();
+    expedition.timeline.push({
+      action: 'chat_message',
+      description: 'El cliente envió un mensaje en el portal',
+      performedBy: 'client'
+    });
+    await expedition.save();
 
     // Perfil del cliente
     const clientProfile = {
@@ -613,19 +633,6 @@ const aiEnhancedChat = async (req, res) => {
       clientProfile
     );
     const processingTime = Date.now() - startTime;
-
-    // Guardar mensaje del cliente
-    const clientMessage = new ChatMessage({
-      expedition: expedition._id,
-      sender: 'client',
-      senderInfo: {
-        name: expedition.client?.companyName,
-        email: expedition.client?.contact?.email
-      },
-      content: message,
-      messageType: 'text'
-    });
-    await clientMessage.save();
 
     // Guardar respuesta de LUCI
     const luciMessage = new ChatMessage({
