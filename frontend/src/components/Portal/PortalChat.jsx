@@ -18,7 +18,7 @@ export default function PortalChat() {
     const fetchMessages = async () => {
       try {
         const response = await portalAPI.getMessages(token)
-        setMessages(response.data.messages || [])
+        setMessages(response.data?.data?.messages || [])
       } catch (error) {
         console.error('Error fetching messages:', error)
       } finally {
@@ -73,10 +73,9 @@ export default function PortalChat() {
         timestamp: new Date().toISOString()
       }
 
+      // El servidor ya ha guardado la pregunta y la respuesta: volver a enviarla la
+      // duplicaba y generaba una segunda respuesta.
       setMessages(prev => [...prev, aiMessage])
-
-      // Also save to portal messages
-      await portalAPI.sendMessage(token, newMessage)
     } catch (error) {
       console.error('Error sending message:', error)
       const errorMessage = {
@@ -191,7 +190,7 @@ export default function PortalChat() {
                       )}
                     </div>
                     <p className={`text-xs text-gray-400 mt-1 ${msg.sender === 'client' ? 'text-right' : ''}`}>
-                      {new Date(msg.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(msg.timestamp || msg.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                 </div>

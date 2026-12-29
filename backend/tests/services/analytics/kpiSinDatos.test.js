@@ -6,7 +6,7 @@
 jest.mock('../../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../../src/services/aiService', () => ({
   analyzeWithLuci: jest.fn(),
-  analyzeKPIDeviations: jest.fn().mockResolvedValue({ summary: 'ok' })
+  resumirKPIs: jest.fn().mockResolvedValue({ summary: 'ok' })
 }));
 
 const aiService = require('../../../src/services/aiService');
@@ -95,7 +95,7 @@ describe('getAllKPIs / dashboard', () => {
     expect(r.data.kpisCalculados).toBe(0);
     expect(r.data.kpisTotal).toBe(16);
     expect(r.data.luciAnalysis).toBeNull();
-    expect(aiService.analyzeKPIDeviations).not.toHaveBeenCalled();
+    expect(aiService.resumirKPIs).not.toHaveBeenCalled();
     expect(r.data.alerts).toEqual([]);
   });
 

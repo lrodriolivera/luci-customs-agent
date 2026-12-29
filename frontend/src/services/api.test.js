@@ -1585,39 +1585,14 @@ describe('api.js — communicationsAPI', () => {
 })
 
 describe('api.js — integrationsAPI', () => {
-  it('integrationsAPI.getStatus llama a GET /api/integrations/status', async () => {
+  it('list y testConnectivity llaman a sus rutas', async () => {
     const api = await import('./api.js')
 
-    await api.integrationsAPI.getStatus()
+    await api.integrationsAPI.list()
+    await api.integrationsAPI.testConnectivity('AEAT')
 
-    expect(mockApi.get).toHaveBeenCalledWith('/api/integrations/status')
-  })
-
-  it('integrationsAPI.vua.submitDocument llama a POST', async () => {
-    const api = await import('./api.js')
-
-    const data = { document: 'doc123' }
-    await api.integrationsAPI.vua.submitDocument(data)
-
-    expect(mockApi.post).toHaveBeenCalledWith('/api/integrations/vua/submit', data)
-  })
-
-  it('integrationsAPI.traces.createCHED llama a POST', async () => {
-    const api = await import('./api.js')
-
-    const data = { type: 'CHED-P' }
-    await api.integrationsAPI.traces.createCHED(data)
-
-    expect(mockApi.post).toHaveBeenCalledWith('/api/integrations/traces/ched', data)
-  })
-
-  it('integrationsAPI.ncts.createDeclaration llama a POST', async () => {
-    const api = await import('./api.js')
-
-    const data = { transitType: 'T1' }
-    await api.integrationsAPI.ncts.createDeclaration(data)
-
-    expect(mockApi.post).toHaveBeenCalledWith('/api/integrations/ncts/declaration', data)
+    expect(mockApi.get).toHaveBeenCalledWith('/api/integrations')
+    expect(mockApi.get).toHaveBeenCalledWith('/api/integrations/AEAT/test')
   })
 })
 

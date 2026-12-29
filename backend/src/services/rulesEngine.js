@@ -18,6 +18,7 @@ const preferencesService = require('./preferencesService');
 const { sinFitosanitario } = require('./paraduanero/reglasImportacion');
 const { evaluarRestricciones, sancionDePais } = require('./restriccionesOperacion');
 const { paisesDelGrupoSpg } = require('./taric/gruposSpg');
+const { ACUERDOS_UE } = require('./preferencias/acuerdosUe');
 
 // Tratados de Libre Comercio y Preferencias - Ref: TARIC S.A.U. Oct 2023 + actualizaciones 2024-2026
 // Fuente: Sede AEAT, EUR-Lex, BOE
@@ -39,7 +40,8 @@ const FTA_AGREEMENTS = {
   'EU-Ecuador':       { countries: ['EC'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Egypt':         { countries: ['EG'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Georgia':       { countries: ['GE'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
-  'EU-Ghana':         { countries: ['GH'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific' },
+  // Desde el 20-8-2023, exportador registrado (DOUE C 245 de 12-7-2023)
+  'EU-Ghana':         { countries: ['GH'], type: 'bilateral', proofImport: 'REX', proofExport: 'REX', origin_rules: 'product_specific' },
   'EU-Israel':        { countries: ['IL'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'EU-Jordan':        { countries: ['JO'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   'JEFTA':            { countries: ['JP'], type: 'fta', proofImport: 'DeclaracionOrigen', proofExport: 'DeclaracionOrigen', origin_rules: 'product_specific' },
@@ -71,6 +73,11 @@ const FTA_AGREEMENTS = {
   'EU-Vietnam':       { countries: ['VN'], type: 'fta', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific' },
   // Centroamerica
   'EU-CentralAmerica': { countries: ['GT', 'HN', 'NI', 'SV', 'CR', 'PA'], type: 'fta', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
+  'EU-CARIFORUM':     { countries: ACUERDOS_UE['EU-CARIFORUM'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
+  'EU-ESA':           { countries: ACUERDOS_UE['EU-ESA'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'REX', origin_rules: 'product_specific' },
+  'EU-ESA-REX':       { countries: ACUERDOS_UE['EU-ESA-REX'].countries, type: 'bilateral', proofImport: 'REX', proofExport: 'REX', origin_rules: 'product_specific' },
+  'EU-Pacific':       { countries: ACUERDOS_UE['EU-PACIFIC'].countries, type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
+  'EU-Faroe':         { countries: ['FO'], type: 'bilateral', proofImport: 'EUR.1', proofExport: 'EUR.1', origin_rules: 'product_specific' },
   // San Marino
   'EU-SanMarino':     { countries: ['SM'], type: 'customs_union', proofImport: 'T2L', proofExport: 'T2L', origin_rules: 'customs_union' },
   // Acuerdo Interino de Comercio UE-Mercosur: aplicacion provisional desde el 1-5-2026
@@ -824,30 +831,12 @@ class RulesEngine {
         agreements.push({
           name,
           type: agreement.type,
-          certificate: this.getCertificateType(agreement.type)
+          certificate: agreement.proofImport
         });
       }
     }
 
     return agreements;
-  }
-
-  /**
-   * Certificado de origen caracteristico segun el tipo de acuerdo.
-   * Coherente con los proofImport de FTA_AGREEMENTS: bilateral usa EUR.1,
-   * las FTA modernas declaracion de origen, GSP/EBA el sistema REX y las
-   * uniones aduaneras ATR (o T2L para libre circulacion).
-   */
-  getCertificateType(type) {
-    const certByType = {
-      bilateral: 'EUR.1',
-      fta: 'DeclaracionOrigen',
-      gsp: 'REX',
-      gsp_plus: 'REX',
-      eba: 'REX',
-      customs_union: 'ATR'
-    };
-    return certByType[type] || 'EUR.1';
   }
 
   /**

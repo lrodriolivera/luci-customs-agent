@@ -26,8 +26,6 @@ export default function PreferencesCalculator() {
     originCountry: 'CA',
     taricCode: '',
     customsValue: '',
-    certificate: '',
-    declarationOnOrigin: false,
     exporterType: 'normal',
     rexNumber: '',
     authorizedExporterNumber: ''
@@ -45,7 +43,7 @@ export default function PreferencesCalculator() {
     e.preventDefault()
 
     if (!formData.originCountry || !formData.taricCode) {
-      toast.error('Complete pais de origen y codigo TARIC')
+      toast.error('Complete el país de origen y el código TARIC')
       return
     }
 
@@ -77,6 +75,7 @@ export default function PreferencesCalculator() {
           proofValidity: eligibility.recommended?.proofValidity || eligibility.agreements[0]?.proofValidity || null,
           // Umbral a partir del cual el acuerdo exige un exportador acreditado (SPG, Corea).
           exporterThreshold: eligibility.recommended?.exporterThreshold || eligibility.agreements[0]?.exporterThreshold || null,
+          isCustomsUnion: (eligibility.recommended?.type || eligibility.agreements[0]?.type) === 'CU',
           exporterNote: eligibility.recommended?.exporterNote || eligibility.agreements[0]?.exporterNote || null,
           // El arancel NMF y el preferencial vienen del backend o no se muestran. Aqui
           // habia `standard: 0.125` fijo ("Default standard rate"): un arancel del 12,5%
@@ -90,9 +89,6 @@ export default function PreferencesCalculator() {
           preferenceMeasure: eligibility.preferenceMeasure ?? null,
           aeatAvailable: eligibility.aeatAvailable === true,
           noAeatPreference: (eligibility.warnings || []).some(w => w.code === 'SIN_PREFERENCIA_AEAT'),
-          originRules: eligibility.agreements[0]?.conditions?.find(c => c.type === 'rvc') ?
-            { regionalValueContent: 0.45, tolerance: 0.10 } :
-            { general: 'Product-specific rules', tolerance: 0.10, regionalValueContent: 0.45 },
           savings: eligibility.savings,
           requirements: eligibility.requirements,
           warnings: eligibility.warnings
@@ -125,7 +121,7 @@ export default function PreferencesCalculator() {
     e.preventDefault()
 
     if (!certData.type || !certData.issuedDate) {
-      toast.error('Complete tipo y fecha de emision')
+      toast.error('Complete el tipo y la fecha de emisión')
       return
     }
 
@@ -138,7 +134,7 @@ export default function PreferencesCalculator() {
       if (response.data.success) {
         setCertValidation(response.data.data)
         if (response.data.data.valid) {
-          toast.success('Certificado valido')
+          toast.success('Certificado válido')
         } else {
           toast.error('Certificado con problemas')
         }
@@ -154,21 +150,6 @@ export default function PreferencesCalculator() {
   }
 
   const countries = countriesGrouped.flatMap(g => g.countries.map(c => ({ code: c.code, name: c.label || c.name })))
-
-  // Codigos alineados con los `validTypes` del backend ('EUR.1', 'EUR-MED',
-  // 'Form A', 'Statement on Origin', 'ATR'), como ya lo estaba el formulario de
-  // validacion. OJO: hoy `formData.certificate` NO se envia a ningun endpoint
-  // -`checkEligibility` solo manda originCountry y goods-, asi que este desplegable
-  // no tiene efecto sobre el resultado. Se dejan los codigos correctos para que el
-  // dia que se use no haya que descubrir el desajuste.
-  const certificates = [
-    { code: 'EUR.1', name: 'EUR.1 - Certificado de circulación' },
-    { code: 'EUR-MED', name: 'EUR-MED - Certificado paneuromediterráneo' },
-    { code: 'Form A', name: 'Form A - Sistema Preferencias Generalizadas' },
-    { code: 'ATR', name: 'ATR - Tránsito Union Aduanera Turquía' },
-    { code: 'Statement on Origin', name: 'Statement on Origin - Declaración en factura' },
-    { code: 'NONE', name: 'Sin certificado' }
-  ]
 
   // La preferencia existe, pero no se puede pedir: el envio supera el umbral y el
   // exportador no tiene la acreditacion que exige el acuerdo.
@@ -293,37 +274,6 @@ export default function PreferencesCalculator() {
               <p className="text-xs text-gray-500 mt-1">Para calcular ahorro potencial</p>
             </div>
 
-            {/* Certificado de origen */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Certificado de Origen Disponible
-              </label>
-              <select
-                value={formData.certificate}
-                onChange={(e) => setFormData({ ...formData, certificate: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500"
-              >
-                <option value="">-- Seleccione --</option>
-                {certificates.map(c => (
-                  <option key={c.code} value={c.code}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Declaración en factura */}
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="declarationOnOrigin"
-                checked={formData.declarationOnOrigin}
-                onChange={(e) => setFormData({ ...formData, declarationOnOrigin: e.target.checked })}
-                className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-              />
-              <label htmlFor="declarationOnOrigin" className="ml-2 block text-sm text-gray-700">
-                Incluye declaración de origen en factura
-              </label>
-            </div>
-
             {/* Tipo de Exportador */}
             <div className="border-t border-gray-200 pt-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -334,22 +284,22 @@ export default function PreferencesCalculator() {
                 onChange={(e) => setFormData({ ...formData, exporterType: e.target.value, rexNumber: '', authorizedExporterNumber: '' })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500"
               >
-                <option value="normal">Normal (sin acreditacion)</option>
+                <option value="normal">Normal (sin acreditación)</option>
                 <option value="authorized">Exportador Autorizado (EA)</option>
                 <option value="rex">Exportador Registrado (REX)</option>
               </select>
               <p className="text-xs text-gray-500 mt-1">
-                {formData.exporterType === 'authorized' && 'Habilitado para emitir declaraciones en factura sin limite de valor'}
+                {formData.exporterType === 'authorized' && 'Habilitado para emitir declaraciones en factura sin límite de valor'}
                 {formData.exporterType === 'rex' && 'Registrado en sistema REX para certificar origen en SPG/acuerdos modernos'}
-                {formData.exporterType === 'normal' && 'Puede usar declaracion en factura solo hasta 6.000 EUR'}
+                {formData.exporterType === 'normal' && 'Puede usar declaración en factura solo hasta 6.000 EUR'}
               </p>
             </div>
 
-            {/* Numero REX - solo si exportador REX */}
+            {/* Número REX - solo si exportador REX */}
             {formData.exporterType === 'rex' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Numero REX
+                  Número REX
                 </label>
                 <input
                   type="text"
@@ -358,7 +308,7 @@ export default function PreferencesCalculator() {
                   placeholder="ej. REREG/2026/12345"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500"
                 />
-                <p className="text-xs text-gray-500 mt-1">Numero de registro en el sistema REX de la UE</p>
+                <p className="text-xs text-gray-500 mt-1">Número de registro en el sistema REX de la UE</p>
               </div>
             )}
 
@@ -366,7 +316,7 @@ export default function PreferencesCalculator() {
             {formData.exporterType === 'authorized' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Numero de Autorizacion
+                  Número de Autorización
                 </label>
                 <input
                   type="text"
@@ -375,7 +325,7 @@ export default function PreferencesCalculator() {
                   placeholder="ej. ES/001/2026"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500"
                 />
-                <p className="text-xs text-gray-500 mt-1">Numero de autorizacion de exportador autorizado</p>
+                <p className="text-xs text-gray-500 mt-1">Número de autorización de exportador autorizado</p>
               </div>
             )}
 
@@ -384,8 +334,8 @@ export default function PreferencesCalculator() {
               <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
                 <p className="text-xs font-medium text-purple-800">
                   {formData.exporterType === 'rex'
-                    ? 'Certificado valido: Declaracion de origen en factura (Statement on Origin) - sin limite de valor. Aplicable a SPG, CETA, JEFTA, EU-Vietnam y acuerdos modernos.'
-                    : 'Certificado valido: Declaracion de origen en factura (EUR.1 no necesario) - sin limite de valor. Aplicable a acuerdos bilaterales y Pan-Euro-Med.'}
+                    ? 'Certificado válido: Declaración de origen en factura (Statement on Origin) - sin límite de valor. Aplicable a SPG, CETA, JEFTA, EU-Vietnam y acuerdos modernos.'
+                    : 'Certificado válido: Declaración de origen en factura (EUR.1 no necesario) - sin límite de valor. Aplicable a acuerdos bilaterales y Pan-Euro-Med.'}
                 </p>
               </div>
             )}
@@ -395,7 +345,7 @@ export default function PreferencesCalculator() {
                 <div className="flex items-start gap-2">
                   <ExclamationTriangleIcon className="h-4 w-4 text-yellow-600 flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-yellow-800">
-                    Para envios superiores a 6.000 EUR, un exportador normal necesita EUR.1 emitido por aduanas del pais exportador. Solo exportadores Autorizados o REX pueden usar declaracion en factura sin limite.
+                    Para envíos superiores a 6.000 EUR, un exportador normal necesita EUR.1 emitido por aduanas del país exportador. Solo exportadores Autorizados o REX pueden usar declaración en factura sin límite.
                   </p>
                 </div>
               </div>
@@ -552,38 +502,24 @@ export default function PreferencesCalculator() {
                 </div>
               )}
 
-              {/* Requisitos */}
-              {result.originRules && (
+              {/* La regla depende del producto y del acuerdo: LUCI no la tiene. Aqui salia
+                  un 45 % de valor regional y un 10 % de tolerancia, iguales para todo. */}
+              {result.available && !result.isCustomsUnion && (
                 <div className="bg-white rounded-lg shadow-md p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                    Reglas de Origen
-                  </h3>
-                  <div className="space-y-3">
-                    {result.originRules.general && (
-                      <div className="p-3 bg-gray-50 rounded-md">
-                        <p className="text-sm font-medium text-gray-700">Regla General:</p>
-                        <p className="text-sm text-gray-600">{result.originRules.general}</p>
-                      </div>
-                    )}
-                    {result.originRules.tolerance && (
-                      <div className="p-3 bg-gray-50 rounded-md">
-                        <p className="text-sm font-medium text-gray-700">Tolerancia:</p>
-                        <p className="text-sm text-gray-600">{(result.originRules.tolerance * 100).toFixed(0)}% de materiales no originarios permitido</p>
-                      </div>
-                    )}
-                    {result.originRules.regionalValueContent && (
-                      <div className="p-3 bg-gray-50 rounded-md">
-                        <p className="text-sm font-medium text-gray-700">Contenido de Valor Regional (RVC):</p>
-                        <p className="text-sm text-gray-600">Mínimo {(result.originRules.regionalValueContent * 100).toFixed(0)}% de valor agregado</p>
-                      </div>
-                    )}
-                    {result.originRules.cumulation && result.originRules.cumulation.length > 0 && (
-                      <div className="p-3 bg-gray-50 rounded-md">
-                        <p className="text-sm font-medium text-gray-700">Acumulación Permitida:</p>
-                        <p className="text-sm text-gray-600">{result.originRules.cumulation.join(', ')}</p>
-                      </div>
-                    )}
-                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Reglas de Origen</h3>
+                  <p className="text-sm text-gray-600">
+                    Que el país tenga acuerdo no basta: el producto debe cumplir la regla de origen de su
+                    partida en el protocolo del acuerdo. LUCI no la comprueba; consúltela en{' '}
+                    <a
+                      href="https://trade.ec.europa.eu/access-to-markets/es/home"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-purple-700 underline"
+                    >
+                      Access2Markets
+                    </a>{' '}
+                    y pida al exportador que la acredite.
+                  </p>
                 </div>
               )}
 
@@ -592,7 +528,7 @@ export default function PreferencesCalculator() {
                 <div className="bg-white rounded-lg shadow-md p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <DocumentCheckIcon className="h-6 w-6 mr-2 text-purple-600" />
-                    Documentacion Necesaria
+                    Documentación Necesaria
                   </h3>
                   <ul className="space-y-2">
                     {result.proofKind === 'exporter_declaration' ? (
@@ -613,19 +549,18 @@ export default function PreferencesCalculator() {
                             </span>
                           </li>
                         )}
-                        {result.exporterNote && (
-                          <li className="flex items-start">
-                            <span className="text-blue-600 mr-2 flex-shrink-0">i</span>
-                            <span className="text-sm text-gray-500">{result.exporterNote}</span>
-                          </li>
-                        )}
                       </>
+                    ) : result.isCustomsUnion ? (
+                      <li className="flex items-start">
+                        <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
+                        <span className="text-sm text-gray-700"><strong>{result.certificate}</strong></span>
+                      </li>
                     ) : formData.exporterType === 'rex' ? (
                       <>
                         <li className="flex items-start">
                           <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                           <span className="text-sm text-gray-700">
-                            <strong>Declaracion de origen en factura</strong> (Statement on Origin) con numero REX
+                            <strong>Declaración de origen en factura</strong> (Statement on Origin) con número REX
                             {formData.rexNumber && <span className="text-purple-600"> ({formData.rexNumber})</span>}
                           </span>
                         </li>
@@ -639,13 +574,13 @@ export default function PreferencesCalculator() {
                         <li className="flex items-start">
                           <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                           <span className="text-sm text-gray-700">
-                            <strong>Declaracion de origen en factura</strong> con numero de autorizacion
+                            <strong>Declaración de origen en factura</strong> con número de autorización
                             {formData.authorizedExporterNumber && <span className="text-purple-600"> ({formData.authorizedExporterNumber})</span>}
                           </span>
                         </li>
                         <li className="flex items-start">
                           <span className="text-blue-600 mr-2 flex-shrink-0">i</span>
-                          <span className="text-sm text-gray-500">EUR.1 no necesario - exportador autorizado sin limite de valor</span>
+                          <span className="text-sm text-gray-500">EUR.1 no necesario - exportador autorizado sin límite de valor</span>
                         </li>
                       </>
                     ) : (
@@ -654,29 +589,35 @@ export default function PreferencesCalculator() {
                           <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                           <span className="text-sm text-gray-700">
                             {parseFloat(formData.customsValue) > 6000
-                              ? <><strong>{result.certificate}</strong> emitido por autoridad aduanera del pais exportador</>
-                              : <><strong>Declaracion de origen en factura</strong> (envios hasta 6.000 EUR) o <strong>{result.certificate}</strong></>
+                              ? <><strong>{result.certificate}</strong> emitido por autoridad aduanera del país exportador</>
+                              : <><strong>Declaración de origen en factura</strong> (envíos hasta 6.000 EUR) o <strong>{result.certificate}</strong></>
                             }
                           </span>
                         </li>
                       </>
                     )}
+                    {result.exporterNote && (
+                      <li className="flex items-start">
+                        <span className="text-blue-600 mr-2 flex-shrink-0">i</span>
+                        <span className="text-sm text-gray-500">{result.exporterNote}</span>
+                      </li>
+                    )}
                     <li className="flex items-start">
                       <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                       <span className="text-sm text-gray-700">
-                        Factura comercial con declaracion de origen
+                        Factura comercial con declaración de origen
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                       <span className="text-sm text-gray-700">
-                        Documentacion que acredite cumplimiento de reglas de origen
+                        Documentación que acredite cumplimiento de reglas de origen
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                       <span className="text-sm text-gray-700">
-                        Declaracion en DUA con codigo de preferencia arancelaria
+                        Declaración en DUA con código de preferencia arancelaria
                       </span>
                     </li>
                   </ul>
@@ -734,18 +675,17 @@ export default function PreferencesCalculator() {
                   onChange={(e) => setCertData({ ...certData, type: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500"
                 >
-                  <option value="EUR.1">EUR.1 - Certificado de circulacion</option>
+                  <option value="EUR.1">EUR.1 - Certificado de circulación</option>
                   <option value="EUR-MED">EUR-MED - Pan-Euro-Med</option>
-                  <option value="Form A">Form A - GSP</option>
                   <option value="Statement on Origin">Statement on Origin</option>
-                  <option value="ATR">ATR - Union Aduanera Turquia</option>
+                  <option value="ATR">ATR - Unión Aduanera Turquía</option>
                 </select>
               </div>
 
               {/* Numero de certificado */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Numero de Certificado
+                  Número de Certificado
                 </label>
                 <input
                   type="text"
@@ -759,7 +699,7 @@ export default function PreferencesCalculator() {
               {/* Fecha de emision */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Fecha de Emision
+                  Fecha de Emisión
                 </label>
                 <input
                   type="date"
@@ -800,7 +740,7 @@ export default function PreferencesCalculator() {
               {/* Pais de origen */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Pais de Origen (ISO-2)
+                  País de Origen (ISO-2)
                 </label>
                 <input
                   type="text"
@@ -847,7 +787,7 @@ export default function PreferencesCalculator() {
                       <>
                         <ShieldCheckIcon className="h-8 w-8 text-green-600 mr-3" />
                         <div>
-                          <h3 className="text-xl font-bold text-green-900">Certificado Valido</h3>
+                          <h3 className="text-xl font-bold text-green-900">Certificado Válido</h3>
                           <p className="text-sm text-green-700">El certificado cumple los requisitos</p>
                         </div>
                       </>
@@ -855,7 +795,7 @@ export default function PreferencesCalculator() {
                       <>
                         <ExclamationTriangleIcon className="h-8 w-8 text-red-600 mr-3" />
                         <div>
-                          <h3 className="text-xl font-bold text-red-900">Certificado Invalido</h3>
+                          <h3 className="text-xl font-bold text-red-900">Certificado no Válido</h3>
                           <p className="text-sm text-red-700">Se encontraron problemas</p>
                         </div>
                       </>
@@ -946,7 +886,7 @@ export default function PreferencesCalculator() {
                         }`}>
                           {rec.type === 'preference' ? 'Preferencia' :
                            rec.type === 'cumulation' ? 'Acumulacion' :
-                           rec.type === 'documentation' ? 'Documentacion' : rec.type}
+                           rec.type === 'documentation' ? 'Documentación' : rec.type}
                         </span>
                         <p className="mt-2 text-gray-900 font-medium">{rec.action}</p>
                         {rec.description && (
@@ -991,7 +931,7 @@ export default function PreferencesCalculator() {
                 <p className="font-medium mb-1">Sobre la Acumulacion de Origen:</p>
                 <p className="text-xs">
                   La acumulacion permite que materiales originarios de paises dentro de una zona de acumulacion
-                  (como Pan-Euro-Med) sean tratados como originarios del pais exportador. Esto puede ayudar a
+                  (como Pan-Euro-Med) sean tratados como originarios del país exportador. Esto puede ayudar a
                   cumplir reglas de origen cuando los materiales provienen de multiples fuentes.
                 </p>
               </div>

@@ -112,4 +112,31 @@ describe('PortalChat', () => {
     // Lo que escribe el cliente se pinta tal cual
     expect(screen.getByText('- no es lista')).toBeInTheDocument()
   })
+
+  it('envia cada mensaje una sola vez: el servidor ya guarda la pregunta y la respuesta', async () => {
+    await escribirYEnviar('Cuando llega mi mercancia?')
+
+    await screen.findByText('Tu mercancia esta en el puerto de Valencia.')
+    expect(portalAPI.aiEnhancedChat).toHaveBeenCalledTimes(1)
+    expect(portalAPI.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('enseña el historial guardado, con su hora (forma real: data.data.messages y createdAt)', async () => {
+    portalAPI.getMessages.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          messages: [
+            { _id: 'm1', sender: 'client', content: 'Mensaje de ayer', createdAt: '2026-12-28T10:15:00.000Z' },
+            { _id: 'm2', sender: 'luci', content: 'Respuesta de ayer', createdAt: '2026-12-28T10:16:00.000Z' }
+          ]
+        }
+      }
+    })
+    render(<PortalChat />)
+
+    expect(await screen.findByText('Mensaje de ayer')).toBeInTheDocument()
+    expect(screen.getByText('Respuesta de ayer')).toBeInTheDocument()
+    expect(screen.queryByText('Invalid Date')).not.toBeInTheDocument()
+  })
 })

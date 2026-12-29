@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const { escapeRegex } = require('../utils/escapeRegex');
+const { partidasDelProducto } = require('../services/taric/vocabularioComercial');
 /**
  * Restriccion arancelaria por pais de origen.
  *
@@ -305,16 +306,44 @@ const terminosDeBusqueda = (query) => String(query || '')
   .replace(/(^|\s)-+/g, '$1')
   .trim();
 
-TaricCodeSchema.statics.search = function(query, limit = 20) {
-  const terminos = terminosDeBusqueda(query);
-  if (!terminos) return Promise.resolve([]);
-  return this.find(
-    { $text: { $search: terminos }, isActive: true, isLeaf: true },
-    { score: { $meta: 'textScore' } }
-  )
-    .sort({ score: { $meta: 'textScore' } })
-    .limit(limit)
+const DECLARABLE = Object.freeze({ isActive: true, isLeaf: true });
+
+/** Codigos de unas partidas: primero los que comparten mas palabras con la descripcion. */
+async function buscarEnPartidas(modelo, partidas, terminos, limite) {
+  const code = { $in: partidas.map(partida => new RegExp(`^${escapeRegex(partida)}`)) };
+  const conTexto = await buscarPorTexto(modelo, terminos, limite, { code });
+  if (conTexto.length >= limite) return conTexto;
+  const resto = await modelo.find({ ...DECLARABLE, code, _id: { $nin: conTexto.map(c => c._id) } })
+    .sort({ code: 1 })
+    .limit(limite - conTexto.length)
     .lean();
+  return [...conTexto, ...resto];
+}
+
+const buscarPorTexto = (modelo, terminos, limite, filtro = {}) => modelo.find(
+  { ...DECLARABLE, ...filtro, $text: { $search: terminos } },
+  { score: { $meta: 'textScore' } }
+)
+  .sort({ score: { $meta: 'textScore' } })
+  .limit(limite)
+  .lean();
+
+/**
+ * Busqueda por texto. Si la descripcion empieza por un producto conocido («zapatos de
+ * cuero»), la mitad de los resultados son de sus partidas y van delante; el resto, los de
+ * siempre, por si el producto real es otro.
+ */
+TaricCodeSchema.statics.search = async function(query, limit = 20) {
+  const terminos = terminosDeBusqueda(query);
+  if (!terminos) return [];
+
+  const partidas = partidasDelProducto(terminos);
+  const [delProducto, porTexto] = await Promise.all([
+    partidas.length ? buscarEnPartidas(this, partidas, terminos, Math.ceil(limit / 2)) : [],
+    buscarPorTexto(this, terminos, limit)
+  ]);
+  const vistos = new Set(delProducto.map(c => c.code));
+  return [...delProducto, ...porTexto.filter(c => !vistos.has(c.code))].slice(0, limit);
 };
 
 TaricCodeSchema.statics.findByChapter = function(chapter) {

@@ -9,6 +9,7 @@ const logger = require('../config/logger');
 const { consultarArancelIntegrado } = require('./aeat/arancelIntegrado');
 const { tiposAeat, esPreferenciaDirecta } = require('./aeat/contrasteArancel');
 const { paisesDelGrupoSpg } = require('./taric/gruposSpg');
+const { ACUERDOS_UE } = require('./preferencias/acuerdosUe');
 
 // Avisos cuando no hay tipos de la AEAT para calcular el ahorro, segun el motivo.
 const MENSAJES_AEAT = {
@@ -40,6 +41,8 @@ const MESES_VALIDEZ_POR_DEFECTO = 10;
 
 // Base de datos de acuerdos preferenciales (simplificada para demo)
 const PREFERENTIAL_AGREEMENTS = {
+  ...ACUERDOS_UE,
+
   // Acuerdos de Libre Comercio (FTA)
   'EU-UK': {
     name: 'EU-UK Trade and Cooperation Agreement',

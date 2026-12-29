@@ -350,19 +350,6 @@ describe('getApplicableAgreements', () => {
   });
 });
 
-describe('getCertificateType', () => {
-  test('mapea cada tipo de acuerdo a su certificado caracteristico', () => {
-    expect(rulesEngine.getCertificateType('bilateral')).toBe('EUR.1');
-    expect(rulesEngine.getCertificateType('fta')).toBe('DeclaracionOrigen');
-    expect(rulesEngine.getCertificateType('gsp')).toBe('REX');
-    expect(rulesEngine.getCertificateType('customs_union')).toBe('ATR');
-  });
-
-  test('un tipo desconocido cae a EUR.1', () => {
-    expect(rulesEngine.getCertificateType('desconocido')).toBe('EUR.1');
-  });
-});
-
 describe('checkExciseDuty', () => {
   test('delega la deteccion de impuestos especiales en el servicio completo', () => {
     exciseDutiesService.detectExciseProduct.mockReturnValue({ isExcise: true, category: 'alcohol' });

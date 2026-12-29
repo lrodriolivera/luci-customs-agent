@@ -18,7 +18,7 @@ jest.mock('../../../src/services/aiService', () => ({
     recommendations: ['Focus on efficiency'],
     warnings: []
   }),
-  analyzeKPIDeviations: jest.fn()
+  resumirKPIs: jest.fn()
 }));
 
 const aiService = require('../../../src/services/aiService');
@@ -38,7 +38,7 @@ describe('KPI Service', () => {
     jest.clearAllMocks();
     kpiService.limpiarCacheAnalisis();
     // Resetear el mock de aiService antes de cada test
-    aiService.analyzeKPIDeviations.mockResolvedValue({
+    aiService.resumirKPIs.mockResolvedValue({
       overallPerformance: {
         summary: 'Default analysis'
       },
@@ -595,7 +595,7 @@ describe('KPI Service', () => {
 
   describe('getKPIAnalysis - with LUCI analysis', () => {
     test('should include LUCI analysis with overallPerformance shape', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         overallPerformance: {
           summary: 'Performance is excellent'
         },
@@ -627,7 +627,7 @@ describe('KPI Service', () => {
     });
 
     test('should include LUCI analysis with executiveSummary/recommendations shape', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         executiveSummary: 'Overall operations stable',
         recommendations: ['Improve automation', 'Train staff on new procedures'],
         risks: ['Data quality issues', 'System downtime']
@@ -645,7 +645,7 @@ describe('KPI Service', () => {
     });
 
     test('should handle LUCI analysis failure gracefully', async () => {
-      aiService.analyzeKPIDeviations.mockRejectedValue(new Error('AI service unavailable'));
+      aiService.resumirKPIs.mockRejectedValue(new Error('AI service unavailable'));
 
       const result = await kpiService.getKPIAnalysis(undefined, DATOS);
 
@@ -654,7 +654,7 @@ describe('KPI Service', () => {
     });
 
     test('should handle LUCI analysis with complex nested structures', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         overallPerformance: {
           summary: 'Critical issues detected'
         },
@@ -703,7 +703,7 @@ describe('KPI Service', () => {
 
   describe('getKPIDashboard - without critical/warning KPIs', () => {
     test('should handle dashboard when all KPIs are good', async () => {
-      // Mock para devolver KPIs todos en buen estado (no debería llamar a analyzeKPIDeviations)
+      // Mock para devolver KPIs todos en buen estado (no debería llamar a resumirKPIs)
       const result = await kpiService.getKPIDashboard(undefined, DATOS);
 
       expect(result.success).toBe(true);
@@ -746,7 +746,7 @@ describe('KPI Service', () => {
 
   describe('_getLuciKPIAnalysis - normalization edge cases', () => {
     test('should handle analysis with only summary field', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         summary: 'Simple summary'
       });
 
@@ -759,7 +759,7 @@ describe('KPI Service', () => {
     });
 
     test('should filter out empty normalized values', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         overallPerformance: {
           summary: 'Summary here'
         },
@@ -792,7 +792,7 @@ describe('KPI Service', () => {
     });
 
     test('should handle rootCauses as top-level array', async () => {
-      aiService.analyzeKPIDeviations.mockResolvedValue({
+      aiService.resumirKPIs.mockResolvedValue({
         executiveSummary: 'Top-level summary',
         rootCauses: [
           'Root cause 1',

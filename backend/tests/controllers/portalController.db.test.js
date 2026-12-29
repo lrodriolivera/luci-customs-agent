@@ -298,6 +298,39 @@ describe('endpoints IA', () => {
     expect(mensajes).toHaveLength(2);
   });
 
+  test('aiEnhancedChat deja constancia en el expediente de que el cliente escribió', async () => {
+    const exp = await sembrarExp();
+    await portalController.aiEnhancedChat(
+      mockReq({ params: { token: exp.clientPortal.token }, body: { message: 'hola' } }), mockRes());
+    const guardado = await Expedition.findByPortalToken(exp.clientPortal.token);
+    expect(guardado.timeline.filter(t => t.action === 'chat_message')).toHaveLength(1);
+  });
+
+  test('aiEnhancedChat pasa a la IA la conversación en orden, sin repetir el mensaje actual', async () => {
+    const exp = await sembrarExp();
+    for (const [i, content] of ['primero', 'segundo', 'tercero'].entries()) {
+      await ChatMessage.create({
+        expedition: exp._id, sender: 'client', content, messageType: 'text',
+        createdAt: new Date(Date.UTC(2026, 11, 1, 10, i))
+      });
+    }
+    await portalController.aiEnhancedChat(
+      mockReq({ params: { token: exp.clientPortal.token }, body: { message: 'cuarto' } }), mockRes());
+    const [, , historial] = aiService.enhancedPortalChat.mock.calls[0];
+    expect(historial.map(m => m.content)).toEqual(['primero', 'segundo', 'tercero']);
+  });
+
+  test('si la IA falla, el mensaje del cliente no se pierde', async () => {
+    const exp = await sembrarExp();
+    aiService.enhancedPortalChat.mockRejectedValue(new Error('sin servicio'));
+    const res = mockRes();
+    await portalController.aiEnhancedChat(
+      mockReq({ params: { token: exp.clientPortal.token }, body: { message: '¿llegó?' } }), res);
+    expect(res.statusCode).toBe(500);
+    const mensajes = await ChatMessage.find({ expedition: exp._id }).setOptions({ sinTenant: 'test: mensajes del expediente' });
+    expect(mensajes.map(m => m.content)).toEqual(['¿llegó?']);
+  });
+
   test('aiDetectFAQ 400 sin question', async () => {
     const exp = await sembrarExp();
     const res = mockRes();

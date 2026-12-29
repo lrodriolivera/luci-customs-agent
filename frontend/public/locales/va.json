@@ -2829,27 +2829,7 @@
   },
   "integrations": {
     "title": "Integracions",
-    "subtitle": "Gestio de connexions amb sistemes externs",
-    "active": "Actives",
-    "simulation": "Simulacio",
-    "errorStatus": "Error",
-    "testing": "Provant...",
-    "test": "Test",
-    "environment": "Ambient",
-    "usageStats": "Estadistiques d'Us (Ultims 30 dies)",
-    "calls": "Crides",
-    "successful": "Exitoses",
-    "errors": "Errors",
-    "successRate": "% Exit",
-    "responseTime": "Temps Resp. (s)",
-    "vuaTitle": "Finestreta Unica Duanera",
-    "vuaDesc": "La VUA permet la tramitacio electronica unificada de declaracions duaneres i controls paraduaners amb multiples autoritats.",
-    "availableServices": "Servicis Disponibles",
-    "connectedAuthorities": "Autoritats Connectades",
-    "tracesTitle": "TRACES NT - Control Sanitari UE",
-    "tracesDesc": "Sistema de la Unio Europea per a control sanitari, veterinari i fitosanitari d'importacions de productes d'origen animal i vegetal.",
-    "nctsTitle": "NCTS Phase 5 - Sistema de Transit UE",
-    "nctsDesc": "Sistema informatitzat per a gestio de transits comunitaris (T1, T2), transits TIR i quaderns ATA en la Unio Europea."
+    "subtitle": "Gestio de connexions amb sistemes externs"
   },
   "specialRegimes": {
     "totalWithVat": "Aranzels + IVA suspesos",
@@ -3760,16 +3740,14 @@
     },
     "integrations": {
       "title": "Integracions",
-      "description": "Configura i gestiona les connexions amb sistemes externs: AEAT, TARIC, proveïdors logistics i ERPs",
+      "description": "Consulta quins sistemes oficials té LUCI connectats i quins no",
       "uso": {
-        "s0Title": "Connexio amb l'AEAT",
-        "s0Text": "Configura la connexio amb la Seu Electronica de l'AEAT mitjancant certificat digital per a l'enviament i recepcio de declaracions",
-        "s1Title": "Integracions de tercers",
-        "s1Text": "Connecta LUCI amb el teu ERP, sistema de gestio de magatzem o proveïdor logistic per automatitzar el flux de dades",
-        "step0": "Accedeix a la seccio Integracions des del menu lateral",
-        "step1": "Selecciona el sistema que vols connectar",
-        "step2": "Configura les credencials i parametres de connexio",
-        "step3": "Prova la connexio i activa la sincronitzacio automatica"
+        "s0Title": "Connexió amb l'AEAT",
+        "s0Text": "LUCI presenta les declaracions a l'AEAT amb el certificat digital de la teua empresa. Ací veus el resultat de l'última prova de connexió",
+        "step0": "Obri Integracions des del menú lateral",
+        "step1": "Mira l'estat de cada sistema: «Sin conexión» vol dir que LUCI no hi envia ni en rep res",
+        "step2": "Prem «Probar» en l'AEAT per a comprovar la connexió",
+        "step3": "Els controls de la VUA i els CHED de TRACES es tramiten en les seues pròpies seus"
       },
       "normativa": {
         "r0Title": "Serveis web AEAT",
@@ -3778,12 +3756,8 @@
         "r1Desc": "Requisits d'interoperabilitat dels sistemes duaners nacionals amb els sistemes centrals de la UE"
       },
       "luciIA": {
-        "f0Name": "Diagnostic de connexio",
-        "f0Desc": "LUCI verifica automaticament l'estat de les connexions i diagnostica problemes de comunicacio amb l'AEAT",
-        "f1Name": "Mapatge intel·ligent de dades",
-        "f1Desc": "Assisteix en el mapatge de camps entre el teu ERP i el format requerit per les declaracions duaneres",
-        "f2Name": "Monitoritzacio d'integracions",
-        "f2Desc": "Supervisa el funcionament de totes les integracions actives i alerta davant fallades de sincronitzacio"
+        "f0Name": "Estat de la connexió",
+        "f0Desc": "Mostra el resultat real de l'última prova amb l'AEAT"
       }
     },
     "aeatCertificates": {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BuildingOfficeIcon,
@@ -7,7 +8,6 @@ import {
   ShieldCheckIcon,
   BellIcon,
   GlobeAltIcon,
-  KeyIcon,
   PaintBrushIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -548,9 +548,6 @@ const TenantSettings = () => {
                     <UserPlusIcon className="h-5 w-5" />
                     {t('settings.inviteUser')}
                   </button>
-                  <button className="px-4 py-2 bg-violet-100 text-violet-700 rounded-lg hover:bg-violet-200">
-                    {t('settings.createCustomRole')}
-                  </button>
                 </div>
               )}
             </div>
@@ -562,7 +559,6 @@ const TenantSettings = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('settings.role')}</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('common.type')}</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('settings.users')}</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -583,11 +579,6 @@ const TenantSettings = () => {
                         {recuentosRoles && recuentosRoles !== 'error'
                           ? t('settings.usersCount', { count: recuentosRoles[role.id] ?? 0 })
                           : '—'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <button className="text-violet-600 hover:text-violet-800">
-                          {t('settings.viewPermissions')}
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -627,60 +618,20 @@ const TenantSettings = () => {
           <div className="space-y-6">
             <h2 className="text-lg font-medium text-gray-900">{t('settings.integrations')}</h2>
 
+            {/* El estado real lo dan esas pantallas: aquí ponía «Configurado» hubiera o no certificado. */}
             <div className="space-y-4">
-              {/* AEAT Certificate */}
-              <div className="p-4 border border-gray-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <ShieldCheckIcon className="h-6 w-6 text-blue-600" />
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-900">{t('settings.aeatCertificate')}</span>
-                      <p className="text-sm text-gray-500">{t('settings.aeatCertificateDesc')}</p>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
-                    {t('settings.configured')}
+              {[
+                { ruta: '/aeat/certificates', Icono: ShieldCheckIcon, titulo: t('settings.aeatCertificate'), texto: t('settings.aeatCertificateDesc') },
+                { ruta: '/integrations', Icono: GlobeAltIcon, titulo: t('integrations.title'), texto: t('integrations.subtitle') }
+              ].map(({ ruta, Icono, titulo, texto }) => (
+                <Link key={ruta} to={ruta} className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600">
+                  <span className="p-2 bg-violet-100 rounded-lg"><Icono className="h-6 w-6 text-violet-600" /></span>
+                  <span>
+                    <span className="block font-medium text-gray-900">{titulo}</span>
+                    <span className="block text-sm text-gray-500">{texto}</span>
                   </span>
-                </div>
-              </div>
-
-              {/* API Key */}
-              <div className="p-4 border border-gray-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-violet-100 rounded-lg">
-                      <KeyIcon className="h-6 w-6 text-violet-600" />
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-900">{t('settings.apiKey')}</span>
-                      <p className="text-sm text-gray-500">{t('settings.apiKeyDesc')}</p>
-                    </div>
-                  </div>
-                  <button className="px-3 py-1 text-sm bg-violet-100 text-violet-700 rounded-lg hover:bg-violet-200">
-                    {t('settings.manage')}
-                  </button>
-                </div>
-              </div>
-
-              {/* Webhooks */}
-              <div className="p-4 border border-gray-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-orange-100 rounded-lg">
-                      <GlobeAltIcon className="h-6 w-6 text-orange-600" />
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-900">{t('settings.webhooks')}</span>
-                      <p className="text-sm text-gray-500">{t('settings.webhooksDesc')}</p>
-                    </div>
-                  </div>
-                  <button className="px-3 py-1 text-sm bg-violet-100 text-violet-700 rounded-lg hover:bg-violet-200">
-                    {t('settings.configure')}
-                  </button>
-                </div>
-              </div>
+                </Link>
+              ))}
             </div>
           </div>
         )}

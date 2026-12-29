@@ -7,7 +7,7 @@
 jest.mock('../../src/config/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../src/services/aiService', () => ({
   analyzeWithLuci: jest.fn().mockResolvedValue({ summary: '', recommendations: [], warnings: [] }),
-  analyzeKPIDeviations: jest.fn()
+  resumirKPIs: jest.fn()
 }));
 
 const kpiService = require('../../src/services/analytics/kpiService');

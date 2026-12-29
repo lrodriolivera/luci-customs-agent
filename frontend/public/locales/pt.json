@@ -2829,27 +2829,7 @@
   },
   "integrations": {
     "title": "Integracoes",
-    "subtitle": "Gestao de ligacoes com sistemas externos",
-    "active": "Ativas",
-    "simulation": "Simulacao",
-    "errorStatus": "Erro",
-    "testing": "A testar...",
-    "test": "Teste",
-    "environment": "Ambiente",
-    "usageStats": "Estatisticas de Utilizacao (Ultimos 30 dias)",
-    "calls": "Chamadas",
-    "successful": "Com exito",
-    "errors": "Erros",
-    "successRate": "% Sucesso",
-    "responseTime": "Tempo Resp. (s)",
-    "vuaTitle": "Janela Unica Aduaneira",
-    "vuaDesc": "A JUA permite a tramitacao eletronica unificada de declaracoes aduaneiras e controlos paraaduaneiros com multiplas autoridades.",
-    "availableServices": "Servicos Disponiveis",
-    "connectedAuthorities": "Autoridades Ligadas",
-    "tracesTitle": "TRACES NT - Controlo Sanitario UE",
-    "tracesDesc": "Sistema da Uniao Europeia para controlo sanitario, veterinario e fitossanitario de importacoes de produtos de origem animal e vegetal.",
-    "nctsTitle": "NCTS Phase 5 - Sistema de Transito UE",
-    "nctsDesc": "Sistema informatizado para gestao de transitos comunitarios (T1, T2), transitos TIR e cadernetas ATA na Uniao Europeia."
+    "subtitle": "Gestao de ligacoes com sistemas externos"
   },
   "specialRegimes": {
     "totalWithVat": "Direitos + IVA suspensos",
@@ -3760,16 +3740,14 @@
     },
     "integrations": {
       "title": "Integraciones",
-      "description": "Configura y gestiona las conexiones con sistemas externos: AEAT, TARIC, proveedores logisticos y ERPs",
+      "description": "Consulte a que sistemas oficiais a LUCI está ligada e a quais não está",
       "uso": {
-        "s0Title": "Conexion con la AEAT",
-        "s0Text": "Configura la conexion con la Sede Electronica de la AEAT mediante certificado digital para el envio y recepcion de declaraciones",
-        "s1Title": "Integraciones de terceros",
-        "s1Text": "Conecta LUCI con tu ERP, sistema de gestion de almacen o proveedor logistico para automatizar el flujo de datos",
-        "step0": "Accede a la seccion Integraciones desde el menu lateral",
-        "step1": "Selecciona el sistema que deseas conectar",
-        "step2": "Configura las credenciales y parametros de conexion",
-        "step3": "Prueba la conexion y activa la sincronizacion automatica"
+        "s0Title": "Ligação à AEAT",
+        "s0Text": "A LUCI apresenta as declarações à AEAT com o certificado digital da sua empresa. Aqui vê o resultado do último teste de ligação",
+        "step0": "Abra Integrações a partir do menu lateral",
+        "step1": "Veja o estado de cada sistema: «Sin conexión» significa que a LUCI não envia nem recebe nada dele",
+        "step2": "Prima «Probar» no cartão da AEAT para testar a ligação",
+        "step3": "Os controlos da VUA e os CHED do TRACES são tratados nos respetivos sites oficiais"
       },
       "normativa": {
         "r0Title": "Servicios web AEAT",
@@ -3778,12 +3756,8 @@
         "r1Desc": "Requisitos de interoperabilidad de los sistemas aduaneros nacionales con los sistemas centrales de la UE"
       },
       "luciIA": {
-        "f0Name": "Diagnostico de conexion",
-        "f0Desc": "LUCI verifica automaticamente el estado de las conexiones y diagnostica problemas de comunicacion con la AEAT",
-        "f1Name": "Mapeo inteligente de datos",
-        "f1Desc": "Asiste en el mapeo de campos entre tu ERP y el formato requerido por las declaraciones aduaneras",
-        "f2Name": "Monitorizacion de integraciones",
-        "f2Desc": "Supervisa el funcionamiento de todas las integraciones activas y alerta ante fallos de sincronizacion"
+        "f0Name": "Estado da ligação",
+        "f0Desc": "Mostra o resultado real do último teste com a AEAT"
       }
     },
     "aeatCertificates": {
