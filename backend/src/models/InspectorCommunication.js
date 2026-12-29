@@ -455,7 +455,8 @@ InspectorCommunicationSchema.methods.receiveResponse = async function(responseDa
     action: 'response_received',
     description: 'Respuesta recibida de la autoridad',
     performedBy: userId,
-    metadata: responseData
+    // Sin el texto: ya va, cifrado, en messages.
+    metadata: { messageType: responseData.messageType || 'response' }
   });
 
   return this.save();

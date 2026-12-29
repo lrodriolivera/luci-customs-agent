@@ -85,6 +85,25 @@ describe('InspectorCommunication', () => {
   });
 });
 
+describe('historial de InspectorCommunication', () => {
+  test('la respuesta recibida no deja su texto en claro en ningun campo', async () => {
+    const com = await nuevaComunicacion();
+    await com.receiveResponse({ content: 'Texto reservado', subject: 'Resp.' }, null);
+    expect(JSON.stringify(await enBruto(InspectorCommunication, com._id))).not.toContain('Texto reservado');
+  });
+
+  test('el guion quita la copia antigua solo si el texto esta en los mensajes', async () => {
+    const com = await nuevaComunicacion();
+    await InspectorCommunication.collection.updateOne({ _id: com._id }, { $set: { timeline: [
+      { action: 'response_received', metadata: { content: 'Primero' } },
+      { action: 'response_received', metadata: { content: 'Sin mensaje' } }
+    ] } });
+    expect((await cifrarMensajes(mongoose.connection.db, { aplicar: true })).inspectorcommunications).toBe(1);
+    const { timeline } = await enBruto(InspectorCommunication, com._id);
+    expect(timeline.map(e => e.metadata.content)).toEqual([undefined, 'Sin mensaje']);
+  });
+});
+
 describe('scripts/cifrarMensajes', () => {
   test('cifra lo antiguo, no toca lo cifrado y sin aplicar no escribe', async () => {
     const chat = await nuevoChat();
