@@ -54,6 +54,59 @@ describe('<H1DataCard />', () => {
     olvidarCatalogoRegimenesH1()
   })
 
+  test('régimen 42: pide los números de IVA y el país, y guarda solo lo cambiado', async () => {
+    const vacio = { ivaImportador: '', ivaRepresentanteFiscal: '', ivaCliente: '', paisDestino: '', regionDestino: '' }
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '',
+      datosRegimen: vacio, clientesIva: { a: '', b: '' }, estadosDeDestino: ['FR', 'IT'], regionesDeDestino: { FR: { 75: 'Paris', 13: 'Bouches-du-Rhône' } },
+      partidas: [{ id: 'a', numero: 1, descripcion: 'Sábanas' }, { id: 'b', numero: 2, descripcion: 'Toallas' }]
+    } }))
+    updateH1Data.mockResolvedValue({})
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1', declaration: {} }} />)
+    const regimen = await screen.findByLabelText('Régimen solicitado y precedente (casilla 37.1)')
+    expect(container.querySelector('#h1-ivaCliente')).toBeNull()
+
+    fireEvent.change(regimen, { target: { value: '4200' } })
+    const escribir = (id, value) => fireEvent.change(container.querySelector(id), { target: { value } })
+    escribir('#h1-ivaImportador', 'ESB12345674')
+    escribir('#h1-ivaCliente', 'FR12345678901')
+    // Solo pide la región en los países de la lista oficial.
+    escribir('#h1-paisDestino', 'IT')
+    expect(container.querySelector('#h1-regionDestino')).toBeNull()
+    escribir('#h1-paisDestino', 'FR')
+    escribir('#h1-regionDestino', '75')
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    escribir('#h1-iva-b', 'PT123456789')
+    fireEvent.submit(container.querySelector('form'))
+
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', {
+      procedure: '4200',
+      datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR12345678901', paisDestino: 'FR', regionDestino: '75' },
+      clientesIva: { b: 'PT123456789' }
+    }))
+  })
+
+  test('régimen 51: pide su autorización, limita los adicionales y guarda lo de cada partida', async () => {
+    const combinaciones = [...CATALOGO.combinaciones, { codigo: '5100', solicitado: '51', precedente: '00', grupo: 'Regímenes especiales', descripcion: 'Perfeccionamiento activo', vincula: 'IPO', supervision: true, adicionales: ['9**'] }]
+    getH1RegimeCatalog.mockResolvedValue({ data: { data: { ...CATALOGO, combinaciones } } })
+    getH1Requirements.mockResolvedValue(respuesta({ datos: {
+      dispatchAuthorizationScope: 'global', procedure: '4000', additionalProcedure: '', datosRegimen: { autorizacionModo: '' }, clientesIva: {},
+      regimenPartidas: { a: { referenciaMercancia: '' }, b: { referenciaMercancia: 'P2' } }, partidas: [{ id: 'a', numero: 1, descripcion: 'Sábanas' }, { id: 'b', numero: 2, descripcion: 'Toallas' }]
+    } }))
+    updateH1Data.mockResolvedValue({})
+    const { container } = render(<H1DataCard expedition={{ _id: 'e1', declaration: {} }} />)
+    const escribir = (id, value) => fireEvent.change(container.querySelector(id), { target: { value } })
+    await screen.findByLabelText('Régimen solicitado y precedente (casilla 37.1)')
+    escribir('#h1-procedure', '5100')
+    expect([...container.querySelectorAll('#h1-additional-procedure option')].map((o) => o.value)).toEqual(['', '9OR'])
+    escribir('#h1-autorizacionModo', 'simplificada')
+    escribir('#h1-referenciaMercancia-a', 'P1')
+    fireEvent.submit(container.querySelector('form'))
+    await waitFor(() => expect(updateH1Data).toHaveBeenCalledWith('e1', {
+      procedure: '5100', datosRegimen: { autorizacionModo: 'simplificada' }, regimenPartidas: { a: { referenciaMercancia: 'P1' } }
+    }))
+  })
+
   test('documento de transporte: propone el tipo del modo, lo confirma la agente y se guarda', async () => {
     getH1Requirements.mockResolvedValue(respuesta({ datos: {
       invoiceNumber: '', exporterPostalCode: '', vehicleNationality: '', dispatchAuthorizationScope: 'global',

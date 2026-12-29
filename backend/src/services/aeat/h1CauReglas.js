@@ -144,10 +144,10 @@ function comprobarDeclaranteEstablecido(expedition, forma, faltan) {
 }
 
 /** Destino final (44): autorizacion obligatoria ([IC] separatas 4 y 15). */
-function comprobarDestinoFinal(declaration, good, n, faltan) {
+function comprobarDestinoFinal(declaration, good, n, faltan, autorizacion = null) {
   if (!regimenDelExpediente(declaration).startsWith('44')) return;
-  if (tiposC44(good).some((t) => DOCUMENTOS_DESTINO_FINAL.includes(t))) return;
-  faltan.push(`autorización de destino final de la partida ${n}: declara la nacional (1503; en Canarias, también 1501 o 1502) en la casilla 44; las de la Unión (N990, C990, D019) LUCI aún no las declara`);
+  if (autorizacion || tiposC44(good).some((t) => DOCUMENTOS_DESTINO_FINAL.includes(t))) return;
+  faltan.push(`autorización de destino final de la partida ${n}: indica su número en los datos del régimen o, si es la nacional por medida TARIC, declara el documento 1503 (en Canarias, también 1501 o 1502) en la casilla 44`);
 }
 
 function comprobarDescripcion(descripcion, n, faltan) {

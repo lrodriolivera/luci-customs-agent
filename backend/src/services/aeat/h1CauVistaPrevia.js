@@ -70,7 +70,8 @@ function valoracionDelMensaje(h1Data, partidas) {
     dutyTaxFee: {
       ...tributos,
       importDuty: { ...tributos.importDuty, baseAmount: arancel.base, payableAmount: arancel.cuota },
-      vat: iva ? { ...tributos.vat, baseAmount: iva.base, payableAmount: iva.cuota } : tributos.vat,
+      // Sin B00 en el mensaje (42 y 63) la importacion va exenta: no se enseña la cuota del generador.
+      vat: iva ? { ...tributos.vat, baseAmount: iva.base, payableAmount: iva.cuota } : { ...tributos.vat, exento: true, rate: 0, baseAmount: 0, payableAmount: 0 },
       totalDuty: redondear(arancel.cuota + (iva?.cuota || 0) + otros)
     },
     goodsItems: (h1Data.goodsItems || []).map((item, i) => {
@@ -86,6 +87,9 @@ function valoracionDelMensaje(h1Data, partidas) {
     })
   };
 }
+
+/** Numeros de IVA de un 42 o 63, para enseñarlos. */
+const ivaParaVista = (referencias) => (referencias || []).map((r) => ({ role: r.rol, vatNumber: r.iva }));
 
 function aplicarCauAVistaPrevia(vistaGenerada, datos) {
   const envio = datos.envio || {};
@@ -134,7 +138,10 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
         ? { month: datos.tipoCambio.mes, publishedOn: datos.tipoCambio.fechaPublicacion || null }
         : null,
       // Region de destino: el codigo de provincia que se declara.
-      regionOfDestination: envio.destino?.region || shipment.regionOfDestination,
+      // Con un 42 o 63 el destino es otro Estado miembro y no lleva provincia.
+      countryOfDestination: envio.destino?.pais || shipment.countryOfDestination,
+      regionOfDestination: envio.destino?.pais && envio.destino.pais !== 'ES' ? null : envio.destino?.region || shipment.regionOfDestination,
+      fiscalReferences: ivaParaVista(envio.referenciasFiscales),
       goodsLocation: ubicacion
         ? { ...shipment.goodsLocation, typeOfLocation: ubicacion.tipo, qualifierOfIdentification: ubicacion.calificador }
         : shipment.goodsLocation,
@@ -148,7 +155,7 @@ function aplicarCauAVistaPrevia(vistaGenerada, datos) {
         : shipment.deliveryTerms
     },
     goodsItems: (h1Data.goodsItems || []).map((item, i) => (
-      envio.partidas?.[i] ? { ...item, supportingDocuments: documentosDe(envio.partidas[i], envio) } : item
+      envio.partidas?.[i] ? { ...item, supportingDocuments: documentosDe(envio.partidas[i], envio), fiscalReferences: ivaParaVista(envio.partidas[i].referenciasFiscales) } : item
     ))
   };
 }

@@ -776,6 +776,20 @@
       "CMR": "Carta de porte por carretera (CMR)",
       "CIM": "Carta de porte ferroviaria (CIM)"
     },
+    "exemptSupply": {
+      "title": "Entrega exenta de IVA a otro Estado miembro",
+      "help": "La importación queda exenta de IVA porque la mercancía va a un cliente de otro Estado miembro. Indica el IVA español del importador o, si no lo tiene, el de su representante fiscal, no los dos.",
+      "ivaImportador": "IVA español del importador (FR1)",
+      "ivaRepresentanteFiscal": "IVA español del representante fiscal (FR3)",
+      "paisDestino": "País de destino",
+      "ivaCliente": "IVA del cliente en su país (FR2)",
+      "choose": "Elige el país",
+      "perItem": "Clientes distintos por partida",
+      "perItemHelp": "Escribe el IVA solo en las partidas que van a otro cliente.",
+      "item": "Partida {{numero}}: {{descripcion}}",
+      "regionDestino": "Región de destino",
+      "chooseRegion": "Elige la región"
+    },
     "h1Guarantee": "Garantía que se declara: {{grn}}",
     "quota": {
       "title": "Contingente y salvaguardia",
@@ -796,6 +810,55 @@
       "addAnother": "Añadir otro certificado (por ejemplo, otra declaración de diligencia debida)",
       "placeholder": "Elige una opción…",
       "add": "Añadir {{tipo}} a la partida"
+    },
+    "specialRegime": {
+      "title": "Datos del régimen",
+      "choose": "Elige",
+      "autorizacionModo": "Autorización del régimen",
+      "autorizacionNumero": "Número de la autorización",
+      "modos": {
+        "simplificada": "Simplificada, con esta declaración",
+        "simplificadaFiscal": "Simplificada fiscal (Canarias)",
+        "numero": "Concedida, con número"
+      },
+      "destinoFinalAyuda": "Si es la nacional por medida TARIC, déjalo vacío y añade el documento 1501, 1502 o 1503 en la casilla 44.",
+      "tipoDestinoFinal": "Tipo de destino final",
+      "destinos": {
+        "N990": "destino final",
+        "C990": "buques y plataformas",
+        "D019": "antidumping"
+      },
+      "ultimacionModo": "Autorización del régimen que termina",
+      "ultimacionNumero": "Número de la autorización que termina",
+      "unidadRegimen": "La autorización se controla por",
+      "unidades": {
+        "KGM": "Kilos",
+        "NAR": "Unidades"
+      },
+      "aduanaSupervision": "Aduana de supervisión",
+      "aduanaSupervisionAyuda": "Vacío: la aduana de despacho.",
+      "garantiaGRN": "Garantía del régimen (GRN)",
+      "garantiaGRNAyuda": "Vacío: la garantía de la agencia. Debe cubrir este régimen.",
+      "previoClase": "Declaración anterior",
+      "clases": {
+        "DUA": "importación",
+        "DVD": "depósito",
+        "IDA": "inclusión en depósito aduanero",
+        "RUN": "depósito, sistema anterior",
+        "TRS": "traslado entre depósitos"
+      },
+      "previoMrn": "MRN de la declaración anterior",
+      "previoMrnExportacion": "MRN de la exportación",
+      "previoFechaFin": "Fin del plazo del régimen anterior",
+      "previoFechaFinAyuda": "La fecha que fija la autorización.",
+      "partida": {
+        "referenciaMercancia": "Referencia de la mercancía",
+        "previoPartida": "Partida de la declaración anterior",
+        "previoMrn": "MRN, si es otra declaración"
+      },
+      "item": "Partida {{numero}}: {{descripcion}}",
+      "documentos": "Este régimen exige en la casilla 44: {{lista}}.",
+      "unoDeDocumentos": "Este régimen exige en la casilla 44 uno de estos documentos: {{lista}}."
     }
   },
   "classification": {
@@ -3976,6 +4039,8 @@
     "documentWithoutNumber": "sin número",
     "representative": "Representante",
     "lrnOnSubmit": "Se asigna al presentar",
+    "vatExempt": "Exento: entrega a otro Estado miembro",
+    "vatNumbers": "Números de IVA",
     "guaranteeNotDeclared": "No se declara",
     "sectionDeclaration": "Declaración",
     "sectionParties": "Operadores",

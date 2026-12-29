@@ -711,3 +711,56 @@ describe('H1 CAU: destino Ceuta o Melilla (error 26501 de la AEAT, 27/12/2026)',
     expect(datos(deCeuta({}, '5511AAAAAA')).envio.destino.region).toBe('51');
   });
 });
+
+describe('H1 CAU: regímenes 42 y 63 (entrega exenta a otro Estado miembro)', () => {
+  const con42 = (datosRegimen = {}, cambios = {}, regime = '42') => {
+    const base = expediente();
+    return expediente({
+      declaration: { ...base.declaration, regime, datosRegimen: { ivaImportador: 'ESB12345674', ivaCliente: 'FR 12 345678901', paisDestino: 'FR', regionDestino: '75', ...datosRegimen } },
+      ...cambios
+    });
+  };
+  const faltanDe = (exp) => { try { datos(exp); return []; } catch (e) { return e.faltan; } };
+
+  test('FR1 en el envío, FR2 en la partida, destino sin provincia y sin IVA', () => {
+    const { envio } = datos(con42());
+    expect(envio.destino).toEqual({ pais: 'FR', region: '75' });
+    expect(envio.referenciasFiscales).toEqual([{ rol: 'FR1', iva: 'ESB12345674' }]);
+    expect(envio.partidas[0].referenciasFiscales).toEqual([{ rol: 'FR2', iva: 'FR12345678901' }]);
+    expect(envio.partidas[0].tributos.map((t) => t.tipo)).toEqual(['A00']);
+  });
+
+  test('representante fiscal: FR3', () => {
+    const { envio } = datos(con42({ ivaImportador: '', ivaRepresentanteFiscal: 'ESB12345674' }));
+    expect(envio.referenciasFiscales).toEqual([{ rol: 'FR3', iva: 'ESB12345674' }]);
+  });
+
+  test('una partida con su propio cliente', () => {
+    const [good] = expediente().goods;
+    const { envio } = datos(con42({}, { goods: [good, { ...good, itemNumber: 2, ivaCliente: 'EL123456789' }] }));
+    expect(envio.partidas.map((p) => p.referenciasFiscales[0].iva)).toEqual(['FR12345678901', 'EL123456789']);
+  });
+
+  test.each([
+    [{ ivaImportador: '' }, /FR1.*FR3/],
+    [{ ivaRepresentanteFiscal: 'ESB22477020' }, /un solo número de IVA español/],
+    [{ ivaImportador: 'FR12345678901' }, /prefijo ES/],
+    [{ ivaCliente: '' }, /FR2.*partida 1/],
+    [{ ivaCliente: 'ESB12345674' }, /no es de otro Estado miembro/],
+    [{ paisDestino: 'ES' }, /otro Estado miembro/],
+    // PRE, 28/12/2026: error 50585 con Francia sin región.
+    [{ regionDestino: '' }, /región de destino en FR/],
+    [{ paisDestino: 'DE', regionDestino: '75' }, /región de destino en DE/]
+  ])('avisa con %j', (cambio, texto) => {
+    expect(faltanDe(con42(cambio))).toEqual([expect.stringMatching(texto)]);
+  });
+
+  test('un 40 no lleva números de IVA aunque queden guardados', () => {
+    const { envio } = datos(con42({}, {}, '40'));
+    expect(envio.destino).toEqual({ pais: 'ES', region: '46' });
+    expect(envio.referenciasFiscales).toEqual([]);
+    expect(envio.partidas[0].tributos.map((t) => t.tipo)).toEqual(['A00', 'B00']);
+  });
+
+  siHayXmllint('el mensaje cumple el esquema oficial', () => expect(validar(datos(con42()))).toBeNull());
+});

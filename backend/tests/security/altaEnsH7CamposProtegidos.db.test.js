@@ -100,7 +100,7 @@ describe('ENS', () => {
 
   test('guarda todo lo que envía el formulario, y las búsquedas la encuentran', async () => {
     const enviado = formularioEns();
-    const r = await llamar(ensController.create, { body: { ...formularioEns(), lrn: 'MI-LRN-1' } });
+    const r = await llamar(ensController.create, { body: { ...enviado, lrn: 'MI-LRN-1' } });
     expect(r.statusCode).toBe(201);
     const doc = await ENSDeclaration.findOne().lean();
     expect(doc).toMatchObject({

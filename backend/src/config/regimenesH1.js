@@ -16,9 +16,10 @@
  *  - [AEAT-GUIA] AEAT, «Guia tecnica de Importacion adaptada al CAU» v3.20:
  *    requestedProcedure y previousProcedure se validan concatenados contra la
  *    tabla H1REG371 (regla ESR0967) y additionalProcedure contra H1REG372.
- *    Esas dos tablas solo se consultan con certificado
- *    (wlpl/ADIP-JDIT/SvListaTablasCCI), por eso aqui solo hay combinaciones
- *    que una fuente publica respalda.
+ *    Esas dos tablas se consultan con certificado (SvListaTablasCCI): las que
+ *    rigen aqui son las de data/aeat/regimenesH1.json, leidas el 28/12/2026.
+ *    La AEAT no admite 43.00, 45.00, 61.00, 63.00 ni 68.00 (error 50317) ni el
+ *    adicional F49 (50314), aunque esten en el anexo B.
  *  - [AEAT-REGLAS] AEAT, «Reglas y Condiciones Importacion CAU» v4.10:
  *    ESR0973 (40.51 y 40.71), ESR0900 (71 solo con destino Gibraltar en
  *    declaraciones no CCI), ESRGI0002-ESRGI0025 (Gibraltar: 4051, 4053, 4071,
@@ -33,6 +34,8 @@
  * Los codigos nacionales 1P1-1P5 (impuesto sobre envases de plastico) no estan
  * aqui: los anade cada partida segun su exencion (ver plasticoEnH1).
  */
+
+const { REGIMENES, ADICIONALES_AEAT, FUENTE: FUENTE_TABLAS, adicionalesDe, encajaAlguno, siglaDe } = require('../services/aeat/reglasDelRegimen');
 
 const FUENTE_UE_110 = 'Reglamento de Ejecución (UE) 2015/2447, anexo B, título II, E.D. 11 09 000 000 (columna H1)';
 const FUENTE_UE_111 = 'Reglamento de Ejecución (UE) 2015/2447, anexo B, título II, E.D. 11 10 000 000';
@@ -60,7 +63,13 @@ const REGIMENES_SOLICITADOS = Object.freeze({
 // mercancias antes de ser incluidas en el regimen solicitado».
 const REGIMENES_PRECEDENTES = Object.freeze({
   '00': 'sin régimen precedente',
+  '07': 'procedente de un depósito distinto del aduanero',
+  '10': 'tras una exportación definitiva',
+  '11': 'tras la exportación anticipada de productos de perfeccionamiento activo',
   '21': 'tras una exportación temporal en perfeccionamiento pasivo',
+  '22': 'tras otra exportación temporal para perfeccionamiento (económico textil o fiscal)',
+  '23': 'tras una exportación temporal para retornar en el mismo estado',
+  '31': 'tras una reexportación',
   '51': 'procedente de perfeccionamiento activo',
   '53': 'procedente de importación temporal',
   '54': 'procedente de perfeccionamiento activo en otro Estado miembro',
@@ -68,32 +77,48 @@ const REGIMENES_PRECEDENTES = Object.freeze({
   '78': 'procedente de zona franca'
 });
 
-const GRUPO_LIBRE_PRACTICA = 'Despacho a libre práctica (columna H1 de la UE)';
+const GRUPO_LIBRE_PRACTICA = 'Despacho a libre práctica';
 const GRUPO_PRECEDENTE = 'Procedente de otro régimen';
-const GRUPO_ESPECIALES = 'Regímenes especiales que la AEAT admite en el H1';
+const GRUPO_ESPECIALES = 'Regímenes especiales';
 const GRUPO_GIBRALTAR = 'Solo con destino Gibraltar';
 
-// Combinaciones solicitado + precedente admitidas en LUCI, cada una con su fuente.
-const COMBINACIONES = [
-  ...['01', '07', '40', '42', '43', '44', '45', '46', '48', '61', '63', '68']
-    .map((r) => ({ codigo: `${r}00`, grupo: GRUPO_LIBRE_PRACTICA, fuente: FUENTE_UE_110 })),
-  { codigo: '4051', grupo: GRUPO_PRECEDENTE, fuente: 'AEAT, Reglas y Condiciones Importación CAU v4.10, ESR0973 y ESRGI0019' },
-  { codigo: '4053', grupo: GRUPO_PRECEDENTE, fuente: 'AEAT, Reglas y Condiciones Importación CAU v4.10, ESRGI0019' },
-  { codigo: '4054', grupo: GRUPO_PRECEDENTE, fuente: 'Reglamento de Ejecución (UE) 2015/2447, anexo B, título II, E.D. 11 09 000 000 (ejemplo 4054)' },
-  { codigo: '4071', grupo: GRUPO_PRECEDENTE, fuente: 'AEAT, Reglas y Condiciones Importación CAU v4.10, ESR0973 y ESRGI0019' },
-  { codigo: '4078', grupo: GRUPO_PRECEDENTE, fuente: 'Reglamento de Ejecución (UE) 2015/2447, anexo B, título II, E.D. 11 09 000 000 (código 78, solo como precedente)' },
-  { codigo: '6121', grupo: GRUPO_PRECEDENTE, fuente: 'Reglamento de Ejecución (UE) 2015/2447, anexo B, título II, E.D. 11 09 000 000 (ejemplo 6121)' },
-  { codigo: '5100', grupo: GRUPO_ESPECIALES, fuente: 'AEAT, Información complementaria H1 RR.EE. v1.4; Reglas ESRGI0013' },
-  { codigo: '5300', grupo: GRUPO_ESPECIALES, fuente: 'AEAT, Información complementaria H1 RR.EE. v1.4; Reglas ESRGI0013' },
-  {
-    codigo: '7100', grupo: GRUPO_GIBRALTAR, fuente: 'AEAT, Reglas ESR0900 y ESRGI0023; Información complementaria H1 v3.26 (Gibraltar)',
-    nota: 'La AEAT solo admite el 71 en el H1 con destino Gibraltar.'
-  },
-  {
-    codigo: '7171', grupo: GRUPO_GIBRALTAR, fuente: 'AEAT, Información complementaria H1 v3.26 (Gibraltar: 71.71 si viene de un depósito del TAU)',
-    nota: 'La AEAT solo admite el 71 en el H1 con destino Gibraltar.'
-  }
-].map((c) => Object.freeze({
+const NOTA_GIBRALTAR = 'La AEAT solo admite el 71 en el H1 con destino Gibraltar; el depósito aduanero en España se declara en el H2.';
+const ESPECIALES = new Set(['44', '46', '48', '51', '53']);
+const PREVIO_CON_FECHA = new Set(['51', '53']);
+const PREVIO_DE_EXPORTACION = new Set(['10', '11', '21', '22', '23', '31']);
+
+function grupoDe(codigo) {
+  if (codigo.startsWith('71')) return GRUPO_GIBRALTAR;
+  if (!codigo.endsWith('00')) return GRUPO_PRECEDENTE;
+  return ESPECIALES.has(codigo.slice(0, 2)) ? GRUPO_ESPECIALES : GRUPO_LIBRE_PRACTICA;
+}
+
+/** Declaracion anterior que hay que indicar: con fecha de fin de plazo, solo el MRN o la exportacion. */
+function previoDe(precedente) {
+  if (precedente === '00') return null;
+  if (PREVIO_CON_FECHA.has(precedente)) return 'fecha';
+  return PREVIO_DE_EXPORTACION.has(precedente) ? 'exportacion' : 'mrn';
+}
+
+/** Regimenes y precedentes que exigen aduana de supervision (error 22001). */
+const conSupervision = (codigo) => ESPECIALES.has(codigo.slice(0, 2)) || ['11', '21', '22', '31'].includes(codigo.slice(2, 4));
+
+const unicos = (codigo, campo) => [...new Set(REGIMENES[codigo].flatMap((f) => f[campo] || []))];
+
+// Combinaciones solicitado + precedente vigentes en la tabla H1REG371 para el tipo de declaracion IM.
+const COMBINACIONES = Object.keys(REGIMENES).map((codigo) => ({
+  codigo,
+  grupo: grupoDe(codigo),
+  fuente: FUENTE_TABLAS,
+  adicionales: adicionalesDe(codigo),
+  documentos: unicos(codigo, 'documentos'),
+  unoDeDocumentos: unicos(codigo, 'unoDeDocumentos'),
+  vincula: siglaDe(codigo, 'vincula'),
+  desvincula: siglaDe(codigo, 'desvincula'),
+  previo: previoDe(codigo.slice(2, 4)),
+  supervision: conSupervision(codigo),
+  ...(codigo.startsWith('71') ? { nota: NOTA_GIBRALTAR } : {})
+})).map((c) => Object.freeze({
   ...c,
   solicitado: c.codigo.slice(0, 2),
   precedente: c.codigo.slice(2, 4),
@@ -274,7 +299,21 @@ const ADICIONALES_ES = [
   { codigo: '5GD', descripcion: 'Gibraltar: depósito (71) con entrada física en un depósito de Gibraltar', fuente: FUENTE_GIBRALTAR, grupo: GRUPO_NAC_GIBRALTAR }
 ];
 
-const ADICIONALES = Object.freeze([...ADICIONALES_UE, ...ADICIONALES_ES].map((a) => Object.freeze(a)));
+const GRUPO_OTROS_NACIONALES = 'España · Exenciones, Canarias y otros códigos nacionales';
+const PATRONES_EN_USO = Object.keys(REGIMENES).flatMap(adicionalesDe);
+// Los del plastico (1P1-1P5) los anade cada partida segun su exencion.
+const LOS_PONE_LUCI = /^1P\d$/;
+
+/** Codigos de la tabla H1REG372 que no estan en las listas de arriba y algun regimen admite. */
+function otrosNacionales(conocidos) {
+  return Object.entries(ADICIONALES_AEAT)
+    .filter(([codigo]) => !conocidos.has(codigo) && !LOS_PONE_LUCI.test(codigo) && encajaAlguno(PATRONES_EN_USO, codigo))
+    .map(([codigo, { descripcion }]) => ({ codigo, descripcion, fuente: FUENTE_TABLAS, grupo: GRUPO_OTROS_NACIONALES }));
+}
+
+const PUBLICADOS = [...ADICIONALES_UE, ...ADICIONALES_ES];
+const ADICIONALES = Object.freeze([...PUBLICADOS.filter((a) => encajaAlguno(PATRONES_EN_USO, a.codigo)), ...otrosNacionales(new Set(PUBLICADOS.map((a) => a.codigo)))]
+  .map((a) => Object.freeze(a)));
 
 const POR_CODIGO = new Map(COMBINACIONES.map((c) => [c.codigo, c]));
 const ADICIONAL_POR_CODIGO = new Map(ADICIONALES.map((a) => [a.codigo, a]));
@@ -311,12 +350,12 @@ const catalogoH1 = () => ({
   combinaciones: COMBINACIONES,
   adicionales: ADICIONALES,
   fuentes: {
-    regimen: FUENTE_UE_110,
+    regimen: `${FUENTE_UE_110}; ${FUENTE_TABLAS}`,
     adicionales: `${FUENTE_UE_111}; AEAT, Información complementaria H1 v3.26 y Reglas y Condiciones Importación CAU v4.10`
   }
 });
 
 module.exports = {
   REGIMENES_SOLICITADOS, REGIMENES_PRECEDENTES, COMBINACIONES, ADICIONALES,
-  normalizarRegimen, combinacionH1, adicionalH1, regimenDelExpediente, regimenComoTexto, descripcionDe, catalogoH1
+  normalizarRegimen, conSupervision, combinacionH1, adicionalH1, regimenDelExpediente, regimenComoTexto, descripcionDe, catalogoH1
 };

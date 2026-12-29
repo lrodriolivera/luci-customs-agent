@@ -776,6 +776,20 @@
       "CMR": "Lettera di vettura stradale (CMR)",
       "CIM": "Lettera di vettura ferroviaria (CIM)"
     },
+    "exemptSupply": {
+      "title": "Cessione esente da IVA verso un altro Stato membro",
+      "help": "L'importazione è esente da IVA perché la merce è destinata a un cliente di un altro Stato membro. Indica la partita IVA spagnola dell'importatore o, se non ce l'ha, quella del suo rappresentante fiscale, non entrambe.",
+      "ivaImportador": "Partita IVA spagnola dell'importatore (FR1)",
+      "ivaRepresentanteFiscal": "Partita IVA spagnola del rappresentante fiscale (FR3)",
+      "paisDestino": "Paese di destinazione",
+      "ivaCliente": "Partita IVA del cliente nel suo Paese (FR2)",
+      "choose": "Scegli il Paese",
+      "perItem": "Clienti diversi per articolo",
+      "perItemHelp": "Scrivi la partita IVA solo negli articoli destinati a un altro cliente.",
+      "item": "Articolo {{numero}}: {{descripcion}}",
+      "regionDestino": "Regione di destinazione",
+      "chooseRegion": "Scegli la regione"
+    },
     "h1Guarantee": "Garanzia dichiarata: {{grn}}",
     "quota": {
       "title": "Contingente e salvaguardia",
@@ -796,6 +810,55 @@
       "addAnother": "Aggiungi un altro certificato (per esempio, un’altra dichiarazione di dovuta diligenza)",
       "placeholder": "Scegli un’opzione…",
       "add": "Aggiungi {{tipo}} all’articolo"
+    },
+    "specialRegime": {
+      "title": "Dati del regime",
+      "choose": "Scegli",
+      "autorizacionModo": "Autorizzazione del regime",
+      "autorizacionNumero": "Numero dell'autorizzazione",
+      "modos": {
+        "simplificada": "Semplificata, con questa dichiarazione",
+        "simplificadaFiscal": "Semplificata fiscale (Canarie)",
+        "numero": "Concessa, con numero"
+      },
+      "destinoFinalAyuda": "Per quella nazionale per misura TARIC, lascia vuoto e aggiungi il documento 1501, 1502 o 1503 nella casella 44.",
+      "tipoDestinoFinal": "Tipo di uso finale",
+      "destinos": {
+        "N990": "uso finale",
+        "C990": "navi e piattaforme",
+        "D019": "antidumping"
+      },
+      "ultimacionModo": "Autorizzazione del regime da appurare",
+      "ultimacionNumero": "Numero dell'autorizzazione da appurare",
+      "unidadRegimen": "L'autorizzazione si controlla per",
+      "unidades": {
+        "KGM": "Chilogrammi",
+        "NAR": "Unità"
+      },
+      "aduanaSupervision": "Ufficio doganale di controllo",
+      "aduanaSupervisionAyuda": "Vuoto: l'ufficio di importazione.",
+      "garantiaGRN": "Garanzia del regime (GRN)",
+      "garantiaGRNAyuda": "Vuoto: la garanzia dell'agenzia. Deve coprire questo regime.",
+      "previoClase": "Dichiarazione precedente",
+      "clases": {
+        "DUA": "importazione",
+        "DVD": "deposito",
+        "IDA": "introduzione in deposito doganale",
+        "RUN": "deposito, sistema precedente",
+        "TRS": "trasferimento tra depositi"
+      },
+      "previoMrn": "MRN della dichiarazione precedente",
+      "previoMrnExportacion": "MRN dell'esportazione",
+      "previoFechaFin": "Fine del termine del regime precedente",
+      "previoFechaFinAyuda": "La data fissata dall'autorizzazione.",
+      "partida": {
+        "referenciaMercancia": "Riferimento della merce",
+        "previoPartida": "Articolo della dichiarazione precedente",
+        "previoMrn": "MRN, se è un'altra dichiarazione"
+      },
+      "item": "Articolo {{numero}}: {{descripcion}}",
+      "documentos": "Questo regime richiede nella casella 44: {{lista}}.",
+      "unoDeDocumentos": "Questo regime richiede nella casella 44 uno di questi documenti: {{lista}}."
     }
   },
   "classification": {
@@ -3960,6 +4023,8 @@
     "documentWithoutNumber": "senza numero",
     "representative": "Rappresentante",
     "lrnOnSubmit": "Assegnato alla presentazione",
+    "vatExempt": "Esente: cessione verso un altro Stato membro",
+    "vatNumbers": "Partite IVA",
     "guaranteeNotDeclared": "Non dichiarata",
     "sectionDeclaration": "Dichiarazione",
     "sectionParties": "Operatori",

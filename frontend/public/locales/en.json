@@ -776,6 +776,20 @@
       "CMR": "Road consignment note (CMR)",
       "CIM": "Rail consignment note (CIM)"
     },
+    "exemptSupply": {
+      "title": "VAT-exempt supply to another Member State",
+      "help": "The import is exempt from VAT because the goods go to a customer in another Member State. Enter the importer's Spanish VAT number or, if it has none, its fiscal representative's, not both.",
+      "ivaImportador": "Importer's Spanish VAT number (FR1)",
+      "ivaRepresentanteFiscal": "Fiscal representative's Spanish VAT number (FR3)",
+      "paisDestino": "Country of destination",
+      "ivaCliente": "Customer's VAT number in its country (FR2)",
+      "choose": "Choose the country",
+      "perItem": "Different customers per item",
+      "perItemHelp": "Enter the VAT number only for items going to another customer.",
+      "item": "Item {{numero}}: {{descripcion}}",
+      "regionDestino": "Region of destination",
+      "chooseRegion": "Choose the region"
+    },
     "h1Guarantee": "Guarantee declared: {{grn}}",
     "quota": {
       "title": "Quota and safeguard",
@@ -796,6 +810,55 @@
       "addAnother": "Add another certificate (for example, another due diligence statement)",
       "placeholder": "Choose an option…",
       "add": "Add {{tipo}} to the item"
+    },
+    "specialRegime": {
+      "title": "Procedure details",
+      "choose": "Choose",
+      "autorizacionModo": "Procedure authorisation",
+      "autorizacionNumero": "Authorisation number",
+      "modos": {
+        "simplificada": "Simplified, with this declaration",
+        "simplificadaFiscal": "Simplified, tax only (Canary Islands)",
+        "numero": "Granted, with a number"
+      },
+      "destinoFinalAyuda": "For the national authorisation by TARIC measure, leave this empty and add document 1501, 1502 or 1503 in box 44.",
+      "tipoDestinoFinal": "End-use type",
+      "destinos": {
+        "N990": "end use",
+        "C990": "ships and platforms",
+        "D019": "anti-dumping"
+      },
+      "ultimacionModo": "Authorisation of the procedure being discharged",
+      "ultimacionNumero": "Number of the authorisation being discharged",
+      "unidadRegimen": "The authorisation is controlled by",
+      "unidades": {
+        "KGM": "Kilograms",
+        "NAR": "Units"
+      },
+      "aduanaSupervision": "Supervising customs office",
+      "aduanaSupervisionAyuda": "Empty: the customs office of import.",
+      "garantiaGRN": "Procedure guarantee (GRN)",
+      "garantiaGRNAyuda": "Empty: the agency's guarantee. It must cover this procedure.",
+      "previoClase": "Previous declaration",
+      "clases": {
+        "DUA": "import",
+        "DVD": "warehouse",
+        "IDA": "entry into customs warehouse",
+        "RUN": "warehouse, former system",
+        "TRS": "transfer between warehouses"
+      },
+      "previoMrn": "MRN of the previous declaration",
+      "previoMrnExportacion": "Export MRN",
+      "previoFechaFin": "End of the previous procedure's period",
+      "previoFechaFinAyuda": "The date set in the authorisation.",
+      "partida": {
+        "referenciaMercancia": "Goods reference",
+        "previoPartida": "Item in the previous declaration",
+        "previoMrn": "MRN, if it is another declaration"
+      },
+      "item": "Item {{numero}}: {{descripcion}}",
+      "documentos": "This procedure requires in box 44: {{lista}}.",
+      "unoDeDocumentos": "This procedure requires one of these documents in box 44: {{lista}}."
     }
   },
   "classification": {
@@ -3976,6 +4039,8 @@
     "documentWithoutNumber": "no number",
     "representative": "Representative",
     "lrnOnSubmit": "Assigned on submission",
+    "vatExempt": "Exempt: supply to another Member State",
+    "vatNumbers": "VAT numbers",
     "guaranteeNotDeclared": "Not declared",
     "sectionDeclaration": "Declaration",
     "sectionParties": "Parties",

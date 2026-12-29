@@ -8,7 +8,7 @@ const faltaCon = (regime, additionalProcedure) => {
 };
 
 describe('lo que LUCI aún no declara en el H1', () => {
-  test.each([['4000', undefined], ['4000', '000'], ['4000', 'C08'], ['4400', undefined], ['6100', 'F01']])('%s con %s se presenta', (r, a) => {
+  test.each([['4000', undefined], ['4000', '000'], ['4000', 'C08'], ['4400', undefined], ['6110', 'F01'], ['5100', undefined]])('%s con %s se presenta', (r, a) => {
     expect(faltaCon(r, a)).toEqual([]);
   });
 
@@ -16,19 +16,19 @@ describe('lo que LUCI aún no declara en el H1', () => {
     expect(faltaCon('4000', a)).toEqual([expect.stringMatching(/usa el H7/)]);
   });
 
-  test.each(['4200', '6300'])('%s: faltan los números de IVA', (r) => {
-    expect(faltaCon(r)).toEqual([expect.stringMatching(/números de IVA del régimen/)]);
+  test.each(['4200', '6300'])('%s ya se declara', (r) => {
+    expect(faltaCon(r)).toEqual([]);
   });
 
   test('importación temporal: pide el supuesto si no está (D30 no vale)', () => {
     expect(faltaCon('5300')[0]).toMatch(/D01 a D29, o D51/);
     expect(faltaCon('5300', 'D30')[0]).toMatch(/D01 a D29, o D51/);
-    expect(faltaCon('5300', 'D12')[0]).not.toMatch(/D01 a D29/);
-    expect(faltaCon('5300', 'D51')[0]).toMatch(/autorización y garantía/);
+    expect(faltaCon('5300', 'D12')).toEqual([]);
+    expect(faltaCon('5300', 'D51')).toEqual([]);
   });
 
-  test.each(['5100', '7100'])('%s: faltan autorización y garantía', (r) => {
-    expect(faltaCon(r)).toEqual([expect.stringMatching(/autorización y garantía/)]);
+  test('71.00: en el H1, solo con destino Gibraltar', () => {
+    expect(faltaCon('7100')).toEqual([expect.stringMatching(/Gibraltar/)]);
   });
 
   test('Gibraltar', () => expect(faltaCon('4000', '5GI')).toEqual([expect.stringMatching(/Gibraltar/)]));
