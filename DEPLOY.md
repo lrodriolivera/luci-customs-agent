@@ -41,18 +41,44 @@ descarta esos cambios antes de seguir.
 | `backend/.env` | Credenciales: Bedrock, Resend, AEAT, Stripe, JWT |
 | `ai-service/.env` | Credenciales de Bedrock |
 | `certs/strixai_fnmt.p12` | Certificado FNMT de firma AEAT |
-| `data/` | Volumenes de Mongo y uploads |
+| `data/` | Uploads, registros y la base anterior sin cifrar (`data/mongo`) |
+| `~/homelab-claves/luci/` | Claves de cifrado de la base y de las copias |
 
 Estan en `.gitignore`, asi que `git pull` y `git reset --hard` no los tocan.
 Aun asi, **no hay copia de estos ficheros fuera de esta maquina**: si el disco
 muere, el `.env` y el certificado se pierden. El certificado se puede
 reemitir; el `.env` habria que reconstruirlo a mano.
 
-## Backups
+## Claves
 
-`backup-mongo.sh` corre por cron a diario a las 03:30 y deja los dumps en
-`/srv/backups/luci/` con 30 dias de retencion. Cubre **solo Mongo**, no los
-`.env` ni los certificados.
+| Fichero (`~/homelab-claves/luci/`, permisos 600) | Que abre |
+|---|---|
+| `mongo.key` | La base de datos (volumen `luci-mongo-cifrado`) |
+| `copias.key` | Las copias `luci-*.archive.gz.enc` |
+
+**Sin estas claves los datos no se pueden recuperar.** Hay que guardar una copia
+fuera de esta maquina, y nunca junto a las copias de seguridad. Los mensajes
+llevan ademas un cifrado propio con `PII_ENCRYPTION_KEY` (`backend/.env`), que
+tambien hay que guardar.
+
+Limite: las claves estan en el mismo equipo, cuyo disco no usa FileVault. El
+cifrado protege los ficheros de la base y las copias por separado, no frente a
+quien se lleve el equipo entero. `data/uploads` (documentos) no esta cifrado.
+
+## Copias
+
+`backup-mongo.sh` corre a diario a las 03:30 (LaunchAgent
+`es.strixai.homelab.backup-luci`) y deja en `~/homelab-backups/luci/` copias
+cifradas con AES-256, con 30 dias de retencion. Cubre **solo Mongo**, no los
+`.env`, los certificados ni las claves.
+
+Restaurar una copia:
+
+```bash
+/usr/bin/openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass file:$HOME/homelab-claves/luci/copias.key -in COPIA.archive.gz.enc \
+  | docker exec -i luci-mongo mongorestore --archive --gzip --drop
+```
 
 ## Los .env no se hornean en la imagen
 

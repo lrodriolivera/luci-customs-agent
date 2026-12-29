@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { tenantListGuard } = require('../utils/tenantListGuard');
+const { cifradoDeCampos } = require('../utils/cifradoDeCampos');
 
 const ChatMessageSchema = new mongoose.Schema({
   // Referencia al expediente
@@ -138,5 +139,8 @@ ChatMessageSchema.pre('validate', async function () {
 
 // Listados sin tenantId fallan: ver utils/tenantListGuard.
 ChatMessageSchema.plugin(tenantListGuard, { modelo: 'ChatMessage' });
+
+// El texto de los mensajes se guarda cifrado.
+ChatMessageSchema.plugin(cifradoDeCampos, { campos: ['content'] });
 
 module.exports = mongoose.model('ChatMessage', ChatMessageSchema);
