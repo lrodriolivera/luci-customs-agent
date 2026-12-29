@@ -1,0 +1,466 @@
+{
+ "fuente": "AEAT, tablas TRGIESAP y EXUBIGIB, consultadas el 28/12/2026",
+ "aduanas": {
+  "ES001131": {
+   "nombre": "Aduana de Algeciras Marítima",
+   "hacia": true,
+   "desde": false
+  },
+  "ES001167": {
+   "nombre": "Aduana de La Línea de la Concepción",
+   "hacia": true,
+   "desde": true
+  },
+  "ES004621": {
+   "nombre": "Aduana de Sagunto Marítima",
+   "hacia": true,
+   "desde": false
+  }
+ },
+ "ubicaciones": {
+  "1131GIAB00": {
+   "nombre": "Abwar",
+   "maritima": false
+  },
+  "1131GIAH00": {
+   "nombre": "Anglo Hispano",
+   "maritima": false
+  },
+  "1131GIAL00": {
+   "nombre": "A Ltd",
+   "maritima": false
+  },
+  "1131GIAM00": {
+   "nombre": "A.M Capurro",
+   "maritima": false
+  },
+  "1131GIAT00": {
+   "nombre": "Atlantic Trade",
+   "maritima": false
+  },
+  "1131GIAW00": {
+   "nombre": "Aegean / Minerva",
+   "maritima": true
+  },
+  "1131GIBA00": {
+   "nombre": "Bassadone",
+   "maritima": false
+  },
+  "1131GIBO00": {
+   "nombre": "Bonmilk",
+   "maritima": false
+  },
+  "1131GICE00": {
+   "nombre": "Cepsa",
+   "maritima": false
+  },
+  "1131GICO00": {
+   "nombre": "Cohen and Massias (Samaco Holdings)",
+   "maritima": false
+  },
+  "1131GIEU00": {
+   "nombre": "Euroship",
+   "maritima": false
+  },
+  "1131GIFA00": {
+   "nombre": "Fastafood",
+   "maritima": false
+  },
+  "1131GIGA00": {
+   "nombre": "Garpon Ltd",
+   "maritima": false
+  },
+  "1131GIGE00": {
+   "nombre": "Gedime",
+   "maritima": false
+  },
+  "1131GIGO00": {
+   "nombre": "Gib Oil",
+   "maritima": false
+  },
+  "1131GIJM00": {
+   "nombre": "James Molinary",
+   "maritima": false
+  },
+  "1131GILA00": {
+   "nombre": "Lawn and Alder",
+   "maritima": false
+  },
+  "1131GILI00": {
+   "nombre": "Lucas Imossi",
+   "maritima": false
+  },
+  "1131GILS00": {
+   "nombre": "Lewis Stagnetto",
+   "maritima": false
+  },
+  "1131GIMO00": {
+   "nombre": "Moreno 2000",
+   "maritima": false
+  },
+  "1131GIMP00": {
+   "nombre": "Motorcycle Pitstop",
+   "maritima": false
+  },
+  "1131GINA00": {
+   "nombre": "Nanot",
+   "maritima": false
+  },
+  "1131GIOR00": {
+   "nombre": "ORIM Energy",
+   "maritima": false
+  },
+  "1131GIOX00": {
+   "nombre": "Oxy",
+   "maritima": false
+  },
+  "1131GIPE00": {
+   "nombre": "Peninsula Petroleum",
+   "maritima": true
+  },
+  "1131GIPO00": {
+   "nombre": "Portman",
+   "maritima": false
+  },
+  "1131GIPR00": {
+   "nombre": "Prime Auto Ltd",
+   "maritima": false
+  },
+  "1131GIRE00": {
+   "nombre": "Restano",
+   "maritima": false
+  },
+  "1131GIRS00": {
+   "nombre": "Restsso",
+   "maritima": false
+  },
+  "1131GISE00": {
+   "nombre": "Serfaty",
+   "maritima": false
+  },
+  "1131GISL00": {
+   "nombre": "Shell LNG Bunkering",
+   "maritima": true
+  },
+  "1131GISM00": {
+   "nombre": "Seruya",
+   "maritima": false
+  },
+  "1131GISO00": {
+   "nombre": "Southease",
+   "maritima": false
+  },
+  "1131GISS00": {
+   "nombre": "Saccone and Speed",
+   "maritima": false
+  },
+  "1131GIST00": {
+   "nombre": "South Trade",
+   "maritima": false
+  },
+  "1131GIUB00": {
+   "nombre": "United Brands",
+   "maritima": false
+  },
+  "1131GIWI00": {
+   "nombre": "Wiltrans",
+   "maritima": false
+  },
+  "1167GIAB00": {
+   "nombre": "Abwar",
+   "maritima": false
+  },
+  "1167GIAH00": {
+   "nombre": "Anglo Hispano",
+   "maritima": false
+  },
+  "1167GIAL00": {
+   "nombre": "A Ltd",
+   "maritima": false
+  },
+  "1167GIAM00": {
+   "nombre": "A.M Capurro",
+   "maritima": false
+  },
+  "1167GIAT00": {
+   "nombre": "Atlantic Trade",
+   "maritima": false
+  },
+  "1167GIAW00": {
+   "nombre": "Aegean / Minerva",
+   "maritima": true
+  },
+  "1167GIBA00": {
+   "nombre": "Bassadone",
+   "maritima": false
+  },
+  "1167GIBO00": {
+   "nombre": "Bonmilk",
+   "maritima": false
+  },
+  "1167GICE00": {
+   "nombre": "Cepsa",
+   "maritima": false
+  },
+  "1167GICO00": {
+   "nombre": "Cohen and Massias (Samaco Holdings)",
+   "maritima": false
+  },
+  "1167GIEU00": {
+   "nombre": "Euroship",
+   "maritima": false
+  },
+  "1167GIFA00": {
+   "nombre": "Fastafood",
+   "maritima": false
+  },
+  "1167GIGA00": {
+   "nombre": "Garpon Ltd",
+   "maritima": false
+  },
+  "1167GIGE00": {
+   "nombre": "Gedime",
+   "maritima": false
+  },
+  "1167GIGO00": {
+   "nombre": "Gib Oil",
+   "maritima": false
+  },
+  "1167GIJM00": {
+   "nombre": "James Molinary",
+   "maritima": false
+  },
+  "1167GILA00": {
+   "nombre": "Lawn and Alder",
+   "maritima": false
+  },
+  "1167GILI00": {
+   "nombre": "Lucas Imossi",
+   "maritima": false
+  },
+  "1167GILS00": {
+   "nombre": "Lewis Stagnetto",
+   "maritima": false
+  },
+  "1167GIMO00": {
+   "nombre": "Moreno 2000",
+   "maritima": false
+  },
+  "1167GIMP00": {
+   "nombre": "Motorcycle Pitstop",
+   "maritima": false
+  },
+  "1167GINA00": {
+   "nombre": "Nanot",
+   "maritima": false
+  },
+  "1167GIOR00": {
+   "nombre": "ORIM Energy",
+   "maritima": false
+  },
+  "1167GIOX00": {
+   "nombre": "Oxy",
+   "maritima": false
+  },
+  "1167GIPE00": {
+   "nombre": "Peninsula Petroleum",
+   "maritima": true
+  },
+  "1167GIPO00": {
+   "nombre": "Portman",
+   "maritima": false
+  },
+  "1167GIPR00": {
+   "nombre": "Prime Auto Ltd",
+   "maritima": false
+  },
+  "1167GIRE00": {
+   "nombre": "Restano",
+   "maritima": false
+  },
+  "1167GIRS00": {
+   "nombre": "Restsso",
+   "maritima": false
+  },
+  "1167GISE00": {
+   "nombre": "Serfaty",
+   "maritima": false
+  },
+  "1167GISL00": {
+   "nombre": "Shell LNG Bunkering",
+   "maritima": true
+  },
+  "1167GISM00": {
+   "nombre": "Seruya",
+   "maritima": false
+  },
+  "1167GISO00": {
+   "nombre": "Southease",
+   "maritima": false
+  },
+  "1167GISS00": {
+   "nombre": "Saccone and Speed",
+   "maritima": false
+  },
+  "1167GIST00": {
+   "nombre": "South Trade",
+   "maritima": false
+  },
+  "1167GIUB00": {
+   "nombre": "United Brands",
+   "maritima": false
+  },
+  "1167GIWI00": {
+   "nombre": "Wiltrans",
+   "maritima": false
+  },
+  "4621GIAB00": {
+   "nombre": "Abwar",
+   "maritima": false
+  },
+  "4621GIAH00": {
+   "nombre": "Anglo Hispano",
+   "maritima": false
+  },
+  "4621GIAL00": {
+   "nombre": "A Ltd",
+   "maritima": false
+  },
+  "4621GIAM00": {
+   "nombre": "A.M Capurro",
+   "maritima": false
+  },
+  "4621GIAT00": {
+   "nombre": "Atlantic Trade",
+   "maritima": false
+  },
+  "4621GIAW00": {
+   "nombre": "Aegean / Minerva",
+   "maritima": true
+  },
+  "4621GIBA00": {
+   "nombre": "Bassadone",
+   "maritima": false
+  },
+  "4621GIBO00": {
+   "nombre": "Bonmilk",
+   "maritima": false
+  },
+  "4621GICE00": {
+   "nombre": "Cepsa",
+   "maritima": false
+  },
+  "4621GICO00": {
+   "nombre": "Cohen and Massias (Samaco Holdings)",
+   "maritima": false
+  },
+  "4621GIEU00": {
+   "nombre": "Euroship",
+   "maritima": false
+  },
+  "4621GIFA00": {
+   "nombre": "Fastafood",
+   "maritima": false
+  },
+  "4621GIGA00": {
+   "nombre": "Garpon Ltd",
+   "maritima": false
+  },
+  "4621GIGE00": {
+   "nombre": "Gedime",
+   "maritima": false
+  },
+  "4621GIGO00": {
+   "nombre": "Gib Oil",
+   "maritima": false
+  },
+  "4621GIJM00": {
+   "nombre": "James Molinary",
+   "maritima": false
+  },
+  "4621GILA00": {
+   "nombre": "Lawn and Alder",
+   "maritima": false
+  },
+  "4621GILI00": {
+   "nombre": "Lucas Imossi",
+   "maritima": false
+  },
+  "4621GILS00": {
+   "nombre": "Lewis Stagnetto",
+   "maritima": false
+  },
+  "4621GIMO00": {
+   "nombre": "Moreno 2000",
+   "maritima": false
+  },
+  "4621GIMP00": {
+   "nombre": "Motorcycle Pitstop",
+   "maritima": false
+  },
+  "4621GINA00": {
+   "nombre": "Nanot",
+   "maritima": false
+  },
+  "4621GIOR00": {
+   "nombre": "ORIM Energy",
+   "maritima": false
+  },
+  "4621GIOX00": {
+   "nombre": "Oxy",
+   "maritima": false
+  },
+  "4621GIPE00": {
+   "nombre": "Peninsula Petroleum",
+   "maritima": true
+  },
+  "4621GIPO00": {
+   "nombre": "Portman",
+   "maritima": false
+  },
+  "4621GIPR00": {
+   "nombre": "Prime Auto Ltd",
+   "maritima": false
+  },
+  "4621GIRE00": {
+   "nombre": "Restano",
+   "maritima": false
+  },
+  "4621GIRS00": {
+   "nombre": "Restsso",
+   "maritima": false
+  },
+  "4621GISE00": {
+   "nombre": "Serfaty",
+   "maritima": false
+  },
+  "4621GISL00": {
+   "nombre": "Shell LNG Bunkering",
+   "maritima": true
+  },
+  "4621GISM00": {
+   "nombre": "Seruya",
+   "maritima": false
+  },
+  "4621GISO00": {
+   "nombre": "Southease",
+   "maritima": false
+  },
+  "4621GISS00": {
+   "nombre": "Saccone and Speed",
+   "maritima": false
+  },
+  "4621GIST00": {
+   "nombre": "South Trade",
+   "maritima": false
+  },
+  "4621GIUB00": {
+   "nombre": "United Brands",
+   "maritima": false
+  },
+  "4621GIWI00": {
+   "nombre": "Wiltrans",
+   "maritima": false
+  }
+ }
+}

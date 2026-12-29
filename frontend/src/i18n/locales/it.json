@@ -869,6 +869,35 @@
       "gtin": "Codice EAN o GTIN, se presente (C129)",
       "valorIntrinseco": "Valore senza trasporto in EUR (vuoto: quello di fattura)",
       "item": "Articolo {{numero}}: {{descripcion}}"
+    },
+    "gibraltar": {
+      "hacia": "Destinazione Gibilterra",
+      "desde": "Spedizione da Gibilterra",
+      "haciaAyuda": "Si paga solo il dazio doganale, senza IVA né accise. Dogane ammesse: {{aduanas}}.",
+      "desdeAyuda": "Dogane ammesse: {{aduanas}}. In libera pratica si applica la preferenza 400.",
+      "ubicacionGibraltar": "Dove si presenta la merce",
+      "ubicacionAyuda": "Scegli un magazzino di Gibilterra solo se la merce è già lì o vi entra direttamente.",
+      "porTierra": "Nell'area spagnola, con la sua sommaria",
+      "fechaEntradaGibraltar": "Data di entrata a Gibilterra",
+      "motivoGibraltar": "Circostanze eccezionali (1249)",
+      "depositoTipo": "Tipo di deposito doganale",
+      "depositoNumero": "Numero di autorizzazione del deposito",
+      "garantia": "Garanzia (GRN)",
+      "garantiaAyuda": "Obbligatoria se c'è un'obbligazione doganale. Se vuota, si usa quella della pratica o dell'agenzia.",
+      "documentoGibraltar": "Regime di provenienza a Gibilterra",
+      "mrnGibraltar": "MRN del transito T2GI",
+      "mrnAyuda": "18 caratteri, o 23 con l'articolo.",
+      "elige": "Scegli",
+      "depositos": {
+        "C517": "privato",
+        "C518": "pubblico di tipo I",
+        "C519": "pubblico di tipo II"
+      },
+      "retornos": {
+        "1241": "deposito fiscale",
+        "1242": "ammissione temporanea fiscale",
+        "1243": "perfezionamento attivo fiscale"
+      }
     }
   },
   "classification": {

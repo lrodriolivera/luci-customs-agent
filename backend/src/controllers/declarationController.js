@@ -10,6 +10,7 @@ const Tenant = require('../models/Tenant');
 const { ErrorValidacion, exigirIdentificacion, declarantePara, formaRepresentacionDe, eoriDe } = require('../services/forms/identificadorAduanero');
 const { cambioDelExpediente, divisaDelExpediente } = require('../services/divisas/cambioDelExpediente');
 const { tipoOficial } = require('../services/divisas/tiposCambioOficiales');
+const { catalogoGibraltar } = require('../services/aeat/gibraltarH1');
 const { datosRegimenDe, datosRegimenRecibidos, clientesPorPartidaRecibidos, regimenDePartidas, regimenDePartidasRecibido } = require('../services/aeat/datosRegimenH1');
 const { ESTADOS_DE_DESTINO, REGIONES_DE_DESTINO } = require('../services/aeat/ivaIntracomunitario');
 const { aplicarCauAVistaPrevia, vistaPreviaProvisional } = require('../services/aeat/h1CauVistaPrevia');
@@ -274,6 +275,7 @@ const datosH1De = (expedition, factura = { divisa: 'EUR', sinTipoBce: false }) =
     regionOfDestination: expedition.declaration?.regionOfDestination || '',
     // Lo que pide el regimen elegido (42 y 63: numeros de IVA y Estado de destino).
     datosRegimen: datosRegimenDe(expedition.declaration),
+    expedidoEnGibraltar: String(expedition.exporter?.country || '').toUpperCase() === 'GI',
     clientesIva: Object.fromEntries((expedition.goods || []).map((g) => [String(g._id), g.ivaCliente || ''])),
     regimenPartidas: regimenDePartidas(expedition.goods),
     partidas: (expedition.goods || []).map((g, i) => ({ id: String(g._id), numero: g.itemNumber || i + 1, descripcion: g.descriptionEs || g.description || '' })),
@@ -589,7 +591,7 @@ const updateH1Data = async (req, res) => {
  * Catalogo oficial del regimen y del regimen adicional para el H1 (solo lectura).
  * GET /api/declarations/h1/catalogo-regimenes
  */
-const getH1RegimeCatalog = (_req, res) => res.json({ success: true, data: catalogoH1() });
+const getH1RegimeCatalog = (_req, res) => res.json({ success: true, data: { ...catalogoH1(), gibraltar: catalogoGibraltar() } });
 
 /**
  * Estado en la AEAT de un H1 presentado por el servicio CAU.

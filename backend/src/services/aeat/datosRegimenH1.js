@@ -5,6 +5,7 @@
  */
 const { CLASES_DE_PREVIO, TIPOS_DESTINO_FINAL, MODOS_AUTORIZACION, UNIDADES, MRN } = require('./regimenEspecial');
 const { normalizarGtin } = require('./h7Identificadores');
+const { UBICACIONES, TIPOS_DE_DEPOSITO, DOCUMENTOS_DE_RETORNO, MRN_CON_PARTIDA } = require('./gibraltarH1');
 const { limpiarIva, esIvaValido, esIvaDeOtroEstado, ESTADOS_DE_DESTINO } = require('./ivaIntracomunitario');
 
 const ivaEspanol = (nombre) => (v) => {
@@ -30,10 +31,10 @@ const unoDe = (lista, error) => (v) => {
 };
 const autorizacion = conForma(NUMERO_DE_AUTORIZACION, 'El número de autorización empieza por el código del país (p. ej. ESIPO02026000001)');
 const mrn = conForma(MRN, 'El MRN de la declaración anterior tiene 18 caracteres (p. ej. 26ES002801I0000017)');
-const fechaFin = (v) => {
+const fecha = (error) => (v) => {
   const valor = String(v || '').trim();
   const esFecha = /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(valor)) && new Date(valor).toISOString().startsWith(valor);
-  return valor && !esFecha ? { error: 'La fecha en que termina el plazo del régimen anterior no es válida' } : { valor };
+  return valor && !esFecha ? { error } : { valor };
 };
 
 const LECTORES = {
@@ -48,7 +49,17 @@ const LECTORES = {
   ioss: conForma(/^IM\d{10}$/, 'El número IOSS empieza por IM y sigue con 10 cifras'),
   previoClase: unoDe(CLASES_DE_PREVIO, 'La declaración anterior es DUA, DVD, IDA, RUN o TRS'),
   previoMrn: mrn,
-  previoFechaFin: fechaFin,
+  previoFechaFin: fecha('La fecha en que termina el plazo del régimen anterior no es válida'),
+  // Gibraltar.
+  ubicacionGibraltar: unoDe(Object.keys(UBICACIONES), 'La ubicación en Gibraltar no es de la lista de la AEAT'),
+  fechaEntradaGibraltar: fecha('La fecha de entrada en Gibraltar no es válida'),
+  motivoGibraltar: (v) => {
+    const valor = String(v || '').trim();
+    return valor.length > 70 ? { error: 'Las circunstancias excepcionales admiten 70 caracteres' } : { valor };
+  },
+  depositoTipo: unoDe(TIPOS_DE_DEPOSITO, 'El tipo de depósito es C517, C518 o C519'),
+  documentoGibraltar: unoDe(DOCUMENTOS_DE_RETORNO, 'El documento de Gibraltar es 1241, 1242 o 1243'),
+  mrnGibraltar: conForma(MRN_CON_PARTIDA, 'El MRN del tránsito de Gibraltar tiene 18 caracteres, o 23 con la partida'),
   ivaImportador: ivaEspanol('del importador'),
   ivaRepresentanteFiscal: ivaEspanol('del representante fiscal'),
   ivaCliente: ivaDeCliente,

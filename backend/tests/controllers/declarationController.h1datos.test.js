@@ -85,7 +85,7 @@ describe('requisitos del H1', () => {
         invoiceCurrency: 'EUR', invoiceCurrencyWithoutBce: false, appliedExchangeRate: null,
         procedure: '4000', additionalProcedure: '',
         datosRegimen: Object.fromEntries(CAMPOS.map((c) => [c, ''])), regimenPartidas: expect.any(Object),
-        clientesIva: expect.any(Object), partidas: expect.any(Array), estadosDeDestino: expect.arrayContaining(['FR', 'GR', 'PT']), regionesDeDestino: expect.objectContaining({ FR: expect.objectContaining({ 75: 'Paris' }) }),
+        clientesIva: expect.any(Object), partidas: expect.any(Array), expedidoEnGibraltar: false, estadosDeDestino: expect.arrayContaining(['FR', 'GR', 'PT']), regionesDeDestino: expect.objectContaining({ FR: expect.objectContaining({ 75: 'Paris' }) }),
         transportDocumentNumber: '', transportDocumentType: '', transportDocumentTypeProposed: null,
         transportDocumentTypes: { BL: 'N705', AWB: 'N740', CMR: 'N730', CIM: 'N720' }
       },

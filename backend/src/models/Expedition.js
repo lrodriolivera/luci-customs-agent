@@ -267,7 +267,14 @@ const DeclarationSchema = new mongoose.Schema({
     // Regimen precedente: declaracion que incluyo la mercancia en el.
     previoClase: String,
     previoMrn: String,
-    previoFechaFin: String
+    previoFechaFin: String,
+    // Acuerdo de Gibraltar (ver services/aeat/gibraltarH1.js).
+    ubicacionGibraltar: String,
+    fechaEntradaGibraltar: String,
+    motivoGibraltar: String,
+    depositoTipo: String,
+    documentoGibraltar: String,
+    mrnGibraltar: String
   },
   declarationDate: Date,
   acceptanceDate: Date,
