@@ -23,7 +23,7 @@ const { buildH1CauXML, ENDPOINT_CC415A } = require('./h1CauXmlBuilder');
 const { interpretarRespuestaH1Cau } = require('./h1CauResponse');
 const { buildConsultaH1CauXML, interpretarConsultaH1Cau, ENDPOINT_CONSULTA } = require('./h1CauConsulta');
 const { buildAltaH7V1XML } = require('./h7XmlBuilder');
-const { codigoAdicionalH7, validarPartidasH7ParaAeat } = require('./h7Identificadores');
+const { codigoAdicionalH7, exigeDespachoEntreParticulares, validarPartidasH7ParaAeat } = require('./h7Identificadores');
 const { interpretarLiquidacionH7 } = require('./h7Liquidacion');
 const { aplicaDerechoFijo2026 } = require('../../config/reg2026382');
 const { buildAESExportXML } = require('./aesXmlBuilder');
@@ -578,7 +578,8 @@ async function submitH7(h7Declaration, tenant) {
   // G4 (N337) si aplica. El derecho fijo A00 y el IVA los liquida la AEAT (no van en la entrada).
   // NOTA: el documento previo G4 (N337/5025) va en TransportDocument, NO en
   // SupportingDocument (AEAT errorCode 1107 si se declara N337 aqui).
-  const conMandato = additionalProcedureCode === 'F48' && representanteStatus !== '1';
+  const conMandato = (additionalProcedureCode === 'F48' && representanteStatus !== '1')
+    || exigeDespachoEntreParticulares(h7Declaration, String(representanteStatus));
   const entreParticulares = additionalProcedureCode === 'C08';
   const referencias = _referenciasH7(h7Declaration, tenant, { conMandato, conFactura: !entreParticulares });
   // Entre particulares no hay factura: la guia pide la declaracion de valor (1003), y su
@@ -587,7 +588,8 @@ async function submitH7(h7Declaration, tenant) {
     ? { tipo: '1003', referencia: (h7Declaration.items || []).reduce((s, it) => s + _valorPartidaH7(it), 0).toFixed(2) }
     : { tipo: 'N380', referencia: referencias.factura }];
   // Regla AEAT 3377/R111: con F48 y representacion indirecta es obligatorio el codigo
-  // 1018 (autorizacion del declarante) en supportingDocuments. En F53 se comprueba a posteriori.
+  // 1018 (autorizacion del declarante) en supportingDocuments; entre particulares es la
+  // del destinatario. En F53 se comprueba a posteriori.
   if (conMandato) {
     documentos.push({ tipo: '1018', referencia: referencias.mandato });
   }

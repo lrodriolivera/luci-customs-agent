@@ -679,6 +679,16 @@ describe('submitH7', () => {
       expect(soapEnviado()).not.toMatch(/N380|FACTURA-001/);
     });
 
+    test('lleva la autorización de despacho del destinatario (1018)', async () => {
+      await submitService.submitH7(regalo({ mandatoRef: 'AUT-9' }), TENANT_STRIX);
+      expect(soapEnviado()).toMatch(/1018<[\s\S]{0,120}>AUT-9</);
+    });
+
+    test('la venta a distancia sin IOSS no lo lleva', async () => {
+      await submitService.submitH7(h7({ mandatoRef: 'AUT-9' }), TENANT_STRIX);
+      expect(soapEnviado()).not.toContain('1018');
+    });
+
     test('en produccion no se exige el numero de factura', async () => {
       const anterior = process.env.AEAT_ENVIRONMENT;
       process.env.AEAT_ENVIRONMENT = 'production';

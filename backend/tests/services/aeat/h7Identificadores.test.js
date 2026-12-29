@@ -12,6 +12,7 @@ const {
   exigeIdentificadoresDeProducto,
   validarPartidasH7ParaAeat,
   validarPartesH7ParaAeat,
+  exigeDespachoEntreParticulares,
   Y081_REF_NUM
 } = require('../../../src/services/aeat/h7Identificadores');
 
@@ -85,6 +86,23 @@ describe('validarPartesH7ParaAeat', () => {
     expect(codigos({ sender, recipient: { email: 'a@example.com' } })).toEqual([]);
     expect(codigos({ sender, recipient: { phone: '600000000' } })).toEqual([]);
     expect(codigos({ sender, recipient: { taxId: '12345678Z' } })).toEqual([]);
+  });
+
+  // Guia H7 v3.23, R111 y R23; AEAT PRE, error 3376, 29/12/2026.
+  test('entre particulares exige el NIF, salvo en Ceuta, Melilla y en autodespacho', () => {
+    const c2c = (extra) => ({ sender, operationType: 'C2C', customsOffice: 'ES002801', recipient: { email: 'a@example.com' }, ...extra });
+    expect(codigos(c2c())).toEqual(['H7_FALTA_NIF_DESTINATARIO']);
+    expect(codigos(c2c({ recipient: { taxId: '12345678Z' } }))).toEqual([]);
+    expect(codigos(c2c({ customsOffice: 'ES005511' }))).toEqual([]);
+    expect(codigos(c2c({ customsOffice: '5611' }))).toEqual([]);
+    expect(codigos(c2c({ formaRepresentacion: '1' }))).toEqual([]);
+  });
+
+  test('la autorización de despacho no se pide con el NIF instrumental de Canarias', () => {
+    const h7 = { operationType: 'C2C', customsOffice: 'ES003511', recipient: { taxId: '89890029A' } };
+    expect(exigeDespachoEntreParticulares(h7)).toBe(false);
+    expect(exigeDespachoEntreParticulares(h7, '2')).toBe(true);
+    expect(exigeDespachoEntreParticulares({ ...h7, operationType: 'B2C' })).toBe(false);
   });
 });
 
