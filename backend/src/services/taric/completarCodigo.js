@@ -6,6 +6,7 @@
  * elige ninguno, porque el arancel puede cambiar de uno a otro.
  */
 const { TaricCode } = require('../../models');
+const { escapeRegex } = require('../../utils/escapeRegex');
 
 const MAX_OPCIONES = 6;
 
@@ -23,7 +24,7 @@ async function completarCodigoTaric(codigo) {
     return { error: 'El código TARIC debe tener 10 cifras. Búscalo completo en Clasificación TARIC.' };
   }
 
-  const hojas = await TaricCode.find({ code: new RegExp(`^${limpio}`), isActive: true, isLeaf: true })
+  const hojas = await TaricCode.find({ code: new RegExp(`^${escapeRegex(limpio)}`), isActive: true, isLeaf: true })
     .select('code').sort({ code: 1 }).lean();
   if (hojas.length === 1) return { codigo: hojas[0].code };
   if (hojas.length === 0) {
