@@ -2830,27 +2830,7 @@
   },
   "integrations": {
     "title": "Integrations",
-    "subtitle": "External system connection management",
-    "active": "Active",
-    "simulation": "Simulation",
-    "errorStatus": "Error",
-    "testing": "Testing...",
-    "test": "Test",
-    "environment": "Environment",
-    "usageStats": "Usage Statistics (Last 30 days)",
-    "calls": "Calls",
-    "successful": "Successful",
-    "errors": "Errors",
-    "successRate": "Success %",
-    "responseTime": "Response Time (s)",
-    "vuaTitle": "Single Customs Window",
-    "vuaDesc": "The Single Customs Window enables unified electronic processing of customs declarations and para-customs controls with multiple authorities.",
-    "availableServices": "Available Services",
-    "connectedAuthorities": "Connected Authorities",
-    "tracesTitle": "TRACES NT - EU Health Control",
-    "tracesDesc": "European Union system for health, veterinary and phytosanitary control of imports of animal and plant origin products.",
-    "nctsTitle": "NCTS Phase 5 - EU Transit System",
-    "nctsDesc": "Computerized system for managing community transits (T1, T2), TIR transits and ATA carnets in the European Union."
+    "subtitle": "External system connection management"
   },
   "specialRegimes": {
     "totalWithVat": "Suspended duties + VAT",
@@ -3761,16 +3741,14 @@
     },
     "integrations": {
       "title": "Integrations",
-      "description": "Configure and manage connections with external systems: AEAT, TARIC, logistics providers and ERPs",
+      "description": "See which official systems LUCI is connected to and which it is not",
       "uso": {
         "s0Title": "AEAT connection",
-        "s0Text": "Configure the connection with the AEAT Electronic Office using a digital certificate for sending and receiving declarations",
-        "s1Title": "Third-party integrations",
-        "s1Text": "Connect LUCI with your ERP, warehouse management system or logistics provider to automate data flow",
-        "step0": "Access the Integrations section from the side menu",
-        "step1": "Select the system you want to connect",
-        "step2": "Configure the credentials and connection parameters",
-        "step3": "Test the connection and activate automatic synchronisation"
+        "s0Text": "LUCI files declarations with the AEAT using your company's digital certificate. Here you can see the result of the last connection test",
+        "step0": "Open Integrations from the side menu",
+        "step1": "Check the status of each system: “Sin conexión” means LUCI neither sends nor receives anything from it",
+        "step2": "Press “Probar” on the AEAT card to test the connection",
+        "step3": "VUA controls and TRACES CHEDs are handled on their own official sites"
       },
       "normativa": {
         "r0Title": "AEAT web services",
@@ -3779,12 +3757,8 @@
         "r1Desc": "Interoperability requirements for national customs systems with EU central systems"
       },
       "luciIA": {
-        "f0Name": "Connection diagnostics",
-        "f0Desc": "LUCI automatically checks connection status and diagnoses communication problems with AEAT",
-        "f1Name": "Smart data mapping",
-        "f1Desc": "Assists in mapping fields between your ERP and the format required by customs declarations",
-        "f2Name": "Integration monitoring",
-        "f2Desc": "Supervises all active integrations and alerts to synchronisation failures"
+        "f0Name": "Connection status",
+        "f0Desc": "Shows the actual result of the last test with the AEAT"
       }
     },
     "aeatCertificates": {

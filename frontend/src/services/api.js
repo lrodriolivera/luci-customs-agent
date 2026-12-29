@@ -908,51 +908,10 @@ export const communicationsAPI = {
   archive: (id) => api.post(`/api/communications/${seg(id)}/archive`)
 }
 
-// Integrations (VUA, TRACES, NCTS)
+// Integraciones: solo la AEAT está conectada; VUA, TRACES y NCTS no tienen operaciones
 export const integrationsAPI = {
-  // General
-  getStatus: () => api.get('/api/integrations/status'),
-  list: () => api.get('/api/integrations/list'),
-  getInfo: () => api.get('/api/integrations/info'),
-  getConfig: () => api.get('/api/integrations/config'),
-  getStats: () => api.get('/api/integrations/stats'),
-  getServices: () => api.get('/api/integrations/services'),
-  getIntegration: (code) => api.get(`/api/integrations/${seg(code)}`),
-  testConnectivity: (code) => api.get(`/api/integrations/${seg(code)}/test`),
-  getRequiredControls: (data) => api.post('/api/integrations/controls', data),
-
-  // VUA (Ventanilla Unica Aduanera)
-  vua: {
-    getServices: () => api.get('/api/integrations/vua/services'),
-    getAuthorities: () => api.get('/api/integrations/vua/authorities'),
-    submitDocument: (data) => api.post('/api/integrations/vua/submit', data),
-    queryStatus: (reference) => api.get(`/api/integrations/vua/status/${seg(reference)}`)
-  },
-
-  // TRACES (Control Sanitario/Veterinario UE)
-  traces: {
-    getCHEDTypes: () => api.get('/api/integrations/traces/ched-types'),
-    getBCPs: () => api.get('/api/integrations/traces/bcps'),
-    checkCountry: (country, productType) => api.get(`/api/integrations/traces/country/${seg(country)}/${seg(productType)}`),
-    createCHED: (data) => api.post('/api/integrations/traces/ched', data),
-    getCHED: (reference) => api.get(`/api/integrations/traces/ched/${seg(reference)}`),
-    getCHEDStatus: (reference) => api.get(`/api/integrations/traces/ched/${seg(reference)}/status`),
-    submitCHED: (reference) => api.post(`/api/integrations/traces/ched/${seg(reference)}/submit`)
-  },
-
-  // NCTS (Sistema de Transito UE)
-  ncts: {
-    getTransitTypes: () => api.get('/api/integrations/ncts/transit-types'),
-    getGuaranteeTypes: () => api.get('/api/integrations/ncts/guarantee-types'),
-    getOffices: (type) => api.get('/api/integrations/ncts/offices', { params: { type } }),
-    search: (params) => api.get('/api/integrations/ncts/search', { params }),
-    createDeclaration: (data) => api.post('/api/integrations/ncts/declaration', data),
-    getDeclaration: (mrn) => api.get(`/api/integrations/ncts/declaration/${seg(mrn)}`),
-    getDeclarationStatus: (mrn) => api.get(`/api/integrations/ncts/declaration/${seg(mrn)}/status`),
-    notifyArrival: (data) => api.post('/api/integrations/ncts/arrival', data),
-    queryGuarantee: (grn, accessCode) => api.get(`/api/integrations/ncts/guarantee/${seg(grn)}`, { params: { accessCode } }),
-    calculateGuarantee: (data) => api.post('/api/integrations/ncts/guarantee/calculate', data)
-  }
+  list: () => api.get('/api/integrations'),
+  testConnectivity: (code) => api.get(`/api/integrations/${seg(code)}/test`)
 }
 
 // AEAT Real Integration (Fase 6.1)

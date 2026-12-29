@@ -141,32 +141,17 @@ Integración con la aduana neerlandesa (Douane) para operaciones que pasan por N
 
 ### Para qué sirve
 
-Centro unificado de **conexiones con sistemas externos**. Estado, configuración y test de cada integración.
+Dice qué sistemas oficiales tiene LUCI conectados y cuáles no.
 
-### 4 tabs
-
-| Tab | Contenido |
+| Sistema | Estado |
 |---|---|
-| **Dashboard** | 5 stats cards (Total / Activas / Simulación / Error / Inactivas) + grid 4 tarjetas integración |
-| **VUA** | Ventanilla Única Aduanera — 14 servicios + 6 autoridades conectadas (AEAT, SOIVRE, MAPA, SANIDAD, MITERD, AEMPS) |
-| **TRACES** | Sistema sanitario UE — 4 tipos CHED + 12 BCPs (Border Control Posts) |
-| **NCTS** | Phase 5 — 5 tipos tránsito + 10 tipos garantía + 7 aduanas salida ES |
+| **AEAT** | Conectada. Muestra la última prueba real; el botón **Probar** lanza otra |
+| **VUA** | Sin conexión: los controles se solicitan en su sede |
+| **TRACES** | Sin conexión: los CHED se tramitan allí y su número se anota en la declaración |
+| **NCTS** | Sin conexión propia: los tránsitos se presentan a través de la AEAT, desde Tránsitos |
 
-### Tarjetas en Dashboard
-
-Cada integración (AEAT / VUA / TRACES / NCTS):
-- Icono custom por sistema
-- Badge estado (active / simulation / error)
-- País + Categoría
-- Botón **Test connectivity** → POST `/api/integrations/:code/test` → toast con resultado
-
-### Estadísticas de uso (últimos 30 días)
-
-- AEAT: 1.250 llamadas, 98,4% éxito, 1,2s avg.
-- VUA: 890 llamadas, 98,3% éxito.
-- TRACES: 340 llamadas, 98,5% éxito.
-- NCTS: 560 llamadas, 98,2% éxito.
-- **Total: 3.040 llamadas, 98,4% éxito global.**
+En diciembre de 2026 se retiraron los servicios simulados de VUA, TRACES y NCTS, que devolvían
+MRN, CHED, estados y garantías inventados.
 
 ---
 
@@ -174,7 +159,6 @@ Cada integración (AEAT / VUA / TRACES / NCTS):
 
 - Desde el Dashboard → click sobre una alerta de cert próximo a expirar → **Certificados AEAT** filtrado por ese cert.
 - Desde Monitor → click sobre un MRN tracked → expediente.
-- Desde Integraciones → click TARJETA → modal con detalle del estado de conexión.
 
 ---
 

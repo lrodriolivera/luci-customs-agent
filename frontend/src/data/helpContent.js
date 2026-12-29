@@ -772,8 +772,7 @@ const getHelpContent = () => ({
     tabs: {
       uso: {
         sections: [
-          { title: t('help.integrations.uso.s0Title'), text: t('help.integrations.uso.s0Text') },
-          { title: t('help.integrations.uso.s1Title'), text: t('help.integrations.uso.s1Text') }
+          { title: t('help.integrations.uso.s0Title'), text: t('help.integrations.uso.s0Text') }
         ],
         steps: [
           t('help.integrations.uso.step0'),
@@ -790,9 +789,7 @@ const getHelpContent = () => ({
       },
       luciIA: {
         features: [
-          { name: t('help.integrations.luciIA.f0Name'), description: t('help.integrations.luciIA.f0Desc') },
-          { name: t('help.integrations.luciIA.f1Name'), description: t('help.integrations.luciIA.f1Desc') },
-          { name: t('help.integrations.luciIA.f2Name'), description: t('help.integrations.luciIA.f2Desc') }
+          { name: t('help.integrations.luciIA.f0Name'), description: t('help.integrations.luciIA.f0Desc') }
         ]
       }
     }
