@@ -1,13 +1,14 @@
 /**
  * Arancel normal de una H7 a la que no le toca el derecho fijo de 3 EUR por
- * articulo (sin IOSS y sin envio postal). Desde el 1/Jul/2026 ya no hay
- * franquicia de 150 EUR: se debe el derecho de terceros paises de cada partida.
+ * articulo: las que se presenten desde el 1/Jul/2028, cuando acaba la medida
+ * transitoria. Se debe el derecho de terceros paises de cada partida.
  * Se calcula con el catalogo TARIC; si algun articulo no se puede calcular,
  * queda `pending` y la ficha dice que el total va sin el arancel.
  */
 const TaricCode = require('../models/TaricCode');
 const { derechoDelCatalogo } = require('./taric/derechoDelCatalogo');
 const { aplicaDerechoFijo2026 } = require('../config/reg2026382');
+const { esVentaADistancia } = require('./aeat/h7Identificadores');
 
 const redondear = (v) => Math.round(v * 100) / 100;
 const codigoDeDiez = (codigo) => {
@@ -36,14 +37,16 @@ async function _arancelDe(items, valorAduana) {
  * @param {object} calculado resultado de h7Service.calculateValues
  * @returns {Promise<object>} el mismo calculo con el arancel de las partidas, su IVA y el total
  */
-async function conArancelDelCatalogo(calculado) {
-  if (aplicaDerechoFijo2026(calculado)) return calculado;
+async function conArancelDelCatalogo(calculado, fecha = new Date()) {
+  // Entre particulares (C08) hay franquicia: ni arancel ni IVA.
+  if (!esVentaADistancia(calculado) || aplicaDerechoFijo2026(calculado, fecha)) return calculado;
   const { duties, totals } = calculado;
   const tariff = await _arancelDe(calculado.items || [], totals.customsValue);
-  const vatAmount = duties.vat.prepaid ? 0 : redondear((totals.customsValue + tariff.amount) * (duties.vat.rate / 100));
+  const tasa = duties.unionHandlingFee || 0;
+  const vatAmount = duties.vat.prepaid ? 0 : redondear((totals.customsValue + tariff.amount + tasa) * (duties.vat.rate / 100));
   return {
     ...calculado,
-    duties: { ...duties, tariff, vat: { ...duties.vat, amount: vatAmount }, totalDue: redondear(tariff.amount + vatAmount + (duties.handlingFee || 0)) }
+    duties: { ...duties, tariff, vat: { ...duties.vat, amount: vatAmount }, totalDue: redondear(tariff.amount + tasa + vatAmount + (duties.handlingFee || 0)) }
   };
 }
 

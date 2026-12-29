@@ -544,6 +544,24 @@ describe('H7DeclarationDetail', () => {
     expect(screen.queryByText(/Entra en vigor|aplicara/)).not.toBeInTheDocument()
   })
 
+  test('la estimación enseña la tasa de 2 € de la Unión, aparte de la gestión del transportista', async () => {
+    h7API.get.mockResolvedValue({ data: { data: {
+      ...mockDeclaration, aplicarDerechoFijo2026: true,
+      duties: { tariff: { rate: 0, amount: 3 }, unionHandlingFee: 2, vat: { rate: 21, amount: 5.25 }, handlingFee: 2.5, totalDue: 12.75 }
+    } } })
+    render(<H7DeclarationDetail />)
+    await screen.findByText('H7-2026-001')
+    expect(screen.getByText('h7.aeatTaxes.F00').parentElement).toHaveTextContent('2.00 €')
+    expect(screen.getByText(/Gestión del transportista/).parentElement).toHaveTextContent('2.50 €')
+  })
+
+  test('entre particulares declara C08', async () => {
+    h7API.get.mockResolvedValue({ data: { data: { ...mockDeclaration, operationType: 'C2C', iossNumber: undefined, vatPrepaid: false } } })
+    render(<H7DeclarationDetail />)
+    await screen.findByText('H7-2026-001')
+    expect(screen.getByText(/que se declara: C08/)).toBeInTheDocument()
+  })
+
   test('sin IOSS declara F53 y no da por 0 € un arancel que no ha calculado', async () => {
     h7API.get.mockResolvedValue({ data: { data: {
       ...mockDeclaration, duties: { tariff: { rate: 0, amount: 0 }, vat: { rate: 21, amount: 9.45 }, totalDue: 9.45 }

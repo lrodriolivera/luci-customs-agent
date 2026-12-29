@@ -548,7 +548,8 @@ async function submitH7(h7Declaration, tenant) {
   // SupportingDocument (AEAT errorCode 1107 si se declara N337 aqui).
   const conMandato = additionalProcedureCode === 'F48' && representanteStatus !== '1';
   const referencias = _referenciasH7(h7Declaration, tenant, { conMandato });
-  const documentos = [{ tipo: 'N380', referencia: referencias.factura }];
+  // Entre particulares no hay factura: la guia pide la declaracion de valor (1003).
+  const documentos = [{ tipo: additionalProcedureCode === 'C08' ? '1003' : 'N380', referencia: referencias.factura }];
   // Regla AEAT 3377/R111: con F48 y representacion indirecta es obligatorio el codigo
   // 1018 (autorizacion del declarante) en supportingDocuments. En F53 se comprueba a posteriori.
   if (conMandato) {
@@ -590,7 +591,7 @@ async function submitH7(h7Declaration, tenant) {
       street: h7Declaration.recipient?.address?.street || '',
       postcode: h7Declaration.recipient?.address?.postalCode || '',
       // naturalPerson 'S' si es un particular (sin NIF de empresa)
-      naturalPerson: h7Declaration.operationType === 'B2C' || !importadorNID ? 'S' : 'N'
+      naturalPerson: ['B2C', 'C2C'].includes(h7Declaration.operationType) || !importadorNID ? 'S' : 'N'
     },
     // Codigo adicional de procedimiento: F48 (IOSS) / F49 (acuerdos especiales) / F53 (IVA a la importacion).
     additionalProcedureCode,

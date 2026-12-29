@@ -442,6 +442,7 @@ class PDFGenerator {
     this._drawField(doc, 'Valor Aduanero', fmtMoney(totals.customsValue), mx + 290, tY, 130);
     this._drawField(doc, 'Arancel', fmtMoney(duties.tariff?.amount || 0), mx + 10, tY + 30, 130);
     this._drawField(doc, `IVA (${fmtPct(duties.vat?.rate)})`, fmtMoney(duties.vat?.amount || 0), mx + 150, tY + 30, 130);
+    if (duties.unionHandlingFee) this._drawField(doc, 'Tasa de la Union (F00)', fmtMoney(duties.unionHandlingFee), mx + 290, tY + 30, 130);
 
     const pageWidth = doc.page.width - mx - doc.page.margins.right;
     doc.rect(mx + 10, tY + 55, pageWidth - 20, 20).fill(COLORS.primary);

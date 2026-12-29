@@ -31,6 +31,7 @@ const CODIGOS_RESULTADO_DESCONOCIDO = ['SIN_RESPUESTA', 'SIN_MRN']
 
 // Mismo criterio que el envio (backend h7Identificadores.codigoAdicionalH7).
 function modalidadIva(d) {
+  if (d.operationType === 'C2C') return { codigo: 'C08', texto: 'Envío entre particulares: hasta 45 € va con franquicia de arancel e IVA.' }
   return d.vatPrepaid && /^IM\d{10}$/.test(d.iossNumber || '')
     ? { codigo: 'F48', texto: 'IOSS: el IVA ya se cobró en la venta y no se paga a la importación.' }
     : { codigo: 'F53', texto: 'IVA a la importación: se paga al despachar el envío.' }
@@ -47,7 +48,7 @@ function filaArancel(duties, conDerechoFijo) {
 
 // Que incluye el total estimado cuando no se aplica el derecho fijo.
 function claveNotaArancel(d) {
-  if (d.duties?.aeatTaxes?.length > 0 || d.aplicarDerechoFijo2026) return null
+  if (d.duties?.aeatTaxes?.length > 0 || d.aplicarDerechoFijo2026 || d.operationType === 'C2C') return null
   const calculado = d.duties?.tariff?.pending === false || d.duties?.tariff?.rate > 0
   return calculado ? 'h7.tariffNote.estimated' : 'h7.tariffNote.notIncluded'
 }
@@ -346,8 +347,8 @@ export default function H7DeclarationDetail() {
                 </p>
                 <p className="text-xs text-amber-700 mt-1">
                   {d.aplicarDerechoFijo2026
-                    ? 'Se aplica a este envío (con IOSS o por correo postal). Lo liquida la AEAT como tributo A00.'
-                    : 'No se aplica a este envío: solo a los que llevan IOSS o van por correo postal.'}
+                    ? 'Se aplica a este envío, porque es una venta a distancia de hasta 150 €. Lo liquida la AEAT como tributo A00.'
+                    : 'No se aplica a este envío: solo a las ventas a distancia de hasta 150 €.'}
                 </p>
               </div>
             </div>
@@ -475,6 +476,9 @@ export default function H7DeclarationDetail() {
             ) : (
               <>
                 <div className="flex justify-between"><span className="text-gray-500">{filaArancel(d.duties, d.aplicarDerechoFijo2026)[0]}</span><span className="font-medium">{filaArancel(d.duties, d.aplicarDerechoFijo2026)[1]}</span></div>
+                {d.duties?.unionHandlingFee > 0 && (
+                  <div className="flex justify-between"><span className="text-gray-500">{t('h7.aeatTaxes.F00')}</span><span className="font-medium">{Number(d.duties.unionHandlingFee).toFixed(2)} €</span></div>
+                )}
                 <div className="flex justify-between"><span className="text-gray-500">IVA ({d.duties?.vat?.rate || 21}%)</span><span className="font-medium">{Number(d.duties?.vat?.amount || 0).toFixed(2)} €</span></div>
               </>
             )}

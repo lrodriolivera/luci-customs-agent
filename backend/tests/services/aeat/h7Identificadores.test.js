@@ -8,6 +8,7 @@
 const {
   codigoNC8,
   codigoAdicionalH7,
+  limiteFranquiciaC08,
   exigeIdentificadoresDeProducto,
   validarPartidasH7ParaAeat,
   validarPartesH7ParaAeat,
@@ -50,6 +51,12 @@ describe('codigoAdicionalH7', () => {
   test('F53 en el resto (IVA a la importación)', () => {
     expect(codigoAdicionalH7({ vatPrepaid: true, iossNumber: 'X' })).toBe('F53');
     expect(codigoAdicionalH7({})).toBe('F53');
+  });
+  test('C08 entre particulares: no es una venta a distancia', () => {
+    expect(codigoAdicionalH7({ operationType: 'C2C' })).toBe('C08');
+    expect(limiteFranquiciaC08({ customsOffice: '002801' })).toBe(45);
+    expect(limiteFranquiciaC08({ customsOffice: 'ES003811', sender: { address: { country: 'DE' } } })).toBe(110);
+    expect(limiteFranquiciaC08({ customsOffice: '003811', sender: { address: { country: 'CN' } } })).toBe(45);
   });
   test('respeta el código explícito de la declaración', () => {
     expect(codigoAdicionalH7({ additionalProcedureCode: 'C08' })).toBe('C08');
