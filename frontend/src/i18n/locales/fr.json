@@ -898,6 +898,19 @@
         "1242": "admission temporaire fiscale",
         "1243": "perfectionnement actif fiscal"
       }
+    },
+    "warehouse": {
+      "title": "Entrepôt douanier (H2)",
+      "intro": "Présentée à l'AEAT comme déclaration H2. Ni droits ni TVA ne sont payés tant que la marchandise est en entrepôt.",
+      "autorizacionNumero": "Numéro d'autorisation de l'entrepôt",
+      "autorizacionNumeroAyuda": "Contient CW1, CW2 (public) ou CWP (privé).",
+      "depositoTitular": "EORI du titulaire de l'entrepôt",
+      "depositoTitularAyuda": "Pour un entrepôt privé, il peut rester vide : c'est le déclarant.",
+      "depositoUbicacion": "Emplacement de l'entrepôt",
+      "depositoUbicacionAyuda": "Enceinte et entrepôt. Si vide, celui des marchandises est utilisé.",
+      "garantiaGRN": "Garantie (GRN)",
+      "garantiaGRNAyuda": "Facultative : seulement si la garantie du titulaire ne couvre pas.",
+      "preview": "Présentée comme H2 (placement en entrepôt). Les droits et la TVA affichés sont suspendus : ils ne sont pas payés."
     }
   },
   "classification": {

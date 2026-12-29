@@ -4,11 +4,14 @@ import { h7API } from '../../services/api'
 
 const inputClass = 'w-full rounded-md border border-gray-300 px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
 
+// Exentas de la autorización de despacho (guía H7 v3.23, R111).
+const CEUTA_O_MELILLA = /^(ES)?(00)?5[56]/
+
 /**
  * Referencias que se declaran en el H7 y que solo conoce la agencia: factura
- * (N380), documento previo del depósito temporal (G4) y, con IOSS, la
- * autorización de despacho (1018). LUCI no las inventa: si faltan, lo dice y no
- * presenta la declaración.
+ * (N380), documento previo del depósito temporal (G4) y, con IOSS o entre
+ * particulares, la autorización de despacho (1018). Entre particulares no hay
+ * factura. LUCI no las inventa: si faltan, lo dice y no presenta la declaración.
  */
 export default function H7Referencias({ declaration, onSaved }) {
   const [valores, setValores] = useState({
@@ -18,10 +21,12 @@ export default function H7Referencias({ declaration, onSaved }) {
   })
   const [guardando, setGuardando] = useState(false)
   const editable = declaration.status === 'draft' || declaration.status === 'rejected'
+  const entreParticulares = declaration.operationType === 'C2C'
+  const pideDespacho = Boolean(declaration.iossNumber) || (entreParticulares && !CEUTA_O_MELILLA.test(declaration.customsOffice || ''))
   const campos = [
-    { clave: 'invoiceRef', nombre: 'Número de factura (N380)', actual: declaration.invoiceRef },
+    ...(entreParticulares ? [] : [{ clave: 'invoiceRef', nombre: 'Número de factura (N380)', actual: declaration.invoiceRef }]),
     { clave: 'previo', nombre: 'Documento previo G4 (depósito temporal)', actual: declaration.documentoPrevio?.referencia },
-    ...(declaration.iossNumber ? [{ clave: 'mandatoRef', nombre: 'Autorización de despacho (documento 1018)', actual: declaration.mandatoRef }] : [])
+    ...(pideDespacho ? [{ clave: 'mandatoRef', nombre: 'Autorización de despacho (documento 1018)', actual: declaration.mandatoRef }] : [])
   ]
   const faltan = campos.filter((c) => !String(c.actual || '').trim())
 
@@ -31,9 +36,9 @@ export default function H7Referencias({ declaration, onSaved }) {
     const previo = valores.previo.trim()
     try {
       await h7API.update(declaration._id, {
-        invoiceRef: valores.invoiceRef.trim(),
+        ...(entreParticulares ? {} : { invoiceRef: valores.invoiceRef.trim() }),
         documentoPrevio: { tipo: previo ? (declaration.documentoPrevio?.tipo || 'N337') : '', referencia: previo },
-        ...(declaration.iossNumber ? { mandatoRef: valores.mandatoRef.trim() } : {})
+        ...(pideDespacho ? { mandatoRef: valores.mandatoRef.trim() } : {})
       })
       toast.success('Referencias guardadas')
       if (onSaved) onSaved()

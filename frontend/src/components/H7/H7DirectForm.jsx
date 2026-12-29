@@ -384,7 +384,7 @@ export default function H7DirectForm() {
               <input name="recipientName" value={form.recipientName} onChange={handleChange} className={inputClass} required />
             </div>
             <div>
-              <label className={labelClass}>NIF/NIE (vacio si particular sin NIF)</label>
+              <label className={labelClass}>{form.operationType === 'C2C' ? 'NIF/NIE (la AEAT lo exige entre particulares, salvo en Ceuta y Melilla)' : 'NIF/NIE (vacio si particular sin NIF)'}</label>
               <input name="recipientTaxId" value={form.recipientTaxId} onChange={handleChange} className={inputClass} placeholder="Ej: 12345678Z" />
             </div>
             <div>

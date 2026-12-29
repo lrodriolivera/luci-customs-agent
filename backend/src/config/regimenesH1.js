@@ -80,15 +80,18 @@ const REGIMENES_PRECEDENTES = Object.freeze({
 const GRUPO_LIBRE_PRACTICA = 'Despacho a libre práctica';
 const GRUPO_PRECEDENTE = 'Procedente de otro régimen';
 const GRUPO_ESPECIALES = 'Regímenes especiales';
-const GRUPO_GIBRALTAR = 'Solo con destino Gibraltar';
+const GRUPO_DEPOSITO = 'Depósito aduanero';
 
-const NOTA_GIBRALTAR = 'La AEAT solo admite el 71 en el H1 con destino Gibraltar; el depósito aduanero en España se declara en el H2.';
+const FUENTE_H2 = 'AEAT, Servicio de presentación de declaraciones DVD v1.7, regla R211';
+const NOTA_DEPOSITO = 'En España, LUCI lo presenta a la AEAT como declaración H2 (vinculación a depósito). Con destino Gibraltar (adicionales 5GA y 5GD) va en el H1.';
+// Combinaciones del 71 que admite el H2. La 7178 (zona franca) exige ademas otro documento que LUCI no declara.
+const SOLO_H2 = ['7121', '7151', '7153'];
 const ESPECIALES = new Set(['44', '46', '48', '51', '53']);
 const PREVIO_CON_FECHA = new Set(['51', '53']);
 const PREVIO_DE_EXPORTACION = new Set(['10', '11', '21', '22', '23', '31']);
 
 function grupoDe(codigo) {
-  if (codigo.startsWith('71')) return GRUPO_GIBRALTAR;
+  if (codigo.startsWith('71')) return GRUPO_DEPOSITO;
   if (!codigo.endsWith('00')) return GRUPO_PRECEDENTE;
   return ESPECIALES.has(codigo.slice(0, 2)) ? GRUPO_ESPECIALES : GRUPO_LIBRE_PRACTICA;
 }
@@ -106,7 +109,7 @@ const conSupervision = (codigo) => ESPECIALES.has(codigo.slice(0, 2)) || ['11', 
 const unicos = (codigo, campo) => [...new Set(REGIMENES[codigo].flatMap((f) => f[campo] || []))];
 
 // Combinaciones solicitado + precedente vigentes en la tabla H1REG371 para el tipo de declaracion IM.
-const COMBINACIONES = Object.keys(REGIMENES).map((codigo) => ({
+const DEL_H1 = Object.keys(REGIMENES).map((codigo) => ({
   codigo,
   grupo: grupoDe(codigo),
   fuente: FUENTE_TABLAS,
@@ -117,8 +120,14 @@ const COMBINACIONES = Object.keys(REGIMENES).map((codigo) => ({
   desvincula: siglaDe(codigo, 'desvincula'),
   previo: previoDe(codigo.slice(2, 4)),
   supervision: conSupervision(codigo),
-  ...(codigo.startsWith('71') ? { nota: NOTA_GIBRALTAR } : {})
-})).map((c) => Object.freeze({
+  ...(codigo.startsWith('71') ? { nota: NOTA_DEPOSITO } : {})
+}));
+const DEL_H2 = SOLO_H2.map((codigo) => ({
+  codigo, grupo: GRUPO_DEPOSITO, fuente: FUENTE_H2, adicionales: [], documentos: [], unoDeDocumentos: [], vincula: null, desvincula: null,
+  // En el H2 el MRN del regimen anterior va sin fecha, y tras un perfeccionamiento pasivo basta la sumaria.
+  previo: codigo === '7121' ? null : 'mrn', supervision: false, nota: NOTA_DEPOSITO
+}));
+const COMBINACIONES = [...DEL_H1, ...DEL_H2].map((c) => Object.freeze({
   ...c,
   solicitado: c.codigo.slice(0, 2),
   precedente: c.codigo.slice(2, 4),

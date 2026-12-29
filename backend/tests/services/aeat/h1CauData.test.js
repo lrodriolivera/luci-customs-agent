@@ -745,6 +745,8 @@ describe('H1 CAU: regímenes 42 y 63 (entrega exenta a otro Estado miembro)', ()
     [{ ivaImportador: '' }, /FR1.*FR3/],
     [{ ivaRepresentanteFiscal: 'ESB22477020' }, /un solo número de IVA español/],
     [{ ivaImportador: 'FR12345678901' }, /prefijo ES/],
+    // PRE, 29/12/2026: error 14009 con el FR1 de otra persona.
+    [{ ivaImportador: 'ESB22477020' }, /FR1.*no es el del importador del expediente/],
     [{ ivaCliente: '' }, /FR2.*partida 1/],
     [{ ivaCliente: 'ESB12345674' }, /no es de otro Estado miembro/],
     [{ paisDestino: 'ES' }, /otro Estado miembro/],

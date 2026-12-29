@@ -74,6 +74,26 @@ function limiteFranquiciaC08(h7) {
   return /^(35|38)/.test(aduana) && ORIGENES_UE.has(h7?.sender?.address?.country) ? LIMITE_C08_CANARIAS : LIMITE_C08;
 }
 
+// Destinatario sin NIF en Canarias (guia H7 v3.23, R315.5): no lleva 1018.
+const NIF_INSTRUMENTAL_CANARIAS = '89890029A';
+
+/**
+ * Si un envio entre particulares necesita la autorizacion de despacho (1018), que
+ * obliga ademas a declarar el NIF del destinatario (guia H7 v3.23, R111 y R23;
+ * AEAT PRE, error 3376, 29/12/2026). Ceuta y Melilla estan exentas con la
+ * representacion 3 o 4, y el NIF instrumental de Canarias, con la 3.
+ *
+ * @param {object} h7 declaración H7
+ * @param {string} [representacion] carácter de representación; 3 = indirecta
+ * @returns {boolean}
+ */
+function exigeDespachoEntreParticulares(h7, representacion = '3') {
+  if (codigoAdicionalH7(h7) !== 'C08' || representacion === '1') return false;
+  const aduana = String(h7?.customsOffice || '').replace(/^ES/, '').replace(/^00/, '');
+  if (/^5[56]/.test(aduana) && ['3', '4'].includes(representacion)) return false;
+  return !(representacion === '3' && String(h7?.recipient?.taxId || '').replace(/^ES/, '') === NIF_INSTRUMENTAL_CANARIAS);
+}
+
 function exigeIdentificadoresDeProducto(codigoAdicional) {
   return CODIGOS_CON_IDENTIFICADORES.includes(codigoAdicional);
 }
@@ -148,6 +168,11 @@ function validarPartesH7ParaAeat(h7) {
       code: 'H7_FALTA_CIUDAD_REMITENTE',
       message: 'Falta la ciudad del remitente: vuelve a importar el envío con la columna sender_city rellena.'
     },
+    !_texto(destinatario.taxId) && exigeDespachoEntreParticulares(h7, h7?.formaRepresentacion) && {
+      field: 'recipient.taxId',
+      code: 'H7_FALTA_NIF_DESTINATARIO',
+      message: 'Falta el NIF o NIE del destinatario: en un envío entre particulares que presenta un representante la AEAT lo exige, junto con la autorización de despacho (documento 1018). Vuelve a dar de alta el envío con ese dato (columna nif en el manifiesto).'
+    },
     !_texto(destinatario.taxId) && !_texto(destinatario.email) && !_texto(destinatario.phone) && {
       field: 'recipient.email',
       code: 'H7_FALTA_CONTACTO_DESTINATARIO',
@@ -160,6 +185,7 @@ module.exports = {
   CODIGOS_CON_IDENTIFICADORES,
   esVentaADistancia,
   limiteFranquiciaC08,
+  exigeDespachoEntreParticulares,
   Y081_REF_NUM,
   codigoNC8,
   normalizarGtin,

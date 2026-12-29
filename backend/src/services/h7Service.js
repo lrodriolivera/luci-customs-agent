@@ -845,7 +845,7 @@ class H7Service {
       },
       recipient: {
         name: expedition.importer?.name || 'Unknown Recipient',
-        taxId: expedition.importer?.taxId || 'X0000000X',
+        taxId: expedition.importer?.taxId || '',
         address: {
           street: expedition.importer?.address || 'Unknown',
           city: 'Madrid',
@@ -928,7 +928,7 @@ class H7Service {
         },
         recipient: {
           name: row.recipient_name || row.destinatario || 'Unknown',
-          taxId: row.recipient_nif || row.nif || 'X0000000X',
+          taxId: row.recipient_nif || row.nif || '',
           address: {
             street: row.recipient_address || row.direccion || 'Unknown',
             city: row.recipient_city || row.ciudad || 'Madrid',

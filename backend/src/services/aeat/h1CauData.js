@@ -483,7 +483,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   comprobarDeclaranteEstablecido(expedition, personas.forma, faltan);
   // La provincia de destino puede no ser la del importador (o no tener este una en España).
   // En un 42 o 63 la mercancia va a otro Estado miembro: la region es la de ese pais.
-  const entregaExenta = entregaExentaDe(decl, faltan);
+  const entregaExenta = entregaExentaDe(decl, faltan, personas.importador.id);
   const region = entregaExenta ? entregaExenta.region : texto(decl.regionOfDestination) || provinciaDe(expedition.client?.address);
   const haciaGibraltar = vaHaciaGibraltar(decl);
   if (!region && !entregaExenta && !haciaGibraltar) faltan.push('provincia de destino (código postal del importador)');
@@ -553,4 +553,7 @@ function expeditionToH1CauData(expedition, { declarante, cambio, cambiosGastos =
   return datos;
 }
 
-module.exports = { expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA };
+module.exports = {
+  ajustesPorPartida, valorEnEuros, exigenciaDeLaAeat, MODO_FRONTERA, AMBITOS_AUTORIZACION, // los reutiliza el H2 (depositoH2.js)
+  expeditionToH1CauData, garantiaDeclarada, partes, conPais, aduana, ubicacionDe, provinciaDe, avisoAduanaDistinta, avisoUbicacionDistinta, PAGOS_CON_GARANTIA
+};

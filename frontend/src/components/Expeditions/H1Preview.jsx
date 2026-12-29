@@ -81,7 +81,7 @@ export default function H1Preview({ h1Data }) {
   const missing = t('h1Preview.missing')
   // Con el servicio CAU el LRN se asigna al presentar y la garantía solo se declara con pago aplazado:
   // que falten no es un dato sin informar.
-  const esCau = h1Data.servicio === 'CC415AV1'
+  const esCau = ['CC415AV1', 'DVDH2V1'].includes(h1Data.servicio)
 
   const withCode = (code, keys) => {
     if (isEmpty(code)) return code
@@ -121,6 +121,7 @@ export default function H1Preview({ h1Data }) {
       {isOpen && (
         <div className="mt-4 space-y-4">
           <p className="text-xs text-gray-500">{t('h1Preview.hint')}</p>
+          {h1Data.servicio === 'DVDH2V1' && <p role="note" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{t('expeditions.warehouse.preview')}</p>}
           {h1Data.provisional && (
             <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               <p className="font-medium">{t('h1Preview.provisional')}</p>

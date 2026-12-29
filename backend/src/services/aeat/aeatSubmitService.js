@@ -23,7 +23,7 @@ const { buildH1CauXML, ENDPOINT_CC415A } = require('./h1CauXmlBuilder');
 const { interpretarRespuestaH1Cau } = require('./h1CauResponse');
 const { buildConsultaH1CauXML, interpretarConsultaH1Cau, ENDPOINT_CONSULTA } = require('./h1CauConsulta');
 const { buildAltaH7V1XML } = require('./h7XmlBuilder');
-const { codigoAdicionalH7, validarPartidasH7ParaAeat } = require('./h7Identificadores');
+const { codigoAdicionalH7, exigeDespachoEntreParticulares, validarPartidasH7ParaAeat } = require('./h7Identificadores');
 const { interpretarLiquidacionH7 } = require('./h7Liquidacion');
 const { aplicaDerechoFijo2026 } = require('../../config/reg2026382');
 const { buildAESExportXML } = require('./aesXmlBuilder');
@@ -31,6 +31,9 @@ const { expeditionToAesData } = require('./aesData');
 const { buildNCTSTransitXML, buildCC013AmendmentXML } = require('./nctsXmlBuilder');
 const { buildCC014InvalidationXML } = require('./cc014XmlBuilder');
 const { buildCC170PresentationXML } = require('./cc170XmlBuilder');
+const { esDepositoH2, expeditionToH2Data } = require('./depositoH2');
+const { buildH2XML, esMensajeH2, ENDPOINT_H2 } = require('./h2XmlBuilder');
+const { interpretarRespuestaH2 } = require('./h2Response');
 const { interpretarRespuestaNcts, ENDPOINTS_NCTS } = require('./nctsRespuesta');
 const { buildENSDeclarationXML } = require('./ensXmlBuilder');
 const { buildSOIVREAltaXML } = require('./soivreXmlBuilder');
@@ -340,6 +343,8 @@ function _referenciaCau(ahora = new Date()) {
  * devuelto antes de enviar, para poder reenviar el mismo mensaje si la
  * respuesta no llega.
  *
+ * El regimen 71 en España se prepara como H2 (vinculacion a deposito, DVDH2V1).
+ *
  * @returns {Promise<{ messageId: string, lrn: string, requestXML: string, preparedAt: Date }>}
  * @throws ErrorValidacion (422) si faltan datos obligatorios
  */
@@ -356,6 +361,7 @@ async function prepararH1Cau(expedition, ctx = {}) {
     phone: declarante.contact?.phone || deLaAgencia.phone,
     email: declarante.contact?.email || deLaAgencia.email
   };
+  if (esDepositoH2(expedition.declaration)) return prepararH2(expedition, { declarante: { ...declarante, contact: contacto }, referencia, ahora, predeclaracion: ctx.predeclaracion });
   const datos = expeditionToH1CauData(expedition, {
     declarante: { ...declarante, contact: contacto },
     // Rige el tipo de cambio del mes en que se presenta; la AEAT aplica el de la admision.
@@ -382,8 +388,28 @@ async function prepararH1Cau(expedition, ctx = {}) {
   return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH1CauXML(datos), preparedAt: ahora, datos };
 }
 
-/** Envia un H1 CAU ya preparado y devuelve la respuesta interpretada. */
+/** Vinculacion a deposito aduanero: lo mismo que el H1, con el mensaje DVDH2V1. */
+async function prepararH2(expedition, { declarante, referencia, ahora, predeclaracion }) {
+  if (predeclaracion) {
+    throw new ErrorValidacion('En el depósito aduanero no se elige la predeclaración: si la sumaria aún no está activa, la AEAT la registra como predeclaración y la activa ella. Usa «Presentar».', { code: 'PREDECLARACION_NO_ADMITIDA' });
+  }
+  const datos = expeditionToH2Data(expedition, {
+    declarante,
+    cambio: await cambioDelExpediente(expedition),
+    cambiosGastos: await cambiosDeLosGastos(expedition),
+    mensajeId: `${referencia}${Math.floor(Math.random() * 9000 + 1000)}`,
+    lrn: referencia,
+    unidadesExigidas: await exigenciasDeUnidades(expedition.goods)
+  });
+  return { messageId: datos.mensaje.id, lrn: datos.declaracion.lrn, requestXML: buildH2XML(datos), preparedAt: ahora, datos };
+}
+
+/** Envia un H1 CAU (o el H2 de un deposito) ya preparado y devuelve la respuesta interpretada. */
 async function enviarH1Cau(requestXML) {
+  if (esMensajeH2(requestXML)) {
+    const respuesta = await aeatTransport.sendSoap(requestXML, ENDPOINT_H2);
+    return { ...interpretarRespuestaH2(respuesta.data), requestXML };
+  }
   const response = await aeatTransport.sendSoap(requestXML, ENDPOINT_CC415A);
   return { ...interpretarRespuestaH1Cau(response.data), requestXML };
 }
@@ -480,7 +506,7 @@ async function consultarH1Cau(mrn) {
  * 422 con la lista. Los valores de prueba («FACTURA-001», «PR000000000ES»,
  * «MANDATO-001»…) solo se usan en la preproduccion de la AEAT.
  */
-function _referenciasH7(h7Declaration, tenant, { conMandato }) {
+function _referenciasH7(h7Declaration, tenant, { conMandato, conFactura = true }) {
   const isPRE = process.env.AEAT_ENVIRONMENT !== 'production';
   const faltan = [];
   const dato = (valor, nombre, dePrueba) => {
@@ -494,7 +520,7 @@ function _referenciasH7(h7Declaration, tenant, { conMandato }) {
   const previoTipo = h7Declaration.documentoPrevio?.tipo || h7Declaration.documentoPrevioTipo || '';
   const previoRef = h7Declaration.documentoPrevio?.referencia || h7Declaration.documentoPrevioRef;
   const referencias = {
-    factura: dato(h7Declaration.invoiceRef, 'número de factura (H7 › Referencias)', 'FACTURA-001'),
+    factura: conFactura ? dato(h7Declaration.invoiceRef, 'número de factura (H7 › Referencias)', 'FACTURA-001') : null,
     mandato: conMandato ? dato(h7Declaration.mandatoRef, 'autorización de despacho, documento 1018 (H7 › Referencias)', previoRef || 'MANDATO-001') : null,
     // Documento previo G4 (5025/N337) con el que se activa el (Pre)H7.
     previo: { tipo: !previoTipo || previoTipo === 'N337' ? '5025' : previoTipo, referencia: dato(previoRef, 'documento previo G4 (H7 › Referencias)', 'PR000000000ES') },
@@ -513,6 +539,9 @@ function _referenciasH7(h7Declaration, tenant, { conMandato }) {
   }
   return referencias;
 }
+
+/** Valor en factura de una linea, tal como se declara en la partida. */
+const _valorPartidaH7 = (it) => Number(it.totalValue || it.unitValue) || 0;
 
 /**
  * Enviar declaracion H7 bajo valor
@@ -549,12 +578,18 @@ async function submitH7(h7Declaration, tenant) {
   // G4 (N337) si aplica. El derecho fijo A00 y el IVA los liquida la AEAT (no van en la entrada).
   // NOTA: el documento previo G4 (N337/5025) va en TransportDocument, NO en
   // SupportingDocument (AEAT errorCode 1107 si se declara N337 aqui).
-  const conMandato = additionalProcedureCode === 'F48' && representanteStatus !== '1';
-  const referencias = _referenciasH7(h7Declaration, tenant, { conMandato });
-  // Entre particulares no hay factura: la guia pide la declaracion de valor (1003).
-  const documentos = [{ tipo: additionalProcedureCode === 'C08' ? '1003' : 'N380', referencia: referencias.factura }];
+  const conMandato = (additionalProcedureCode === 'F48' && representanteStatus !== '1')
+    || exigeDespachoEntreParticulares(h7Declaration, String(representanteStatus));
+  const entreParticulares = additionalProcedureCode === 'C08';
+  const referencias = _referenciasH7(h7Declaration, tenant, { conMandato, conFactura: !entreParticulares });
+  // Entre particulares no hay factura: la guia pide la declaracion de valor (1003), y su
+  // referencia es el importe, con 2 decimales como mucho (AEAT PRE, error 1101, 29/12/2026).
+  const documentos = [entreParticulares
+    ? { tipo: '1003', referencia: (h7Declaration.items || []).reduce((s, it) => s + _valorPartidaH7(it), 0).toFixed(2) }
+    : { tipo: 'N380', referencia: referencias.factura }];
   // Regla AEAT 3377/R111: con F48 y representacion indirecta es obligatorio el codigo
-  // 1018 (autorizacion del declarante) en supportingDocuments. En F53 se comprueba a posteriori.
+  // 1018 (autorizacion del declarante) en supportingDocuments; entre particulares es la
+  // del destinatario. En F53 se comprueba a posteriori.
   if (conMandato) {
     documentos.push({ tipo: '1018', referencia: referencias.mandato });
   }
@@ -608,7 +643,7 @@ async function submitH7(h7Declaration, tenant) {
       taricCode: it.taricCode,
       pesobruto: it.netWeight || 0.1,
       bultos: 1,
-      valorFactura: it.totalValue || it.unitValue || 0,
+      valorFactura: _valorPartidaH7(it),
       identificadorComercial: it.commercialId,
       referenciaFabricante: it.manufacturerRef,
       codigoNormalizado: it.gtin

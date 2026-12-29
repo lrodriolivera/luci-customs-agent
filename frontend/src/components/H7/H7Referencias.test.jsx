@@ -27,4 +27,17 @@ describe('H7Referencias', () => {
     render(<H7Referencias declaration={{ _id: 'h1', status: 'draft', iossNumber: 'IM1234567890' }} />)
     expect(screen.getByLabelText(/documento 1018/)).toBeInTheDocument()
   })
+
+  test('entre particulares pide el 1018 y no la factura', async () => {
+    render(<H7Referencias declaration={{ _id: 'h1', status: 'draft', operationType: 'C2C', customsOffice: 'ES002801' }} />)
+    expect(screen.queryByLabelText(/N380/)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/documento 1018/), { target: { value: 'AUT-9' } })
+    fireEvent.click(screen.getByText('Guardar referencias'))
+    await waitFor(() => expect(h7API.update).toHaveBeenCalledWith('h1', { documentoPrevio: { tipo: '', referencia: '' }, mandatoRef: 'AUT-9' }))
+  })
+
+  test('en Ceuta y Melilla no pide el 1018', () => {
+    render(<H7Referencias declaration={{ _id: 'h1', status: 'draft', operationType: 'C2C', customsOffice: 'ES005511' }} />)
+    expect(screen.queryByLabelText(/documento 1018/)).not.toBeInTheDocument()
+  })
 })

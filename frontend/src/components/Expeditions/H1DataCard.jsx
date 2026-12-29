@@ -8,6 +8,7 @@ import LiquidacionAeat from './LiquidacionAeat'
 import DocumentoTransporteCampos from './DocumentoTransporteCampos'
 import EntregaExentaCampos, { conEntregaExenta } from './EntregaExentaCampos'
 import VentaDistanciaCampos, { conVentaADistancia } from './VentaDistanciaCampos'
+import DepositoCampos from './DepositoCampos'
 import GibraltarCampos, { sentidoGibraltar } from './GibraltarCampos'
 import RegimenEspecialCampos, { conDatosPropios } from './RegimenEspecialCampos'
 import RegimenH1Campos, { useCatalogoRegimenesH1 } from './RegimenH1Campos'
@@ -336,6 +337,9 @@ export default function H1DataCard({ expedition, soloEstado = false, onCambio })
             combinacion={combinacion} datos={form.datosRegimen} partidas={estado?.datos?.partidas} porPartida={form.regimenPartidas}
             onDato={cambiarEn('datosRegimen')} onPartida={cambiarEnPartida}
           />
+        )}
+        {combinacion?.solicitado === '71' && haciaODesdeGibraltar !== 'hacia' && (
+          <DepositoCampos datos={form.datosRegimen} ubicacion={form.goodsLocation} onDato={cambiarEn('datosRegimen')} />
         )}
         {haciaODesdeGibraltar && (
           <GibraltarCampos
