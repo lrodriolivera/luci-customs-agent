@@ -345,7 +345,7 @@ export default function PreferencesCalculator() {
                 <div className="flex items-start gap-2">
                   <ExclamationTriangleIcon className="h-4 w-4 text-yellow-600 flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-yellow-800">
-                    Para envíos superiores a 6.000 EUR, un exportador normal necesita EUR.1 emitido por aduanas del país exportador. Solo exportadores Autorizados o REX pueden usar declaración en factura sin límite.
+                    Por encima de 6.000 EUR no basta la declaración de un exportador sin acreditar. Según el acuerdo, hace falta un certificado de la aduana de origen (como el EUR.1) o la declaración de un exportador autorizado o registrado.
                   </p>
                 </div>
               </div>
@@ -588,7 +588,9 @@ export default function PreferencesCalculator() {
                         <li className="flex items-start">
                           <span className="text-green-600 mr-2 flex-shrink-0">✓</span>
                           <span className="text-sm text-gray-700">
-                            {parseFloat(formData.customsValue) > 6000
+                            {/declaración|compruebe/i.test(result.certificate || '') // el texto del acuerdo ya dice quién la emite
+                              ? <strong>{result.certificate}</strong>
+                              : parseFloat(formData.customsValue) > 6000
                               ? <><strong>{result.certificate}</strong> emitido por autoridad aduanera del país exportador</>
                               : <><strong>Declaración de origen en factura</strong> (envíos hasta 6.000 EUR) o <strong>{result.certificate}</strong></>
                             }
